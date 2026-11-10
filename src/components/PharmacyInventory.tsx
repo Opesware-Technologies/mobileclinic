@@ -1,0 +1,489 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Mobileclinic Pharmacy & Supply Inventory
+ * Opes Health Systems
+ */
+
+import React, { useState } from 'react';
+import {
+  PackageCheck,
+  AlertTriangle,
+  Plus,
+  Search,
+  Filter,
+  Package,
+  Layers,
+  ArrowUpDown,
+  Calendar,
+} from 'lucide-react';
+import { Language, InventoryItem } from '../types/index.ts';
+import { translations } from '../i18n/translations.ts';
+import { RestockManifestModal } from './RestockManifestModal.tsx';
+import { Printer } from 'lucide-react';
+import { offlineDb } from '../db/offlineSqlEngine.ts';
+
+interface PharmacyInventoryProps {
+  language: Language;
+  onDataMutated: () => void;
+}
+
+export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
+  language,
+  onDataMutated,
+}) => {
+  const t = translations[language];
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [showRestockModal, setShowRestockModal] = useState(false);
+  const [showManifestModal, setShowManifestModal] = useState(false);
+
+  // Restock form state
+  const [itemName, setItemName] = useState('');
+  const [genericName, setGenericName] = useState('');
+  const [category, setCategory] = useState<InventoryItem['category']>('antibiotic');
+  const [form, setForm] = useState<InventoryItem['form']>('tablet');
+  const [unit, setUnit] = useState('strips');
+  const [quantity, setQuantity] = useState<number>(50);
+  const [minThreshold, setMinThreshold] = useState<number>(10);
+  const [batchNumber, setBatchNumber] = useState('');
+  const [expiryDate, setExpiryDate] = useState('2028-06-30');
+
+  const inventory = offlineDb.getInventory();
+
+  const filteredInventory = inventory.filter((item) => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.genericName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.batchNumber.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory =
+      selectedCategory === 'all' || item.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const lowStockCount = inventory.filter((i) => i.stockQuantity <= i.minThreshold).length;
+  const totalUnits = inventory.reduce((sum, i) => sum + i.stockQuantity, 0);
+
+  const handleRestockSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!itemName.trim() || !batchNumber.trim()) return;
+
+    offlineDb.restockInventory({
+      name: itemName.trim(),
+      genericName: genericName.trim() || itemName.trim(),
+      category,
+      form,
+      unit,
+      stockQuantity: Number(quantity) || 10,
+      minThreshold: Number(minThreshold) || 10,
+      batchNumber: batchNumber.trim(),
+      expiryDate,
+    });
+
+    onDataMutated();
+    setShowRestockModal(false);
+
+    // Reset fields
+    setItemName('');
+    setGenericName('');
+    setBatchNumber('');
+    setQuantity(50);
+  };
+
+  const handleQuickAdjust = (itemId: string, delta: number) => {
+    if (delta > 0) {
+      const item = inventory.find((i) => i.id === itemId);
+      if (item) {
+        offlineDb.restockInventory({
+          name: item.name,
+          genericName: item.genericName,
+          category: item.category,
+          form: item.form,
+          unit: item.unit,
+          stockQuantity: delta,
+          minThreshold: item.minThreshold,
+          batchNumber: item.batchNumber,
+          expiryDate: item.expiryDate,
+        });
+      }
+    } else {
+      offlineDb.decrementInventory(itemId, Math.abs(delta));
+    }
+    onDataMutated();
+  };
+
+  const categories = [
+    { key: 'all', label: 'All Items' },
+    { key: 'antimalarial', label: 'Antimalarial' },
+    { key: 'antibiotic', label: 'Antibiotics' },
+    { key: 'analgesic', label: 'Analgesics' },
+    { key: 'antidiabetic', label: 'Antidiabetic' },
+    { key: 'antihypertensive', label: 'Antihypertensive' },
+    { key: 'respiratory', label: 'Respiratory' },
+    { key: 'supplies', label: 'Medical Supplies' },
+  ];
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {t.pharmacyTitle}
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {t.pharmacySubtitle}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            onClick={() => setShowManifestModal(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors"
+          >
+            <Printer className="w-4 h-4" />
+            <span>Print Depot Manifest</span>
+          </button>
+          <button
+            onClick={() => setShowRestockModal(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t.addStock}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500 block">Formulary Types</span>
+          <span className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1 block tabular-nums">
+            {inventory.length}
+          </span>
+          <span className="text-[11px] text-slate-400 mt-0.5 block">Approved field medicines</span>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500 block">Total Units on Board</span>
+          <span className="text-2xl font-bold font-mono text-teal-600 dark:text-teal-400 mt-1 block tabular-nums">
+            {totalUnits}
+          </span>
+          <span className="text-[11px] text-slate-400 mt-0.5 block">Doses & kits in van</span>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500 block">{t.lowStockWarning}</span>
+          <span
+            className={`text-2xl font-bold font-mono mt-1 block tabular-nums ${
+              lowStockCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'
+            }`}
+          >
+            {lowStockCount}
+          </span>
+          <span className="text-[11px] text-slate-400 mt-0.5 block">Below reorder threshold</span>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500 block">Inventory Status</span>
+          <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-2 block">
+            100% Van Ready
+          </span>
+          <span className="text-[11px] text-slate-400 mt-0.5 block">Synced with encounters</span>
+        </div>
+      </div>
+
+      {/* Search & Category Filter */}
+      <div className="space-y-3">
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search van pharmacy by medicine name, generic ingredient, or batch number..."
+            className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-xs"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {categories.map((c) => (
+            <button
+              key={c.key}
+              onClick={() => setSelectedCategory(c.key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                selectedCategory === c.key
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent font-semibold shadow-xs'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Inventory Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th className="px-5 py-3.5">{t.medName}</th>
+                <th className="px-4 py-3.5">{t.category}</th>
+                <th className="px-4 py-3.5">{t.batchNo}</th>
+                <th className="px-4 py-3.5">{t.expiryDate}</th>
+                <th className="px-4 py-3.5 text-right">{t.currentStock}</th>
+                <th className="px-5 py-3.5 text-right">Quick Stock Adjust</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+              {filteredInventory.map((item) => {
+                const isLow = item.stockQuantity <= item.minThreshold;
+                return (
+                  <tr
+                    key={item.id}
+                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    <td className="px-5 py-3.5">
+                      <div className="font-bold text-slate-900 dark:text-white text-sm">
+                        {item.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {item.genericName} · {item.form}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300 capitalize">
+                      {item.category}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-slate-500">
+                      {item.batchNumber}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-slate-500">
+                      {item.expiryDate}
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <span
+                        className={`font-mono text-sm font-bold tabular-nums ${
+                          isLow ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
+                        }`}
+                      >
+                        {item.stockQuantity}
+                      </span>
+                      <span className="text-[11px] text-slate-400 ml-1">{item.unit}</span>
+                      {isLow && (
+                        <span className="block text-[10px] text-rose-500 font-semibold uppercase tracking-wider">
+                          Low Stock
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => handleQuickAdjust(item.id, -1)}
+                          title="Dispense 1 unit"
+                          className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 font-bold"
+                        >
+                          -
+                        </button>
+                        <button
+                          onClick={() => handleQuickAdjust(item.id, 5)}
+                          title="Restock 5 units"
+                          className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-teal-600 font-bold hover:bg-slate-100"
+                        >
+                          +5
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Restock Modal */}
+      {showRestockModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                {t.addStock}
+              </h3>
+              <button
+                onClick={() => setShowRestockModal(false)}
+                className="text-slate-400 hover:text-slate-600 font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleRestockSubmit} className="py-4 space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {t.medName} *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={itemName}
+                  onChange={(e) => setItemName(e.target.value)}
+                  placeholder="e.g. Ciprofloxacin 500mg"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {t.genericName}
+                </label>
+                <input
+                  type="text"
+                  value={genericName}
+                  onChange={(e) => setGenericName(e.target.value)}
+                  placeholder="e.g. Ciprofloxacin Hydrochloride"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {t.category} *
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  >
+                    <option value="antibiotic">Antibiotic</option>
+                    <option value="analgesic">Analgesic</option>
+                    <option value="antimalarial">Antimalarial</option>
+                    <option value="antidiabetic">Antidiabetic</option>
+                    <option value="antihypertensive">Antihypertensive</option>
+                    <option value="respiratory">Respiratory</option>
+                    <option value="supplies">Medical Supplies</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {t.dosageForm} *
+                  </label>
+                  <select
+                    value={form}
+                    onChange={(e) => setForm(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  >
+                    <option value="tablet">Tablet</option>
+                    <option value="syrup">Syrup</option>
+                    <option value="injection">Injection</option>
+                    <option value="cream">Cream / Ointment</option>
+                    <option value="solution">Solution / Inhaler</option>
+                    <option value="kit">Rapid Diagnostic Kit</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Units Packaged
+                  </label>
+                  <input
+                    type="text"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                    placeholder="e.g. strips, boxes"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Quantity *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={quantity}
+                    onChange={(e) => setQuantity(parseInt(e.target.value, 10))}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Min Alert
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={minThreshold}
+                    onChange={(e) => setMinThreshold(parseInt(e.target.value, 10))}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {t.batchNo} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={batchNumber}
+                    onChange={(e) => setBatchNumber(e.target.value)}
+                    placeholder="e.g. B-9901"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {t.expiryDate} *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={expiryDate}
+                    onChange={(e) => setExpiryDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowRestockModal(false)}
+                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg shadow-xs"
+                >
+                  Add to Van Stock
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Restock Manifest Modal */}
+      {showManifestModal && (
+        <RestockManifestModal
+          inventory={inventory}
+          onClose={() => setShowManifestModal(false)}
+        />
+      )}
+    </div>
+  );
+};

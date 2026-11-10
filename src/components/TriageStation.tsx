@@ -1,0 +1,981 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Mobileclinic Triage & Pre-Consultation Station
+ * Opes Health Systems
+ */
+
+import React, { useState } from 'react';
+import {
+  UserPlus,
+  Search,
+  AlertCircle,
+  Activity,
+  CheckCircle2,
+  Clock,
+  ChevronRight,
+  Flame,
+  Thermometer,
+  Heart,
+  Droplet,
+  Scale,
+  QrCode,
+  ScanLine,
+} from 'lucide-react';
+import { Patient, Language, TriageAcuity, VitalSigns } from '../types/index.ts';
+import { translations } from '../i18n/translations.ts';
+import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
+import { QRScannerModal } from './QRScannerModal.tsx';
+
+interface TriageStationProps {
+  language: Language;
+  onSelectPatientForConsult: (patientId: string) => void;
+  onDataMutated: () => void;
+}
+
+export const TriageStation: React.FC<TriageStationProps> = ({
+  language,
+  onSelectPatientForConsult,
+  onDataMutated,
+}) => {
+  const t = translations[language];
+
+  // Search & Patient selection
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedPatientId, setSelectedPatientId] = useState<string>('');
+  const [showNewPatientModal, setShowNewPatientModal] = useState(false);
+  const [showScannerModal, setShowScannerModal] = useState(false);
+  const [qrPatientForModal, setQrPatientForModal] = useState<Patient | null>(null);
+
+  const handlePatientScanned = (patientId: string) => {
+    setSelectedPatientId(patientId);
+    setShowScannerModal(false);
+    const p = offlineDb.getPatients().find((item) => item.id === patientId);
+    if (p) {
+      setFeedbackMsg(`Patient record loaded via QR scan: ${p.fullName} (${p.clinicNumber})`);
+      setTimeout(() => setFeedbackMsg(null), 4000);
+    }
+  };
+
+  // New patient registration form state
+  const [newPatientName, setNewPatientName] = useState('');
+  const [newPatientAge, setNewPatientAge] = useState<number>(30);
+  const [newPatientGender, setNewPatientGender] = useState<'male' | 'female' | 'other'>('female');
+  const [newPatientPhone, setNewPatientPhone] = useState('');
+  const [newPatientVillage, setNewPatientVillage] = useState('');
+  const [newPatientAllergies, setNewPatientAllergies] = useState('');
+  const [newPatientChronic, setNewPatientChronic] = useState('');
+
+  // Pre-Consult Questionnaire State
+  const [reasonForVisit, setReasonForVisit] = useState('');
+  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
+  const [symptomNotes, setSymptomNotes] = useState('');
+  const [durationValue, setDurationValue] = useState<number>(2);
+  const [durationUnit, setDurationUnit] = useState<'hours' | 'days' | 'weeks' | 'months'>('days');
+  const [tookPriorMeds, setTookPriorMeds] = useState(false);
+  const [priorMedDetails, setPriorMedDetails] = useState('');
+  const [painScore, setPainScore] = useState<number>(3);
+
+  // Vitals State
+  const [systolicBp, setSystolicBp] = useState<string>('');
+  const [diastolicBp, setDiastolicBp] = useState<string>('');
+  const [heartRate, setHeartRate] = useState<string>('');
+  const [temperatureC, setTemperatureC] = useState<string>('');
+  const [spO2Percent, setSpO2Percent] = useState<string>('');
+  const [respiratoryRate, setRespiratoryRate] = useState<string>('');
+  const [bloodGlucoseMgDl, setBloodGlucoseMgDl] = useState<string>('');
+  const [weightKg, setWeightKg] = useState<string>('');
+
+  const [triageFilter, setTriageFilter] = useState<'all' | TriageAcuity>('all');
+  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+
+  const patients = offlineDb.getPatients();
+  const preconsultQueue = offlineDb.getPreconsultQueue();
+
+  const filteredPatients = patients.filter((p) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      p.fullName.toLowerCase().includes(q) ||
+      p.clinicNumber.toLowerCase().includes(q) ||
+      p.village.toLowerCase().includes(q)
+    );
+  });
+
+  const selectedPatient = patients.find((p) => p.id === selectedPatientId);
+
+  const filteredQueue = preconsultQueue.filter((item) => {
+    if (triageFilter === 'all') return true;
+    return item.triageAcuity === triageFilter;
+  });
+
+  // Calculate live preview acuity
+  const previewVitals: VitalSigns = {
+    systolicBp: systolicBp ? parseInt(systolicBp, 10) : undefined,
+    diastolicBp: diastolicBp ? parseInt(diastolicBp, 10) : undefined,
+    heartRate: heartRate ? parseInt(heartRate, 10) : undefined,
+    temperatureC: temperatureC ? parseFloat(temperatureC) : undefined,
+    spO2Percent: spO2Percent ? parseInt(spO2Percent, 10) : undefined,
+    bloodGlucoseMgDl: bloodGlucoseMgDl ? parseInt(bloodGlucoseMgDl, 10) : undefined,
+  };
+  const previewAcuity = offlineDb.calculateAcuity(painScore, previewVitals);
+
+  const handleRegisterPatient = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPatientName.trim() || !newPatientVillage.trim()) return;
+
+    const created = offlineDb.createPatient({
+      fullName: newPatientName.trim(),
+      age: Number(newPatientAge) || 25,
+      gender: newPatientGender,
+      phone: newPatientPhone.trim() || 'N/A',
+      village: newPatientVillage.trim(),
+      knownAllergies: newPatientAllergies ? newPatientAllergies.split(',').map((s) => s.trim()) : ['None known'],
+      chronicConditions: newPatientChronic ? newPatientChronic.split(',').map((s) => s.trim()) : [],
+    });
+
+    setSelectedPatientId(created.id);
+    setShowNewPatientModal(false);
+    onDataMutated();
+
+    // Reset registration form
+    setNewPatientName('');
+    setNewPatientPhone('');
+    setNewPatientVillage('');
+    setNewPatientAllergies('');
+    setNewPatientChronic('');
+  };
+
+  const handleToggleSymptom = (symptomKey: string) => {
+    if (selectedSymptoms.includes(symptomKey)) {
+      setSelectedSymptoms(selectedSymptoms.filter((s) => s !== symptomKey));
+    } else {
+      setSelectedSymptoms([...selectedSymptoms, symptomKey]);
+    }
+  };
+
+  const handleSubmitTriage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPatientId) return;
+
+    const vitals: VitalSigns = {
+      systolicBp: systolicBp ? parseInt(systolicBp, 10) : undefined,
+      diastolicBp: diastolicBp ? parseInt(diastolicBp, 10) : undefined,
+      heartRate: heartRate ? parseInt(heartRate, 10) : undefined,
+      temperatureC: temperatureC ? parseFloat(temperatureC) : undefined,
+      spO2Percent: spO2Percent ? parseInt(spO2Percent, 10) : undefined,
+      respiratoryRate: respiratoryRate ? parseInt(respiratoryRate, 10) : undefined,
+      bloodGlucoseMgDl: bloodGlucoseMgDl ? parseInt(bloodGlucoseMgDl, 10) : undefined,
+      weightKg: weightKg ? parseFloat(weightKg) : undefined,
+    };
+
+    offlineDb.createPreconsult(
+      {
+        patientId: selectedPatientId,
+        patientName: selectedPatient?.fullName || 'Patient',
+        clinicNumber: selectedPatient?.clinicNumber || 'MC-000',
+        reasonForVisit: reasonForVisit.trim() || 'General health consultation',
+        symptoms: selectedSymptoms.length > 0 ? selectedSymptoms : ['Unspecified discomfort'],
+        symptomNotes: symptomNotes.trim(),
+        durationValue: Number(durationValue) || 1,
+        durationUnit,
+        tookPriorMedication: tookPriorMeds,
+        priorMedicationDetails: tookPriorMeds ? priorMedDetails.trim() : undefined,
+        painScore,
+      },
+      vitals,
+      'Nurse Beatrice'
+    );
+
+    setFeedbackMsg(t.triageCompleted);
+    onDataMutated();
+
+    // Clear form
+    setReasonForVisit('');
+    setSelectedSymptoms([]);
+    setSymptomNotes('');
+    setDurationValue(2);
+    setTookPriorMeds(false);
+    setPriorMedDetails('');
+    setPainScore(3);
+    setSystolicBp('');
+    setDiastolicBp('');
+    setHeartRate('');
+    setTemperatureC('');
+    setSpO2Percent('');
+    setRespiratoryRate('');
+    setBloodGlucoseMgDl('');
+    setWeightKg('');
+    setSelectedPatientId('');
+
+    setTimeout(() => {
+      setFeedbackMsg(null);
+    }, 3000);
+  };
+
+  const symptomList = [
+    { key: t.symptomFever, label: t.symptomFever },
+    { key: t.symptomCough, label: t.symptomCough },
+    { key: t.symptomHeadache, label: t.symptomHeadache },
+    { key: t.symptomBodyPain, label: t.symptomBodyPain },
+    { key: t.symptomStomach, label: t.symptomStomach },
+    { key: t.symptomSkin, label: t.symptomSkin },
+    { key: t.symptomWeakness, label: t.symptomWeakness },
+  ];
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {t.triageTitle}
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {t.triageSubtitle}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setShowScannerModal(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-teal-600 dark:border-teal-500 text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-xs font-semibold shadow-xs transition-colors whitespace-nowrap"
+          >
+            <ScanLine className="w-4 h-4" />
+            <span>Scan Patient QR</span>
+          </button>
+          <button
+            onClick={() => setShowNewPatientModal(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors whitespace-nowrap"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>{t.newPatientIntake}</span>
+          </button>
+        </div>
+      </div>
+
+      {feedbackMsg && (
+        <div className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 flex items-center gap-3 text-sm">
+          <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />
+          <span>{feedbackMsg}</span>
+        </div>
+      )}
+
+      {/* Main Grid: Form on left/top, Active Waiting Queue on right */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Column: Patient Selection & Triage Form (7 cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Step 1: Select Patient */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                1. Select Patient for Intake
+              </h2>
+              {selectedPatient && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPatientId('')}
+                  className="text-xs text-teal-600 hover:underline"
+                >
+                  Change Patient
+                </button>
+              )}
+            </div>
+
+            {!selectedPatient ? (
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t.searchPatientsPlaceholder}
+                      className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowScannerModal(true)}
+                    title="Scan patient card or QR code"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/80 text-teal-700 dark:text-teal-300 hover:bg-teal-100 text-xs font-semibold transition-colors shrink-0"
+                  >
+                    <ScanLine className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                    <span>Scan QR</span>
+                  </button>
+                </div>
+
+                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl">
+                  {filteredPatients.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-slate-500">
+                      No matching patient found. Tap "Register New Patient" above.
+                    </div>
+                  ) : (
+                    filteredPatients.map((p) => (
+                      <div
+                        key={p.id}
+                        className="w-full px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPatientId(p.id)}
+                          className="text-left flex-1"
+                        >
+                          <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                            {p.fullName}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            <span>{p.clinicNumber}</span>
+                            <span className="mx-1.5">·</span>
+                            <span>{p.age} yrs, {p.gender}</span>
+                            <span className="mx-1.5">·</span>
+                            <span>{p.village}</span>
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setQrPatientForModal(p);
+                            }}
+                            title="View Patient QR Health Pass"
+                            className="p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 hover:text-teal-600 transition-colors"
+                          >
+                            <QrCode className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPatientId(p.id)}
+                            className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline"
+                          >
+                            Select →
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <div className="text-base font-bold text-slate-900 dark:text-white">
+                    {selectedPatient.fullName}
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                    <span>{selectedPatient.clinicNumber}</span>
+                    <span className="mx-1.5">·</span>
+                    <span>{selectedPatient.age} yrs, {selectedPatient.gender}</span>
+                    <span className="mx-1.5">·</span>
+                    <span>{selectedPatient.village}</span>
+                    <span className="mx-1.5">·</span>
+                    <span>{selectedPatient.phone}</span>
+                  </div>
+                  {selectedPatient.knownAllergies.length > 0 && selectedPatient.knownAllergies[0] !== 'None known' && (
+                    <div className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-1">
+                      Allergies: {selectedPatient.knownAllergies.join(', ')}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setQrPatientForModal(selectedPatient)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <QrCode className="w-3.5 h-3.5 text-teal-600" />
+                    <span>QR Pass</span>
+                  </button>
+                  <div className="text-right">
+                    <span className="text-[11px] font-mono text-slate-500">ID #{selectedPatient.clinicNumber}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Step 2: Pre-Consultation Questionnaire */}
+          {selectedPatient && (
+            <form onSubmit={handleSubmitTriage} className="space-y-6">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                    2. {t.preconsultHeader}
+                  </h2>
+                  <div className="flex items-center gap-1.5 text-xs font-medium">
+                    <span className="text-slate-500">Predicted Acuity:</span>
+                    <span
+                      className={`font-semibold uppercase tracking-wider text-[11px] px-2 py-0.5 rounded ${
+                        previewAcuity === 'emergency'
+                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                          : previewAcuity === 'urgent'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                          : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                      }`}
+                    >
+                      {t[previewAcuity]}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Question 1: Reason for visit */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t.qReasonForVisit} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={reasonForVisit}
+                    onChange={(e) => setReasonForVisit(e.target.value)}
+                    placeholder={t.qReasonPlaceholder}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                </div>
+
+                {/* Question 2: Symptoms */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t.qSymptoms}
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {symptomList.map((item) => {
+                      const isSelected = selectedSymptoms.includes(item.key);
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => handleToggleSymptom(item.key)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                            isSelected
+                              ? 'bg-teal-50 border-teal-500 text-teal-800 dark:bg-teal-950 dark:border-teal-400 dark:text-teal-200 font-semibold'
+                              : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="text"
+                    value={symptomNotes}
+                    onChange={(e) => setSymptomNotes(e.target.value)}
+                    placeholder="Additional symptom details, severity notes..."
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 mt-2"
+                  />
+                </div>
+
+                {/* Question 3: Duration */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t.qDuration}
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      type="number"
+                      min="1"
+                      max="100"
+                      value={durationValue}
+                      onChange={(e) => setDurationValue(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                      className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono"
+                    />
+                    <select
+                      value={durationUnit}
+                      onChange={(e) => setDurationUnit(e.target.value as any)}
+                      className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    >
+                      <option value="hours">{t.durationHours}</option>
+                      <option value="days">{t.durationDays}</option>
+                      <option value="weeks">{t.durationWeeks}</option>
+                      <option value="months">{t.durationMonths}</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Question 4: Prior Medication */}
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t.qPriorMeds}
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setTookPriorMeds(false)}
+                      className={`px-4 py-1.5 rounded-lg text-xs font-medium border ${
+                        !tookPriorMeds
+                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent font-semibold'
+                          : 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      {t.no}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTookPriorMeds(true)}
+                      className={`px-4 py-1.5 rounded-lg text-xs font-medium border ${
+                        tookPriorMeds
+                          ? 'bg-teal-600 text-white border-transparent font-semibold'
+                          : 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      {t.yes}
+                    </button>
+                  </div>
+
+                  {tookPriorMeds && (
+                    <div className="mt-2 space-y-1">
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                        {t.qMedDetails}
+                      </label>
+                      <input
+                        type="text"
+                        value={priorMedDetails}
+                        onChange={(e) => setPriorMedDetails(e.target.value)}
+                        placeholder={t.qMedDetailsPlaceholder}
+                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Question 5: Pain Score */}
+                <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <span>{t.painScoreLabel}</span>
+                    <span className="font-mono text-teal-600 font-bold text-sm">{painScore} / 10</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={painScore}
+                    onChange={(e) => setPainScore(parseInt(e.target.value, 10))}
+                    className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-teal-600"
+                  />
+                  <div className="flex justify-between text-[11px] text-slate-500">
+                    <span>{t.painMild}</span>
+                    <span>{t.painModerate}</span>
+                    <span>{t.painSevere}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 3: Triage Vitals */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <Activity className="w-5 h-5 text-teal-600" />
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                    3. {t.vitalsHeader}
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                      {t.systolic}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="120"
+                      value={systolicBp}
+                      onChange={(e) => setSystolicBp(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                      {t.diastolic}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="80"
+                      value={diastolicBp}
+                      onChange={(e) => setDiastolicBp(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                      {t.heartRate}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="72"
+                      value={heartRate}
+                      onChange={(e) => setHeartRate(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                      {t.temperature}
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      placeholder="36.8"
+                      value={temperatureC}
+                      onChange={(e) => setTemperatureC(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                      {t.spo2}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="98"
+                      value={spO2Percent}
+                      onChange={(e) => setSpO2Percent(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                      {t.bloodGlucose}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="100"
+                      value={bloodGlucoseMgDl}
+                      onChange={(e) => setBloodGlucoseMgDl(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                      {t.respiratoryRate}
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="18"
+                      value={respiratoryRate}
+                      onChange={(e) => setRespiratoryRate(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                      {t.weight}
+                    </label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      placeholder="65"
+                      value={weightKg}
+                      onChange={(e) => setWeightKg(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 mt-4"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{t.submitTriage}</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        {/* Right Column: Triage Waiting Queue (5 cols) */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  {t.waitingQueue}
+                </h2>
+                <span className="text-xs text-slate-500 font-mono">
+                  {filteredQueue.length} patients ready for Doctor
+                </span>
+              </div>
+
+              {/* Filter Tabs */}
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-medium">
+                <button
+                  onClick={() => setTriageFilter('all')}
+                  className={`px-2 py-1 rounded-md transition-colors ${
+                    triageFilter === 'all'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setTriageFilter('emergency')}
+                  className={`px-2 py-1 rounded-md transition-colors ${
+                    triageFilter === 'emergency'
+                      ? 'bg-rose-600 text-white shadow-xs font-semibold'
+                      : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {t.emergency}
+                </button>
+                <button
+                  onClick={() => setTriageFilter('urgent')}
+                  className={`px-2 py-1 rounded-md transition-colors ${
+                    triageFilter === 'urgent'
+                      ? 'bg-amber-600 text-white shadow-xs font-semibold'
+                      : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  {t.urgent}
+                </button>
+                <button
+                  onClick={() => setTriageFilter('routine')}
+                  className={`px-2 py-1 rounded-md transition-colors ${
+                    triageFilter === 'routine'
+                      ? 'bg-emerald-600 text-white shadow-xs font-semibold'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                  }`}
+                >
+                  {t.routine}
+                </button>
+              </div>
+            </div>
+
+            {/* Queue List */}
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filteredQueue.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No patients in this queue. Screen and triage a patient on the left to queue them for consultation.
+                </div>
+              ) : (
+                filteredQueue.map((item) => (
+                  <div
+                    key={item.id}
+                    className="py-3.5 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 rounded-xl px-2 transition-colors flex items-start justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            item.triageAcuity === 'emergency'
+                              ? 'bg-rose-500'
+                              : item.triageAcuity === 'urgent'
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
+                          }`}
+                        />
+                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          {item.patientName}
+                        </span>
+                        <span className="text-[11px] font-mono text-slate-400">
+                          {item.clinicNumber}
+                        </span>
+                      </div>
+
+                      <div className="text-xs text-slate-700 dark:text-slate-300 font-medium line-clamp-1">
+                        {item.reasonForVisit}
+                      </div>
+
+                      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{item.durationValue} {item.durationUnit}</span>
+                        <span>·</span>
+                        <span>Pain {item.painScore}/10</span>
+                        {item.tookPriorMedication && (
+                          <>
+                            <span>·</span>
+                            <span className="text-amber-600 dark:text-amber-400">Took meds prior</span>
+                          </>
+                        )}
+                        {item.vitals?.temperatureC && (
+                          <>
+                            <span>·</span>
+                            <span>{item.vitals.temperatureC}°C</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => onSelectPatientForConsult(item.patientId)}
+                      className="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:bg-teal-100 dark:hover:bg-teal-900 transition-colors"
+                    >
+                      <span>Consult</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* New Patient Registration Modal */}
+      {showNewPatientModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <UserPlus className="w-5 h-5 text-teal-600" />
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                  {t.newPatientIntake}
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowNewPatientModal(false)}
+                className="text-slate-400 hover:text-slate-600 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleRegisterPatient} className="py-4 space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newPatientName}
+                  onChange={(e) => setNewPatientName(e.target.value)}
+                  placeholder="e.g. Fatima Zahra Diallo"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Age (Years) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    max="120"
+                    value={newPatientAge}
+                    onChange={(e) => setNewPatientAge(parseInt(e.target.value, 10))}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Gender *
+                  </label>
+                  <select
+                    value={newPatientGender}
+                    onChange={(e) => setNewPatientGender(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  >
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Village / Community *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newPatientVillage}
+                    onChange={(e) => setNewPatientVillage(e.target.value)}
+                    placeholder="e.g. Maya Valley Sector 4"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="text"
+                    value={newPatientPhone}
+                    onChange={(e) => setNewPatientPhone(e.target.value)}
+                    placeholder="+1 555-..."
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Known Drug Allergies (comma separated)
+                </label>
+                <input
+                  type="text"
+                  value={newPatientAllergies}
+                  onChange={(e) => setNewPatientAllergies(e.target.value)}
+                  placeholder="e.g. Penicillin, Aspirin"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Chronic Medical Conditions
+                </label>
+                <input
+                  type="text"
+                  value={newPatientChronic}
+                  onChange={(e) => setNewPatientChronic(e.target.value)}
+                  placeholder="e.g. Hypertension, Asthma"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewPatientModal(false)}
+                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg shadow-xs"
+                >
+                  Register & Continue
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* QR Code Scanner & Quick Loader Modal */}
+      {showScannerModal && (
+        <QRScannerModal
+          onPatientLoaded={handlePatientScanned}
+          onClose={() => setShowScannerModal(false)}
+        />
+      )}
+
+      {/* Patient QR Health Pass Modal */}
+      {qrPatientForModal && (
+        <PatientQRCodeModal
+          patient={qrPatientForModal}
+          language={language}
+          onClose={() => setQrPatientForModal(null)}
+        />
+      )}
+    </div>
+  );
+};

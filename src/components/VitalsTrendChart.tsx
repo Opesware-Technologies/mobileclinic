@@ -1,0 +1,254 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Mobileclinic Historical Vitals Trend Line Chart (Recharts)
+ * Opes Health Systems
+ */
+
+import React, { useState } from 'react';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ReferenceLine,
+} from 'recharts';
+import { Activity, TrendingUp, Thermometer, Droplet, Heart, Scale } from 'lucide-react';
+import { Language } from '../types/index.ts';
+import { offlineDb } from '../db/offlineSqlEngine.ts';
+
+interface VitalsTrendChartProps {
+  patientId: string;
+  patientName: string;
+  language?: Language;
+}
+
+type MetricMode = 'bp' | 'hr_resp' | 'temp_spo2' | 'glucose_weight';
+
+export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
+  patientId,
+  patientName,
+  language = 'en',
+}) => {
+  const [metricMode, setMetricMode] = useState<MetricMode>('bp');
+  const data = offlineDb.getPatientHistoricalVitals(patientId);
+
+  const customTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 rounded-xl shadow-lg text-xs font-sans space-y-1">
+          <div className="font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1">
+            Outreach Visit: {label}
+          </div>
+          {payload.map((entry: any, index: number) => (
+            <div key={`item-${index}`} className="flex items-center justify-between gap-4">
+              <span className="flex items-center gap-1.5" style={{ color: entry.color }}>
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
+                <span className="font-medium text-slate-700 dark:text-slate-300">{entry.name}:</span>
+              </span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                {entry.value} {entry.unit || ''}
+              </span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+      {/* Chart Header & Metric Toggle Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div className="flex items-center gap-2">
+          <Activity className="w-5 h-5 text-teal-600 shrink-0" />
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Historical Vitals Trends ({patientName})
+            </h3>
+            <span className="text-[11px] text-slate-500">
+              Longitudinal tracking across field mobile clinic encounters
+            </span>
+          </div>
+        </div>
+
+        {/* Metric Segmented Buttons */}
+        <div className="flex flex-wrap items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-medium">
+          <button
+            type="button"
+            onClick={() => setMetricMode('bp')}
+            className={`px-2.5 py-1 rounded-md transition-colors ${
+              metricMode === 'bp'
+                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            Blood Pressure
+          </button>
+          <button
+            type="button"
+            onClick={() => setMetricMode('hr_resp')}
+            className={`px-2.5 py-1 rounded-md transition-colors ${
+              metricMode === 'hr_resp'
+                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            Pulse / Resp
+          </button>
+          <button
+            type="button"
+            onClick={() => setMetricMode('temp_spo2')}
+            className={`px-2.5 py-1 rounded-md transition-colors ${
+              metricMode === 'temp_spo2'
+                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            Temp / SpO2
+          </button>
+          <button
+            type="button"
+            onClick={() => setMetricMode('glucose_weight')}
+            className={`px-2.5 py-1 rounded-md transition-colors ${
+              metricMode === 'glucose_weight'
+                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            Glucose / Weight
+          </button>
+        </div>
+      </div>
+
+      {/* Recharts Canvas */}
+      <div className="w-full h-64 pt-2">
+        <ResponsiveContainer width="100%" height="100%">
+          {metricMode === 'bp' ? (
+            <LineChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.6} />
+              <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <YAxis domain={[60, 190]} stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <Tooltip content={customTooltip} />
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
+              <ReferenceLine y={140} label={{ value: 'Stage 1 HTN (140)', fill: '#ef4444', fontSize: 10 }} stroke="#ef4444" strokeDasharray="3 3" />
+              <ReferenceLine y={90} label={{ value: 'Diastolic Limit (90)', fill: '#f59e0b', fontSize: 10 }} stroke="#f59e0b" strokeDasharray="3 3" />
+              <Line
+                type="monotone"
+                dataKey="systolicBp"
+                name="Systolic BP (mmHg)"
+                stroke="#0d9488"
+                strokeWidth={2.5}
+                dot={{ r: 4, fill: '#0d9488' }}
+                activeDot={{ r: 6 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="diastolicBp"
+                name="Diastolic BP (mmHg)"
+                stroke="#2563eb"
+                strokeWidth={2}
+                dot={{ r: 4, fill: '#2563eb' }}
+                activeDot={{ r: 6 }}
+              />
+            </LineChart>
+          ) : metricMode === 'hr_resp' ? (
+            <LineChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.6} />
+              <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <YAxis domain={[40, 160]} stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <Tooltip content={customTooltip} />
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
+              <ReferenceLine y={100} label={{ value: 'Tachycardia (100 bpm)', fill: '#ef4444', fontSize: 10 }} stroke="#ef4444" strokeDasharray="3 3" />
+              <Line
+                type="monotone"
+                dataKey="heartRate"
+                name="Heart Rate (BPM)"
+                stroke="#e11d48"
+                strokeWidth={2.5}
+                dot={{ r: 4, fill: '#e11d48' }}
+                activeDot={{ r: 6 }}
+              />
+            </LineChart>
+          ) : metricMode === 'temp_spo2' ? (
+            <LineChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.6} />
+              <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <YAxis yAxisId="left" domain={[35, 41]} stroke="#ea580c" fontSize={11} tickLine={false} />
+              <YAxis yAxisId="right" orientation="right" domain={[90, 100]} stroke="#0d9488" fontSize={11} tickLine={false} />
+              <Tooltip content={customTooltip} />
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
+              <ReferenceLine yAxisId="left" y={38.0} label={{ value: 'Fever (38.0°C)', fill: '#ea580c', fontSize: 10 }} stroke="#ea580c" strokeDasharray="3 3" />
+              <ReferenceLine yAxisId="right" y={94} label={{ value: 'Low SpO2 (94%)', fill: '#ef4444', fontSize: 10 }} stroke="#ef4444" strokeDasharray="3 3" />
+              <Line
+                yAxisId="left"
+                type="monotone"
+                dataKey="temperatureC"
+                name="Temperature (°C)"
+                stroke="#ea580c"
+                strokeWidth={2.5}
+                dot={{ r: 4, fill: '#ea580c' }}
+                activeDot={{ r: 6 }}
+              />
+              <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="spO2Percent"
+                name="SpO2 (%)"
+                stroke="#0d9488"
+                strokeWidth={2}
+                dot={{ r: 4, fill: '#0d9488' }}
+                activeDot={{ r: 6 }}
+              />
+            </LineChart>
+          ) : (
+            <LineChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.6} />
+              <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
+              <YAxis yAxisId="left" domain={[70, 260]} stroke="#8b5cf6" fontSize={11} tickLine={false} />
+              <YAxis yAxisId="right" orientation="right" domain={[15, 100]} stroke="#059669" fontSize={11} tickLine={false} />
+              <Tooltip content={customTooltip} />
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
+              <ReferenceLine yAxisId="left" y={140} label={{ value: 'Elevated Glucose (140 mg/dL)', fill: '#8b5cf6', fontSize: 10 }} stroke="#8b5cf6" strokeDasharray="3 3" />
+              <Line
+                yAxisId="left"
+                type="monotone"
+                dataKey="bloodGlucoseMgDl"
+                name="Glucose (mg/dL)"
+                stroke="#8b5cf6"
+                strokeWidth={2.5}
+                dot={{ r: 4, fill: '#8b5cf6' }}
+                activeDot={{ r: 6 }}
+              />
+              <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="weightKg"
+                name="Weight (kg)"
+                stroke="#059669"
+                strokeWidth={2}
+                dot={{ r: 4, fill: '#059669' }}
+                activeDot={{ r: 6 }}
+              />
+            </LineChart>
+          )}
+        </ResponsiveContainer>
+      </div>
+
+      {/* Clinical Interpretation Card */}
+      <div className="bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800 text-xs flex items-center justify-between">
+        <span className="text-slate-600 dark:text-slate-400">
+          Showing <strong>{data.length} recorded checkpoints</strong> from field encounters.
+        </span>
+        <span className="text-[11px] font-semibold text-teal-600 dark:text-teal-400 font-mono">
+          Outreach Vitals Log
+        </span>
+      </div>
+    </div>
+  );
+};
