@@ -35,6 +35,7 @@ import {
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { PatientVitalsTrend } from './PatientVitalsTrend.tsx';
+import { TelehealthHistory } from './TelehealthHistory.tsx';
 
 interface PatientOverviewProps {
   patient: Patient;
@@ -310,6 +311,9 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
               )}
             </div>
           </div>
+
+          {/* Telehealth History */}
+          <TelehealthHistory patientId={patient.id} language={language} />
         </div>
 
         {/* Right Column: Timeline & Encounters */}
@@ -413,7 +417,7 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
 
           {/* Quick Action Cards Bottom */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 no-print">
-             <div className="p-5 bg-teal-600 rounded-2xl text-white space-y-3 shadow-lg shadow-teal-600/10 group cursor-pointer hover:bg-teal-700 transition-all active:scale-[0.98]">
+             <div className="p-5 bg-teal-600 rounded-2xl text-white space-y-3 shadow-sm group cursor-pointer hover:bg-teal-700 transition-colors">
                 <div className="flex items-center justify-between">
                    <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
                       <FileText className="w-5 h-5" />
@@ -426,7 +430,7 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
                 </div>
              </div>
 
-             <div className="p-5 bg-blue-600 rounded-2xl text-white space-y-3 shadow-lg shadow-blue-600/10 group cursor-pointer hover:bg-blue-700 transition-all active:scale-[0.98]">
+             <div className="p-5 bg-blue-600 rounded-2xl text-white space-y-3 shadow-sm group cursor-pointer hover:bg-blue-700 transition-colors">
                 <div className="flex items-center justify-between">
                    <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
                       <Calendar className="w-5 h-5" />

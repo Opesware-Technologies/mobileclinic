@@ -41,6 +41,8 @@ import {
   PackageCheck,
   CalendarCheck,
   Activity,
+  GitMerge,
+  ServerCrash,
 } from 'lucide-react';
 import {
   Language,
@@ -51,6 +53,7 @@ import {
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { SyncHealthMonitor } from './SyncHealthMonitor.tsx';
 
 interface SyncQueueDashboardProps {
   language: Language;
@@ -88,6 +91,10 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
   const [filterEntity, setFilterEntity] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Conflict Resolution State
+  const [conflictingItem, setConflictingItem] = useState<SyncQueueItem | null>(null);
+  const [resolutionPayload, setResolutionPayload] = useState<Record<string, any>>({});
 
   // Modals & Panels
   const [inspectingItem, setInspectingItem] = useState<SyncQueueItem | null>(null);
@@ -426,6 +433,51 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
     setTimeout(() => setCopiedSql(false), 2000);
   };
 
+  // --- Sync Conflict Handlers ---
+  const handleSimulateConflict = (item: SyncQueueItem) => {
+    // Simulate server version having different values for some fields
+    const serverPayload = { ...item.payload };
+    if (item.entity === 'patients') {
+      serverPayload.fullName = `(Server) ${item.payload.fullName}`;
+      serverPayload.phone = '+237 000 000 000';
+    } else if (item.entity === 'inventory_items') {
+      serverPayload.stockQuantity = item.payload.stockQuantity + 50;
+    } else {
+      serverPayload.notes = 'Conflicting server-side modification';
+    }
+
+    offlineDb.simulateSyncConflict(item.id, serverPayload);
+    refreshQueue();
+    setBannerNotice({
+      type: 'warning',
+      message: `Conflict simulated for ${item.entity} record ${item.recordId}. Manual resolution required.`,
+    });
+  };
+
+  const openConflictResolver = (item: SyncQueueItem) => {
+    setConflictingItem(item);
+    // Default resolution to local version
+    setResolutionPayload({ ...item.payload });
+  };
+
+  const handleResolveConflict = () => {
+    if (!conflictingItem) return;
+    offlineDb.resolveSyncConflict(conflictingItem.id, resolutionPayload);
+    setConflictingItem(null);
+    refreshQueue();
+    setBannerNotice({
+      type: 'success',
+      message: `Sync conflict resolved for ${conflictingItem.recordId}. Record marked as pending sync with merged data.`,
+    });
+  };
+
+  const toggleConflictField = (field: string, value: any) => {
+    setResolutionPayload(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
   const getEntityIcon = (entity: SyncEntity) => {
     switch (entity) {
       case 'patients':
@@ -451,7 +503,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         return (
           <span
             title={txnId ? `PostgreSQL Txn: ${txnId}` : 'Synced'}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
           >
             <CheckCircle2 className="w-3 h-3" />
             <span>Synced</span>
@@ -459,22 +511,29 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         );
       case 'syncing':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800 animate-pulse">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">
             <RefreshCw className="w-3 h-3 animate-spin" />
             <span>Uplinking...</span>
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
             <AlertTriangle className="w-3 h-3" />
             <span>Failed</span>
+          </span>
+        );
+      case 'conflict':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800">
+            <GitMerge className="w-3 h-3" />
+            <span>Sync Conflict</span>
           </span>
         );
       case 'pending':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
             <Clock className="w-3 h-3" />
             <span>Pending Sync</span>
           </span>
@@ -486,21 +545,21 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Dynamic Connectivity Detection & Batch Sync Prompt */}
       {effectiveOnline && stats.pendingCount > 0 && (
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-teal-800 text-white rounded-2xl p-4 sm:p-5 border border-teal-700 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="p-2.5 bg-white/20 rounded-xl backdrop-blur-xs shrink-0">
-              <Zap className="w-6 h-6 text-emerald-100 animate-bounce" />
+            <div className="p-2.5 bg-teal-900/70 rounded-xl shrink-0">
+              <Zap className="w-6 h-6 text-emerald-300" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-base sm:text-lg">
-                  Internet Uplink Detected!
+                  Internet Uplink Detected
                 </span>
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-white/25 rounded-full">
+                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-teal-900 rounded-md">
                   PostgreSQL 16 Ready
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-emerald-100 mt-0.5">
+              <p className="text-xs sm:text-sm text-teal-100 mt-0.5">
                 {stats.pendingCount} offline field records ({stats.totalSizeKb} KB) are queued and ready to be synchronized with the central database.
               </p>
             </div>
@@ -510,7 +569,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             <button
               onClick={() => handleTriggerBatchSync()}
               disabled={isSyncing}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-white text-emerald-800 hover:bg-emerald-50 active:scale-98 transition shadow-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-white text-teal-900 hover:bg-teal-50 transition shadow-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{isSyncing ? 'Syncing...' : 'Sync All Pending Now'}</span>
@@ -559,14 +618,14 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                 {t.syncQueueTitle}
               </h1>
 
-              {/* Status Pill */}
+              {/* Status Badge */}
               {effectiveOnline ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                   <span>Uplink Active (Online)</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
                   <span className="w-2 h-2 rounded-full bg-amber-500"></span>
                   <span>Van in Remote Field (Offline)</span>
                 </span>
@@ -690,6 +749,18 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
           </div>
         )}
       </div>
+
+      {/* Sync Health Monitor: Signal Quality, Latency & Merge Failure Diagnostics */}
+      <SyncHealthMonitor
+        language={language}
+        queue={queue}
+        effectiveOnline={effectiveOnline}
+        lastSyncTime={lastSyncTime}
+        onRefreshQueue={() => {
+          setQueue(offlineDb.getSyncQueue());
+          onDataMutated();
+        }}
+      />
 
       {/* 4 Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1003,8 +1074,30 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                           <Code2 className="w-4 h-4" />
                         </button>
 
+                        {/* Resolve Conflict */}
+                        {item.status === 'conflict' && (
+                          <button
+                            onClick={() => openConflictResolver(item)}
+                            title="Open Manual Merge Resolver"
+                            className="p-1.5 rounded-lg text-orange-600 bg-orange-50 dark:bg-orange-950/30 hover:bg-orange-100 transition cursor-pointer"
+                          >
+                            <GitMerge className="w-4 h-4" />
+                          </button>
+                        )}
+
+                        {/* Simulate Conflict (Demo only) */}
+                        {item.status === 'pending' && (
+                          <button
+                            onClick={() => handleSimulateConflict(item)}
+                            title="Simulate Sync Conflict for Demo"
+                            className="p-1.5 rounded-lg text-slate-300 hover:text-orange-400 transition cursor-pointer"
+                          >
+                            <ServerCrash className="w-4 h-4" />
+                          </button>
+                        )}
+
                         {/* Individual Sync */}
-                        {item.status !== 'synced' && (
+                        {item.status !== 'synced' && item.status !== 'conflict' && (
                           <button
                             onClick={() => handleSyncSingle(item)}
                             disabled={isSyncing}
@@ -1485,6 +1578,113 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
               >
                 Close
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sync Conflict Resolver Modal */}
+      {conflictingItem && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-xl bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400">
+                  <GitMerge className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white uppercase tracking-tight">Manual Merge: Sync Conflict Detected</h3>
+                  <p className="text-[11px] text-slate-500 font-mono uppercase tracking-widest">
+                    Record ID: {conflictingItem.recordId} · Entity: {conflictingItem.entity}
+                  </p>
+                </div>
+              </div>
+              <button onClick={() => setConflictingItem(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto py-6 space-y-6">
+              <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-900/30 rounded-xl flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-orange-600 mt-0.5 shrink-0" />
+                <p className="text-xs text-orange-800 dark:text-orange-300 leading-relaxed font-medium">
+                  This record was modified on another device before your changes could be synchronized. Select which values to keep for each field to create a merged version.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
+                {Object.entries(conflictingItem.payload).map(([field, localValue]) => {
+                  const serverValue = (conflictingItem as any).serverPayload?.[field];
+                  const hasConflict = serverValue !== undefined && JSON.stringify(localValue) !== JSON.stringify(serverValue);
+                  
+                  return (
+                    <div key={field} className={`p-4 rounded-xl border transition-all ${hasConflict ? 'border-orange-200 bg-orange-50/10 dark:border-orange-900/30' : 'border-slate-100 dark:border-slate-800 bg-slate-50/30'}`}>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{field.replace(/([A-Z])/g, ' $1')}</span>
+                        {hasConflict && <span className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300 text-[8px] font-black uppercase tracking-tighter">Field Conflict</span>}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* Local Option */}
+                        <button 
+                          onClick={() => toggleConflictField(field, localValue)}
+                          className={`text-left p-3 rounded-xl border transition-all ${resolutionPayload[field] === localValue ? 'border-teal-500 bg-teal-50/30 ring-1 ring-teal-500' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'}`}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[9px] font-bold uppercase tracking-tight text-slate-500">Your Local Version</span>
+                            {resolutionPayload[field] === localValue && <CheckCircle2 className="w-3 h-3 text-teal-600" />}
+                          </div>
+                          <div className="text-xs font-mono font-bold text-slate-900 dark:text-white truncate">
+                            {typeof localValue === 'object' ? JSON.stringify(localValue) : String(localValue)}
+                          </div>
+                        </button>
+
+                        {/* Server Option */}
+                        {serverValue !== undefined && (
+                          <button 
+                            onClick={() => toggleConflictField(field, serverValue)}
+                            className={`text-left p-3 rounded-xl border transition-all ${resolutionPayload[field] === serverValue ? 'border-teal-500 bg-teal-50/30 ring-1 ring-teal-500' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'}`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-[9px] font-bold uppercase tracking-tight text-slate-500">Cloud Server Version</span>
+                              {resolutionPayload[field] === serverValue && <CheckCircle2 className="w-3 h-3 text-teal-600" />}
+                            </div>
+                            <div className="text-xs font-mono font-bold text-slate-900 dark:text-white truncate">
+                              {typeof serverValue === 'object' ? JSON.stringify(serverValue) : String(serverValue)}
+                            </div>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <button 
+                onClick={() => setConflictingItem(null)}
+                className="px-4 py-2 text-xs font-bold text-slate-500 uppercase tracking-widest hover:text-slate-800 dark:hover:text-slate-300"
+              >
+                Cancel
+              </button>
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => setResolutionPayload({ ...(conflictingItem as any).serverPayload })}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  Keep Server Entirely
+                </button>
+                <button 
+                  onClick={handleResolveConflict}
+                  className="px-6 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[10px] font-black uppercase tracking-widest cursor-pointer"
+                >
+                  Apply Merged Resolution
+                </button>
+              </div>
             </div>
           </div>
         </div>

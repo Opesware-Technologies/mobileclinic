@@ -36,14 +36,22 @@ import { HospitalRevenueHub } from './components/HospitalRevenueHub.tsx';
 import { InpatientWardManager } from './components/InpatientWardManager.tsx';
 import { SpecializedClinics } from './components/SpecializedClinics.tsx';
 import { LabImagingWorkflow } from './components/LabImagingWorkflow.tsx';
+import { LabManagementDashboard } from './components/LabManagementDashboard.tsx';
 import { ClinicianCommunication } from './components/ClinicianCommunication.tsx';
 import { SystemAdminHub } from './components/SystemAdminHub.tsx';
 import { LoginView } from './components/LoginView.tsx';
 import { PublicHealthAlerts } from './components/PublicHealthAlerts.tsx';
 import { RemoteConsult } from './components/RemoteConsult.tsx';
+import { InsuranceVerifier } from './components/InsuranceVerifier.tsx';
+import { ResourcePlanner } from './components/ResourcePlanner.tsx';
+import { ClinicalIntakeWizard } from './components/ClinicalIntakeWizard.tsx';
+import { FacilityOverview } from './components/FacilityOverview.tsx';
+import { EmergencyBroadcastBanner } from './components/EmergencyBroadcastBanner.tsx';
+import { TriggerEmergencyModal } from './components/TriggerEmergencyModal.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
+import { SaasProgressAuditor } from './components/SaasProgressAuditor.tsx';
 import { useAuth } from './context/AuthContext.tsx';
-import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video } from 'lucide-react';
+import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 
 export default function App() {
   const { currentUser, isAuthenticated, role, logout, switchRole } = useAuth();
@@ -53,6 +61,8 @@ export default function App() {
   const [activeSlipEncounter, setActiveSlipEncounter] = useState<ClinicalEncounter | null>(null);
   const [darkMode, setDarkMode] = useState<boolean>(false);
   const [dataVersion, setDataVersion] = useState<number>(0);
+  const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState<boolean>(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   const t = translations[language];
   const pendingSyncCount = offlineDb.getPendingSyncCount();
@@ -69,7 +79,7 @@ export default function App() {
   // Role-based navigation sync
   useEffect(() => {
     if (role === 'admin' && (currentTab === 'triage' || currentTab === 'consult' || currentTab === 'followups')) {
-      setCurrentTab('reports');
+      setCurrentTab('facility');
     } else if (role === 'clinician' && currentTab === 'patient-portal') {
       setCurrentTab('triage');
     }
@@ -92,7 +102,7 @@ export default function App() {
     if (!user) return;
     // Redirect logic tailored to role:
     if (user.role === 'admin') {
-      setCurrentTab('reports');
+      setCurrentTab('facility');
     } else if (user.role === 'patient') {
       setCurrentTab('patient-portal');
     } else {
@@ -117,6 +127,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors flex flex-col pb-16 lg:pb-0">
+      {/* Real-Time Omnipresent Emergency Broadcast System Banner & Response Overlay */}
+      <EmergencyBroadcastBanner />
+
       {/* Offline Status Top Alert Strip (Quiet, unboxed) */}
       <div className="no-print bg-teal-700 dark:bg-teal-900 text-white text-[11px] font-medium py-1 px-4 text-center flex items-center justify-center gap-2">
         <Database className="w-3.5 h-3.5 text-teal-200" />
@@ -150,15 +163,19 @@ export default function App() {
         onDataMutated={handleDataMutated}
         currentUser={currentUser}
         onLogout={logout}
+        onOpenEmergencyModal={() => setIsEmergencyModalOpen(true)}
+        onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
       />
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Left Sidebar Menu */}
+        {/* Left Sidebar Menu (Desktop Pinned + Mobile/Tablet Drawer) */}
         <Sidebar
           currentTab={currentTab}
           onSelectTab={setCurrentTab}
           language={language}
           role={role}
+          isOpenMobile={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
         />
 
         {/* Main View Area */}
@@ -171,6 +188,15 @@ export default function App() {
           />
         ) : (
           <>
+            {currentTab === 'facility' && (
+              <FacilityOverview
+                key={`facility-${dataVersion}-${language}`}
+                language={language}
+                onOpenEmergencyModal={() => setIsEmergencyModalOpen(true)}
+                onSelectTab={setCurrentTab}
+              />
+            )}
+
             {currentTab === 'triage' && (
               <TriageStation
                 key={`triage-${dataVersion}-${language}`}
@@ -217,6 +243,8 @@ export default function App() {
               <InpatientWardManager
                 key={`ipd-${dataVersion}-${language}`}
                 language={language}
+                onSelectPatientForConsult={handleSelectPatientForConsult}
+                onDataMutated={handleDataMutated}
               />
             )}
 
@@ -224,13 +252,16 @@ export default function App() {
               <SpecializedClinics
                 key={`clinics-${dataVersion}-${language}`}
                 language={language}
+                onSelectPatientForConsult={handleSelectPatientForConsult}
+                onDataMutated={handleDataMutated}
               />
             )}
 
             {currentTab === 'lab' && (
-              <LabImagingWorkflow
+              <LabManagementDashboard
                 key={`lab-${dataVersion}-${language}`}
                 language={language}
+                onDataMutated={handleDataMutated}
               />
             )}
 
@@ -280,6 +311,14 @@ export default function App() {
               />
             )}
 
+            {currentTab === 'audsaas' && (
+              <SaasProgressAuditor
+                key={`audsaas-${dataVersion}-${language}`}
+                language={language}
+                onNavigateTab={(tab) => setCurrentTab(tab)}
+              />
+            )}
+
             {currentTab === 'system' && (
               <SystemAdminHub
                 key={`system-${dataVersion}-${language}`}
@@ -306,6 +345,25 @@ export default function App() {
               <RemoteConsult
                 key={`telehealth-${dataVersion}-${language}`}
                 language={language}
+                onDataMutated={handleDataMutated}
+              />
+            )}
+
+            {currentTab === 'insurance' && (
+              <InsuranceVerifier
+                key={`insurance-${dataVersion}-${language}`}
+              />
+            )}
+
+            {currentTab === 'scheduling' && (
+              <ResourcePlanner
+                key={`scheduling-${dataVersion}-${language}`}
+              />
+            )}
+
+            {currentTab === 'intake' && (
+              <ClinicalIntakeWizard
+                key={`intake-${dataVersion}-${language}`}
               />
             )}
           </>
@@ -314,109 +372,141 @@ export default function App() {
       </div>
 
       {/* Mobile Sticky Thumb Bottom Bar (for viewports < 1024px) */}
-      {role === 'clinician' && (
-        <nav className="lg:hidden no-print fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-7 items-center h-16 px-0.5">
-          <button
-            onClick={() => setCurrentTab('triage')}
-            className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
-              currentTab === 'triage'
-                ? 'text-teal-600 dark:text-teal-400 font-semibold'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-            }`}
-          >
-            <ClipboardList className="w-4 h-4" />
-            <span className="text-[8.5px] tracking-tight mt-1 truncate max-w-[48px]">
-              Triage
-            </span>
-          </button>
+      {role !== 'patient' && (
+        <nav className="lg:hidden no-print fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-6 items-center h-16 px-1">
+          {role === 'clinician' ? (
+            <>
+              <button
+                onClick={() => setCurrentTab('triage')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'triage'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <ClipboardList className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Triage</span>
+              </button>
 
-          <button
-            onClick={() => setCurrentTab('consult')}
-            className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
-              currentTab === 'consult'
-                ? 'text-teal-600 dark:text-teal-400 font-semibold'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-            }`}
-          >
-            <Stethoscope className="w-4 h-4" />
-            <span className="text-[8.5px] tracking-tight mt-1 truncate max-w-[48px]">
-              Consult
-            </span>
-          </button>
+              <button
+                onClick={() => setCurrentTab('consult')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'consult'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <Stethoscope className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Consult</span>
+              </button>
 
-          <button
-            onClick={() => setCurrentTab('directory')}
-            className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
-              currentTab === 'directory'
-                ? 'text-teal-600 dark:text-teal-400 font-semibold'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span className="text-[8.5px] tracking-tight mt-1 truncate max-w-[48px]">
-              Directory
-            </span>
-          </button>
+              <button
+                onClick={() => setCurrentTab('directory')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'directory'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Patients</span>
+              </button>
 
-          <button
-            onClick={() => setCurrentTab('followups')}
-            className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
-              currentTab === 'followups'
-                ? 'text-teal-600 dark:text-teal-400 font-semibold'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-            }`}
-          >
-            <CalendarCheck className="w-4 h-4" />
-            <span className="text-[8.5px] tracking-tight mt-1 truncate max-w-[48px]">
-              Follow-Up
-            </span>
-          </button>
+              <button
+                onClick={() => setCurrentTab('lab')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'lab'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <TestTube2 className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Labs</span>
+              </button>
 
-          <button
-            onClick={() => setCurrentTab('pharmacy')}
-            className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
-              currentTab === 'pharmacy'
-                ? 'text-teal-600 dark:text-teal-400 font-semibold'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-            }`}
-          >
-            <PackageCheck className="w-4 h-4" />
-            <span className="text-[8.5px] tracking-tight mt-1 truncate max-w-[48px]">
-              Pharmacy
-            </span>
-          </button>
+              <button
+                onClick={() => setCurrentTab('billing')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'billing'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <Wallet className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Billing</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => setCurrentTab('facility')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'facility'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Command</span>
+              </button>
 
-          <button
-            onClick={() => setCurrentTab('reports')}
-            className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
-              currentTab === 'reports'
-                ? 'text-teal-600 dark:text-teal-400 font-semibold'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-            }`}
-          >
-            <FileBarChart2 className="w-4 h-4" />
-            <span className="text-[8.5px] tracking-tight mt-1 truncate max-w-[48px]">
-              Reports
-            </span>
-          </button>
+              <button
+                onClick={() => setCurrentTab('audsaas')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'audsaas'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <FileBarChart2 className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Launch Plan</span>
+              </button>
 
+              <button
+                onClick={() => setCurrentTab('billing')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'billing'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <Wallet className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Revenue</span>
+              </button>
+
+              <button
+                onClick={() => setCurrentTab('system')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
+                  currentTab === 'system'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <Settings className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">System</span>
+              </button>
+
+              <button
+                onClick={() => setCurrentTab('sync')}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] relative cursor-pointer ${
+                  currentTab === 'sync'
+                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                <CloudUpload className="w-4 h-4" />
+                <span className="text-[10px] tracking-tight mt-1 truncate">Sync</span>
+              </button>
+            </>
+          )}
+
+          {/* Universal All Modules Drawer Trigger on Mobile */}
           <button
-            onClick={() => setCurrentTab('sync')}
-            className={`flex flex-col items-center justify-center h-full min-h-[44px] relative ${
-              currentTab === 'sync'
-                ? 'text-teal-600 dark:text-teal-400 font-semibold'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-            }`}
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="flex flex-col items-center justify-center h-full min-h-[44px] text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 font-semibold cursor-pointer"
           >
-            <CloudUpload className="w-4 h-4" />
-            <span className="text-[8.5px] tracking-tight mt-1 truncate max-w-[48px]">
-              Sync
-            </span>
-            {pendingSyncCount > 0 && (
-              <span className="absolute top-1 right-1.5 w-3.5 h-3.5 rounded-full bg-amber-500 text-white font-mono text-[8px] font-bold flex items-center justify-center">
-                {pendingSyncCount}
-              </span>
-            )}
+            <LayoutGrid className="w-4 h-4" />
+            <span className="text-[10px] tracking-tight mt-1 truncate">All Modules</span>
           </button>
         </nav>
       )}
@@ -427,6 +517,14 @@ export default function App() {
           encounter={activeSlipEncounter}
           language={language}
           onClose={() => setActiveSlipEncounter(null)}
+        />
+      )}
+
+      {/* Emergency Broadcast Transmitter Modal */}
+      {isEmergencyModalOpen && (
+        <TriggerEmergencyModal
+          language={language}
+          onClose={() => setIsEmergencyModalOpen(false)}
         />
       )}
 

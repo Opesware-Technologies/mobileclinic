@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Navigation Sidebar
+ * MobileEMR Navigation Sidebar (Desktop Pinned + Mobile/Tablet Slide-Over Drawer)
  * Developed by Opes Health Systems
  */
 
@@ -24,15 +24,21 @@ import {
   Network,
   LayoutGrid,
   FileText,
+  Activity,
+  Compass,
+  X,
 } from 'lucide-react';
 import { Language, AppRole } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface SidebarProps {
   currentTab: string;
   onSelectTab: (tab: string) => void;
   language: Language;
   role: AppRole;
+  isOpenMobile?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -40,68 +46,124 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   language,
   role,
+  isOpenMobile = false,
+  onCloseMobile,
 }) => {
   const t = translations[language];
+  const queuedConsultsCount = offlineDb
+    .getRemoteConsults()
+    .filter((r) => r.status === 'queued' || r.status === 'active').length;
 
-  const menuItems = role === 'clinician' ? [
-    { section: 'Clinical', items: [
-      { id: 'triage', label: t.navTriage || 'Triage', icon: ClipboardList },
-      { id: 'consult', label: t.navConsult || 'Consultation', icon: Stethoscope },
-      { id: 'ipd', label: 'Ward/IPD', icon: Bed },
-      { id: 'clinics', label: 'Specialized Programs', icon: LayoutGrid },
-      { id: 'telehealth', label: 'Telehealth', icon: Video },
-    ]},
-    { section: 'Diagnostics', items: [
-      { id: 'lab', label: 'Lab & Radiology', icon: TestTube2 },
-      { id: 'pharmacy', label: 'Pharmacy Store', icon: PackageCheck },
-    ]},
-    { section: 'Operations', items: [
-      { id: 'comm', label: 'Internal Messaging', icon: MessageSquare },
-      { id: 'billing', label: 'Revenue & Billing', icon: Wallet },
-      { id: 'reports', label: 'Outreach Reports', icon: FileBarChart2 },
-      { id: 'alerts', label: 'Public Health Alerts', icon: BellRing },
-    ]},
-    { section: 'System', items: [
-      { id: 'templates', label: 'Document Templates', icon: FileText },
-      { id: 'gateway', label: 'Interop Gateway', icon: Network },
-      { id: 'sync', label: 'PostgreSQL Sync', icon: ShieldCheck },
-    ]}
-  ] : role === 'admin' ? [
-    { section: 'Administration', items: [
-      { id: 'reports', label: 'Operational Reports', icon: FileBarChart2 },
-      { id: 'directory', label: 'Patient Registry (MPI)', icon: Users },
-      { id: 'system', label: 'System Settings', icon: Settings },
-      { id: 'sync', label: 'Sync Manager', icon: ShieldCheck },
-    ]}
-  ] : [];
+  const menuItems =
+    role === 'clinician'
+      ? [
+          {
+            section: 'Clinical',
+            items: [
+              { id: 'facility', label: 'Facility Overview', icon: LayoutGrid },
+              { id: 'triage', label: t.navTriage || 'Triage', icon: ClipboardList },
+              { id: 'intake', label: 'Clinical Intake', icon: Activity },
+              { id: 'consult', label: t.navConsult || 'Consultation', icon: Stethoscope },
+              { id: 'directory', label: 'Patient Directory', icon: Users },
+              { id: 'followups', label: t.navFollowUps || 'Follow-Up Care', icon: CalendarCheck },
+              { id: 'telehealth', label: 'Remote Consult', icon: Video, badge: queuedConsultsCount },
+              { id: 'ipd', label: 'Ward / IPD', icon: Bed },
+              { id: 'clinics', label: 'Specialized Programs', icon: LayoutGrid },
+            ],
+          },
+          {
+            section: 'Diagnostics',
+            items: [
+              { id: 'lab', label: 'Lab & Radiology', icon: TestTube2 },
+              { id: 'pharmacy', label: 'Pharmacy Store', icon: PackageCheck },
+            ],
+          },
+          {
+            section: 'Operations',
+            items: [
+              { id: 'scheduling', label: 'Resource Planner', icon: CalendarCheck },
+              { id: 'insurance', label: 'Insurance Verify', icon: ShieldCheck },
+              { id: 'comm', label: 'Internal Messaging', icon: MessageSquare },
+              { id: 'billing', label: 'Revenue & Billing', icon: Wallet },
+              { id: 'reports', label: 'Outreach Reports', icon: FileBarChart2 },
+              { id: 'alerts', label: 'Public Health Alerts', icon: BellRing },
+            ],
+          },
+          {
+            section: 'System & Audit',
+            items: [
+              { id: 'audsaas', label: 'SaaS Launch Auditor', icon: Compass },
+              { id: 'templates', label: 'Document Templates', icon: FileText },
+              { id: 'gateway', label: 'Interop Gateway', icon: Network },
+              { id: 'sync', label: 'PostgreSQL Sync', icon: ShieldCheck },
+            ],
+          },
+        ]
+      : role === 'admin'
+      ? [
+          {
+            section: 'Administration',
+            items: [
+              { id: 'facility', label: 'Facility Command Center', icon: LayoutGrid },
+              { id: 'audsaas', label: 'SaaS EMR Launch Plan', icon: Compass },
+              { id: 'billing', label: 'Revenue & MoMo Hub', icon: Wallet },
+              { id: 'telehealth', label: 'Remote Consult Gateway', icon: Video, badge: queuedConsultsCount },
+              { id: 'lab', label: 'Laboratory Diagnostics', icon: TestTube2 },
+              { id: 'pharmacy', label: 'Pharmacy Inventory', icon: PackageCheck },
+              { id: 'ipd', label: 'Inpatient Wards (IPD)', icon: Bed },
+              { id: 'reports', label: 'Operational Reports', icon: FileBarChart2 },
+              { id: 'directory', label: 'Patient Registry (MPI)', icon: Users },
+              { id: 'scheduling', label: 'Hospital Resources', icon: CalendarCheck },
+              { id: 'insurance', label: 'Insurance Registry', icon: ShieldCheck },
+              { id: 'alerts', label: 'Public Health Alerts', icon: BellRing },
+              { id: 'gateway', label: 'Interop Gateway', icon: Network },
+              { id: 'system', label: 'System Settings', icon: Settings },
+              { id: 'sync', label: 'Sync Manager', icon: ShieldCheck },
+            ],
+          },
+        ]
+      : [];
 
   if (role === 'patient') return null;
 
-  return (
-    <aside className="no-print hidden lg:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-screen sticky top-0 overflow-y-auto shrink-0 transition-colors">
-      <div className="flex-1 py-6 px-4 space-y-8">
+  const handleSelect = (id: string) => {
+    onSelectTab(id);
+    if (onCloseMobile) onCloseMobile();
+  };
+
+  const renderNavContent = () => (
+    <>
+      <div className="flex-1 py-5 px-3.5 space-y-6">
         {menuItems.map((section, idx) => (
-          <div key={idx} className="space-y-2">
-            <h3 className="px-3 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+          <div key={idx} className="space-y-1.5">
+            <h3 className="px-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
               {section.section}
             </h3>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {section.items.map((item) => {
                 const isActive = currentTab === item.id;
                 return (
                   <button
                     key={item.id}
-                    onClick={() => onSelectTab(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all group ${
+                    onClick={() => handleSelect(item.id)}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-teal-600 text-white shadow-lg shadow-teal-600/20'
-                        : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-teal-700 dark:bg-teal-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <item.icon className={`w-4 h-4 shrink-0 transition-transform ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} />
+                    <item.icon className="w-4 h-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
-                    {isActive && (
-                      <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                    {typeof (item as any).badge === 'number' && (item as any).badge > 0 && (
+                      <span
+                        className={`ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${
+                          isActive
+                            ? 'bg-white text-teal-900'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {(item as any).badge}
+                      </span>
                     )}
                   </button>
                 );
@@ -111,17 +173,55 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ))}
       </div>
 
-      <div className="p-4 border-t border-slate-100 dark:border-slate-800">
-        <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center text-white shadow-sm ring-2 ring-teal-500/20">
+      <div className="p-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 flex items-center gap-3 border border-slate-200/70 dark:border-slate-800">
+          <div className="w-8 h-8 rounded-lg bg-teal-700 dark:bg-teal-600 flex items-center justify-center text-white shrink-0">
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-black text-slate-900 dark:text-white uppercase truncate">V3.4 Stable</p>
-            <p className="text-[9px] text-slate-500 font-bold uppercase tracking-tight truncate">Offline SQL Engine</p>
+            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+              Phase 1 Certified
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              Offline SQLite Engine
+            </p>
           </div>
         </div>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop Pinned Sidebar (>= 1024px) */}
+      <aside className="no-print hidden lg:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0 transition-colors">
+        {renderNavContent()}
+      </aside>
+
+      {/* Mobile & Tablet Slide-Over Drawer (< 1024px) */}
+      {isOpenMobile && (
+        <div className="no-print lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={onCloseMobile}
+          />
+          <aside className="relative z-10 flex flex-col w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-full overflow-y-auto shadow-xl">
+            <div className="px-4 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                EMR Module Navigation
+              </span>
+              <button
+                onClick={onCloseMobile}
+                className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close navigation menu"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {renderNavContent()}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };

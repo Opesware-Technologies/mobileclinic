@@ -25,6 +25,12 @@ export interface UserAccount {
   region: string;
   healthDistrict: string;
   rememberMe?: boolean;
+  biometricCredentials?: Array<{
+    id: string;
+    publicKey: string;
+    counter: number;
+    createdAt: string;
+  }>;
 }
 
 export interface Patient {
@@ -205,7 +211,20 @@ export type DocumentTemplateType =
   | 'lab_referral'
   | 'immunization_record'
   | 'counter_referral'
-  | 'epidemic_notification';
+  | 'epidemic_notification'
+  | 'birth_notification'
+  | 'death_certificate'
+  | 'surgical_consent'
+  | 'admission_form'
+  | 'discharge_summary'
+  | 'prescription_official'
+  | 'anc_followup_detailed'
+  | 'lab_results_report'
+  | 'radiology_report'
+  | 'treatment_sheet'
+  | 'consultation_form'
+  | 'inventory_requisition'
+  | 'staff_schedule_official';
 
 export interface GeneratedDocument {
   id: string;
@@ -221,6 +240,76 @@ export interface GeneratedDocument {
   contentData: Record<string, any>;
   verificationCode: string;
 }
+
+// --- Insurance & Coverage ---
+export type InsuranceProvider = 'CNPS' | 'AXA Mansard' | 'Orange Assurance' | 'MTN Save' | 'Allianz' | 'NSIA' | 'Chanas';
+
+export interface PatientInsurancePolicy {
+  id: string;
+  patientId: string;
+  provider: InsuranceProvider;
+  policyNumber: string;
+  groupNumber?: string;
+  expiryDate: string;
+  coverageLevel: 'Standard' | 'Premium' | 'VIP';
+  status: 'active' | 'expired' | 'suspended' | 'pending_verification';
+  lastVerifiedAt?: string;
+}
+
+export interface InsuranceVerificationLog {
+  id: string;
+  policyId: string;
+  timestamp: string;
+  status: 'verified' | 'denied' | 'error';
+  message: string;
+  verifiedBy: string;
+  isOfflineOverride: boolean;
+}
+
+// --- Resource Scheduling ---
+export type ResourceCategory = 'room' | 'equipment' | 'vehicle';
+
+export interface HospitalResource {
+  id: string;
+  name: string;
+  category: ResourceCategory;
+  description: string;
+  status: 'available' | 'maintenance' | 'out_of_service';
+  location: string;
+}
+
+export interface ResourceBooking {
+  id: string;
+  resourceId: string;
+  purpose: string;
+  patientId?: string;
+  startTime: string;
+  endTime: string;
+  bookedBy: string;
+  status: 'confirmed' | 'pending' | 'cancelled';
+}
+
+export interface StaffShift {
+  id: string;
+  userId: string;
+  userName: string;
+  startTime: string;
+  endTime: string;
+  role: string;
+  assignedArea: string;
+  status: 'scheduled' | 'active' | 'completed' | 'absent';
+}
+
+// --- Audit & Compliance ---
+export type AuditAction = 
+  | 'LOGIN' | 'LOGOUT' 
+  | 'CREATE_PATIENT' | 'UPDATE_PATIENT' | 'DELETE_PATIENT'
+  | 'GENERATE_DOCUMENT' | 'CREATE_ENCOUNTER' | 'CREATE_TRIAGE'
+  | 'EXPORT_DATA' | 'IMPORT_DATA' | 'UPDATE_SYSTEM_CONFIG'
+  | 'RESTOCK_INVENTORY' | 'DISPENSE_INVENTORY'
+  | 'VERIFY_INSURANCE' | 'ENROLL_INSURANCE' | 'BOOK_RESOURCE' | 'CREATE_SHIFT'
+  | 'CREATE_LAB_ORDER' | 'UPDATE_LAB_ORDER' | 'DELETE_LAB_ORDER'
+  | 'CREATE_INVOICE' | 'RECORD_PAYMENT';
 
 export interface MpiPatientRecord {
   ins: string; // Cameroon National Health ID
@@ -269,8 +358,10 @@ export interface InvoiceLine {
   quantity: number;
   unitPrice: number;
   total: number;
-  category: 'consultation' | 'lab' | 'pharmacy' | 'ward' | 'procedure';
+  category: 'consultation' | 'lab' | 'pharmacy' | 'ward' | 'bed' | 'procedure';
 }
+
+export type BillingLineItem = InvoiceLine;
 
 export interface BillingInvoice {
   id: string;
@@ -446,15 +537,12 @@ export interface RemoteConsultRequest {
   status: 'queued' | 'active' | 'completed' | 'canceled';
   reason: string;
   meetingUrl?: string;
+  consultationType?: 'video' | 'audio';
+  durationMinutes?: number;
+  consultationNotes?: string;
+  completedAt?: string;
+  clinicNumber?: string;
 }
-
-// --- Audit & Compliance ---
-export type AuditAction = 
-  | 'LOGIN' | 'LOGOUT' 
-  | 'CREATE_PATIENT' | 'UPDATE_PATIENT' | 'DELETE_PATIENT'
-  | 'GENERATE_DOCUMENT' | 'CREATE_ENCOUNTER' | 'CREATE_TRIAGE'
-  | 'EXPORT_DATA' | 'IMPORT_DATA' | 'UPDATE_SYSTEM_CONFIG'
-  | 'RESTOCK_INVENTORY' | 'DISPENSE_INVENTORY';
 
 export interface AuditLogEntry {
   id: string;
@@ -471,4 +559,120 @@ export interface AuditLogEntry {
 
 
 
+
+
+export interface CdsAlert {
+  id: string;
+  type: 'sepsis' | 'dehydration' | 'hypoxia' | 'hyperglycemia' | 'hypertension';
+  severity: 'warning' | 'critical';
+  title: string;
+  message: string;
+  recommendation: string;
+  triggeredBy: string[]; // e.g. ["High HR", "Low BP"]
+}
+
+// --- Emergency Broadcast System ---
+export type EmergencyCode = 'code_blue' | 'code_red' | 'code_yellow' | 'code_black' | 'code_pink' | 'trauma';
+
+export interface EmergencyBroadcast {
+  id: string;
+  codeType: EmergencyCode;
+  title: string;
+  location: string;
+  wardId?: string;
+  patientName?: string;
+  patientId?: string;
+  initiatorName: string;
+  initiatorRole: string;
+  initiatedAt: string;
+  notes?: string;
+  status: 'active' | 'resolved' | 'acknowledged';
+  acknowledgedBy: Array<{ name: string; role: string; timestamp: string }>;
+  checklist: Array<{ id: string; label: string; checked: boolean; checkedBy?: string; checkedAt?: string }>;
+  resolvedAt?: string;
+  resolvedBy?: string;
+}
+
+// --- Lab Management Dashboard (LIS) ---
+export type LabTestCategory = 'hematology' | 'parasitology' | 'biochemistry' | 'microbiology' | 'serology' | 'urinalysis';
+export type SpecimenCollectionStatus = 'pending_collection' | 'collected' | 'received' | 'processing' | 'completed' | 'rejected';
+export type LabUrgency = 'routine' | 'urgent' | 'stat_emergency';
+
+export interface LabResultItem {
+  parameter: string;
+  value: string;
+  unit: string;
+  referenceRange: string;
+  flag?: 'normal' | 'high' | 'low' | 'critical';
+}
+
+export interface LabOrderRequest {
+  id: string;
+  accessionNumber: string;
+  patientId: string;
+  patientName: string;
+  clinicNumber: string;
+  testCategory: LabTestCategory;
+  testName: string;
+  specimenType: 'blood' | 'serum' | 'urine' | 'sputum' | 'swab' | 'stool' | 'csf';
+  specimenStatus: SpecimenCollectionStatus;
+  urgency: LabUrgency;
+  clinicalIndication: string;
+  requestedBy: string;
+  requestedAt: string;
+  collectedAt?: string;
+  receivedAt?: string;
+  completedAt?: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  results?: LabResultItem[];
+  interpretation?: string;
+  performedBy?: string;
+  verifiedBy?: string;
+}
+
+export interface PlatformSubscription {
+  id: string;
+  hospitalName: string;
+  planName: 'District Hospital Tier' | 'Mobile Van Tier' | 'Regional Referral Tier';
+  amount: number;
+  provider: 'MTN MoMo' | 'Orange Money';
+  reference: string;
+  status: 'successful' | 'pending' | 'failed';
+  timestamp: string;
+  billingCycle: 'monthly' | 'annual';
+}
+
+export type MobileMoneyProvider = 'MTN MoMo' | 'Orange Money';
+export type PaymentScope = 'hospital_collection' | 'platform_subscription';
+
+export interface PaymentGatewayConfig {
+  id: string;
+  provider: MobileMoneyProvider;
+  environment: 'sandbox' | 'production';
+  apiEndpoint: string;
+  primaryKeyMasked: string;
+  secondaryKeyMasked: string;
+  merchantCode: string;
+  callbackWebhookUrl: string;
+  currency: 'XAF';
+  scope: PaymentScope[];
+  isActive: boolean;
+  lastPingStatus: 'healthy' | 'degraded' | 'offline';
+  lastPingTimestamp?: string;
+  disbursementEnabled: boolean;
+}
+
+export interface GatewayApiLog {
+  id: string;
+  timestamp: string;
+  provider: MobileMoneyProvider;
+  scope: PaymentScope;
+  endpoint: string;
+  httpStatus: number;
+  phone: string;
+  amount: number;
+  reference: string;
+  transactionStatus: 'SUCCESSFUL' | 'PENDING' | 'FAILED';
+  rawResponseSnippet: string;
+}
 

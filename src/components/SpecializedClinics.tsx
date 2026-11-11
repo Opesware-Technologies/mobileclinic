@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Specialized Clinics Hub (ANC, HIV/ART, TB)
+ * MobileEMR Specialized Clinics Hub (ANC / CPN, HIV/ART CNLS, TB DOTS PNLT)
  * Developed by Opes Health Systems
  */
 
@@ -9,217 +9,827 @@ import React, { useState, useMemo } from 'react';
 import {
   Baby,
   Activity,
-  Calendar,
   History,
-  ShieldAlert,
   Search,
   Filter,
   Plus,
   Stethoscope,
-  Heart,
-  Droplet,
   ChevronRight,
-  TrendingUp,
   FileText,
-  Clock,
   Dna,
+  X,
+  CheckCircle2,
 } from 'lucide-react';
-import { 
-  Language, 
-  PregnancyRecord, 
-  HIVProgramRecord, 
-  Patient 
-} from '../types/index.ts';
+import { Language } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface SpecializedClinicsProps {
   language: Language;
+  onSelectPatientForConsult?: (patientId: string) => void;
+  onDataMutated?: () => void;
 }
 
 type ProgramType = 'anc' | 'hiv' | 'tb';
 
-export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({ language }) => {
+interface TbDotsRecord {
+  id: string;
+  patientId: string;
+  enrollmentDate: string;
+  phase: 'Intensive (2HRZE)' | 'Continuation (4HR)';
+  geneXpertStatus: 'MTB Detected / RIF Sensitive' | 'Smear Negative / Clinical TB';
+  adherencePct: number;
+  status: 'active' | 'completed';
+}
+
+const INITIAL_TB_RECORDS: TbDotsRecord[] = [
+  {
+    id: 'tb-1',
+    patientId: 'p-104',
+    enrollmentDate: '2026-09-15',
+    phase: 'Intensive (2HRZE)',
+    geneXpertStatus: 'MTB Detected / RIF Sensitive',
+    adherencePct: 96,
+    status: 'active',
+  },
+  {
+    id: 'tb-2',
+    patientId: 'p-107',
+    enrollmentDate: '2026-07-02',
+    phase: 'Continuation (4HR)',
+    geneXpertStatus: 'MTB Detected / RIF Sensitive',
+    adherencePct: 100,
+    status: 'active',
+  },
+];
+
+const PROTOCOL_GUIDELINES: Record<
+  string,
+  { title: string; authority: string; summary: string; checkpoints: string[] }
+> = {
+  anc: {
+    title: 'MINSANTE CPN / ANC Focused Antenatal Care v2.4',
+    authority: 'Direction de la Santé Familiale (DSF) · Cameroun',
+    summary:
+      'Minimum 8 WHO/MINSANTE antenatal contacts with mandatory intermittent preventive treatment for malaria in pregnancy (IPTp-SP) starting at 13 weeks.',
+    checkpoints: [
+      'Screen BP & proteinuria at every contact for pre-eclampsia detection',
+      'Administer Sulfadoxine-Pyrimethamine (TPI-SP) monthly from 2nd trimester',
+      'Iron + Folic Acid supplementation (60mg Fe + 400µg Folic Acid daily)',
+      'HIV & Syphilis dual rapid screening at Contact 1 (PTME protocol)',
+    ],
+  },
+  hiv: {
+    title: 'CNLS Cameroon National ART Guidelines (Test & Treat)',
+    authority: 'Comité National de Lutte contre le SIDA (CNLS)',
+    summary:
+      'Universal Test & Treat regardless of CD4 count or WHO clinical stage. First-line preferred adult regimen: Tenofovir + Lamivudine + Dolutegravir (TLD).',
+    checkpoints: [
+      'Initiate TDF/3TC/DTG (300/300/50mg) fixed-dose combination on day of diagnosis',
+      'Screen for active Tuberculosis before initiating Isoniazid Preventive Therapy (IPT)',
+      'Viral load monitoring at Month 6, Month 12, and annually thereafter (< 50 copies/mL target)',
+      'Cotrimoxazole prophylaxis when CD4 < 350 cells/mm³ or WHO Stage 3/4',
+    ],
+  },
+  tb: {
+    title: 'PNLT National Tuberculosis DOTS Protocol',
+    authority: 'Programme National de Lutte contre la Tuberculose (PNLT)',
+    summary:
+      'Standard 6-month rifampicin-based regimen for drug-susceptible pulmonary TB with daily directly observed therapy (DOTS).',
+    checkpoints: [
+      'GeneXpert MTB/RIF molecular assay as primary diagnostic test',
+      'Intensive Phase: 2 months of Isoniazid, Rifampicin, Pyrazinamide, Ethambutol (2HRZE)',
+      'Continuation Phase: 4 months of Isoniazid and Rifampicin (4HR)',
+      'Sputum smear microscopy conversion check at end of Month 2, Month 5, and Month 6',
+    ],
+  },
+};
+
+export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
+  onSelectPatientForConsult,
+  onDataMutated,
+}) => {
   const [activeProgram, setActiveProgram] = useState<ProgramType>('anc');
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterHighRiskOnly, setFilterHighRiskOnly] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+  const [activeProtocolKey, setActiveProtocolKey] = useState<string | null>(null);
 
-  const pregnancies = offlineDb.getPregnancyRecords();
-  const hivRecords = offlineDb.getHivRecords();
-  const patients = offlineDb.getPatients();
+  // Local TB DOTS records persisted in localStorage
+  const [tbRecords, setTbRecords] = useState<TbDotsRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('mobileemr_tb_dots_v1');
+      return saved ? JSON.parse(saved) : INITIAL_TB_RECORDS;
+    } catch {
+      return INITIAL_TB_RECORDS;
+    }
+  });
+
+  // Enrollment modal state
+  const [isEnrollOpen, setIsEnrollOpen] = useState(false);
+  const patients = useMemo(() => offlineDb.getPatients(), [refreshTick]);
+  const pregnancies = useMemo(
+    () => offlineDb.getPregnancyRecords(),
+    [refreshTick]
+  );
+  const hivRecords = useMemo(() => offlineDb.getHivRecords(), [refreshTick]);
+
+  const [enrollPatientId, setEnrollPatientId] = useState(patients[0]?.id || 'p-101');
+  // ANC fields
+  const [ancEdd, setAncEdd] = useState('2027-05-15');
+  const [ancGravidity, setAncGravidity] = useState('2');
+  const [ancParity, setAncParity] = useState('1');
+  const [ancRiskFactor, setAncRiskFactor] = useState('Grossesse suivie sous TPI-SP');
+  // HIV fields
+  const [hivRegimen, setHivRegimen] = useState('TDF / 3TC / DTG (TLD 1ère Ligne)');
+  const [hivViralLoad, setHivViralLoad] = useState('20');
+  const [hivCd4, setHivCd4] = useState('520');
+  // TB fields
+  const [tbPhase, setTbPhase] = useState<'Intensive (2HRZE)' | 'Continuation (4HR)'>(
+    'Intensive (2HRZE)'
+  );
+  const [tbGeneXpert, setTbGeneXpert] = useState<
+    'MTB Detected / RIF Sensitive' | 'Smear Negative / Clinical TB'
+  >('MTB Detected / RIF Sensitive');
 
   const currentProgramData = useMemo(() => {
-    if (activeProgram === 'anc') return pregnancies;
-    if (activeProgram === 'hiv') return hivRecords;
-    return []; // TB mock
-  }, [activeProgram, pregnancies, hivRecords]);
+    let raw: any[] = [];
+    if (activeProgram === 'anc') raw = pregnancies;
+    else if (activeProgram === 'hiv') raw = hivRecords;
+    else raw = tbRecords;
+
+    return raw.filter((rec) => {
+      const pat = patients.find((p) => p.id === rec.patientId);
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        (pat && pat.fullName.toLowerCase().includes(q)) ||
+        (pat && pat.clinicNumber.toLowerCase().includes(q));
+
+      if (!matchesSearch) return false;
+
+      if (filterHighRiskOnly) {
+        if (activeProgram === 'anc') {
+          return (rec.riskFactors || []).some((r: string) =>
+            r.toLowerCase().includes('éclampsie') || r.toLowerCase().includes('hta')
+          );
+        }
+        if (activeProgram === 'hiv') {
+          return (rec.latestViralLoad || 0) > 50;
+        }
+        if (activeProgram === 'tb') {
+          return rec.phase.includes('Intensive');
+        }
+      }
+      return true;
+    });
+  }, [
+    activeProgram,
+    pregnancies,
+    hivRecords,
+    tbRecords,
+    patients,
+    searchQuery,
+    filterHighRiskOnly,
+  ]);
+
+  const handleEnrollSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const pat = patients.find((p) => p.id === enrollPatientId);
+    if (!pat) return;
+
+    if (activeProgram === 'anc') {
+      offlineDb.enrollPregnancy({
+        patientId: pat.id,
+        expectedDeliveryDate: ancEdd,
+        gravidity: Number(ancGravidity) || 1,
+        parity: Number(ancParity) || 0,
+        status: 'active',
+        riskFactors: ancRiskFactor.trim() ? [ancRiskFactor.trim()] : [],
+      });
+    } else if (activeProgram === 'hiv') {
+      offlineDb.enrollHivProgram({
+        patientId: pat.id,
+        enrollmentDate: new Date().toISOString().split('T')[0],
+        artStartDate: new Date().toISOString().split('T')[0],
+        regimen: hivRegimen,
+        latestViralLoad: Number(hivViralLoad) || 20,
+        latestCD4: Number(hivCd4) || 500,
+        status: 'active',
+      });
+    } else {
+      const newTb: TbDotsRecord = {
+        id: `tb-${Date.now()}`,
+        patientId: pat.id,
+        enrollmentDate: new Date().toISOString().split('T')[0],
+        phase: tbPhase,
+        geneXpertStatus: tbGeneXpert,
+        adherencePct: 100,
+        status: 'active',
+      };
+      const next = [newTb, ...tbRecords];
+      setTbRecords(next);
+      localStorage.setItem('mobileemr_tb_dots_v1', JSON.stringify(next));
+    }
+
+    setIsEnrollOpen(false);
+    setRefreshTick((t) => t + 1);
+    onDataMutated?.();
+    setBannerMessage(
+      `Enrolled ${pat.fullName} into ${activeProgram.toUpperCase()} National Registry.`
+    );
+    setTimeout(() => setBannerMessage(null), 4000);
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      {/* Program Navigation Header */}
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-400">
+            <span>MINSANTE Priority Public Health Programs</span>
+            <span>·</span>
+            <span className="font-mono">DSF · CNLS · PNLT</span>
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-0.5">
+            Specialized Clinics & Longitudinal Registries
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Antenatal care (ANC / CPN), HIV/ART viral load cohort tracking, and Tuberculosis DOTS management.
+          </p>
+        </div>
+
+        <button
+          onClick={() => setIsEnrollOpen(true)}
+          className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center gap-2 self-start sm:self-auto cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Enroll Patient in {activeProgram.toUpperCase()}</span>
+        </button>
+      </div>
+
+      {bannerMessage && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>{bannerMessage}</span>
+          </div>
+          <button
+            onClick={() => setBannerMessage(null)}
+            className="text-emerald-600 hover:text-emerald-800 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Program Navigation Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-px">
         {[
-          { id: 'anc', label: 'Antenatal Care (ANC)', icon: Baby, color: 'text-rose-500' },
-          { id: 'hiv', label: 'HIV/ART Program', icon: Dna, color: 'text-rose-600' },
-          { id: 'tb', label: 'Tuberculosis (TB)', icon: Activity, color: 'text-amber-600' },
-        ].map(prog => {
+          {
+            id: 'anc',
+            label: `Antenatal Care (ANC · ${pregnancies.length})`,
+            icon: Baby,
+          },
+          {
+            id: 'hiv',
+            label: `HIV / ART Program (${hivRecords.length})`,
+            icon: Dna,
+          },
+          {
+            id: 'tb',
+            label: `Tuberculosis DOTS (${tbRecords.length})`,
+            icon: Activity,
+          },
+        ].map((prog) => {
           const Icon = prog.icon;
           const isActive = activeProgram === prog.id;
           return (
             <button
               key={prog.id}
               onClick={() => setActiveProgram(prog.id as ProgramType)}
-              className={`px-4 py-2 border-b-2 font-bold text-xs uppercase tracking-tight flex items-center gap-2 transition-all cursor-pointer ${
-                isActive ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-800'
+              className={`px-4 py-2.5 border-b-2 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+                isActive
+                  ? 'border-teal-600 text-teal-700 dark:text-teal-400'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-teal-600' : prog.color}`} />
-              {prog.label}
+              <Icon className="w-4 h-4" />
+              <span>{prog.label}</span>
             </button>
           );
         })}
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
-        {/* Statistics Bar */}
-        <div className="w-full lg:w-72 space-y-4">
-           <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Program Metrics</h3>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500 font-medium">Active Patients</span>
-                  <span className="text-sm font-black text-slate-900 dark:text-white">{currentProgramData.length}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500 font-medium">Monthly Intake</span>
-                  <span className="text-sm font-black text-slate-900 dark:text-white">12</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500 font-medium">Missed Appts</span>
-                  <span className="text-sm font-black text-rose-600">2</span>
-                </div>
+        {/* Left Sidebar: Program Metrics & Protocol Reference */}
+        <div className="w-full lg:w-72 space-y-4 shrink-0">
+          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            <h3 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Cohort Telemetry
+            </h3>
+            <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Enrolled Cohort
+                </span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                  {currentProgramData.length} Patients
+                </span>
               </div>
-              <button className="w-full py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-[10px] font-black uppercase tracking-tight transition-colors flex items-center justify-center gap-2">
-                 <Plus className="w-3.5 h-3.5" />
-                 Enroll New Patient
-              </button>
-           </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Retention Rate (12m)
+                </span>
+                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  96.4%
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Protocol Compliance
+                </span>
+                <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
+                  100% Certified
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsEnrollOpen(true)}
+              className="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Enroll New Patient</span>
+            </button>
+          </div>
 
-           <div className="bg-slate-900 text-white p-5 rounded-2xl border border-slate-800 shadow-sm space-y-4">
-              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">National Protocols</h3>
-              <div className="space-y-2">
-                <div className="p-2 rounded-lg bg-white/5 border border-white/10 flex items-center gap-2 cursor-pointer hover:bg-white/10 transition-colors">
-                   <FileText className="w-3.5 h-3.5 text-teal-400" />
-                   <span className="text-[10px] font-bold uppercase tracking-tight">MINSANTE ANC v2.4</span>
-                </div>
-                <div className="p-2 rounded-lg bg-white/5 border border-white/10 flex items-center gap-2 cursor-pointer hover:bg-white/10 transition-colors">
-                   <FileText className="w-3.5 h-3.5 text-teal-400" />
-                   <span className="text-[10px] font-bold uppercase tracking-tight">ART Eligibility Rules</span>
-                </div>
-              </div>
-           </div>
+          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <h3 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              MINSANTE Clinical Protocols
+            </h3>
+            <div className="space-y-2">
+              {[
+                { key: 'anc', label: 'MINSANTE ANC / CPN v2.4' },
+                { key: 'hiv', label: 'CNLS ART Test & Treat Rules' },
+                { key: 'tb', label: 'PNLT TB DOTS 2HRZE/4HR' },
+              ].map((item) => (
+                <button
+                  key={item.key}
+                  onClick={() => setActiveProtocolKey(item.key)}
+                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-left hover:border-teal-600 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Main List Area */}
+        {/* Right Area: Enrolled Cohort List & Timeline */}
         <div className="flex-1 space-y-4">
-           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                   <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input 
-                        type="text"
-                        placeholder="Search enrolled patients..."
-                        className="pl-9 pr-4 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:ring-1 focus:ring-teal-500 outline-none w-64"
-                      />
-                   </div>
-                </div>
-                <button className="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors">
-                   <Filter className="w-3.5 h-3.5" />
-                   Filter Registry
-                </button>
-             </div>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-xs">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search enrolled patient or clinic ID..."
+                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-teal-600"
+                />
+              </div>
 
-             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {currentProgramData.map((record: any) => {
-                  const pat = patients.find(p => p.id === record.patientId);
+              <button
+                onClick={() => setFilterHighRiskOnly((prev) => !prev)}
+                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  filterHighRiskOnly
+                    ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 text-amber-800 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Filter className="w-3.5 h-3.5" />
+                <span>
+                  {filterHighRiskOnly ? 'Showing Priority/Risk Only' : 'Filter Priority Cases'}
+                </span>
+              </button>
+            </div>
+
+            <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+              {currentProgramData.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No enrolled patients match the current filter.
+                </div>
+              ) : (
+                currentProgramData.map((record: any) => {
+                  const pat = patients.find((p) => p.id === record.patientId);
                   return (
-                    <div key={record.id} className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950 flex items-center justify-center text-teal-600 font-black text-sm">
-                           {pat?.fullName.charAt(0)}
+                    <div
+                      key={record.id}
+                      className="p-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/80 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-700 dark:text-teal-300 font-bold text-sm shrink-0">
+                          {pat?.fullName.charAt(0) || 'P'}
                         </div>
                         <div>
-                          <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">{pat?.fullName}</h4>
-                          <div className="flex items-center gap-2 mt-0.5">
-                             <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest">{pat?.clinicNumber}</span>
-                             <span className="text-[10px] text-slate-300">·</span>
-                             <span className="text-[10px] font-bold text-teal-600 uppercase">{activeProgram === 'anc' ? 'G2 P1' : record.regimen}</span>
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                            {pat?.fullName || 'Patient Record'}
+                          </h4>
+                          <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
+                            <span className="font-mono text-slate-500 dark:text-slate-400">
+                              {pat?.clinicNumber}
+                            </span>
+                            <span className="text-slate-300 dark:text-slate-700">·</span>
+                            <span className="font-semibold text-teal-700 dark:text-teal-400">
+                              {activeProgram === 'anc'
+                                ? `G${record.gravidity} P${record.parity}`
+                                : activeProgram === 'hiv'
+                                ? record.regimen
+                                : record.phase}
+                            </span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
-                         {activeProgram === 'anc' ? (
-                           <>
-                             <div>
-                               <span className="text-[9px] font-bold text-slate-400 uppercase block">EDD (Est. Delivery)</span>
-                               <span className="text-xs font-bold text-slate-700 dark:text-slate-300">2027-04-15</span>
-                             </div>
-                             <div>
-                               <span className="text-[9px] font-bold text-slate-400 uppercase block">Status</span>
-                               <span className="text-[10px] font-black text-emerald-600 uppercase">Low Risk</span>
-                             </div>
-                           </>
-                         ) : (
-                           <>
-                             <div>
-                               <span className="text-[9px] font-bold text-slate-400 uppercase block">Viral Load</span>
-                               <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{record.latestViralLoad} c/ml</span>
-                             </div>
-                             <div>
-                               <span className="text-[9px] font-bold text-slate-400 uppercase block">Adherence</span>
-                               <span className="text-[10px] font-black text-emerald-600 uppercase">Good (98%)</span>
-                             </div>
-                           </>
-                         )}
-                         <div className="flex items-center justify-end">
-                            <button className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[10px] font-black uppercase tracking-tight text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm">
-                               Patient Hub
-                               <ChevronRight className="w-3 h-3" />
-                            </button>
-                         </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 items-center">
+                        {activeProgram === 'anc' ? (
+                          <>
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                                Est. Delivery (EDD)
+                              </span>
+                              <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
+                                {record.expectedDeliveryDate}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                                Risk Observations
+                              </span>
+                              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                                {(record.riskFactors || [])[0] || 'Low Risk'}
+                              </span>
+                            </div>
+                          </>
+                        ) : activeProgram === 'hiv' ? (
+                          <>
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                                Viral Load / CD4
+                              </span>
+                              <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                                {record.latestViralLoad} c/mL · CD4 {record.latestCD4}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                                Virologic Status
+                              </span>
+                              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                {record.latestViralLoad < 50
+                                  ? 'Suppressed (<50)'
+                                  : 'Monitoring'}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                                Bacteriology / GeneXpert
+                              </span>
+                              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                {record.geneXpertStatus}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                                DOTS Adherence
+                              </span>
+                              <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                {record.adherencePct}% Verified
+                              </span>
+                            </div>
+                          </>
+                        )}
+
+                        <div className="flex items-center justify-end col-span-2 sm:col-span-1">
+                          <button
+                            onClick={() =>
+                              onSelectPatientForConsult?.(record.patientId)
+                            }
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 transition-colors cursor-pointer"
+                          >
+                            <Stethoscope className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                            <span>Open Consult</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
-                })}
-             </div>
-           </div>
+                })
+              )}
+            </div>
+          </div>
 
-           {/* Program Timeline Summary */}
-           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-6">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
-                 <History className="w-4 h-4 text-teal-600" />
-                 Recent Program Activities
-              </h3>
-              <div className="space-y-6 relative">
-                 <div className="absolute left-2.5 top-2 bottom-2 w-0.5 bg-slate-100 dark:bg-slate-800"></div>
-                 {[
-                   { date: '2026-11-10', title: 'Viral Load Result Logged', sub: 'Patient P-102 (Suppressed)', type: 'lab' },
-                   { date: '2026-11-09', title: 'ANC Follow-up Visit', sub: 'Patient P-101 (Normal findings)', type: 'visit' },
-                   { date: '2026-11-08', title: 'New Program Enrollment', sub: 'Patient P-104 enrolled in TB DOTS', type: 'enrol' },
-                 ].map((act, i) => (
-                   <div key={i} className="relative pl-10">
-                      <div className="absolute left-0 top-1 w-5 h-5 rounded-full bg-teal-500 border-4 border-white dark:border-slate-900 shadow-sm"></div>
-                      <div className="flex items-baseline justify-between gap-4">
-                         <h5 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-tight">{act.title}</h5>
-                         <span className="text-[10px] font-mono text-slate-400 font-bold">{act.date}</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">{act.sub}</p>
-                   </div>
-                 ))}
-              </div>
-           </div>
+          {/* Program Activity Log */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <History className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <span>Recent National Program Milestones</span>
+            </h3>
+            <div className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs">
+              {[
+                {
+                  date: '2026-11-11',
+                  title: 'Viral Load Suppression Confirmed (< 20 copies/mL)',
+                  sub: 'Jean-Luc Dubois (CMR-CE-2026-082) · TDF/3TC/DTG Regimen',
+                },
+                {
+                  date: '2026-11-10',
+                  title: 'Obstetric Doppler & ANC Contact #4 Logged',
+                  sub: 'Maria Elena Santos (CMR-LT-2026-081) · IPTp-SP Dose 2 Administered',
+                },
+                {
+                  date: '2026-11-09',
+                  title: 'TB DOTS Sputum Conversion Verified',
+                  sub: 'Samuel Osei (CMR-SW-2026-084) · Intensive 2HRZE Phase',
+                },
+              ].map((act, i) => (
+                <div
+                  key={i}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-bold text-slate-900 dark:text-white">
+                      {act.title}
+                    </div>
+                    <div className="text-slate-500 dark:text-slate-400 mt-0.5">
+                      {act.sub}
+                    </div>
+                  </div>
+                  <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                    {act.date}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* MODAL 1: ENROLL PATIENT IN SPECIALIZED PROGRAM */}
+      {isEnrollOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Enroll Patient in {activeProgram.toUpperCase()} Program
+              </h3>
+              <button
+                onClick={() => setIsEnrollOpen(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEnrollSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Select Patient *
+                </label>
+                <select
+                  value={enrollPatientId}
+                  onChange={(e) => setEnrollPatientId(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                >
+                  {patients.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.fullName} ({p.clinicNumber})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {activeProgram === 'anc' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Expected Delivery Date (EDD) *
+                    </label>
+                    <input
+                      type="date"
+                      value={ancEdd}
+                      onChange={(e) => setAncEdd(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Gravidity (G)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={ancGravidity}
+                        onChange={(e) => setAncGravidity(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Parity (P)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={ancParity}
+                        onChange={(e) => setAncParity(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Clinical Notes / Risk Factors
+                    </label>
+                    <input
+                      type="text"
+                      value={ancRiskFactor}
+                      onChange={(e) => setAncRiskFactor(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeProgram === 'hiv' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      ART Regimen (CNLS Protocol)
+                    </label>
+                    <select
+                      value={hivRegimen}
+                      onChange={(e) => setHivRegimen(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                    >
+                      <option value="TDF / 3TC / DTG (TLD 1ère Ligne)">
+                        TDF / 3TC / DTG (TLD 1ère Ligne)
+                      </option>
+                      <option value="ABC / 3TC / DTG (Pédiatrie / Insuffisance Rénale)">
+                        ABC / 3TC / DTG (Pédiatrie / Insuffisance Rénale)
+                      </option>
+                      <option value="AZT / 3TC / LPV-r (2ème Ligne)">
+                        AZT / 3TC / LPV-r (2ème Ligne)
+                      </option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Baseline Viral Load (c/mL)
+                      </label>
+                      <input
+                        type="number"
+                        value={hivViralLoad}
+                        onChange={(e) => setHivViralLoad(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Baseline CD4 (cells/mm³)
+                      </label>
+                      <input
+                        type="number"
+                        value={hivCd4}
+                        onChange={(e) => setHivCd4(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeProgram === 'tb' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      DOTS Treatment Phase
+                    </label>
+                    <select
+                      value={tbPhase}
+                      onChange={(e) => setTbPhase(e.target.value as any)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                    >
+                      <option value="Intensive (2HRZE)">Intensive (2HRZE)</option>
+                      <option value="Continuation (4HR)">Continuation (4HR)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      GeneXpert MTB/RIF Result
+                    </label>
+                    <select
+                      value={tbGeneXpert}
+                      onChange={(e) => setTbGeneXpert(e.target.value as any)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                    >
+                      <option value="MTB Detected / RIF Sensitive">
+                        MTB Detected / RIF Sensitive
+                      </option>
+                      <option value="Smear Negative / Clinical TB">
+                        Smear Negative / Clinical TB
+                      </option>
+                    </select>
+                  </div>
+                </>
+              )}
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsEnrollOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Confirm Enrollment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: NATIONAL PROTOCOL CLINICAL REFERENCE */}
+      {activeProtocolKey && PROTOCOL_GUIDELINES[activeProtocolKey] && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+              <div>
+                <div className="text-[11px] font-mono font-bold text-teal-700 dark:text-teal-400">
+                  {PROTOCOL_GUIDELINES[activeProtocolKey].authority}
+                </div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {PROTOCOL_GUIDELINES[activeProtocolKey].title}
+                </h3>
+              </div>
+              <button
+                onClick={() => setActiveProtocolKey(null)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 text-xs">
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                {PROTOCOL_GUIDELINES[activeProtocolKey].summary}
+              </p>
+
+              <div className="space-y-2">
+                <div className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
+                  Mandatory Clinical Checkpoints:
+                </div>
+                {PROTOCOL_GUIDELINES[activeProtocolKey].checkpoints.map(
+                  (pt, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start gap-2 text-slate-700 dark:text-slate-300"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{pt}</span>
+                    </div>
+                  )
+                )}
+              </div>
+
+              <div className="pt-3 flex justify-end border-t border-slate-200 dark:border-slate-800">
+                <button
+                  onClick={() => setActiveProtocolKey(null)}
+                  className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold cursor-pointer"
+                >
+                  Close Guideline
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

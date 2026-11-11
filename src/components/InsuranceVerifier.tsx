@@ -1,0 +1,558 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * MobileEMR Insurance & Mutual Health Coverage Verifier
+ * Supports CNPS, Community Mutuelles & Private Insurers with Offline Override,
+ * Policy Enrollment & Interactive Co-Pay Estimator
+ * Developed by Opes Health Systems
+ */
+
+import React, { useState, useEffect, useMemo } from 'react';
+import { offlineDb } from '../db/offlineSqlEngine.ts';
+import {
+  PatientInsurancePolicy,
+  InsuranceVerificationLog,
+  InsuranceProvider,
+  Patient,
+} from '../types/index.ts';
+import {
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  ShieldCheck,
+  Search,
+  ShieldAlert,
+  History,
+  Plus,
+  Calculator,
+  X,
+} from 'lucide-react';
+
+function parseCoveragePercentage(coverageLevel?: string): number {
+  if (!coverageLevel) return 0;
+  if (coverageLevel === 'VIP') return 90;
+  if (coverageLevel === 'Premium') return 80;
+  if (coverageLevel === 'Standard') return 70;
+  const match = coverageLevel.match(/(\d+)\s*%/);
+  return match ? Math.min(100, Math.max(0, parseInt(match[1], 10))) : 80;
+}
+
+export const InsuranceVerifier: React.FC = () => {
+  const [policies, setPolicies] = useState<PatientInsurancePolicy[]>([]);
+  const [patients, setPatients] = useState<Record<string, Patient>>({});
+  const [patientList, setPatientList] = useState<Patient[]>([]);
+  const [logs, setLogs] = useState<InsuranceVerificationLog[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedPolicy, setSelectedPolicy] = useState<PatientInsurancePolicy | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  // Interactive Co-Pay Calculator State
+  const [estimateAmountXaf, setEstimateAmountXaf] = useState<number>(25000);
+
+  // New Policy Enrollment Modal State
+  const [showEnrollModal, setShowEnrollModal] = useState(false);
+  const [enrollPatientId, setEnrollPatientId] = useState('pat-1');
+  const [enrollProvider, setEnrollProvider] = useState<InsuranceProvider>('CNPS');
+  const [enrollPolicyNumber, setEnrollPolicyNumber] = useState('CNPS-2026-99412');
+  const [enrollCoverageLevel, setEnrollCoverageLevel] = useState<'Standard' | 'Premium' | 'VIP'>('Premium');
+  const [enrollExpiryDate, setEnrollExpiryDate] = useState('2027-12-31');
+
+  useEffect(() => {
+    const allPolicies = offlineDb.getInsurancePolicies();
+    setPolicies(allPolicies);
+    setLogs(offlineDb.getInsuranceVerificationLogs());
+    if (allPolicies.length > 0) {
+      setSelectedPolicy(allPolicies[0]);
+    }
+
+    const allPats = offlineDb.getPatients();
+    setPatientList(allPats);
+    if (allPats.length > 0) {
+      setEnrollPatientId(allPats[0].id);
+    }
+    const patientMap: Record<string, Patient> = {};
+    allPats.forEach((p) => {
+      patientMap[p.id] = p;
+    });
+    setPatients(patientMap);
+  }, []);
+
+  const handleVerify = (isOverride: boolean) => {
+    if (!selectedPolicy) return;
+    setIsVerifying(true);
+
+    const delay = isOverride ? 150 : 500;
+
+    setTimeout(() => {
+      const currentUser = offlineDb.getCurrentUser();
+      offlineDb.verifyInsurancePolicy(
+        selectedPolicy.id,
+        currentUser?.fullName || 'System Admin',
+        isOverride
+      );
+
+      setLogs(offlineDb.getInsuranceVerificationLogs());
+      const updated = offlineDb.getInsurancePolicies();
+      setPolicies(updated);
+      setSelectedPolicy((prev) => {
+        if (!prev) return null;
+        return updated.find((p) => p.id === prev.id) || prev;
+      });
+      setIsVerifying(false);
+    }, delay);
+  };
+
+  const handleEnrollPolicy = (e: React.FormEvent) => {
+    e.preventDefault();
+    const created = offlineDb.createInsurancePolicy({
+      patientId: enrollPatientId,
+      provider: enrollProvider,
+      policyNumber: enrollPolicyNumber,
+      coverageLevel: enrollCoverageLevel,
+      status: 'active',
+      expiryDate: new Date(enrollExpiryDate).toISOString(),
+      lastVerifiedAt: new Date().toISOString(),
+    });
+    const updated = offlineDb.getInsurancePolicies();
+    setPolicies(updated);
+    setSelectedPolicy(created);
+    setShowEnrollModal(false);
+  };
+
+  const filteredPolicies = policies.filter((p) => {
+    const patient = patients[p.patientId];
+    const patientName = patient?.fullName.toLowerCase() || '';
+    const policyNum = p.policyNumber.toLowerCase();
+    const provider = p.provider.toLowerCase();
+    const query = searchQuery.toLowerCase();
+    return (
+      patientName.includes(query) ||
+      policyNum.includes(query) ||
+      provider.includes(query)
+    );
+  });
+
+  const coPayBreakdown = useMemo(() => {
+    const pct = selectedPolicy ? parseCoveragePercentage(selectedPolicy.coverageLevel) : 0;
+    const insurerShare = Math.round((estimateAmountXaf * pct) / 100);
+    const patientCoPay = Math.max(0, estimateAmountXaf - insurerShare);
+    return { pct, insurerShare, patientCoPay };
+  }, [selectedPolicy, estimateAmountXaf]);
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+            Insurance & Coverage Verification
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Validate patient policy eligibility against CNPS, Community Mutuelles, and corporate insurers with automatic co-pay calculation
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+            <input
+              type="text"
+              placeholder="Search patient, provider, or policy #..."
+              className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:border-teal-600 outline-none transition-colors"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <button
+            onClick={() => setShowEnrollModal(true)}
+            className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Register Policy</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Policy List & History */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                Enrolled Patient Policies ({filteredPolicies.length})
+              </h2>
+              <span className="text-[11px] font-mono text-slate-500">
+                CNPS · Mutuelles · Corporate
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th className="px-5 py-3">Patient</th>
+                    <th className="px-5 py-3">Insurer / Mutuelle</th>
+                    <th className="px-5 py-3">Coverage Tier</th>
+                    <th className="px-5 py-3">Policy Number</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                  {filteredPolicies.map((p) => {
+                    const isSelected = selectedPolicy?.id === p.id;
+                    return (
+                      <tr
+                        key={p.id}
+                        className={`transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-teal-50/70 dark:bg-teal-950/30'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                        }`}
+                        onClick={() => setSelectedPolicy(p)}
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                            {patients[p.patientId]?.fullName || 'Registered Patient'}
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                            {patients[p.patientId]?.clinicNumber}
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          {p.provider}
+                        </td>
+                        <td className="px-5 py-3.5 text-xs font-bold text-teal-700 dark:text-teal-400">
+                          {p.coverageLevel}
+                        </td>
+                        <td className="px-5 py-3.5 text-xs font-mono text-slate-600 dark:text-slate-400">
+                          {p.policyNumber}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {p.status === 'active' ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                              <CheckCircle className="h-3.5 w-3.5" /> Active
+                            </span>
+                          ) : p.status === 'expired' ? (
+                            <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 text-xs font-semibold">
+                              <XCircle className="h-3.5 w-3.5" /> Expired
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 text-xs font-semibold capitalize">
+                              <AlertTriangle className="h-3.5 w-3.5" /> {p.status.replace('_', ' ')}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          <button
+                            className="text-teal-700 dark:text-teal-400 hover:underline text-xs font-semibold cursor-pointer"
+                            onClick={() => setSelectedPolicy(p)}
+                          >
+                            Select
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {filteredPolicies.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                        No insurance policies found matching your search.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <History className="h-4 w-4 text-slate-500" />
+                Verification Audit Log ({logs.length})
+              </h2>
+            </div>
+            <div className="max-h-80 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800">
+              {logs.length > 0 ? (
+                logs.map((log) => (
+                  <div key={log.id} className="px-6 py-3.5 flex items-start justify-between gap-4">
+                    <div className="flex gap-3">
+                      <div
+                        className={`mt-0.5 p-2 rounded-lg shrink-0 ${
+                          log.status === 'verified'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {log.status === 'verified' ? (
+                          <CheckCircle className="h-4 w-4" />
+                        ) : (
+                          <XCircle className="h-4 w-4" />
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          {log.message}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          <span>Verified by {log.verifiedBy}</span>
+                          <span> · </span>
+                          <span className="font-mono">{new Date(log.timestamp).toLocaleString()}</span>
+                          {log.isOfflineOverride && (
+                            <>
+                              <span> · </span>
+                              <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                                Offline Certificate Override
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="px-6 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No verification events logged yet.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Action & Co-Pay Estimator Panel */}
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-5">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Policy Verification Console
+            </h3>
+
+            {selectedPolicy ? (
+              <div className="space-y-5">
+                <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+                  <div>
+                    <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                      Beneficiary
+                    </div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                      {patients[selectedPolicy.patientId]?.fullName}
+                    </div>
+                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                      {patients[selectedPolicy.patientId]?.phone}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                    <div>
+                      <div className="text-[10px] text-slate-400 uppercase font-semibold">
+                        Provider
+                      </div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-white mt-0.5">
+                        {selectedPolicy.provider}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-400 uppercase font-semibold">
+                        Coverage Tier
+                      </div>
+                      <div className="text-xs font-bold text-teal-700 dark:text-teal-400 mt-0.5">
+                        {selectedPolicy.coverageLevel}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <button
+                    disabled={isVerifying}
+                    onClick={() => handleVerify(false)}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    {isVerifying ? (
+                      <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <ShieldCheck className="h-4 w-4" />
+                    )}
+                    <span>Verify Eligibility Now</span>
+                  </button>
+
+                  <button
+                    disabled={isVerifying}
+                    onClick={() => handleVerify(true)}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-white dark:bg-slate-800 border border-amber-400 dark:border-amber-700 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-xl text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    <ShieldAlert className="h-4 w-4" />
+                    <span>Manual Offline Voucher Override</span>
+                  </button>
+                </div>
+
+                {/* Interactive Co-Pay Calculator */}
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                    <Calculator className="h-4 w-4 text-teal-600" />
+                    <span>Point-of-Care Co-Pay Estimator</span>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      Estimated Hospital Bill (XAF)
+                    </label>
+                    <input
+                      type="number"
+                      min={1000}
+                      step={500}
+                      value={estimateAmountXaf}
+                      onChange={(e) => setEstimateAmountXaf(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                      <span>Insurer Share ({coPayBreakdown.pct}%):</span>
+                      <span className="font-mono font-bold text-blue-600 dark:text-blue-400">
+                        {coPayBreakdown.insurerShare.toLocaleString()} XAF
+                      </span>
+                    </div>
+                    <div className="flex justify-between font-bold text-slate-900 dark:text-white pt-1 border-t border-slate-200 dark:border-slate-700">
+                      <span>Patient Co-Pay (MoMo/Cash):</span>
+                      <span className="font-mono text-teal-700 dark:text-teal-400">
+                        {coPayBreakdown.patientCoPay.toLocaleString()} XAF
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-10 text-center space-y-3">
+                <ShieldCheck className="h-8 w-8 text-slate-400" />
+                <div>
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    No Policy Selected
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Select a patient policy from the table to verify coverage.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* REGISTER NEW INSURANCE POLICY MODAL */}
+      {showEnrollModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl relative">
+            <button
+              onClick={() => setShowEnrollModal(false)}
+              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-teal-600" />
+              Register Patient Insurance Policy
+            </h3>
+            <p className="text-xs text-slate-500 mb-4">
+              Link a patient to CNPS, a community mutuelle, or a corporate insurer for automated billing co-pay deductions.
+            </p>
+
+            <form onSubmit={handleEnrollPolicy} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">
+                  Patient Beneficiary
+                </label>
+                <select
+                  value={enrollPatientId}
+                  onChange={(e) => setEnrollPatientId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                >
+                  {patientList.map((pat) => (
+                    <option key={pat.id} value={pat.id}>
+                      {pat.fullName} ({pat.clinicNumber})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">
+                  Insurer / Mutuelle Provider
+                </label>
+                <select
+                  value={enrollProvider}
+                  onChange={(e) => setEnrollProvider(e.target.value as InsuranceProvider)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                >
+                  <option value="CNPS">CNPS (National Social Insurance)</option>
+                  <option value="AXA Mansard">AXA Mansard Health</option>
+                  <option value="NSIA">NSIA Assurances Santé</option>
+                  <option value="Orange Assurance">Orange Assurance Santé</option>
+                  <option value="MTN Save">MTN Save Mutual Health</option>
+                  <option value="Allianz">Allianz Cameroon Health</option>
+                  <option value="Chanas">Chanas Assurances</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">
+                  Policy / Matricule Number
+                </label>
+                <input
+                  type="text"
+                  value={enrollPolicyNumber}
+                  onChange={(e) => setEnrollPolicyNumber(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">
+                  Coverage Tier Percentage
+                </label>
+                <select
+                  value={enrollCoverageLevel}
+                  onChange={(e) => setEnrollCoverageLevel(e.target.value as 'Standard' | 'Premium' | 'VIP')}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                >
+                  <option value="Standard">Standard Tier (70% Coverage)</option>
+                  <option value="Premium">Premium Tier (80% Coverage)</option>
+                  <option value="VIP">VIP Corporate Tier (90% Coverage)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">
+                  Expiration Date
+                </label>
+                <input
+                  type="date"
+                  value={enrollExpiryDate}
+                  onChange={(e) => setEnrollExpiryDate(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowEnrollModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-500 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Enroll & Activate Policy
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

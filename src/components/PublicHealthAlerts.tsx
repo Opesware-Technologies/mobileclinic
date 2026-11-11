@@ -82,16 +82,16 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({ language
             categoryIcon = Syringe;
           }
 
-          if (alert.severity === 'critical') severityColor = 'bg-rose-600 text-white shadow-rose-500/20';
-          else if (alert.severity === 'high') severityColor = 'bg-amber-500 text-white shadow-amber-500/20';
-          else if (alert.severity === 'medium') severityColor = 'bg-blue-600 text-white shadow-blue-500/20';
-          else severityColor = 'bg-teal-600 text-white shadow-teal-500/20';
+          if (alert.severity === 'critical') severityColor = 'bg-rose-600 text-white';
+          else if (alert.severity === 'high') severityColor = 'bg-amber-500 text-white';
+          else if (alert.severity === 'medium') severityColor = 'bg-blue-600 text-white';
+          else severityColor = 'bg-teal-600 text-white';
 
           return (
             <div key={alert.id} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col group hover:border-teal-400 transition-colors">
               <div className="p-5 flex-1 space-y-4">
                  <div className="flex items-center justify-between">
-                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest shadow-lg ${severityColor}`}>
+                    <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest ${severityColor}`}>
                        {alert.severity}
                     </span>
                     <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">{alert.publishedDate}</span>
@@ -136,7 +136,7 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({ language
                     <ArrowRight className="w-3 h-3" />
                  </button>
                  {alert.severity === 'critical' && (
-                    <div className="flex items-center gap-1 text-rose-600 animate-pulse">
+                    <div className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
                        <ShieldAlert className="w-3 h-3" />
                        <span className="text-[9px] font-black uppercase">Mandatory Response</span>
                     </div>

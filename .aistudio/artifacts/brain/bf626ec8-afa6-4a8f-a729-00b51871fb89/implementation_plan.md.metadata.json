@@ -1,6 +1,0 @@
-{
-  "summary":  "Comprehensive architectural revision detailing the Offline SQL Database strategy for Mobileclinic. Incorporates embedded in-browser SQLite (via WebAssembly) for 100% offline relational SQL persistence without internet, bi-directional SQLite-to-PostgreSQL edge sync protocol, exportable .sql database dumps, and van-edge Spring Boot/H2/SQLite field deployment patterns.",
-  "updatedAt":  "2026-11-10T21:29:33.909987166Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}

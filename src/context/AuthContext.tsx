@@ -8,6 +8,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
+import { biometricService } from '../services/biometricService.ts';
 
 interface AuthContextType {
   currentUser: UserAccount | null;
@@ -17,6 +18,9 @@ interface AuthContextType {
   logout: () => void;
   switchRole: (newRole: AppRole) => void;
   updateCurrentUser: (user: UserAccount) => void;
+  loginWithBiometrics: () => Promise<{ success: boolean; user?: UserAccount; error?: string }>;
+  registerBiometrics: () => Promise<{ success: boolean; error?: string }>;
+  isBiometricAvailable: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -84,6 +88,51 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const [isBiometricAvailable, setIsBiometricAvailable] = useState(false);
+
+  useEffect(() => {
+    biometricService.isAvailable().then(setIsBiometricAvailable);
+  }, []);
+
+  const loginWithBiometrics = async () => {
+    try {
+      const users = offlineDb.getUsers();
+      const allCreds = users.flatMap((u: UserAccount) => u.biometricCredentials || []).map((c) => ({ id: c.id }));
+      
+      if (allCreds.length === 0) {
+        return { success: false, error: 'No biometric credentials registered on this device.' };
+      }
+
+      const credentialId = await biometricService.authenticate(allCreds);
+      if (!credentialId) return { success: false, error: 'Biometric verification cancelled.' };
+
+      const result = offlineDb.loginWithBiometrics(credentialId);
+      if (result.success && result.user) {
+        setCurrentUser(result.user);
+        setIsAuthenticated(true);
+      }
+      return result;
+    } catch (e) {
+      return { success: false, error: 'Biometric authentication failed.' };
+    }
+  };
+
+  const registerBiometrics = async () => {
+    if (!currentUser) return { success: false, error: 'You must be signed in to register biometrics.' };
+    
+    try {
+      const cred = await biometricService.register(currentUser);
+      if (cred) {
+        offlineDb.addBiometricCredential(currentUser.id, cred);
+        updateCurrentUser(offlineDb.getCurrentUser()!);
+        return { success: true };
+      }
+      return { success: false, error: 'Registration cancelled.' };
+    } catch (e) {
+      return { success: false, error: 'Biometric registration failed.' };
+    }
+  };
+
   const role: AppRole = currentUser?.role || 'clinician';
 
   return (
@@ -96,6 +145,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         logout,
         switchRole,
         updateCurrentUser,
+        loginWithBiometrics,
+        registerBiometrics,
+        isBiometricAvailable,
       }}
     >
       {children}

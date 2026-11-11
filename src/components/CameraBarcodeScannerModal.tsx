@@ -362,15 +362,15 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
           {/* Optical Targeting Reticle Overlay */}
           {cameraActive && !detectedPatient && (
             <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-6">
-              <div className="w-56 h-56 border-2 border-teal-400/90 rounded-2xl relative flex items-center justify-center shadow-[0_0_20px_rgba(45,212,191,0.25)]">
+              <div className="w-56 h-56 border-2 border-teal-400/90 rounded-2xl relative flex items-center justify-center">
                 {/* 4 Corner brackets */}
                 <div className="absolute -top-1 -left-1 w-5 h-5 border-t-3 border-l-3 border-teal-300 rounded-tl-lg" />
                 <div className="absolute -top-1 -right-1 w-5 h-5 border-t-3 border-r-3 border-teal-300 rounded-tr-lg" />
                 <div className="absolute -bottom-1 -left-1 w-5 h-5 border-b-3 border-l-3 border-teal-300 rounded-bl-lg" />
                 <div className="absolute -bottom-1 -right-1 w-5 h-5 border-b-3 border-r-3 border-teal-300 rounded-br-lg" />
 
-                {/* Animated Scanning Laser Line */}
-                <div className="w-full h-0.5 bg-gradient-to-r from-teal-400 via-emerald-300 to-teal-400 shadow-[0_0_12px_#2dd4bf] animate-bounce" />
+                {/* Scanning Laser Line */}
+                <div className="w-full h-0.5 bg-teal-400" />
               </div>
 
               <span className="text-[11px] text-teal-200 font-mono mt-4 bg-slate-950/80 px-3 py-1 rounded-full border border-teal-500/30 backdrop-blur-xs">

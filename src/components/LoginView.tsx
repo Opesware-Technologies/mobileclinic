@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Language, AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
+import { useAuth } from '../context/AuthContext.tsx';
 
 interface LoginViewProps {
   language: Language;
@@ -40,6 +41,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   onLoginSuccess,
   darkMode,
 }) => {
+  const { loginWithBiometrics, isBiometricAvailable } = useAuth();
   const [selectedRole, setSelectedRole] = useState<AppRole>('clinician');
   const [emailOrId, setEmailOrId] = useState('');
   const [password, setPassword] = useState('');
@@ -47,7 +49,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isBiometricLoading, setIsBiometricLoading] = useState(false);
   const [validationErrors, setValidationErrors] = useState<{ email?: string; password?: string }>({});
+
+  const handleBiometricLogin = async () => {
+    setErrorMsg(null);
+    setIsBiometricLoading(true);
+    const res = await loginWithBiometrics();
+    setIsBiometricLoading(false);
+
+    if (res.success && res.user) {
+      onLoginSuccess(res.user);
+    } else if (res.error) {
+      setErrorMsg(res.error);
+    }
+  };
 
   // Check for remembered user credentials on mount
   useEffect(() => {
@@ -437,6 +453,33 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   </>
                 )}
               </button>
+
+              {isBiometricAvailable && (
+                <div className="space-y-4">
+                  <div className="relative py-2">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-slate-200 dark:border-slate-800"></div>
+                    </div>
+                    <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest text-slate-400">
+                      <span className="bg-white dark:bg-slate-900 px-3">Secure Biometric Alternative</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleBiometricLogin}
+                    disabled={isBiometricLoading || isSubmitting}
+                    className="w-full py-2.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-teal-600 text-teal-700 dark:text-teal-400 font-bold text-xs shadow-xs transition cursor-pointer flex items-center justify-center gap-2 hover:bg-teal-50 dark:hover:bg-teal-900/30 disabled:opacity-50"
+                  >
+                    {isBiometricLoading ? (
+                      <div className="h-4 w-4 border-2 border-teal-600/30 border-t-teal-600 rounded-full animate-spin" />
+                    ) : (
+                      <Fingerprint className="w-4 h-4" />
+                    )}
+                    <span>Biometric Verification</span>
+                  </button>
+                </div>
+              )}
             </form>
 
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-center">

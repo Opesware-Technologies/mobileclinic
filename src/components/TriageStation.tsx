@@ -23,7 +23,7 @@ import {
   ScanLine,
   X,
 } from 'lucide-react';
-import { Patient, Language, TriageAcuity, VitalSigns } from '../types/index.ts';
+import { Patient, Language, TriageAcuity, VitalSigns, CdsAlert } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
@@ -129,6 +129,11 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   const automatedTriageResult = useMemo(() => {
     return offlineDb.calculateAutomatedTriageScore(previewVitals, painScore, selectedPatient?.age);
   }, [previewVitals, painScore, selectedPatient?.age]);
+
+  const cdsAlerts = useMemo(() => {
+    if (!previewVitals.systolicBp && !previewVitals.heartRate && !previewVitals.temperatureC && !previewVitals.spO2Percent) return [];
+    return offlineDb.evaluateCdsRules(previewVitals, selectedPatient?.age);
+  }, [previewVitals, selectedPatient?.age]);
 
   const previewAcuity = automatedTriageResult.acuity;
 
@@ -784,6 +789,41 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     <span>{automatedTriageResult.recommendedAction}</span>
                   </div>
                 </div>
+
+                {/* Real-time CDS Alerts Layer */}
+                {cdsAlerts.length > 0 && (
+                  <div className="space-y-3 mt-4">
+                    {cdsAlerts.map((alert) => (
+                      <div
+                        key={alert.id}
+                        className={`p-4 rounded-xl border ${
+                          alert.severity === 'critical'
+                            ? 'bg-rose-50 border-rose-300 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-100'
+                            : 'bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-100'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <AlertCircle className={`w-5 h-5 ${alert.severity === 'critical' ? 'text-rose-600' : 'text-amber-600'}`} />
+                          <h3 className="font-black uppercase tracking-tight text-xs">{alert.title}</h3>
+                        </div>
+                        <p className="text-xs font-medium leading-relaxed mb-2">
+                          {alert.message}
+                        </p>
+                        <div className="p-2.5 rounded-lg bg-white/60 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800 text-[11px]">
+                          <strong className="block mb-0.5">National Health Protocol Action:</strong>
+                          <span className="italic">{alert.recommendation}</span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {alert.triggeredBy.map((trig, idx) => (
+                            <span key={idx} className="px-1.5 py-0.5 rounded bg-black/5 text-[9px] font-bold uppercase">
+                              {trig}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <button
                   type="submit"

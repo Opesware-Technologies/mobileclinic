@@ -98,7 +98,7 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
             <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-teal-400" />
             <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-teal-400" />
             <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-teal-400" />
-            <div className="w-full h-0.5 bg-teal-400/80 shadow-[0_0_8px_#2dd4bf] animate-bounce" />
+            <div className="w-full h-0.5 bg-teal-400" />
           </div>
 
           <span className="text-[11px] text-teal-300 font-mono mt-2">

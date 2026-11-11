@@ -216,7 +216,7 @@ export const IntegrationGateway: React.FC<IntegrationGatewayProps> = ({
             }`}
             title="Simulate central cloud outage and verify local offline disaster recovery"
           >
-            <Radio className={`w-3.5 h-3.5 ${disasterModeActive ? 'animate-pulse text-white' : 'text-amber-500'}`} />
+            <Radio className={`w-3.5 h-3.5 ${disasterModeActive ? 'text-white' : 'text-amber-500'}`} />
             <span>{disasterModeActive ? 'Disaster Recovery Active (Satellite Mode)' : 'Simulate Cloud Blackout'}</span>
           </button>
         </div>

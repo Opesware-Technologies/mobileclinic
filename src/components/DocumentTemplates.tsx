@@ -31,6 +31,11 @@ import {
   ArrowRightLeft,
   Flame,
   FileCheck,
+  Heart,
+  Clipboard,
+  Package,
+  Users,
+  XCircle,
 } from 'lucide-react';
 import {
   Language,
@@ -336,10 +341,76 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     icon: Award,
                   },
                   {
+                    type: 'birth_notification' as DocumentTemplateType,
+                    title: 'Déclaration de Naissance (Avis de Naissance)',
+                    desc: 'Official hospital record for civil status registration',
+                    icon: Baby,
+                  },
+                  {
+                    type: 'death_certificate' as DocumentTemplateType,
+                    title: 'Certificat de Décès (Constat de Décès)',
+                    desc: 'Medical certification of death and clinical cause',
+                    icon: XCircle,
+                  },
+                  {
+                    type: 'surgical_consent' as DocumentTemplateType,
+                    title: 'Consentement Éclairé Pré-Opératoire',
+                    desc: 'Informed consent for surgical procedures & anesthesia',
+                    icon: ShieldCheck,
+                  },
+                  {
+                    type: 'admission_form' as DocumentTemplateType,
+                    title: 'Fiche d’Admission Hospitalière (IPD)',
+                    desc: 'Patient admission record for ward placement',
+                    icon: Building2,
+                  },
+                  {
+                    type: 'discharge_summary' as DocumentTemplateType,
+                    title: 'Compte Rendu d’Hospitalisation (Discharge)',
+                    desc: 'Clinical summary and post-discharge treatment plan',
+                    icon: FileCheck,
+                  },
+                  {
+                    type: 'prescription_official' as DocumentTemplateType,
+                    title: 'Ordonnance Médicale Officielle',
+                    desc: 'Standardized medication prescription for pharmacy',
+                    icon: Stethoscope,
+                  },
+                  {
                     type: 'lab_referral' as DocumentTemplateType,
                     title: 'Bulletin de Référé & Examen de Laboratoire',
                     desc: 'Biological investigations to regional reference laboratories',
                     icon: TestTube2,
+                  },
+                  {
+                    type: 'lab_results_report' as DocumentTemplateType,
+                    title: 'Rapport de Résultats de Laboratoire',
+                    desc: 'Official validation of biological test findings',
+                    icon: CheckCircle2,
+                  },
+                  {
+                    type: 'radiology_report' as DocumentTemplateType,
+                    title: 'Rapport d’Imagerie Médicale (Radiologie)',
+                    desc: 'Interpretation of X-ray, Ultrasound, or CT findings',
+                    icon: FileText,
+                  },
+                  {
+                    type: 'anc_followup_detailed' as DocumentTemplateType,
+                    title: 'Fiche de Suivi Prénatal (ANC Detailed)',
+                    desc: 'Comprehensive antenatal care monitoring record',
+                    icon: Heart,
+                  },
+                  {
+                    type: 'treatment_sheet' as DocumentTemplateType,
+                    title: 'Feuille de Surveillance & Traitements',
+                    desc: 'Nursing administration and vitals monitoring sheet',
+                    icon: Clock,
+                  },
+                  {
+                    type: 'consultation_form' as DocumentTemplateType,
+                    title: 'Fiche de Consultation Générale / Spécialisée',
+                    desc: 'Clinical encounter and physical examination record',
+                    icon: Clipboard,
                   },
                   {
                     type: 'immunization_record' as DocumentTemplateType,
@@ -358,6 +429,18 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     title: 'Fiche de Notification Immédiate (SIMR / IDSR)',
                     desc: 'Mandatory surveillance for Cholera, Yellow Fever, Mpox, etc.',
                     icon: Flame,
+                  },
+                  {
+                    type: 'inventory_requisition' as DocumentTemplateType,
+                    title: 'Bon de Réquisition de Pharmacie / Stock',
+                    desc: 'Internal request for medical supplies and medicines',
+                    icon: Package,
+                  },
+                  {
+                    type: 'staff_schedule_official' as DocumentTemplateType,
+                    title: 'Tableau de Garde & Planning du Personnel',
+                    desc: 'Official facility-wide staff shift roster',
+                    icon: Users,
                   },
                 ].map((tmpl) => {
                   const Icon = tmpl.icon;

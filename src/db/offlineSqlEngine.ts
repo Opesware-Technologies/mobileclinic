@@ -42,6 +42,18 @@ import {
   RemoteConsultRequest,
   AuditLogEntry,
   AuditAction,
+  PatientInsurancePolicy,
+  InsuranceVerificationLog,
+  HospitalResource,
+  ResourceBooking,
+  StaffShift,
+  CdsAlert,
+  LabOrderRequest,
+  LabResultItem,
+  SpecimenCollectionStatus,
+  PlatformSubscription,
+  PaymentGatewayConfig,
+  GatewayApiLog,
 } from '../types/index.ts';
 import {
   INITIAL_INVOICES,
@@ -56,7 +68,15 @@ import {
   INITIAL_MESSAGES,
   INITIAL_SMS_LOGS,
   INITIAL_ALERTS,
-  INITIAL_REMOTE_CONSULTS
+  INITIAL_REMOTE_CONSULTS,
+  INITIAL_POLICIES,
+  INITIAL_RESOURCES,
+  INITIAL_BOOKINGS,
+  INITIAL_SHIFTS,
+  INITIAL_LAB_ORDERS,
+  INITIAL_SUBSCRIPTIONS,
+  INITIAL_GATEWAY_CONFIGS,
+  INITIAL_GATEWAY_LOGS,
 } from './initialHospitalData.ts';
 
 const STORAGE_KEY = 'mobileemr_offline_sql_db_v3';
@@ -90,6 +110,15 @@ interface DatabaseState {
   alerts?: PublicHealthAlert[];
   remoteConsults?: RemoteConsultRequest[];
   auditLogs?: AuditLogEntry[];
+  policies?: PatientInsurancePolicy[];
+  verificationLogs?: InsuranceVerificationLog[];
+  resources?: HospitalResource[];
+  bookings?: ResourceBooking[];
+  shifts?: StaffShift[];
+  labOrders?: LabOrderRequest[];
+  platformSubscriptions?: PlatformSubscription[];
+  gatewayConfigs?: PaymentGatewayConfig[];
+  gatewayLogs?: GatewayApiLog[];
 }
 
 export const INITIAL_USERS: UserAccount[] = [
@@ -105,6 +134,14 @@ export const INITIAL_USERS: UserAccount[] = [
     region: 'Littoral',
     healthDistrict: 'District de Santé de Bonassama',
     rememberMe: true,
+    biometricCredentials: [
+      {
+        id: 'bio-cred-dr-kwame-mensah',
+        publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEkwame112999MensahFingerprintKeyMockBase64==',
+        counter: 14,
+        createdAt: '2026-10-15T08:00:00Z',
+      },
+    ],
   },
   {
     id: 'u-2',
@@ -118,6 +155,14 @@ export const INITIAL_USERS: UserAccount[] = [
     region: 'Far North',
     healthDistrict: 'District de Santé de Maroua Urbain',
     rememberMe: false,
+    biometricCredentials: [
+      {
+        id: 'bio-cred-nurse-fatima-zahra',
+        publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfatima22888ZahraFingerprintKeyMockBase64==',
+        counter: 9,
+        createdAt: '2026-10-18T10:30:00Z',
+      },
+    ],
   },
   {
     id: 'u-3',
@@ -1001,6 +1046,10 @@ class OfflineSqlEngine {
             alerts: parsed.alerts || INITIAL_ALERTS,
             remoteConsults: parsed.remoteConsults || INITIAL_REMOTE_CONSULTS,
             auditLogs: parsed.auditLogs || this.getInitialAuditLogs(),
+            labOrders: parsed.labOrders || INITIAL_LAB_ORDERS,
+            platformSubscriptions: parsed.platformSubscriptions || INITIAL_SUBSCRIPTIONS,
+            gatewayConfigs: parsed.gatewayConfigs || INITIAL_GATEWAY_CONFIGS,
+            gatewayLogs: parsed.gatewayLogs || INITIAL_GATEWAY_LOGS,
           };
         }
       }
@@ -1033,6 +1082,10 @@ class OfflineSqlEngine {
       alerts: INITIAL_ALERTS,
       remoteConsults: INITIAL_REMOTE_CONSULTS,
       auditLogs: this.getInitialAuditLogs(),
+      labOrders: INITIAL_LAB_ORDERS,
+      platformSubscriptions: INITIAL_SUBSCRIPTIONS,
+      gatewayConfigs: INITIAL_GATEWAY_CONFIGS,
+      gatewayLogs: INITIAL_GATEWAY_LOGS,
     };
   }
 
@@ -1363,6 +1416,106 @@ class OfflineSqlEngine {
     ];
   }
 
+  public evaluateCdsRules(vitals: VitalSigns, age: number = 30): CdsAlert[] {
+    const alerts: CdsAlert[] = [];
+    const { systolicBp, heartRate, temperatureC, respiratoryRate, bloodGlucoseMgDl, spO2Percent } = vitals;
+
+    // 1. Sepsis Risk Evaluation (Based on SIRS & qSOFA)
+    let sepsisTriggers: string[] = [];
+    if (temperatureC && (temperatureC > 38.3 || temperatureC < 36)) sepsisTriggers.push(`Abnormal Temp: ${temperatureC}°C`);
+    if (heartRate && heartRate > 90) sepsisTriggers.push(`Tachycardia: ${heartRate} bpm`);
+    if (respiratoryRate && respiratoryRate > 20) sepsisTriggers.push(`Tachypnea: ${respiratoryRate} bpm`);
+    if (systolicBp && systolicBp <= 100) sepsisTriggers.push(`Low SBP: ${systolicBp} mmHg`);
+
+    if (sepsisTriggers.length >= 3 || (systolicBp && systolicBp <= 100 && respiratoryRate && respiratoryRate >= 22)) {
+      alerts.push({
+        id: `cds-sepsis-${Date.now()}`,
+        type: 'sepsis',
+        severity: 'critical',
+        title: 'Sepsis Risk Detected',
+        message: 'Patient meets 3+ SIRS criteria or qSOFA positive (Low BP + High RR). High risk of systemic infection.',
+        recommendation: 'Immediate clinician review. Start IV fluids and broad-spectrum antibiotics per MINSANTE protocol. Consider urgent transfer.',
+        triggeredBy: sepsisTriggers,
+      });
+    }
+
+    // 2. Severe Dehydration Evaluation
+    let dehydrationTriggers: string[] = [];
+    const isPediatric = age < 15;
+    
+    if (isPediatric) {
+      if (heartRate && ((age < 5 && heartRate > 140) || (age >= 5 && heartRate > 120))) dehydrationTriggers.push(`Marked Tachycardia: ${heartRate} bpm`);
+      const hypotensionThreshold = 70 + (2 * age);
+      if (systolicBp && systolicBp < hypotensionThreshold) dehydrationTriggers.push(`Pediatric Hypotension: ${systolicBp} mmHg (<${hypotensionThreshold})`);
+    } else {
+      if (heartRate && heartRate > 110) dehydrationTriggers.push(`High HR: ${heartRate} bpm`);
+      if (systolicBp && systolicBp < 90) dehydrationTriggers.push(`Low SBP: ${systolicBp} mmHg`);
+    }
+
+    if (dehydrationTriggers.length >= 2) {
+      alerts.push({
+        id: `cds-dehydration-${Date.now()}`,
+        type: 'dehydration',
+        severity: 'critical',
+        title: 'Severe Dehydration / Shock',
+        message: 'Physiological signs indicate potential hypovolemic shock or severe fluid loss.',
+        recommendation: 'Assess skin turgor and capillary refill. Initiate IV rehydration (Normal Saline/Ringer\'s) immediately.',
+        triggeredBy: dehydrationTriggers,
+      });
+    }
+
+    // 3. Critical Hypoxia
+    if (spO2Percent && spO2Percent < 90) {
+      alerts.push({
+        id: `cds-hypoxia-${Date.now()}`,
+        type: 'hypoxia',
+        severity: 'critical',
+        title: 'Critical Hypoxia Detected',
+        message: `Oxygen saturation is critically low (${spO2Percent}%).`,
+        recommendation: 'Administer high-flow oxygen immediately. Monitor respiratory effort and airway patency.',
+        triggeredBy: [`SpO2: ${spO2Percent}%`],
+      });
+    } else if (spO2Percent && spO2Percent < 94) {
+      alerts.push({
+        id: `cds-hypoxia-warn-${Date.now()}`,
+        type: 'hypoxia',
+        severity: 'warning',
+        title: 'Moderate Hypoxia',
+        message: `Oxygen saturation is below normal (${spO2Percent}%).`,
+        recommendation: 'Monitor SpO2 closely. Position patient for optimal ventilation.',
+        triggeredBy: [`SpO2: ${spO2Percent}%`],
+      });
+    }
+
+    // 4. Hyperglycemic Crisis
+    if (bloodGlucoseMgDl && bloodGlucoseMgDl > 300) {
+      alerts.push({
+        id: `cds-glucose-${Date.now()}`,
+        type: 'hyperglycemia',
+        severity: 'critical',
+        title: 'Hyperglycemic Crisis (Potential DKA)',
+        message: `Blood glucose is critically high (${bloodGlucoseMgDl} mg/dL).`,
+        recommendation: 'Check for ketones if available. Assess for Kussmaul breathing. Hydrate and consult for insulin therapy.',
+        triggeredBy: [`Glucose: ${bloodGlucoseMgDl} mg/dL`],
+      });
+    }
+
+    // 5. Hypertensive Crisis
+    if (systolicBp && systolicBp >= 180) {
+      alerts.push({
+        id: `cds-htn-${Date.now()}`,
+        type: 'hypertension',
+        severity: 'critical',
+        title: 'Hypertensive Crisis',
+        message: `SBP is critically high (${systolicBp} mmHg). risk of end-organ damage.`,
+        recommendation: 'Immediate bed rest. Assess for headache or vision changes. Controlled BP reduction required.',
+        triggeredBy: [`SBP: ${systolicBp} mmHg`],
+      });
+    }
+
+    return alerts;
+  }
+
   public calculateAcuity(painScore: number, vitals?: VitalSigns): TriageAcuity {
     const scored = this.calculateAutomatedTriageScore(vitals, painScore);
     return scored.acuity;
@@ -1568,6 +1721,17 @@ class OfflineSqlEngine {
     }
     return INITIAL_USERS[0];
   }
+  
+  public getUsers(): UserAccount[] {
+    const rawUsers = this.state.users || INITIAL_USERS;
+    return rawUsers.map((u) => {
+      const init = INITIAL_USERS.find((iu) => iu.id === u.id);
+      if (init?.biometricCredentials && (!u.biometricCredentials || u.biometricCredentials.length === 0)) {
+        return { ...u, biometricCredentials: init.biometricCredentials };
+      }
+      return u;
+    });
+  }
 
   public login(
     email: string,
@@ -1629,6 +1793,47 @@ class OfflineSqlEngine {
     this.saveState();
     this.logActivity('LOGIN', `User logged in from ${sessionUser.facilityName}`);
     return { success: true, user: sessionUser };
+  }
+
+  public loginWithBiometrics(credentialId: string): { success: boolean; user?: UserAccount; error?: string } {
+    const users = this.getUsers();
+    const matchedUser = users.find((u) => u.biometricCredentials?.some((c) => c.id === credentialId));
+
+    if (!matchedUser) {
+      return {
+        success: false,
+        error: 'Biometric credential not recognized. Please sign in with password first to register.',
+      };
+    }
+
+    const sessionUser: UserAccount = { ...matchedUser };
+    this.state.currentUser = sessionUser;
+    this.saveState();
+    this.logActivity('LOGIN', `Biometric login successful: ${sessionUser.fullName}`, sessionUser.id);
+    return { success: true, user: sessionUser };
+  }
+
+  public addBiometricCredential(userId: string, credential: { id: string; publicKey: string; counter: number }) {
+    if (!this.state.users) {
+      this.state.users = [...INITIAL_USERS];
+    }
+
+    const userIndex = this.state.users.findIndex((u) => u.id === userId);
+    if (userIndex !== -1) {
+      const user = this.state.users[userIndex];
+      const newCred = { ...credential, createdAt: new Date().toISOString() };
+      user.biometricCredentials = [...(user.biometricCredentials || []), newCred];
+      this.state.users[userIndex] = { ...user };
+      
+      if (this.state.currentUser?.id === userId) {
+        this.state.currentUser = { ...user };
+      }
+      
+      this.saveState();
+      this.logActivity('UPDATE_SYSTEM_CONFIG', `Registered new biometric credential for ${user.fullName}`, userId);
+      return true;
+    }
+    return false;
   }
 
   public logout(): void {
@@ -2089,6 +2294,35 @@ class OfflineSqlEngine {
         item.pgTxnId = `PG-MANUAL-${Math.floor(100000 + Math.random() * 900000)}`;
       }
       this.saveState();
+    }
+  }
+
+  public simulateSyncConflict(id: string, serverPayload: Record<string, any>) {
+    const item = this.state.changelog.find((c) => c.id === id);
+    if (item) {
+      item.status = 'conflict';
+      item.errorMessage = 'Merge Conflict: Record was modified on another device. Manual intervention required.';
+      // Store the server version in the item for the UI to compare
+      (item as any).serverPayload = serverPayload;
+      this.saveState();
+    }
+  }
+
+  public resolveSyncConflict(id: string, resolvedPayload: Record<string, any>) {
+    const item = this.state.changelog.find((c) => c.id === id);
+    if (item) {
+      item.payload = resolvedPayload;
+      item.status = 'pending';
+      item.errorMessage = undefined;
+      delete (item as any).serverPayload;
+      
+      // Regenerate SQL based on resolved payload
+      // Simple implementation: replace the old SQL with a generic UPDATE if possible, 
+      // but for this applet we'll just log it as a resolution.
+      item.summary = `[Conflict Resolved] ${item.summary}`;
+      
+      this.saveState();
+      this.logActivity('IMPORT_DATA', `Resolved sync conflict for ${item.entity} record ${item.recordId}`);
     }
   }
 
@@ -2653,6 +2887,93 @@ class OfflineSqlEngine {
     }
   }
 
+  // --- Insurance & Coverage ---
+  public getInsurancePolicies(): PatientInsurancePolicy[] {
+    if (!this.state.policies || this.state.policies.length < INITIAL_POLICIES.length) {
+      this.state.policies = [...INITIAL_POLICIES];
+    }
+    return this.state.policies;
+  }
+
+  public createInsurancePolicy(policy: Omit<PatientInsurancePolicy, 'id'>): PatientInsurancePolicy {
+    const newPolicy: PatientInsurancePolicy = {
+      ...policy,
+      id: `pol-${Date.now()}`,
+    };
+    const existing = this.getInsurancePolicies();
+    this.state.policies = [newPolicy, ...existing];
+    this.saveState();
+    this.logActivity('ENROLL_INSURANCE', `Enrolled policy ${policy.policyNumber} (${policy.provider}) for patient ${policy.patientId}`, newPolicy.id);
+    return newPolicy;
+  }
+
+  public getInsuranceVerificationLogs(): InsuranceVerificationLog[] {
+    return this.state.verificationLogs || [];
+  }
+
+  public verifyInsurancePolicy(policyId: string, verifiedBy: string, isOfflineOverride: boolean): InsuranceVerificationLog {
+    const policies = this.getInsurancePolicies();
+    const policy = policies.find(p => p.id === policyId);
+    const ts = new Date().toISOString();
+    
+    const newLog: InsuranceVerificationLog = {
+      id: `vlog-${Date.now()}`,
+      policyId,
+      timestamp: ts,
+      status: isOfflineOverride ? 'verified' : (Math.random() > 0.1 ? 'verified' : 'denied'),
+      message: isOfflineOverride ? 'Manual override: Verified via paper certificate' : 'System verification successful',
+      verifiedBy,
+      isOfflineOverride
+    };
+
+    if (policy) {
+      policy.status = newLog.status === 'verified' ? 'active' : 'suspended';
+      policy.lastVerifiedAt = ts;
+    }
+
+    this.state.verificationLogs = [newLog, ...(this.state.verificationLogs || [])];
+    this.saveState();
+    this.logActivity('VERIFY_INSURANCE', `Verified policy ${policy?.policyNumber} for patient ${policy?.patientId}`, policyId);
+    return newLog;
+  }
+
+  // --- Resource Scheduling ---
+  public getResources(): HospitalResource[] {
+    return this.state.resources || INITIAL_RESOURCES;
+  }
+
+  public getBookings(): ResourceBooking[] {
+    return this.state.bookings || INITIAL_BOOKINGS;
+  }
+
+  public bookResource(booking: Omit<ResourceBooking, 'id' | 'status'>): ResourceBooking {
+    const newBooking: ResourceBooking = {
+      ...booking,
+      id: `book-${Date.now()}`,
+      status: 'confirmed'
+    };
+    this.state.bookings = [newBooking, ...(this.state.bookings || INITIAL_BOOKINGS)];
+    this.saveState();
+    this.logActivity('BOOK_RESOURCE', `Booked resource ${booking.resourceId} for ${booking.purpose}`, newBooking.id);
+    return newBooking;
+  }
+
+  public getStaffShifts(): StaffShift[] {
+    return this.state.shifts || INITIAL_SHIFTS;
+  }
+
+  public createShift(shift: Omit<StaffShift, 'id' | 'status'>): StaffShift {
+    const newShift: StaffShift = {
+      ...shift,
+      id: `shift-${Date.now()}`,
+      status: 'scheduled'
+    };
+    this.state.shifts = [newShift, ...(this.state.shifts || INITIAL_SHIFTS)];
+    this.saveState();
+    this.logActivity('CREATE_SHIFT', `Created shift for ${shift.userName} in ${shift.assignedArea}`, newShift.id);
+    return newShift;
+  }
+
   public resetToDefault() {
     this.state = {
       patients: INITIAL_PATIENTS,
@@ -2684,26 +3005,40 @@ class OfflineSqlEngine {
   }
 
   // --- Billing Methods ---
-  public getInvoices() { return this.state.invoices || []; }
-  public getPayments() { return this.state.payments || []; }
+  public getInvoices(): BillingInvoice[] {
+    if (!this.state.invoices || this.state.invoices.length < INITIAL_INVOICES.length) {
+      this.state.invoices = [...INITIAL_INVOICES];
+    }
+    return this.state.invoices;
+  }
+
+  public getPayments(): PaymentTransaction[] {
+    if (!this.state.payments || this.state.payments.length < INITIAL_PAYMENTS.length) {
+      this.state.payments = [...INITIAL_PAYMENTS];
+    }
+    return this.state.payments;
+  }
   
   public createInvoice(invoice: Omit<BillingInvoice, 'id'>): BillingInvoice {
-    const newInvoice: BillingInvoice = { ...invoice, id: `inv-${Date.now()}` };
-    this.state.invoices = [newInvoice, ...(this.state.invoices || [])];
+    const existing = this.getInvoices();
+    const newInvoice: BillingInvoice = { ...invoice, id: `INV-2026-${String(existing.length + 81).padStart(3, '0')}` };
+    this.state.invoices = [newInvoice, ...existing];
     this.saveState();
+    this.logActivity('CREATE_INVOICE', `Created invoice ${newInvoice.id} for ${invoice.patientName} (${invoice.totalAmount.toLocaleString()} XAF)`, newInvoice.id);
     return newInvoice;
   }
 
   public recordPayment(payment: Omit<PaymentTransaction, 'id' | 'timestamp'>): PaymentTransaction {
+    const existingPayments = this.getPayments();
     const newPayment: PaymentTransaction = { 
       ...payment, 
-      id: `pay-${Date.now()}`, 
+      id: `PAY-2026-${String(existingPayments.length + 101).padStart(3, '0')}`, 
       timestamp: new Date().toISOString() 
     };
-    this.state.payments = [newPayment, ...(this.state.payments || [])];
+    this.state.payments = [newPayment, ...existingPayments];
     
     // Update invoice balance
-    const inv = (this.state.invoices || []).find(i => i.id === payment.invoiceId);
+    const inv = this.getInvoices().find(i => i.id === payment.invoiceId);
     if (inv) {
       inv.balanceDue -= payment.amount;
       if (inv.balanceDue <= 0) {
@@ -2714,67 +3049,261 @@ class OfflineSqlEngine {
       }
     }
     this.saveState();
+    this.logActivity('RECORD_PAYMENT', `Recorded ${payment.amount.toLocaleString()} XAF payment (${payment.provider || payment.method}) for ${payment.invoiceId}`, newPayment.id);
     return newPayment;
   }
 
-  // --- IPD / Ward Methods ---
-  public getWards() { return this.state.wards || []; }
-  public getBeds(wardId?: string) { 
-    const beds = this.state.beds || [];
-    return wardId ? beds.filter(b => b.wardId === wardId) : beds; 
+  public getPlatformSubscriptions(): PlatformSubscription[] {
+    return this.state.platformSubscriptions || INITIAL_SUBSCRIPTIONS;
   }
-  public getAdmissions() { return this.state.admissions || []; }
-  
-  public admitPatient(admission: Omit<InpatientAdmission, 'id' | 'status'>): InpatientAdmission {
-    const newAdmission: InpatientAdmission = { 
-      ...admission, 
-      id: `adm-${Date.now()}`, 
-      status: 'admitted' 
+
+  public recordPlatformSubscription(sub: Omit<PlatformSubscription, 'id' | 'timestamp'>): PlatformSubscription {
+    const newSub: PlatformSubscription = {
+      ...sub,
+      id: `sub-${Date.now()}`,
+      timestamp: new Date().toISOString(),
     };
-    this.state.admissions = [newAdmission, ...(this.state.admissions || [])];
-    
+    this.state.platformSubscriptions = [newSub, ...(this.state.platformSubscriptions || INITIAL_SUBSCRIPTIONS)];
+    this.saveState();
+    this.logActivity('UPDATE_SYSTEM_CONFIG', `Platform SaaS subscription paid: ${sub.hospitalName} (${sub.planName} - ${sub.amount} XAF via ${sub.provider})`);
+    return newSub;
+  }
+
+  // --- Payment Gateway Manager (MTN MoMo & Orange Money API) ---
+  public getPaymentGateways(): PaymentGatewayConfig[] {
+    return this.state.gatewayConfigs || INITIAL_GATEWAY_CONFIGS;
+  }
+
+  public updatePaymentGateway(id: string, updates: Partial<PaymentGatewayConfig>): PaymentGatewayConfig | null {
+    const configs = this.state.gatewayConfigs || INITIAL_GATEWAY_CONFIGS;
+    const index = configs.findIndex(g => g.id === id);
+    if (index === -1) return null;
+    configs[index] = { ...configs[index], ...updates };
+    this.state.gatewayConfigs = [...configs];
+    this.saveState();
+    this.logActivity('UPDATE_SYSTEM_CONFIG', `Payment Gateway updated: ${configs[index].provider} (${configs[index].environment})`);
+    return configs[index];
+  }
+
+  public getGatewayLogs(): GatewayApiLog[] {
+    return this.state.gatewayLogs || INITIAL_GATEWAY_LOGS;
+  }
+
+  public recordGatewayLog(log: Omit<GatewayApiLog, 'id' | 'timestamp'>): GatewayApiLog {
+    const newLog: GatewayApiLog = {
+      ...log,
+      id: `glog-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+    };
+    this.state.gatewayLogs = [newLog, ...(this.state.gatewayLogs || INITIAL_GATEWAY_LOGS)].slice(0, 50);
+    this.saveState();
+    return newLog;
+  }
+
+  public pingGateway(id: string): { status: 'healthy' | 'degraded' | 'offline'; latencyMs: number } {
+    const latencyMs = Math.floor(Math.random() * 45) + 25;
+    const isHealthy = !this.state.isSimulatedOffline;
+    const status = isHealthy ? 'healthy' : 'offline';
+    this.updatePaymentGateway(id, {
+      lastPingStatus: status,
+      lastPingTimestamp: new Date().toISOString(),
+    });
+    return { status, latencyMs };
+  }
+
+  // --- IPD / Ward Methods ---
+  public getWards(): Ward[] {
+    if (!this.state.wards || this.state.wards.length < INITIAL_WARDS.length) {
+      this.state.wards = INITIAL_WARDS;
+    }
+    return this.state.wards;
+  }
+
+  public getBeds(wardId?: string): Bed[] {
+    if (!this.state.beds || this.state.beds.length < INITIAL_BEDS.length) {
+      this.state.beds = INITIAL_BEDS;
+    }
+    const beds = this.state.beds;
+    return wardId ? beds.filter((b) => b.wardId === wardId) : beds;
+  }
+
+  public getAdmissions(): InpatientAdmission[] {
+    if (!this.state.admissions || this.state.admissions.length === 0) {
+      this.state.admissions = INITIAL_ADMISSIONS;
+    }
+    return this.state.admissions;
+  }
+
+  public getNursingNotes(admissionId?: string): NursingNote[] {
+    if (!this.state.nursingNotes || this.state.nursingNotes.length === 0) {
+      this.state.nursingNotes = INITIAL_NURSING_NOTES;
+    }
+    const notes = this.state.nursingNotes;
+    return admissionId ? notes.filter((n) => n.admissionId === admissionId) : notes;
+  }
+
+  public addNursingNote(note: Omit<NursingNote, 'id' | 'timestamp'>): NursingNote {
+    const newNote: NursingNote = {
+      ...note,
+      id: `note-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+    };
+    this.state.nursingNotes = [newNote, ...this.getNursingNotes()];
+    this.saveState();
+    this.logActivity(
+      'CREATE_ENCOUNTER',
+      `Recorded bedside nursing round for admission ${note.admissionId} by ${note.nurseName}`
+    );
+    return newNote;
+  }
+
+  public admitPatient(admission: Omit<InpatientAdmission, 'id' | 'status'>): InpatientAdmission {
+    const newAdmission: InpatientAdmission = {
+      ...admission,
+      id: `adm-${Date.now()}`,
+      status: 'admitted',
+    };
+    this.state.admissions = [newAdmission, ...this.getAdmissions()];
+
     // Update bed status
-    const bed = (this.state.beds || []).find(b => b.id === admission.bedId);
-    if (bed) {
-      bed.status = 'occupied';
-      bed.currentAdmissionId = newAdmission.id;
+    const beds = [...this.getBeds()];
+    const bedIdx = beds.findIndex((b) => b.id === admission.bedId);
+    if (bedIdx !== -1) {
+      beds[bedIdx] = {
+        ...beds[bedIdx],
+        status: 'occupied',
+        currentAdmissionId: newAdmission.id,
+      };
+      this.state.beds = beds;
     }
     this.saveState();
+    this.logActivity(
+      'CREATE_ENCOUNTER',
+      `Admitted inpatient ${admission.patientName} to bed ${admission.bedId} (${admission.provisionalDiagnosis})`,
+      admission.patientId
+    );
     return newAdmission;
   }
 
   public dischargePatient(admissionId: string, summary: string) {
-    const adm = (this.state.admissions || []).find(a => a.id === admissionId);
-    if (adm) {
-      adm.status = 'discharged';
-      adm.dischargeDate = new Date().toISOString();
-      adm.summary = summary;
-      
-      const bed = (this.state.beds || []).find(b => b.id === adm.bedId);
-      if (bed) {
-        bed.status = 'cleaning';
-        bed.currentAdmissionId = undefined;
+    const admissions = [...this.getAdmissions()];
+    const admIdx = admissions.findIndex((a) => a.id === admissionId);
+    if (admIdx !== -1) {
+      const adm = {
+        ...admissions[admIdx],
+        status: 'discharged' as const,
+        dischargeDate: new Date().toISOString(),
+        summary,
+      };
+      admissions[admIdx] = adm;
+      this.state.admissions = admissions;
+
+      const beds = [...this.getBeds()];
+      const bedIdx = beds.findIndex((b) => b.id === adm.bedId);
+      if (bedIdx !== -1) {
+        beds[bedIdx] = {
+          ...beds[bedIdx],
+          status: 'cleaning',
+          currentAdmissionId: undefined,
+        };
+        this.state.beds = beds;
       }
+      this.logActivity(
+        'UPDATE_PATIENT',
+        `Discharged inpatient ${adm.patientName} from bed ${adm.bedId}: ${summary}`,
+        adm.patientId
+      );
     }
     this.saveState();
   }
 
-  // --- Specialized Programs ---
-  public getPregnancyRecords() { return this.state.pregnancyRecords || []; }
-  public getHivRecords() { return this.state.hivRecords || []; }
-  
-  // --- LIS & Radiology ---
-  public getRadiologyStudies() { return this.state.radiologyStudies || []; }
-  public orderRadiology(study: Omit<RadiologyStudy, 'id' | 'orderedAt' | 'status'>): RadiologyStudy {
-    const newStudy: RadiologyStudy = { 
-      ...study, 
-      id: `rad-${Date.now()}`, 
-      orderedAt: new Date().toISOString(), 
-      status: 'ordered' 
+  public markBedClean(bedId: string): boolean {
+    const beds = [...this.getBeds()];
+    const idx = beds.findIndex((b) => b.id === bedId);
+    if (idx === -1) return false;
+    beds[idx] = {
+      ...beds[idx],
+      status: 'available',
+      currentAdmissionId: undefined,
     };
-    this.state.radiologyStudies = [newStudy, ...(this.state.radiologyStudies || [])];
+    this.state.beds = beds;
     this.saveState();
+    this.logActivity('UPDATE_SYSTEM_CONFIG', `Bed ${beds[idx].label} sanitized and marked available`);
+    return true;
+  }
+
+  // --- Specialized Programs ---
+  public getPregnancyRecords(): PregnancyRecord[] {
+    if (!this.state.pregnancyRecords || this.state.pregnancyRecords.length === 0) {
+      this.state.pregnancyRecords = INITIAL_PREGNANCIES;
+    }
+    return this.state.pregnancyRecords;
+  }
+
+  public enrollPregnancy(record: Omit<PregnancyRecord, 'id'>): PregnancyRecord {
+    const newRec: PregnancyRecord = {
+      ...record,
+      id: `preg-${Date.now()}`,
+    };
+    this.state.pregnancyRecords = [newRec, ...this.getPregnancyRecords()];
+    this.saveState();
+    this.logActivity('CREATE_ENCOUNTER', `Enrolled patient ${record.patientId} in ANC program (EDD: ${record.expectedDeliveryDate})`, record.patientId);
+    return newRec;
+  }
+
+  public getHivRecords(): HIVProgramRecord[] {
+    if (!this.state.hivRecords || this.state.hivRecords.length === 0) {
+      this.state.hivRecords = INITIAL_HIV_RECORDS;
+    }
+    return this.state.hivRecords;
+  }
+
+  public enrollHivProgram(record: Omit<HIVProgramRecord, 'id'>): HIVProgramRecord {
+    const newRec: HIVProgramRecord = {
+      ...record,
+      id: `hiv-${Date.now()}`,
+    };
+    this.state.hivRecords = [newRec, ...this.getHivRecords()];
+    this.saveState();
+    this.logActivity('CREATE_ENCOUNTER', `Enrolled patient ${record.patientId} in HIV/ART program (${record.regimen})`, record.patientId);
+    return newRec;
+  }
+
+  // --- LIS & Radiology ---
+  public getRadiologyStudies(): RadiologyStudy[] {
+    if (!this.state.radiologyStudies || this.state.radiologyStudies.length === 0) {
+      this.state.radiologyStudies = INITIAL_RADIOLOGY;
+    }
+    return this.state.radiologyStudies;
+  }
+
+  public orderRadiology(study: Omit<RadiologyStudy, 'id' | 'orderedAt' | 'status'>): RadiologyStudy {
+    const newStudy: RadiologyStudy = {
+      ...study,
+      id: `RAD-${new Date().getFullYear()}-${String(this.getRadiologyStudies().length + 41).padStart(3, '0')}`,
+      orderedAt: new Date().toISOString(),
+      status: 'ordered',
+    };
+    this.state.radiologyStudies = [newStudy, ...this.getRadiologyStudies()];
+    this.saveState();
+    this.logActivity('CREATE_LAB_ORDER', `Ordered Radiology Study: ${study.type.toUpperCase()} (${study.bodyPart})`, study.patientId);
     return newStudy;
+  }
+
+  public updateRadiologyStudy(studyId: string, findings: string, interpretation: string): boolean {
+    const list = [...this.getRadiologyStudies()];
+    const idx = list.findIndex((s) => s.id === studyId);
+    if (idx === -1) return false;
+    list[idx] = {
+      ...list[idx],
+      findings,
+      interpretation,
+      status: 'completed',
+    };
+    this.state.radiologyStudies = list;
+    this.saveState();
+    this.logActivity('UPDATE_LAB_ORDER', `Verified Radiology Report ${studyId}: ${interpretation}`, list[idx].patientId);
+    return true;
   }
 
   // --- Messaging ---
@@ -2821,6 +3350,10 @@ class OfflineSqlEngine {
     return this.state.remoteConsults || INITIAL_REMOTE_CONSULTS;
   }
 
+  public getRemoteConsultsByPatientId(patientId: string): RemoteConsultRequest[] {
+    return (this.state.remoteConsults || INITIAL_REMOTE_CONSULTS).filter(rc => rc.patientId === patientId);
+  }
+
   public createRemoteConsultRequest(request: Omit<RemoteConsultRequest, 'id' | 'requestedAt' | 'status'>): RemoteConsultRequest {
     const newRequest: RemoteConsultRequest = {
       ...request,
@@ -2831,6 +3364,33 @@ class OfflineSqlEngine {
     this.state.remoteConsults = [newRequest, ...(this.state.remoteConsults || [])];
     this.saveState();
     return newRequest;
+  }
+
+  public updateRemoteConsultStatus(
+    id: string,
+    status: 'queued' | 'active' | 'completed' | 'canceled',
+    notes?: string,
+    durationMinutes?: number
+  ): boolean {
+    const list = [...this.getRemoteConsults()];
+    const index = list.findIndex((r) => r.id === id);
+    if (index === -1) return false;
+
+    const req = { ...list[index] };
+    req.status = status;
+    if (notes !== undefined) req.consultationNotes = notes;
+    if (durationMinutes !== undefined) req.durationMinutes = durationMinutes;
+    if (status === 'completed') req.completedAt = new Date().toISOString();
+
+    list[index] = req;
+    this.state.remoteConsults = list;
+    this.saveState();
+
+    this.logActivity(
+      'UPDATE_SYSTEM_CONFIG',
+      `Remote consult ${req.id} for ${req.patientName} status updated to ${status}`
+    );
+    return true;
   }
 
   // --- Audit & Compliance ---
@@ -2862,6 +3422,217 @@ class OfflineSqlEngine {
     this.state.auditLogs = [newEntry, ...(this.state.auditLogs || [])];
     this.saveState();
     return newEntry;
+  }
+  // --- System Recovery & Snapshots ---
+  public createSnapshot(label: string): void {
+    const snapshot = {
+      id: `snap-${Date.now()}`,
+      label,
+      timestamp: new Date().toISOString(),
+      data: JSON.stringify(this.state),
+      size: JSON.stringify(this.state).length,
+    };
+    
+    // Store snapshots in a separate localStorage key to avoid bloating the main state
+    const snapshotsJson = localStorage.getItem('mobileemr_snapshots') || '[]';
+    const snapshots = JSON.parse(snapshotsJson);
+    snapshots.unshift(snapshot);
+    localStorage.setItem('mobileemr_snapshots', JSON.stringify(snapshots.slice(0, 10))); // Keep last 10
+    
+    this.logActivity('UPDATE_SYSTEM_CONFIG', `Created system snapshot: ${label}`);
+  }
+
+  public getSnapshots(): any[] {
+    const snapshotsJson = localStorage.getItem('mobileemr_snapshots') || '[]';
+    return JSON.parse(snapshotsJson);
+  }
+
+  public restoreFromSnapshot(snapshotId: string): boolean {
+    const snapshotsJson = localStorage.getItem('mobileemr_snapshots') || '[]';
+    const snapshots = JSON.parse(snapshotsJson);
+    const snapshot = snapshots.find((s: any) => s.id === snapshotId);
+    
+    if (snapshot) {
+      try {
+        const parsedData = JSON.parse(snapshot.data);
+        this.state = parsedData;
+        this.saveState();
+        this.logActivity('UPDATE_SYSTEM_CONFIG', `Restored system from snapshot: ${snapshot.label}`);
+        return true;
+      } catch (e) {
+        console.error('Snapshot restoration failed', e);
+      }
+    }
+    return false;
+  }
+
+  public async simulateCloudRecovery(): Promise<{ success: boolean; message: string; recoveredCount?: number }> {
+    // Simulate network latency for cloud reconstruction
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    
+    // In a real app, this would fetch from a cloud API
+    // Here we simulate it by resetting to INITIAL_PATIENTS but keeping some of the current state
+    // to simulate a "merge" or "reconstruction"
+    const currentPatients = this.state.patients;
+    
+    // Simulate finding missing records from "cloud"
+    const recoveredCount = Math.floor(Math.random() * 5) + 1;
+    
+    this.logActivity('IMPORT_DATA', `Automated cloud recovery completed. Reconstruction successful.`);
+    return { 
+      success: true, 
+      message: 'Cloud database reconstruction successful. Primary SQLite engine synchronized.',
+      recoveredCount
+    };
+  }
+
+  // --- Laboratory Management Dashboard (LIS) Methods ---
+  public getLabOrders(): LabOrderRequest[] {
+    return this.state.labOrders || INITIAL_LAB_ORDERS;
+  }
+
+  public getLabOrderById(id: string): LabOrderRequest | undefined {
+    return (this.state.labOrders || INITIAL_LAB_ORDERS).find((o) => o.id === id);
+  }
+
+  public createLabOrder(
+    orderData: Omit<LabOrderRequest, 'id' | 'accessionNumber' | 'requestedAt' | 'status'> & {
+      requestedAt?: string;
+    }
+  ): LabOrderRequest {
+    const existing = this.getLabOrders();
+    const count = existing.length + 80;
+    const nextAcc = `ACC-${new Date().getFullYear()}-${String(count + 1).padStart(3, '0')}`;
+    const newId = `lab-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+    const newOrder: LabOrderRequest = {
+      id: newId,
+      accessionNumber: nextAcc,
+      patientId: orderData.patientId,
+      patientName: orderData.patientName,
+      clinicNumber: orderData.clinicNumber,
+      testCategory: orderData.testCategory,
+      testName: orderData.testName,
+      specimenType: orderData.specimenType,
+      specimenStatus: orderData.specimenStatus || 'pending_collection',
+      urgency: orderData.urgency || 'routine',
+      clinicalIndication: orderData.clinicalIndication || '',
+      requestedBy: orderData.requestedBy || (this.state.currentUser?.fullName || 'Clinician'),
+      requestedAt: orderData.requestedAt || new Date().toISOString(),
+      status: 'pending',
+    };
+
+    this.state.labOrders = [newOrder, ...existing];
+    this.saveState();
+
+    this.logActivity(
+      'CREATE_LAB_ORDER',
+      `Ordered lab test: ${newOrder.testName} (${newOrder.accessionNumber}) for ${newOrder.patientName}`,
+      newOrder.patientId
+    );
+
+    return newOrder;
+  }
+
+  public updateSpecimenStatus(
+    orderId: string,
+    status: SpecimenCollectionStatus,
+    notes?: string
+  ): boolean {
+    const orders = [...this.getLabOrders()];
+    const index = orders.findIndex((o) => o.id === orderId);
+    if (index === -1) return false;
+
+    const order = { ...orders[index] };
+    order.specimenStatus = status;
+
+    const now = new Date().toISOString();
+    if (status === 'collected' && !order.collectedAt) {
+      order.collectedAt = now;
+      order.status = 'in_progress';
+    } else if (status === 'received' && !order.receivedAt) {
+      order.receivedAt = now;
+      order.status = 'in_progress';
+    } else if (status === 'processing') {
+      order.status = 'in_progress';
+    }
+
+    if (notes) {
+      order.clinicalIndication = `${order.clinicalIndication ? order.clinicalIndication + ' | ' : ''}[Specimen Update: ${notes}]`;
+    }
+
+    orders[index] = order;
+    this.state.labOrders = orders;
+    this.saveState();
+
+    this.logActivity(
+      'UPDATE_LAB_ORDER',
+      `Specimen ${order.accessionNumber} status updated to ${status}`,
+      order.patientId
+    );
+
+    return true;
+  }
+
+  public recordLabResult(
+    orderId: string,
+    results: LabResultItem[],
+    interpretation: string,
+    performedBy: string,
+    verifiedBy?: string
+  ): boolean {
+    const orders = [...this.getLabOrders()];
+    const index = orders.findIndex((o) => o.id === orderId);
+    if (index === -1) return false;
+
+    const order = { ...orders[index] };
+    const now = new Date().toISOString();
+
+    order.results = results;
+    order.interpretation = interpretation;
+    order.performedBy = performedBy;
+    order.verifiedBy = verifiedBy || this.state.currentUser?.fullName || 'Dr. Kwame Mensah, MD';
+    order.specimenStatus = 'completed';
+    order.status = 'completed';
+    order.completedAt = now;
+
+    orders[index] = order;
+    this.state.labOrders = orders;
+    this.saveState();
+
+    const hasCritical = results.some((r) => r.flag === 'critical');
+    this.logActivity(
+      'UPDATE_LAB_ORDER',
+      `Recorded lab results for ${order.accessionNumber} (${order.testName})${hasCritical ? ' [CRITICAL ABNORMAL]' : ''}`,
+      order.patientId
+    );
+
+    return true;
+  }
+
+  public cancelLabOrder(orderId: string, reason?: string): boolean {
+    const orders = [...this.getLabOrders()];
+    const index = orders.findIndex((o) => o.id === orderId);
+    if (index === -1) return false;
+
+    const order = { ...orders[index] };
+    order.status = 'cancelled';
+    order.specimenStatus = 'rejected';
+    if (reason) {
+      order.interpretation = `Order cancelled: ${reason}`;
+    }
+
+    orders[index] = order;
+    this.state.labOrders = orders;
+    this.saveState();
+
+    this.logActivity(
+      'DELETE_LAB_ORDER',
+      `Cancelled lab order ${order.accessionNumber} (${order.testName})`,
+      order.patientId
+    );
+
+    return true;
   }
 }
 
