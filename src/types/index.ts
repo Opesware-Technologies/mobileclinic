@@ -4,7 +4,7 @@
  * Mobileclinic — Field Health Platform by Opes Health Systems
  */
 
-export type Language = 'en' | 'fr' | 'es';
+export type Language = 'en' | 'fr' | 'es' | 'pidgin' | 'fulfulde';
 export type AppRole = 'clinician' | 'admin' | 'patient';
 
 export type AgeBracket = 'all' | 'pediatric' | 'adult' | 'geriatric';
@@ -446,6 +446,27 @@ export interface RemoteConsultRequest {
   status: 'queued' | 'active' | 'completed' | 'canceled';
   reason: string;
   meetingUrl?: string;
+}
+
+// --- Audit & Compliance ---
+export type AuditAction = 
+  | 'LOGIN' | 'LOGOUT' 
+  | 'CREATE_PATIENT' | 'UPDATE_PATIENT' | 'DELETE_PATIENT'
+  | 'GENERATE_DOCUMENT' | 'CREATE_ENCOUNTER' | 'CREATE_TRIAGE'
+  | 'EXPORT_DATA' | 'IMPORT_DATA' | 'UPDATE_SYSTEM_CONFIG'
+  | 'RESTOCK_INVENTORY' | 'DISPENSE_INVENTORY';
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  userId: string;
+  userName: string;
+  userRole: AppRole;
+  action: AuditAction;
+  entityId?: string; // ID of the affected patient, encounter, etc.
+  details: string;
+  ipAddress?: string; // Simulated
+  status: 'success' | 'failure';
 }
 
 

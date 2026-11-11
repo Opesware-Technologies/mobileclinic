@@ -34,6 +34,7 @@ import {
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { PatientVitalsTrend } from './PatientVitalsTrend.tsx';
 
 interface PatientOverviewProps {
   patient: Patient;
@@ -314,6 +315,9 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
         {/* Right Column: Timeline & Encounters */}
         <div className="lg:col-span-8 space-y-6">
           
+          {/* Vitals Trend Chart */}
+          <PatientVitalsTrend patientId={patient.id} language={language} />
+
           {/* Medical History Timeline */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
             <div className="flex items-center justify-between mb-8">

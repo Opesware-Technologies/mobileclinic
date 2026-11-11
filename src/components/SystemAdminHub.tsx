@@ -13,6 +13,7 @@ import {
   Users,
   Settings,
   Database,
+  FileText,
   Lock,
   Zap,
   Globe2,
@@ -29,28 +30,75 @@ import {
   UserAccount, 
 } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
+import { AuditLogModule } from './AuditLogModule.tsx';
+import { Download, Upload, Trash2 } from 'lucide-react';
 
 interface SystemAdminHubProps {
   language: Language;
 }
 
 export const SystemAdminHub: React.FC<SystemAdminHubProps> = ({ language }) => {
-  const [activeTab, setActiveTab] = useState<'rbac' | 'tenancy' | 'ai' | 'archival'>('rbac');
+  const [activeTab, setActiveTab] = useState<'rbac' | 'tenancy' | 'ai' | 'audit' | 'backups'>('rbac');
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+
+  const handleDownloadSql = () => {
+    const sqlDump = offlineDb.exportSqlDump();
+    const blob = new Blob([sqlDump], { type: 'application/sql' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `mobileclinic_database_${new Date().toISOString().split('T')[0]}.sql`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadJson = () => {
+    const jsonDump = offlineDb.exportJson();
+    const blob = new Blob([jsonDump], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `mobileclinic_backup_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      const success = offlineDb.importJson(content);
+      if (success) {
+        setImportStatus('System restored successfully! Refreshing...');
+        setTimeout(() => window.location.reload(), 1500);
+      } else {
+        setImportStatus('Failed to restore. Invalid JSON structure.');
+      }
+    };
+    reader.readAsText(file);
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Tab Navigation */}
-      <div className="flex items-center gap-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-4 border-b border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap">
          {[
            { id: 'rbac', label: 'Fine-Grained RBAC', icon: ShieldCheck },
            { id: 'tenancy', label: 'Facility Multi-Tenancy', icon: Building2 },
            { id: 'ai', label: 'AI Disease Surveillance', icon: Cpu },
-           { id: 'archival', label: 'Cold-Storage Archival', icon: HardDrive },
+           { id: 'audit', label: 'Audit & Compliance', icon: History },
+           { id: 'backups', label: 'System Backups', icon: Database },
          ].map(tab => (
            <button 
              key={tab.id}
              onClick={() => setActiveTab(tab.id as any)}
-             className={`px-4 py-3 text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 border-b-2 ${
+             className={`px-4 py-3 text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 border-b-2 shrink-0 ${
                activeTab === tab.id ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-400 hover:text-slate-600'
              }`}
            >
@@ -116,6 +164,103 @@ export const SystemAdminHub: React.FC<SystemAdminHubProps> = ({ language }) => {
                     ))}
                  </div>
               </div>
+           </div>
+        </div>
+      )}
+
+      {activeTab === 'audit' && (
+        <AuditLogModule language={language} />
+      )}
+
+      {activeTab === 'backups' && (
+        <div className="space-y-6">
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                 <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-lg">
+                       <Download className="w-5 h-5" />
+                    </div>
+                    <div>
+                       <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">Export System Data</h4>
+                       <p className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Relational SQL & Snapshots</p>
+                    </div>
+                 </div>
+                 
+                 <div className="space-y-4">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                       Generate a complete, self-contained Relational SQL dump compatible with any SQLite 3 engine or PostgreSQL 14+ server. 
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                       <button 
+                         onClick={handleDownloadSql}
+                         className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 bg-slate-50 dark:bg-slate-800/50 transition-all text-center group"
+                       >
+                          <Database className="w-5 h-5 text-teal-600 mb-2 group-hover:scale-110 transition-transform" />
+                          <span className="text-[10px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Relational SQL</span>
+                          <span className="text-[8px] text-slate-400 mt-0.5">Full .sql script</span>
+                       </button>
+                       <button 
+                         onClick={handleDownloadJson}
+                         className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/50 transition-all text-center group"
+                       >
+                          <FileText className="w-5 h-5 text-blue-600 mb-2 group-hover:scale-110 transition-transform" />
+                          <span className="text-[10px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Portable Snap</span>
+                          <span className="text-[8px] text-slate-400 mt-0.5">Full .json backup</span>
+                       </button>
+                    </div>
+                 </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                 <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-white shadow-lg">
+                       <Upload className="w-5 h-5" />
+                    </div>
+                    <div>
+                       <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">System Restoration</h4>
+                       <p className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Verified Backup Upload</p>
+                    </div>
+                 </div>
+
+                 <div className="space-y-4">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed italic">
+                       WARNING: Restoring from a backup will overwrite ALL current local SQLite data. This action is irreversible.
+                    </p>
+                    
+                    <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl hover:border-amber-500 transition-colors cursor-pointer bg-slate-50/50 dark:bg-slate-800/30">
+                       <Upload className="w-6 h-6 text-slate-400 mb-2" />
+                       <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">Upload Backup (.json)</span>
+                       <input 
+                         type="file" 
+                         accept=".json" 
+                         className="hidden" 
+                         onChange={handleFileUpload}
+                       />
+                    </label>
+
+                    {importStatus && (
+                      <p className="text-[10px] font-bold text-amber-600 text-center animate-pulse">{importStatus}</p>
+                    )}
+                 </div>
+              </div>
+           </div>
+
+           <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                 <Trash2 className="w-4 h-4 text-rose-600" />
+                 <span className="text-[10px] font-bold text-rose-900 dark:text-rose-100 uppercase tracking-widest">Dangerous Area: Purge Local SQLite Engine</span>
+              </div>
+              <button 
+                onClick={() => {
+                  if (confirm('Irreversible Action: Are you sure you want to WIPE all local data?')) {
+                    localStorage.clear();
+                    window.location.reload();
+                  }
+                }}
+                className="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-[9px] font-black uppercase tracking-widest shadow-lg shadow-rose-500/20"
+              >
+                Factory Reset
+              </button>
            </div>
         </div>
       )}

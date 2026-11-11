@@ -40,6 +40,8 @@ import {
   SmsLog,
   PublicHealthAlert,
   RemoteConsultRequest,
+  AuditLogEntry,
+  AuditAction,
 } from '../types/index.ts';
 import {
   INITIAL_INVOICES,
@@ -87,6 +89,7 @@ interface DatabaseState {
   smsLogs?: SmsLog[];
   alerts?: PublicHealthAlert[];
   remoteConsults?: RemoteConsultRequest[];
+  auditLogs?: AuditLogEntry[];
 }
 
 export const INITIAL_USERS: UserAccount[] = [
@@ -997,6 +1000,7 @@ class OfflineSqlEngine {
             smsLogs: parsed.smsLogs || INITIAL_SMS_LOGS,
             alerts: parsed.alerts || INITIAL_ALERTS,
             remoteConsults: parsed.remoteConsults || INITIAL_REMOTE_CONSULTS,
+            auditLogs: parsed.auditLogs || this.getInitialAuditLogs(),
           };
         }
       }
@@ -1028,7 +1032,34 @@ class OfflineSqlEngine {
       smsLogs: INITIAL_SMS_LOGS,
       alerts: INITIAL_ALERTS,
       remoteConsults: INITIAL_REMOTE_CONSULTS,
+      auditLogs: this.getInitialAuditLogs(),
     };
+  }
+
+  private getInitialAuditLogs(): AuditLogEntry[] {
+    return [
+      {
+        id: 'audit-1',
+        timestamp: '2026-11-10T08:00:00Z',
+        userId: 'u-1',
+        userName: 'Dr. Kwame Mensah, MD',
+        userRole: 'clinician',
+        action: 'LOGIN',
+        details: 'System login successful from mobile unit #MC-04',
+        status: 'success',
+      },
+      {
+        id: 'audit-2',
+        timestamp: '2026-11-10T08:15:00Z',
+        userId: 'u-1',
+        userName: 'Dr. Kwame Mensah, MD',
+        userRole: 'clinician',
+        action: 'CREATE_PATIENT',
+        entityId: 'p-103',
+        details: 'Registered new patient: Amara Kante',
+        status: 'success',
+      },
+    ];
   }
 
   private saveState() {
@@ -1103,6 +1134,7 @@ class OfflineSqlEngine {
     );
 
     this.saveState();
+    this.logActivity('CREATE_PATIENT', `Registered new patient: ${newPatient.fullName} (${newPatient.clinicNumber})`, newPatient.id);
     return newPatient;
   }
 
@@ -1140,6 +1172,7 @@ class OfflineSqlEngine {
     }
 
     this.saveState();
+    this.logActivity('DELETE_PATIENT', `Bulk deleted ${toDelete.length} patients from local registry`);
     return { deletedCount: toDelete.length };
   }
 
@@ -1280,6 +1313,7 @@ class OfflineSqlEngine {
     }
 
     this.saveState();
+    this.logActivity('CREATE_TRIAGE', `Recorded pre-consult triage for ${data.patientName}`, data.patientId);
     return newPreconsult;
   }
 
@@ -1593,10 +1627,12 @@ class OfflineSqlEngine {
     }
 
     this.saveState();
+    this.logActivity('LOGIN', `User logged in from ${sessionUser.facilityName}`);
     return { success: true, user: sessionUser };
   }
 
   public logout(): void {
+    this.logActivity('LOGOUT', 'User logged out of the session');
     this.state.currentUser = null;
     try {
       localStorage.removeItem('mobileemr_auth_session');
@@ -1768,6 +1804,7 @@ class OfflineSqlEngine {
     );
 
     this.saveState();
+    this.logActivity('CREATE_ENCOUNTER', `Saved clinical encounter for ${newEncounter.patientName} (Diagnosis: ${newEncounter.primaryDiagnosis})`, newEncounter.patientId);
     return newEncounter;
   }
 
@@ -1789,6 +1826,7 @@ class OfflineSqlEngine {
         this.generateInventoryUpdatePgSql(item)
       );
       this.saveState();
+      this.logActivity('DISPENSE_INVENTORY', `Dispensed ${quantity} ${item.unit} of ${item.name} (Batch: ${item.batchNumber})`);
     }
   }
 
@@ -1807,6 +1845,7 @@ class OfflineSqlEngine {
         existing,
         this.generateInventoryUpdatePgSql(existing)
       );
+      this.logActivity('RESTOCK_INVENTORY', `Restocked ${itemData.stockQuantity} ${existing.unit} of ${existing.name} (Batch: ${existing.batchNumber})`);
     } else {
       const newItem: InventoryItem = {
         ...itemData,
@@ -1821,6 +1860,7 @@ class OfflineSqlEngine {
         newItem,
         this.generateInventoryInsertPgSql(newItem)
       );
+      this.logActivity('RESTOCK_INVENTORY', `Added new inventory item: ${newItem.name} (${newItem.stockQuantity} ${newItem.unit})`);
     }
     this.saveState();
   }
@@ -2224,6 +2264,7 @@ class OfflineSqlEngine {
     }
 
     sql += `\n-- End of Mobileclinic Offline SQL Dump\n`;
+    this.logActivity('EXPORT_DATA', 'Generated full relational SQL database dump');
     return sql;
   }
 
@@ -2233,6 +2274,7 @@ class OfflineSqlEngine {
 
   // --- JSON Backup & Restore ---
   public exportJson(): string {
+    this.logActivity('EXPORT_DATA', 'Generated portable JSON database snapshot');
     return JSON.stringify(this.state, null, 2);
   }
 
@@ -2242,9 +2284,11 @@ class OfflineSqlEngine {
       if (parsed.patients && parsed.inventory) {
         this.state = parsed;
         this.saveState();
+        this.logActivity('IMPORT_DATA', 'Restored system from external backup file');
         return true;
       }
     } catch (e) {
+      this.logActivity('IMPORT_DATA', 'Failed attempt to restore from backup (Invalid format)', undefined, 'failure');
       console.error('Invalid JSON file format', e);
     }
     return false;
@@ -2265,6 +2309,7 @@ class OfflineSqlEngine {
       this.state.generatedDocuments.unshift(doc);
     }
     this.saveState();
+    this.logActivity('GENERATE_DOCUMENT', `Generated document: ${doc.title} for ${doc.patientName}`, doc.patientId);
   }
 
   public deleteGeneratedDocument(id: string): void {
@@ -2786,6 +2831,37 @@ class OfflineSqlEngine {
     this.state.remoteConsults = [newRequest, ...(this.state.remoteConsults || [])];
     this.saveState();
     return newRequest;
+  }
+
+  // --- Audit & Compliance ---
+  public getSystemAuditLogs(): AuditLogEntry[] {
+    return this.state.auditLogs || [];
+  }
+
+  public logActivity(
+    action: AuditAction, 
+    details: string, 
+    entityId?: string, 
+    status: 'success' | 'failure' = 'success'
+  ): AuditLogEntry | null {
+    const user = this.state.currentUser;
+    if (!user) return null;
+
+    const newEntry: AuditLogEntry = {
+      id: `audit-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      userName: user.fullName,
+      userRole: user.role,
+      action,
+      entityId,
+      details,
+      status,
+    };
+
+    this.state.auditLogs = [newEntry, ...(this.state.auditLogs || [])];
+    this.saveState();
+    return newEntry;
   }
 }
 

@@ -143,142 +143,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           </div>
 
-          {/* Zone 2: Navigation Links (Comprehensive Hospital SaaS Modules) */}
-          {role === 'clinician' ? (
-            <nav className="hidden lg:flex items-center gap-6 text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-tighter">
-              {/* Group: Clinical */}
-              <div className="flex items-center gap-4 pr-4 border-r border-slate-200 dark:border-slate-800">
-                {[
-                  { id: 'triage', label: t.navTriage, icon: ClipboardList },
-                  { id: 'consult', label: t.navConsult, icon: Stethoscope },
-                  { id: 'ipd', label: 'Ward/IPD', icon: Bed },
-                  { id: 'clinics', label: 'Programs', icon: HeartPulse },
-                  { id: 'telehealth', label: 'Telehealth', icon: Video },
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    onClick={() => onSelectTab(tab.id)}
-                    className={`flex flex-col items-center gap-1 transition-colors relative py-1 ${
-                      currentTab === tab.id ? 'text-teal-600 dark:text-teal-400' : 'hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <tab.icon className="w-3.5 h-3.5" />
-                    <span className="whitespace-nowrap">{tab.label}</span>
-                    {currentTab === tab.id && (
-                      <div className="absolute -bottom-2.5 left-0 right-0 h-0.5 bg-teal-600 rounded-full" />
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {/* Group: Diagnostics & Services */}
-              <div className="flex items-center gap-4 px-4 border-r border-slate-200 dark:border-slate-800">
-                {[
-                  { id: 'lab', label: 'Lab/Rad', icon: TestTube2 },
-                  { id: 'pharmacy', label: 'Pharmacy', icon: PackageCheck },
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    onClick={() => onSelectTab(tab.id)}
-                    className={`flex flex-col items-center gap-1 transition-colors relative py-1 ${
-                      currentTab === tab.id ? 'text-teal-600 dark:text-teal-400' : 'hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <tab.icon className="w-3.5 h-3.5" />
-                    <span className="whitespace-nowrap">{tab.label}</span>
-                    {currentTab === tab.id && (
-                      <div className="absolute -bottom-2.5 left-0 right-0 h-0.5 bg-teal-600 rounded-full" />
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {/* Group: Operations */}
-              <div className="flex items-center gap-4 pl-4">
-                {[
-                  { id: 'comm', label: 'Messaging', icon: MessageSquare },
-                  { id: 'billing', label: 'Revenue', icon: Wallet },
-                  { id: 'reports', label: 'Reports', icon: FileBarChart2 },
-                  { id: 'alerts', label: 'Alerts', icon: BellRing },
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    onClick={() => onSelectTab(tab.id)}
-                    className={`flex flex-col items-center gap-1 transition-colors relative py-1 ${
-                      currentTab === tab.id ? 'text-teal-600 dark:text-teal-400' : 'hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <tab.icon className="w-3.5 h-3.5" />
-                    <span className="whitespace-nowrap">{tab.label}</span>
-                    {currentTab === tab.id && (
-                      <div className="absolute -bottom-2.5 left-0 right-0 h-0.5 bg-teal-600 rounded-full" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </nav>
-          ) : role === 'admin' ? (
-            <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-              <button
-                onClick={() => onSelectTab('reports')}
-                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  currentTab === 'reports'
-                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
-                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <FileBarChart2 className="w-4 h-4" />
-                <span>Reports & Coverage Map</span>
-              </button>
-
-              <button
-                onClick={() => onSelectTab('directory')}
-                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  currentTab === 'directory'
-                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
-                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span>Patient Registry (MPI)</span>
-              </button>
-
-              <button
-                onClick={() => onSelectTab('system')}
-                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  currentTab === 'system'
-                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
-                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Settings className="w-4 h-4" />
-                <span>System Administration</span>
-              </button>
-
-              <button
-                onClick={() => onSelectTab('sync')}
-                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  currentTab === 'sync'
-                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
-                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <CloudUpload className="w-4 h-4" />
-                <span>{t.navSyncQueue}</span>
-                {pendingSyncCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white font-mono">
-                    {pendingSyncCount}
-                  </span>
-                )}
-              </button>
-            </nav>
-          ) : (
-            <div className="hidden lg:flex items-center text-sm font-medium text-slate-600 dark:text-slate-300">
-              <span className="text-teal-600 dark:text-teal-400 font-semibold">
-                {t.patientPortalTitle}
-              </span>
-            </div>
-          )}
+          {/* Zone 2: Navigation Links (Relocated to Sidebar) */}
+          <div className="hidden lg:flex flex-1" />
 
           {/* Zone 3: Controls & Primary Actions */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -361,6 +227,26 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }`}
               >
                 ES
+              </button>
+              <button
+                onClick={() => onLanguageChange('pidgin')}
+                className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                  language === 'pidgin'
+                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                PG
+              </button>
+              <button
+                onClick={() => onLanguageChange('fulfulde')}
+                className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                  language === 'fulfulde'
+                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                FF
               </button>
             </div>
 

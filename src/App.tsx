@@ -41,6 +41,7 @@ import { SystemAdminHub } from './components/SystemAdminHub.tsx';
 import { LoginView } from './components/LoginView.tsx';
 import { PublicHealthAlerts } from './components/PublicHealthAlerts.tsx';
 import { RemoteConsult } from './components/RemoteConsult.tsx';
+import { Sidebar } from './components/Sidebar.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video } from 'lucide-react';
 
@@ -151,8 +152,17 @@ export default function App() {
         onLogout={logout}
       />
 
-      {/* Main View Area */}
-      <main className="flex-1">
+      <div className="flex flex-1 overflow-hidden">
+        {/* Left Sidebar Menu */}
+        <Sidebar
+          currentTab={currentTab}
+          onSelectTab={setCurrentTab}
+          language={language}
+          role={role}
+        />
+
+        {/* Main View Area */}
+        <main className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950">
         {role === 'patient' ? (
           <PatientPortal
             key={`patient-${dataVersion}-${language}`}
@@ -300,7 +310,8 @@ export default function App() {
             )}
           </>
         )}
-      </main>
+        </main>
+      </div>
 
       {/* Mobile Sticky Thumb Bottom Bar (for viewports < 1024px) */}
       {role === 'clinician' && (

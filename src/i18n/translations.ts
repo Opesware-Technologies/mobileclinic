@@ -7,11 +7,10 @@
 
 import { Language } from '../types/index.ts';
 
-export const translations = {
-  en: {
-    // Brand & Header
-    brandTitle: 'MobileEMR',
-    brandSubtitle: 'Cameroon Health Network · Opes',
+const en = {
+  // Brand & Header
+  brandTitle: 'MobileEMR',
+  brandSubtitle: 'Cameroon Health Network · Opes',
     clinicianMode: 'Doctor & Nurse Console',
     patientMode: 'Patient Portal & Kiosk',
     offlineStatus: 'Offline SQL Active (Local)',
@@ -317,11 +316,11 @@ export const translations = {
     syncInspect: 'Inspect SQL',
     syncAuditHistory: 'Recent Sync Audit History',
     syncCentralServerLabel: 'Central PostgreSQL Endpoint',
-  },
+};
 
-  fr: {
-    // Brand & Header
-    brandTitle: 'MobileEMR',
+const fr = {
+  // Brand & Header
+  brandTitle: 'MobileEMR',
     brandSubtitle: 'Réseau Santé Cameroun · Opes',
     clinicianMode: 'Console Médecin & Infirmier',
     patientMode: 'Portail Patient & Kiosque',
@@ -628,11 +627,11 @@ export const translations = {
     syncInspect: 'Inspecter SQL',
     syncAuditHistory: 'Historique d’Audit des Synchronisations',
     syncCentralServerLabel: 'Serveur PostgreSQL Central',
-  },
+};
 
-  es: {
-    // Brand & Header
-    brandTitle: 'MobileEMR',
+const es = {
+  // Brand & Header
+  brandTitle: 'MobileEMR',
     brandSubtitle: 'Red de Salud Camerún · Opes',
     clinicianMode: 'Consola Médicos y Enfermeros',
     patientMode: 'Portal del Paciente y Kiosco',
@@ -939,5 +938,84 @@ export const translations = {
     syncInspect: 'Inspeccionar SQL',
     syncAuditHistory: 'Historial de Auditoría de Sincronización',
     syncCentralServerLabel: 'Punto de Conexión PostgreSQL Central',
-  },
 };
+
+const pidgin = {
+  ...en,
+  brandTitle: 'MobileEMR',
+    brandSubtitle: 'Cameroun Health - Opes',
+    clinicianMode: 'Doctor & Nosh Console',
+    patientMode: 'Patient Portal',
+    offlineStatus: 'Internet no dey (Local SQL)',
+    onlineStatus: 'Connect & Sync done',
+    navTriage: 'Triage & First Talk',
+    navConsult: 'See Doctor',
+    navDirectory: 'Patient List',
+    navPharmacy: 'Medicine Store',
+    navReports: 'Work Report',
+    searchDirectoryPlaceholder: 'Find patient by name or ID...',
+    newPatientButton: 'Regista New Patient',
+    emergency: 'Urgent Matter',
+    urgent: 'Small Urgent',
+    routine: 'Normal Matter',
+    vitalsHeader: 'Check Body (Vitals)',
+    bp: 'Blood Pressure (BP)',
+    heartRate: 'Heart Beat',
+    temperature: 'Body Hot',
+    systolic: 'Systolic',
+    diastolic: 'Diastolic',
+    spo2: 'SpO2',
+    bloodGlucose: 'Sugar level',
+    respiratoryRate: 'Breathing',
+    weight: 'Weight',
+    painMild: 'Small Pain',
+    painModerate: 'Pain Dey',
+    painSevere: 'Big Pain',
+    waitingQueue: 'Queue',
+    searchQueuePlaceholder: 'Find for queue...',
+    newPatientIntake: 'Register New Patient',
+    submitTriage: 'Finish Triage',
+    completeEncounter: 'Save & Print Paper',
+    close: 'Shut',
+};
+
+const fulfulde = {
+  ...en,
+  brandTitle: 'MobileEMR',
+    brandSubtitle: 'Yamnude Cameroon - Opes',
+    clinicianMode: 'Doctor & Nurse Console',
+    patientMode: 'Patient Portal',
+    offlineStatus: 'Walaa Internet (Local SQL)',
+    onlineStatus: 'E jokki & Sync',
+    navTriage: 'Triage & Pre-Consult',
+    navConsult: 'Larugo Doctor',
+    navDirectory: 'Patient List',
+    navPharmacy: 'Lekkite Store',
+    navReports: 'Report Huunde',
+    searchDirectoryPlaceholder: 'Heɓugo patient be innde...',
+    newPatientButton: 'Regista New Patient',
+    emergency: 'Urgent Matter',
+    urgent: 'Small Urgent',
+    routine: 'Normal Matter',
+    vitalsHeader: 'Check Vitals',
+    bp: 'BP (Blood Pressure)',
+    heartRate: 'Heart Beat',
+    temperature: 'Temperature',
+    systolic: 'Systolic',
+    diastolic: 'Diastolic',
+    spo2: 'SpO2',
+    bloodGlucose: 'Sugar level',
+    respiratoryRate: 'Breathing',
+    weight: 'Weight',
+    painMild: 'Sedda Pain',
+    painModerate: 'Pain Woodi',
+    painSevere: 'Pain Manga',
+    waitingQueue: 'Queue',
+    searchQueuePlaceholder: 'Heɓugo ha queue...',
+    newPatientIntake: 'Regista New Patient',
+    submitTriage: 'Finish Triage',
+    completeEncounter: 'Save & Print',
+    close: 'Shut',
+};
+
+export const translations = { en, fr, es, pidgin, fulfulde };
