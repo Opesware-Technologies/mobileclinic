@@ -21,6 +21,8 @@ import {
 import { Language } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { FieldCoverageMap } from './FieldCoverageMap.tsx';
+import { MinistryExportHub } from './MinistryExportHub.tsx';
 
 interface OutreachReportsProps {
   language: Language;
@@ -117,6 +119,12 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
             <span>{t.printReport}</span>
           </button>
         </div>
+      </div>
+
+      {/* Field Coverage Map (Offline SVG Geotagged Clusters) */}
+      <div className="no-print space-y-8">
+        <FieldCoverageMap language={language} />
+        <MinistryExportHub language={language} />
       </div>
 
       {/* Printable Report Canvas */}

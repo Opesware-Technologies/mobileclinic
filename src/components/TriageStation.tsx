@@ -5,7 +5,7 @@
  * Opes Health Systems
  */
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   UserPlus,
   Search,
@@ -21,6 +21,7 @@ import {
   Scale,
   QrCode,
   ScanLine,
+  X,
 } from 'lucide-react';
 import { Patient, Language, TriageAcuity, VitalSigns } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
@@ -43,6 +44,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
   // Search & Patient selection
   const [searchQuery, setSearchQuery] = useState('');
+  const [queueSearchQuery, setQueueSearchQuery] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [showNewPatientModal, setShowNewPatientModal] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
@@ -93,32 +95,42 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   const patients = offlineDb.getPatients();
   const preconsultQueue = offlineDb.getPreconsultQueue();
 
-  const filteredPatients = patients.filter((p) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      p.fullName.toLowerCase().includes(q) ||
-      p.clinicNumber.toLowerCase().includes(q) ||
-      p.village.toLowerCase().includes(q)
-    );
-  });
+  // Search patients across local SQLite storage (by Name, ID, Clinic Number, Village, or Phone)
+  const filteredPatients = offlineDb.searchPatients(searchQuery);
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId);
 
   const filteredQueue = preconsultQueue.filter((item) => {
-    if (triageFilter === 'all') return true;
-    return item.triageAcuity === triageFilter;
+    if (triageFilter !== 'all' && item.triageAcuity !== triageFilter) return false;
+    if (queueSearchQuery.trim()) {
+      const q = queueSearchQuery.toLowerCase();
+      const matchName = item.patientName.toLowerCase().includes(q);
+      const matchClinicNo = item.clinicNumber.toLowerCase().includes(q);
+      const matchPatientId = item.patientId.toLowerCase().includes(q);
+      const matchReason = item.reasonForVisit.toLowerCase().includes(q);
+      const matchVillage = item.patient?.village ? item.patient.village.toLowerCase().includes(q) : false;
+      return matchName || matchClinicNo || matchPatientId || matchReason || matchVillage;
+    }
+    return true;
   });
 
-  // Calculate live preview acuity
-  const previewVitals: VitalSigns = {
+  // Calculate live preview vitals & automated triage score
+  const previewVitals: VitalSigns = useMemo(() => ({
     systolicBp: systolicBp ? parseInt(systolicBp, 10) : undefined,
     diastolicBp: diastolicBp ? parseInt(diastolicBp, 10) : undefined,
     heartRate: heartRate ? parseInt(heartRate, 10) : undefined,
     temperatureC: temperatureC ? parseFloat(temperatureC) : undefined,
     spO2Percent: spO2Percent ? parseInt(spO2Percent, 10) : undefined,
     bloodGlucoseMgDl: bloodGlucoseMgDl ? parseInt(bloodGlucoseMgDl, 10) : undefined,
-  };
-  const previewAcuity = offlineDb.calculateAcuity(painScore, previewVitals);
+    respiratoryRate: respiratoryRate ? parseInt(respiratoryRate, 10) : undefined,
+    weightKg: weightKg ? parseFloat(weightKg) : undefined,
+  }), [systolicBp, diastolicBp, heartRate, temperatureC, spO2Percent, bloodGlucoseMgDl, respiratoryRate, weightKg]);
+
+  const automatedTriageResult = useMemo(() => {
+    return offlineDb.calculateAutomatedTriageScore(previewVitals, painScore, selectedPatient?.age);
+  }, [previewVitals, painScore, selectedPatient?.age]);
+
+  const previewAcuity = automatedTriageResult.acuity;
 
   const handleRegisterPatient = (e: React.FormEvent) => {
     e.preventDefault();
@@ -292,18 +304,43 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={t.searchPatientsPlaceholder}
-                      className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                     />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        title="Clear search"
+                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowScannerModal(true)}
                     title="Scan patient card or QR code"
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/80 text-teal-700 dark:text-teal-300 hover:bg-teal-100 text-xs font-semibold transition-colors shrink-0"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/80 text-teal-700 dark:text-teal-300 hover:bg-teal-100 text-xs font-semibold transition-colors shrink-0 cursor-pointer"
                   >
                     <ScanLine className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                     <span>Scan QR</span>
                   </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                  <span>
+                    <strong>{filteredPatients.length}</strong> {t.patientsFoundInDb}
+                  </span>
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="text-teal-600 hover:underline cursor-pointer"
+                    >
+                      Clear search
+                    </button>
+                  )}
                 </div>
 
                 <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl">
@@ -415,7 +452,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                           : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                       }`}
                     >
-                      {t[previewAcuity]}
+                      {previewAcuity === 'emergency' ? t.emergency : previewAcuity === 'urgent' ? t.urgent : t.routine}
                     </span>
                   </div>
                 </div>
@@ -680,9 +717,77 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   </div>
                 </div>
 
+                {/* Automated Triage Score Generator Card */}
+                <div className={`p-4 rounded-xl border ${automatedTriageResult.borderClass} ${automatedTriageResult.bgClass} space-y-3 mt-4`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-700/60 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
+                        automatedTriageResult.acuity === 'emergency'
+                          ? 'bg-rose-600 text-white'
+                          : automatedTriageResult.acuity === 'urgent'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-teal-600 text-white'
+                      }`}>
+                        {automatedTriageResult.score}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Automated Triage Score (MEWS / ETAT):
+                          </span>
+                          <span className={`text-xs font-black uppercase ${automatedTriageResult.colorClass}`}>
+                            {automatedTriageResult.label}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                          {automatedTriageResult.rationale}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 self-start sm:self-auto font-mono text-[11px]">
+                      <span className="text-slate-500">Urgency:</span>
+                      <span className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${
+                        automatedTriageResult.acuity === 'emergency'
+                          ? 'bg-rose-600 text-white'
+                          : automatedTriageResult.acuity === 'urgent'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-teal-600 text-white'
+                      }`}>
+                        {automatedTriageResult.acuity}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Physiological Triggers List */}
+                  {automatedTriageResult.triggers.length > 0 && (
+                    <div className="space-y-1 text-xs">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                        Active Physiological Triggers:
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {automatedTriageResult.triggers.map((trigger: string, idx: number) => (
+                          <span
+                            key={idx}
+                            className="px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-mono text-[11px]"
+                          >
+                            • {trigger}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action Recommendation */}
+                  <div className="text-[11px] text-slate-700 dark:text-slate-300 bg-white/60 dark:bg-slate-900/60 p-2 rounded-lg border border-slate-200/50 dark:border-slate-800">
+                    <strong className="text-slate-900 dark:text-white">Recommended Clinical Action: </strong>
+                    <span>{automatedTriageResult.recommendedAction}</span>
+                  </div>
+                </div>
+
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 mt-4"
+                  className="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 mt-4 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{t.submitTriage}</span>
@@ -749,6 +854,28 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                 </button>
               </div>
             </div>
+
+            {/* Waiting Queue Search Input */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={queueSearchQuery}
+                  onChange={(e) => setQueueSearchQuery(e.target.value)}
+                  placeholder={t.searchQueuePlaceholder}
+                  className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+                {queueSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setQueueSearchQuery('')}
+                    title="Clear queue filter"
+                    className="absolute right-2 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
 
             {/* Queue List */}
             <div className="divide-y divide-slate-100 dark:divide-slate-800">

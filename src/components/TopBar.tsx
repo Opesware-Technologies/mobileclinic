@@ -21,10 +21,29 @@ import {
   PackageCheck,
   FileBarChart2,
   HardDriveDownload,
+  CloudUpload,
+  Users,
+  FileText,
+  Network,
+  Bed,
+  Wallet,
+  MessageSquare,
+  TestTube2,
+  LayoutGrid,
+  ChevronDown,
+  Settings,
+  BellRing,
+  Video,
 } from 'lucide-react';
-import { Language, AppRole } from '../types/index.ts';
+import { Language, AppRole, UserAccount } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import {
+  LogOut,
+  Building2,
+  ShieldCheck,
+  Cpu,
+} from 'lucide-react';
 
 interface TopBarProps {
   currentTab: string;
@@ -36,6 +55,8 @@ interface TopBarProps {
   darkMode: boolean;
   onToggleDarkMode: () => void;
   onDataMutated: () => void;
+  currentUser?: UserAccount | null;
+  onLogout?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -48,10 +69,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   darkMode,
   onToggleDarkMode,
   onDataMutated,
+  currentUser,
+  onLogout,
 }) => {
   const [showBackupModal, setShowBackupModal] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const t = translations[language];
+  const pendingSyncCount = offlineDb.getPendingSyncCount();
 
   const handleDownloadSql = () => {
     const sqlDump = offlineDb.exportSqlDump();
@@ -119,57 +143,82 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           </div>
 
-          {/* Zone 2: Navigation Links (Single line text links) */}
+          {/* Zone 2: Navigation Links (Comprehensive Hospital SaaS Modules) */}
           {role === 'clinician' ? (
+            <nav className="hidden lg:flex items-center gap-6 text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-tighter">
+              {/* Group: Clinical */}
+              <div className="flex items-center gap-4 pr-4 border-r border-slate-200 dark:border-slate-800">
+                {[
+                  { id: 'triage', label: t.navTriage, icon: ClipboardList },
+                  { id: 'consult', label: t.navConsult, icon: Stethoscope },
+                  { id: 'ipd', label: 'Ward/IPD', icon: Bed },
+                  { id: 'clinics', label: 'Programs', icon: HeartPulse },
+                  { id: 'telehealth', label: 'Telehealth', icon: Video },
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => onSelectTab(tab.id)}
+                    className={`flex flex-col items-center gap-1 transition-colors relative py-1 ${
+                      currentTab === tab.id ? 'text-teal-600 dark:text-teal-400' : 'hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <tab.icon className="w-3.5 h-3.5" />
+                    <span className="whitespace-nowrap">{tab.label}</span>
+                    {currentTab === tab.id && (
+                      <div className="absolute -bottom-2.5 left-0 right-0 h-0.5 bg-teal-600 rounded-full" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* Group: Diagnostics & Services */}
+              <div className="flex items-center gap-4 px-4 border-r border-slate-200 dark:border-slate-800">
+                {[
+                  { id: 'lab', label: 'Lab/Rad', icon: TestTube2 },
+                  { id: 'pharmacy', label: 'Pharmacy', icon: PackageCheck },
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => onSelectTab(tab.id)}
+                    className={`flex flex-col items-center gap-1 transition-colors relative py-1 ${
+                      currentTab === tab.id ? 'text-teal-600 dark:text-teal-400' : 'hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <tab.icon className="w-3.5 h-3.5" />
+                    <span className="whitespace-nowrap">{tab.label}</span>
+                    {currentTab === tab.id && (
+                      <div className="absolute -bottom-2.5 left-0 right-0 h-0.5 bg-teal-600 rounded-full" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* Group: Operations */}
+              <div className="flex items-center gap-4 pl-4">
+                {[
+                  { id: 'comm', label: 'Messaging', icon: MessageSquare },
+                  { id: 'billing', label: 'Revenue', icon: Wallet },
+                  { id: 'reports', label: 'Reports', icon: FileBarChart2 },
+                  { id: 'alerts', label: 'Alerts', icon: BellRing },
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => onSelectTab(tab.id)}
+                    className={`flex flex-col items-center gap-1 transition-colors relative py-1 ${
+                      currentTab === tab.id ? 'text-teal-600 dark:text-teal-400' : 'hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <tab.icon className="w-3.5 h-3.5" />
+                    <span className="whitespace-nowrap">{tab.label}</span>
+                    {currentTab === tab.id && (
+                      <div className="absolute -bottom-2.5 left-0 right-0 h-0.5 bg-teal-600 rounded-full" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </nav>
+          ) : role === 'admin' ? (
             <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-              <button
-                onClick={() => onSelectTab('triage')}
-                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  currentTab === 'triage'
-                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
-                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <ClipboardList className="w-4 h-4" />
-                {t.navTriage}
-              </button>
-
-              <button
-                onClick={() => onSelectTab('consult')}
-                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  currentTab === 'consult'
-                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
-                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Stethoscope className="w-4 h-4" />
-                {t.navConsult}
-              </button>
-
-              <button
-                onClick={() => onSelectTab('followups')}
-                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  currentTab === 'followups'
-                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
-                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <CalendarCheck className="w-4 h-4" />
-                {t.navFollowUps}
-              </button>
-
-              <button
-                onClick={() => onSelectTab('pharmacy')}
-                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  currentTab === 'pharmacy'
-                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
-                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <PackageCheck className="w-4 h-4" />
-                {t.navPharmacy}
-              </button>
-
               <button
                 onClick={() => onSelectTab('reports')}
                 className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
@@ -179,7 +228,48 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }`}
               >
                 <FileBarChart2 className="w-4 h-4" />
-                {t.navReports}
+                <span>Reports & Coverage Map</span>
+              </button>
+
+              <button
+                onClick={() => onSelectTab('directory')}
+                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                  currentTab === 'directory'
+                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
+                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>Patient Registry (MPI)</span>
+              </button>
+
+              <button
+                onClick={() => onSelectTab('system')}
+                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                  currentTab === 'system'
+                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
+                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Settings className="w-4 h-4" />
+                <span>System Administration</span>
+              </button>
+
+              <button
+                onClick={() => onSelectTab('sync')}
+                className={`flex items-center gap-1.5 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                  currentTab === 'sync'
+                    ? 'border-teal-600 text-teal-600 dark:text-teal-400 dark:border-teal-400 font-semibold'
+                    : 'border-transparent hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <CloudUpload className="w-4 h-4" />
+                <span>{t.navSyncQueue}</span>
+                {pendingSyncCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white font-mono">
+                    {pendingSyncCount}
+                  </span>
+                )}
               </button>
             </nav>
           ) : (
@@ -192,11 +282,40 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           {/* Zone 3: Controls & Primary Actions */}
           <div className="flex items-center gap-2.5 shrink-0">
+            {/* Sync Queue Quick Action */}
+            {role !== 'patient' && (
+              <button
+                onClick={() => onSelectTab('sync')}
+                title={`${pendingSyncCount} pending offline records waiting for PostgreSQL sync`}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
+                  currentTab === 'sync'
+                    ? 'bg-teal-50 dark:bg-teal-950/80 border-teal-500 text-teal-700 dark:text-teal-300'
+                    : pendingSyncCount > 0
+                    ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100/60'
+                    : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                <CloudUpload
+                  className={`w-3.5 h-3.5 ${
+                    pendingSyncCount > 0
+                      ? 'text-amber-600 dark:text-amber-400 animate-pulse'
+                      : 'text-slate-400'
+                  }`}
+                />
+                <span className="hidden sm:inline">Sync Queue</span>
+                {pendingSyncCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500 text-white font-mono font-bold leading-tight">
+                    {pendingSyncCount}
+                  </span>
+                )}
+              </button>
+            )}
+
             {/* Offline SQL Status & Direct Dump Button */}
             <button
               onClick={handleDownloadSql}
               title="Download offline SQL dump of all patient and clinical data"
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors whitespace-nowrap shrink-0"
+              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Database className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
               <span>.SQL Dump</span>
@@ -206,7 +325,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               onClick={() => setShowBackupModal(true)}
               title="Backup or restore offline clinic data"
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <HardDriveDownload className="w-4 h-4" />
             </button>
@@ -215,7 +334,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-medium">
               <button
                 onClick={() => onLanguageChange('en')}
-                className={`px-2 py-1 rounded-md transition-colors ${
+                className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
                   language === 'en'
                     ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -225,7 +344,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
               <button
                 onClick={() => onLanguageChange('fr')}
-                className={`px-2 py-1 rounded-md transition-colors ${
+                className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
                   language === 'fr'
                     ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -235,7 +354,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
               <button
                 onClick={() => onLanguageChange('es')}
-                className={`px-2 py-1 rounded-md transition-colors ${
+                className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
                   language === 'es'
                     ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -248,29 +367,77 @@ export const TopBar: React.FC<TopBarProps> = ({
             {/* Dark Mode Toggle */}
             <button
               onClick={onToggleDarkMode}
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            {/* Role Switcher (Primary Action) */}
-            <button
-              onClick={() => onRoleChange(role === 'clinician' ? 'patient' : 'clinician')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition-colors shadow-xs whitespace-nowrap shrink-0"
-            >
-              {role === 'clinician' ? (
-                <>
-                  <UserCheck className="w-3.5 h-3.5" />
-                  <span>{t.patientMode}</span>
-                </>
-              ) : (
-                <>
-                  <Stethoscope className="w-3.5 h-3.5" />
-                  <span>{t.clinicianMode}</span>
-                </>
-              )}
-            </button>
+            {/* User Profile Badge & Facility Indicator */}
+            {currentUser && (
+              <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs">
+                <div className="w-6 h-6 rounded-md bg-teal-600 text-white flex items-center justify-center font-bold text-[10px]">
+                  {currentUser.fullName.charAt(0)}
+                </div>
+                <div className="text-left leading-tight">
+                  <span className="font-semibold text-slate-900 dark:text-white block max-w-[130px] truncate">
+                    {currentUser.fullName}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono block">
+                    {currentUser.minSanteId || currentUser.role}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Role Switcher Menu */}
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-semibold">
+              <button
+                onClick={() => onRoleChange('clinician')}
+                className={`px-2 py-1 rounded-md transition cursor-pointer ${
+                  role === 'clinician'
+                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+                title="Switch to Clinician Mode"
+              >
+                Clinician
+              </button>
+              <button
+                onClick={() => onRoleChange('admin')}
+                className={`px-2 py-1 rounded-md transition cursor-pointer ${
+                  role === 'admin'
+                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+                title="Switch to Hospital Admin Mode"
+              >
+                Admin
+              </button>
+              <button
+                onClick={() => onRoleChange('patient')}
+                className={`px-2 py-1 rounded-md transition cursor-pointer ${
+                  role === 'patient'
+                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+                title="Switch to Patient Portal"
+              >
+                Patient
+              </button>
+            </div>
+
+            {/* Logout Button */}
+            {onLogout && (
+              <button
+                onClick={onLogout}
+                title="Log out of MobileEMR session"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-rose-800 text-slate-600 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 text-xs font-medium transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Logout</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -302,14 +469,14 @@ export const TopBar: React.FC<TopBarProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={handleDownloadSql}
-                  className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-500 bg-slate-50 dark:bg-slate-800/50 transition-colors text-center"
+                  className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-500 bg-slate-50 dark:bg-slate-800/50 transition-colors text-center cursor-pointer"
                 >
                   <Download className="w-5 h-5 text-teal-600 mb-1.5" />
                   <span className="text-xs font-semibold text-slate-900 dark:text-white">
                     {t.exportSql}
                   </span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Standard SQL script
+                    Full SQLite database dump (.sql)
                   </span>
                 </button>
 

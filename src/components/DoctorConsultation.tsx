@@ -5,7 +5,7 @@
  * Opes Health Systems
  */
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Stethoscope,
   Activity,
@@ -20,6 +20,10 @@ import {
   HelpCircle,
   Clock,
   Printer,
+  Search,
+  X,
+  User,
+  Check,
 } from 'lucide-react';
 import {
   Language,
@@ -34,6 +38,7 @@ import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
+import { PrescriptionHelper } from './PrescriptionHelper.tsx';
 import { TrendingUp } from 'lucide-react';
 
 interface DoctorConsultationProps {
@@ -60,6 +65,25 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   // Selected Patient Details
   const activePatient = patients.find((p) => p.id === selectedPatientId);
   const activePreconsult = preconsultQueue.find((pc) => pc.patientId === selectedPatientId);
+
+  // Search input & results state
+  const [patientSearchQuery, setPatientSearchQuery] = useState('');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setIsSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const searchResults = useMemo(() => {
+    return offlineDb.searchPatients(patientSearchQuery);
+  }, [patientSearchQuery, patients]);
 
   // Form State
   const [clinicianName, setClinicianName] = useState('Dr. Michael Chen');
@@ -93,7 +117,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const [followUpReason, setFollowUpReason] = useState('Evaluate clinical response and vital signs stability');
 
   const [notification, setNotification] = useState<string | null>(null);
-  const [showVitalsChart, setShowVitalsChart] = useState(false);
+  const [showVitalsChart, setShowVitalsChart] = useState(true);
 
   const selectedInventoryItem = inventory.find((i) => i.id === selectedMedId);
 
@@ -201,31 +225,153 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
           </p>
         </div>
 
-        {/* Patient Switcher Dropdown */}
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Current Patient:
-          </label>
-          <select
-            value={selectedPatientId}
-            onChange={(e) => onSelectPatient(e.target.value)}
-            className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs focus:ring-2 focus:ring-teal-500"
-          >
-            <option value="">-- Choose from Waiting Queue --</option>
-            {preconsultQueue.map((item) => (
-              <option key={item.patientId} value={item.patientId}>
-                {item.patientName} ({item.clinicNumber}) [{item.triageAcuity.toUpperCase()}]
-              </option>
-            ))}
-            {patients
-              .filter((p) => !preconsultQueue.some((q) => q.patientId === p.id))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.fullName} ({p.clinicNumber}) - [Direct Chart]
-                </option>
-              ))}
-          </select>
+        {/* Patient Search & Quick Switcher */}
+        <div ref={searchContainerRef} className="relative w-full sm:w-80 md:w-96">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={patientSearchQuery}
+              onChange={(e) => {
+                setPatientSearchQuery(e.target.value);
+                setIsSearchFocused(true);
+              }}
+              onFocus={() => setIsSearchFocused(true)}
+              placeholder={t.searchConsultationPlaceholder}
+              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-xs"
+            />
+            {patientSearchQuery && (
+              <button
+                type="button"
+                onClick={() => setPatientSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
+                title="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Autocomplete / Search Results Popover */}
+          {isSearchFocused && (
+            <div className="absolute left-0 right-0 mt-1.5 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="p-2 bg-slate-50 dark:bg-slate-800/60 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+                <span>SQLite Store Search Results</span>
+                <span className="font-mono">{searchResults.length} matching</span>
+              </div>
+
+              {searchResults.length === 0 ? (
+                <div className="p-4 text-center text-xs text-slate-500">
+                  No patient matches "{patientSearchQuery}". Check spelling or clinic ID.
+                </div>
+              ) : (
+                searchResults.map((p) => {
+                  const queued = preconsultQueue.find((q) => q.patientId === p.id);
+                  const isSelected = p.id === selectedPatientId;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectPatient(p.id);
+                        setIsSearchFocused(false);
+                        setPatientSearchQuery('');
+                      }}
+                      className={`w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex items-center justify-between gap-3 cursor-pointer ${
+                        isSelected ? 'bg-teal-50/60 dark:bg-teal-950/40 border-l-4 border-teal-500' : ''
+                      }`}
+                    >
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-xs text-slate-900 dark:text-white truncate">
+                            {p.fullName}
+                          </span>
+                          <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            {p.clinicNumber}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate flex items-center gap-1.5">
+                          <span>{p.age}y, {p.gender}</span>
+                          <span>·</span>
+                          <span>{p.village}</span>
+                          <span>·</span>
+                          <span className="font-mono">{p.id}</span>
+                        </div>
+                        {queued && (
+                          <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate flex items-center gap-1 mt-0.5">
+                            <span className="font-semibold text-teal-600 dark:text-teal-400">Chief Complaint:</span>
+                            <span className="truncate">{queued.reasonForVisit}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="shrink-0 flex items-center gap-2">
+                        {queued ? (
+                          <span
+                            className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                              queued.triageAcuity === 'emergency'
+                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                : queued.triageAcuity === 'urgent'
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            }`}
+                          >
+                            {queued.triageAcuity}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                            Direct Chart
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
         </div>
+      </div>
+
+      {/* Quick Queued Patients Switcher Strip */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+          Waiting Queue:
+        </span>
+        {preconsultQueue.length === 0 ? (
+          <span className="text-slate-400 text-xs italic">No patients in triage queue</span>
+        ) : (
+          preconsultQueue.map((item) => {
+            const isSelected = item.patientId === selectedPatientId;
+            return (
+              <button
+                key={item.patientId}
+                type="button"
+                onClick={() => onSelectPatient(item.patientId)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
+                  isSelected
+                    ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-teal-400'
+                }`}
+              >
+                <span>{item.patientName}</span>
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold uppercase ${
+                    isSelected
+                      ? 'bg-white/20 text-white'
+                      : item.triageAcuity === 'emergency'
+                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                      : item.triageAcuity === 'urgent'
+                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                  }`}
+                >
+                  {item.triageAcuity}
+                </span>
+              </button>
+            );
+          })
+        )}
       </div>
 
       {notification && (
@@ -236,14 +382,82 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
       )}
 
       {!activePatient ? (
-        <div className="py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-3">
-          <Stethoscope className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-            {t.selectPatientPrompt}
-          </h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Choose a waiting patient using the dropdown at the top right, or switch to the Triage & Pre-Consult tab to screen incoming patients.
-          </p>
+        <div className="py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-6 max-w-2xl mx-auto shadow-xs text-center">
+          <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center mx-auto">
+            <Stethoscope className="w-6 h-6" />
+          </div>
+
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              {t.selectPatientPrompt}
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Search by patient name, clinic number, or ID in the local SQLite storage to open their clinical encounter chart.
+            </p>
+          </div>
+
+          {/* Embedded Large Search Field */}
+          <div className="relative max-w-md mx-auto">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={patientSearchQuery}
+              onChange={(e) => setPatientSearchQuery(e.target.value)}
+              placeholder="Type patient name or ID (e.g. Maria, p-101, MC-2026-081)..."
+              className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-inner"
+            />
+          </div>
+
+          {/* Instant Search Results Grid */}
+          <div className="text-left space-y-2 max-h-64 overflow-y-auto">
+            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-1">
+              Found {searchResults.length} {t.patientsFoundInDb}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {searchResults.slice(0, 6).map((p) => {
+                const queued = preconsultQueue.find((q) => q.patientId === p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => onSelectPatient(p.id)}
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 transition text-left cursor-pointer flex items-start justify-between gap-2"
+                  >
+                    <div>
+                      <span className="font-bold text-xs text-slate-900 dark:text-white block">
+                        {p.fullName}
+                      </span>
+                      <span className="font-mono text-[10px] text-teal-600 dark:text-teal-400">
+                        {p.clinicNumber} · {p.id}
+                      </span>
+                      <span className="block text-[11px] text-slate-500 mt-0.5">
+                        {p.age}y, {p.village}
+                      </span>
+                    </div>
+
+                    {queued ? (
+                      <span
+                        className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                          queued.triageAcuity === 'emergency'
+                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                            : queued.triageAcuity === 'urgent'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        }`}
+                      >
+                        {queued.triageAcuity}
+                      </span>
+                    ) : (
+                      <span className="text-[9px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                        Registry
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       ) : (
         <div className="space-y-6">
@@ -370,34 +584,43 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   </div>
                 )}
 
-                {/* Vitals Trends Line Chart Toggle */}
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setShowVitalsChart(!showVitalsChart)}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline"
-                  >
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    <span>{showVitalsChart ? 'Hide Historical Vitals Chart' : 'View Historical Vitals Trends (Recharts Line Chart)'}</span>
-                  </button>
-                  <span className="text-[11px] text-slate-400">BP, HR, Temp, Glucose</span>
-                </div>
-
-                {showVitalsChart && (
-                  <div className="pt-2">
-                    <VitalsTrendChart
-                      patientId={activePatient.id}
-                      patientName={activePatient.fullName}
-                      language={language}
-                    />
-                  </div>
-                )}
               </div>
             ) : (
               <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl text-xs text-slate-500">
                 Direct chart consultation (Pre-consult questionnaire was skipped or not required).
               </div>
             )}
+
+            {/* Historical Vitals Trend Visualization (Recharts) */}
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-2">
+                <button
+                  type="button"
+                  onClick={() => setShowVitalsChart(!showVitalsChart)}
+                  className="flex items-center gap-2 text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer"
+                >
+                  <TrendingUp className="w-4 h-4 text-teal-600" />
+                  <span>
+                    {showVitalsChart
+                      ? 'Collapse Longitudinal Vitals Visualization'
+                      : 'Show Longitudinal Vitals Visualization (Heart Rate, Blood Pressure, Weight Over Time)'}
+                  </span>
+                </button>
+                <span className="text-[11px] font-mono text-slate-400">
+                  SQLite Longitudinal Record
+                </span>
+              </div>
+
+              {showVitalsChart && (
+                <div className="pt-1">
+                  <VitalsTrendChart
+                    patientId={activePatient.id}
+                    patientName={activePatient.fullName}
+                    language={language}
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           <form onSubmit={handleSaveEncounter} className="space-y-6">
@@ -547,6 +770,41 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 </span>
               </div>
 
+              {/* Prescription Helper Component (Weight & Age Dosing) */}
+              <PrescriptionHelper
+                patientAge={activePatient.age}
+                patientGender={activePatient.gender}
+                initialWeight={activePreconsult?.vitals?.weightKg}
+                inventory={inventory}
+                language={language}
+                onApplyPrescription={(data) => {
+                  setSelectedMedId(data.medicationId);
+                  setDosage(data.dosage);
+                  setFrequency(data.frequency);
+                  setDurationDays(data.durationDays);
+                  setQuantityDispensed(data.quantityDispensed);
+                  setInstructions(data.instructions);
+                  setNotification(`Prescription Helper loaded: ${data.medicationName} (${data.dosage})`);
+                  setTimeout(() => setNotification(null), 3000);
+                }}
+                onDispenseDirectly={(data) => {
+                  const item: PrescribedItem = {
+                    medicationId: data.medicationId,
+                    medicationName: data.medicationName,
+                    dosage: data.dosage,
+                    frequency: data.frequency,
+                    durationDays: data.durationDays,
+                    quantityDispensed: data.quantityDispensed,
+                    instructions: data.instructions,
+                  };
+                  setPrescriptions((prev) => [...prev, item]);
+                  setNotification(
+                    `Prescription Helper added: ${data.medicationName} (${data.dosage}) directly to prescription chart.`
+                  );
+                  setTimeout(() => setNotification(null), 3500);
+                }}
+              />
+
               {/* Dispense Row Form */}
               <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -601,7 +859,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      {t.durationDays}
+                      {t.rxDurationDays || t.durationDays}
                     </label>
                     <input
                       type="number"

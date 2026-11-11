@@ -23,8 +23,12 @@ h1, h2, h3, h4, .font-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* Print styling for clinical encounter slips and prescription cards */
+/* Print styling for clinical encounter slips, patient history summaries, and prescription cards */
 @media print {
+  @page {
+    size: auto;
+    margin: 12mm 15mm;
+  }
   body {
     background: white !important;
     color: black !important;
@@ -35,9 +39,25 @@ h1, h2, h3, h4, .font-display {
   .print-only {
     display: block !important;
   }
-  .print-card {
-    border: 1px solid #ddd !important;
+  .print-document-container {
+    position: static !important;
+    inset: auto !important;
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
     box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+  .print-card {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+  .page-break-inside-avoid {
     page-break-inside: avoid;
   }
 }

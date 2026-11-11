@@ -5,24 +5,56 @@
  */
 
 export type Language = 'en' | 'fr' | 'es';
-export type AppRole = 'clinician' | 'patient';
+export type AppRole = 'clinician' | 'admin' | 'patient';
+
+export type AgeBracket = 'all' | 'pediatric' | 'adult' | 'geriatric';
 
 export type TriageAcuity = 'emergency' | 'urgent' | 'routine';
 
 export type FollowUpStatus = 'pending' | 'contacted' | 'resolved' | 'requires_visit';
 
+export interface UserAccount {
+  id: string;
+  email: string;
+  fullName: string;
+  role: AppRole;
+  clinicianRole?: 'doctor' | 'nurse';
+  minSanteId?: string; // MINSANTE professional registration ID
+  facilityName: string; // e.g. Hôpital de District de Deido / Mobile Clinic Unit
+  facilityLevel: 'District Hospital' | 'CMA' | 'CSI' | 'MobileVan';
+  region: string;
+  healthDistrict: string;
+  rememberMe?: boolean;
+}
+
 export interface Patient {
   id: string;
   clinicNumber: string;
+  nationalHealthId?: string; // Cameroon INS (Identifiant National de Santé - MINSANTE)
   fullName: string;
   age: number;
   gender: 'male' | 'female' | 'other';
   phone: string;
   village: string;
+  region?: string;
+  healthDistrict?: string;
+  coordinates?: { lat: number; lng: number };
   emergencyContact?: string;
   knownAllergies: string[];
   chronicConditions: string[];
   registeredAt: string;
+}
+
+export interface TriageScoreResult {
+  score: number; // 0-10 Modified Early Warning Score / ETAT
+  acuity: TriageAcuity;
+  label: string;
+  colorClass: string;
+  bgClass: string;
+  borderClass: string;
+  triggers: string[];
+  rationale: string;
+  recommendedAction: string;
 }
 
 export interface PreconsultRecord {
@@ -129,3 +161,293 @@ export interface InventoryItem {
   batchNumber: string;
   expiryDate: string;
 }
+
+export type SyncStatus = 'pending' | 'syncing' | 'synced' | 'failed' | 'conflict';
+
+export type SyncEntity =
+  | 'patients'
+  | 'preconsult_records'
+  | 'triage_vitals'
+  | 'clinical_encounters'
+  | 'inventory_items'
+  | 'follow_up_records';
+
+export interface SyncQueueItem {
+  id: string;
+  entity: SyncEntity;
+  recordId: string;
+  action: 'INSERT' | 'UPDATE' | 'DELETE';
+  timestamp: string;
+  summary: string;
+  status: SyncStatus;
+  pgSql: string;
+  payload: Record<string, any>;
+  retryCount: number;
+  sizeBytes: number;
+  lastAttempt?: string;
+  errorMessage?: string;
+  pgTxnId?: string;
+}
+
+export interface SyncAuditLog {
+  id: string;
+  timestamp: string;
+  itemsCount: number;
+  status: 'success' | 'partial' | 'failed';
+  batchId: string;
+  serverEndpoint: string;
+  durationMs: number;
+  details: string;
+}
+
+export type DocumentTemplateType =
+  | 'medical_certificate'
+  | 'lab_referral'
+  | 'immunization_record'
+  | 'counter_referral'
+  | 'epidemic_notification';
+
+export interface GeneratedDocument {
+  id: string;
+  templateType: DocumentTemplateType;
+  title: string;
+  patientId: string;
+  patientName: string;
+  nationalHealthId?: string;
+  facilityName: string;
+  clinicianName: string;
+  minSanteId?: string;
+  issuedDate: string;
+  contentData: Record<string, any>;
+  verificationCode: string;
+}
+
+export interface MpiPatientRecord {
+  ins: string; // Cameroon National Health ID
+  cniNumber?: string; // Carte Nationale d'Identité
+  fullName: string;
+  birthDate: string;
+  gender: 'male' | 'female' | 'other';
+  phone: string;
+  region: string;
+  healthDistrict: string;
+  primaryFacility: string;
+  matchConfidence: number; // e.g. 98.5%
+  status: 'active' | 'merged' | 'flagged';
+  linkedLocalId?: string;
+}
+
+export interface GatewayNode {
+  id: string;
+  name: string;
+  endpoint: string;
+  role: 'primary' | 'secondary' | 'dr_edge';
+  status: 'healthy' | 'degraded' | 'offline';
+  latencyMs: number;
+  region: string;
+}
+
+export interface InteropTestResult {
+  testId: string;
+  name: string;
+  protocol: 'HL7-FHIR-R4' | 'DHIS2-REST' | 'MINSANTE-MPI-SOAP/REST';
+  status: 'success' | 'warning' | 'error';
+  latencyMs: number;
+  httpStatus: number;
+  payloadSummary: string;
+  timestamp: string;
+  responsePayload: Record<string, any>;
+}
+
+// --- Hospital SaaS: Revenue Cycle ---
+export type PaymentMethod = 'cash' | 'mobile_money' | 'insurance' | 'bank_transfer';
+export type InvoiceStatus = 'draft' | 'unpaid' | 'partial' | 'paid' | 'void';
+
+export interface InvoiceLine {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  category: 'consultation' | 'lab' | 'pharmacy' | 'ward' | 'procedure';
+}
+
+export interface BillingInvoice {
+  id: string;
+  patientId: string;
+  patientName: string;
+  issuedAt: string;
+  dueDate: string;
+  status: InvoiceStatus;
+  lines: InvoiceLine[];
+  subtotal: number;
+  tax: number;
+  discount: number;
+  totalAmount: number;
+  balanceDue: number;
+  insurancePolicyId?: string;
+}
+
+export interface PaymentTransaction {
+  id: string;
+  invoiceId: string;
+  amount: number;
+  method: PaymentMethod;
+  provider?: string; // MTN, Orange, AXA, CNPS
+  reference: string;
+  timestamp: string;
+  recordedBy: string;
+}
+
+// --- Hospital SaaS: Inpatient (IPD) ---
+export interface Ward {
+  id: string;
+  name: string;
+  category: 'general' | 'pediatric' | 'maternity' | 'surgical' | 'icu';
+  capacity: number;
+  facilityId: string;
+}
+
+export interface Bed {
+  id: string;
+  wardId: string;
+  label: string; // e.g. "BED-01"
+  status: 'available' | 'occupied' | 'reserved' | 'cleaning';
+  currentAdmissionId?: string;
+}
+
+export interface InpatientAdmission {
+  id: string;
+  patientId: string;
+  patientName: string;
+  wardId: string;
+  bedId: string;
+  admittedAt: string;
+  admittedBy: string;
+  provisionalDiagnosis: string;
+  status: 'admitted' | 'discharged' | 'transferred';
+  dischargeDate?: string;
+  summary?: string;
+}
+
+export interface NursingNote {
+  id: string;
+  admissionId: string;
+  timestamp: string;
+  nurseName: string;
+  vitals?: VitalSigns;
+  observation: string;
+  interventions: string;
+}
+
+// --- Specialized Clinical Programs ---
+export interface PregnancyRecord {
+  id: string;
+  patientId: string;
+  expectedDeliveryDate: string;
+  gravidity: number;
+  parity: number;
+  status: 'active' | 'completed' | 'terminated';
+  riskFactors: string[];
+}
+
+export interface HIVProgramRecord {
+  id: string;
+  patientId: string;
+  enrollmentDate: string;
+  artStartDate?: string;
+  regimen: string;
+  latestViralLoad?: number;
+  latestCD4?: number;
+  status: 'active' | 'lost_to_followup' | 'transferred' | 'deceased';
+}
+
+// --- LIS & Radiology ---
+export interface LabSpecimen {
+  id: string;
+  encounterId: string;
+  type: 'blood' | 'urine' | 'sputum' | 'swab';
+  collectedAt: string;
+  status: 'collected' | 'received' | 'processing' | 'completed';
+}
+
+export interface RadiologyStudy {
+  id: string;
+  patientId: string;
+  type: 'xray' | 'ultrasound' | 'ct' | 'mri';
+  bodyPart: string;
+  orderedAt: string;
+  status: 'ordered' | 'performed' | 'interpreted' | 'completed' | 'rejected';
+  findings?: string;
+  interpretation?: string;
+  imageUrl?: string; // Placeholder for DICOM viewer integration
+}
+
+// --- Communication & Messaging ---
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  text: string;
+  timestamp: string;
+  channelId: string; // facility-wide or private
+}
+
+export interface SmsLog {
+  id: string;
+  patientId: string;
+  phone: string;
+  message: string;
+  type: 'appointment_reminder' | 'lab_ready' | 'medication_alert';
+  status: 'sent' | 'delivered' | 'failed';
+  timestamp: string;
+}
+
+// --- Technical: Multi-Tenancy & RBAC ---
+export type Permission = 
+  | 'view_clinical' | 'edit_clinical' 
+  | 'view_billing' | 'edit_billing'
+  | 'manage_users' | 'view_reports' 
+  | 'view_ipd' | 'edit_ipd';
+
+export interface UserRole {
+  id: string;
+  name: string;
+  permissions: Permission[];
+}
+
+export interface FacilityConfig {
+  id: string;
+  name: string;
+  modulesEnabled: string[]; // e.g. ["billing", "ipd", "anc"]
+  dhis2Endpoint?: string;
+}
+
+// --- Public Health & Tele-Health ---
+export interface PublicHealthAlert {
+  id: string;
+  title: string;
+  category: 'epidemic' | 'vaccination' | 'ministry_notice';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  publishedDate: string;
+  description: string;
+  region?: string;
+  actionRequired?: string;
+}
+
+export interface RemoteConsultRequest {
+  id: string;
+  patientId: string;
+  patientName: string;
+  requestingClinician: string;
+  consultantName?: string;
+  priority: 'routine' | 'urgent' | 'emergency';
+  requestedAt: string;
+  status: 'queued' | 'active' | 'completed' | 'canceled';
+  reason: string;
+  meetingUrl?: string;
+}
+
+
+
+
