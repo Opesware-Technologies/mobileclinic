@@ -414,8 +414,8 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                     >
                       <option value="fr">Français (FR)</option>
                       <option value="en">English (EN)</option>
-                      <option value="pcm">Cameroon Pidgin</option>
-                      <option value="ff">Fulfulde</option>
+                      <option value="pidgin">Cameroon Pidgin</option>
+                      <option value="fulfulde">Fulfulde</option>
                       <option value="es">Español</option>
                     </select>
                   </div>

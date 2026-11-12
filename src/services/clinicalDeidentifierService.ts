@@ -3920,6 +3920,10 @@ export class ClinicalDeidentifierService {
       const genderRaw = String(patient.gender || 'other');
       const gender: 'male' | 'female' | 'other' =
         genderRaw === 'male' || genderRaw === 'female' ? genderRaw : 'other';
+      const dispIdentifiers = Array.isArray(disp.identifier)
+        ? (disp.identifier as Array<Record<string, unknown>>)
+        : [];
+      const extId = String(disp.id || dispIdentifiers[0]?.value || '').trim();
 
       return {
         facilityId: fac.id,
@@ -3959,6 +3963,7 @@ export class ClinicalDeidentifierService {
         unitCostXaf: 250,
         totalCostXaf: qtyVal * 250,
         paymentMethod: 'momo' as const,
+        ...(extId ? { fhirExternalKey: `${fac.id}::${extId}` } : {}),
       };
     });
 

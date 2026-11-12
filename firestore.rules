@@ -150,5 +150,40 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow write: if false;
     }
+
+    function isValidLicensingAgreement(data) {
+      return data.keys().hasAll(['id', 'facilityId', 'status', 'totalRecordsContributed', 'accruedCompensationBalanceXaf'])
+        && data.keys().hasOnly(['id', 'facilityId', 'status', 'totalRecordsContributed', 'accruedCompensationBalanceXaf', 'legalContractHash', 'updatedAt'])
+        && isValidId(data.id)
+        && data.facilityId is string && data.facilityId.size() >= 1 && data.facilityId.size() <= 64
+        && data.status in ['active', 'pending_signature', 'suspended']
+        && data.totalRecordsContributed is int && data.totalRecordsContributed >= 0
+        && data.accruedCompensationBalanceXaf is int && data.accruedCompensationBalanceXaf >= 0
+        && (!data.keys().hasAny(['legalContractHash']) || (data.legalContractHash is string && data.legalContractHash.size() <= 128));
+    }
+
+    // Facility Data Licensing Agreements: strictly Admin/Server managed
+    match /licensingAgreements/{facilityId} {
+      allow get: if isAdmin() && isValidId(facilityId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(facilityId) && isValidLicensingAgreement(incoming());
+      allow update: if isAdmin() && isValidId(facilityId) && isValidLicensingAgreement(incoming())
+        && incoming().id == existing().id && incoming().facilityId == existing().facilityId;
+      allow delete: if false;
+    }
+
+    // FHIR Webhook Dead-Letter Queue: Server-written only, Admin-readable for audit & replay
+    match /fhirDeadLetters/{dlqId} {
+      allow get: if isAdmin() && isValidId(dlqId);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // Async Bulk Export Jobs: Server-written only, readable by requesting owner or Admin
+    match /exportJobs/{jobId} {
+      allow get: if isSignedIn() && isValidId(jobId) && (existing().actorUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.actorUid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
   }
 }

@@ -1342,6 +1342,67 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect(within(valModal).getByTestId('schema-validation-kanon-summary')).toHaveTextContent(/PASS \(k >= 5\)/i);
       expect(within(valModal).getByTestId('finalize-validated-download-btn')).not.toBeDisabled();
     });
+
+    it('supports Zero-PHI Client Isolation toggle, Step-Up MFA unlock, FHIR DLQ capture, and Async Bulk Export jobs', async () => {
+      if (!URL.createObjectURL) {
+        Object.defineProperty(URL, 'createObjectURL', {
+          writable: true,
+          value: vi.fn(() => 'blob:mock-async-url'),
+        });
+      }
+
+      offlineDb.login('superadmin@opeshealth.com', 'superadmin123');
+      render(<PharmacyDataEngineView language="en" />);
+
+      // 1. Trigger Step-Up MFA modal when authorized admin clicks Identified toggle
+      const idBtn = screen.getByTestId('mode-identified-btn') as HTMLButtonElement;
+      expect(idBtn).not.toBeDisabled();
+      fireEvent.click(idBtn);
+
+      const mfaModal = screen.getByTestId('stepup-mfa-modal');
+      expect(mfaModal).toBeInTheDocument();
+      fireEvent.change(within(mfaModal).getByTestId('stepup-mfa-input'), {
+        target: { value: '482910' },
+      });
+      fireEvent.click(within(mfaModal).getByTestId('submit-stepup-mfa-btn'));
+
+      await vi.waitFor(() => {
+        expect(screen.queryByTestId('stepup-mfa-modal')).not.toBeInTheDocument();
+      });
+      expect(screen.getByTestId('stepup-mfa-verified-badge')).toBeInTheDocument();
+
+      // 2. Enable Zero-PHI Client Isolation toggle -> locks Identified button back down
+      const isoToggle = screen.getByTestId('zero-phi-isolation-toggle');
+      fireEvent.click(isoToggle);
+      expect(isoToggle).toHaveTextContent(/Zero-PHI Isolation: ON/i);
+      expect(screen.getByTestId('mode-identified-btn')).toBeDisabled();
+
+      // Disable back for clean state
+      fireEvent.click(isoToggle);
+
+      // 3. Submit invalid JSON inside FHIR modal -> creates Dead-Letter Queue entry
+      fireEvent.click(screen.getByTestId('open-fhir-ingest-btn'));
+      const fhirModal = screen.getByTestId('fhir-ingest-modal');
+      fireEvent.change(within(fhirModal).getByTestId('fhir-ingest-textarea'), {
+        target: { value: '{ "resourceType": "InvalidResource" }' },
+      });
+      fireEvent.click(within(fhirModal).getByTestId('submit-fhir-ingest-btn'));
+
+      await vi.waitFor(() => {
+        expect(within(fhirModal).getByTestId('fhir-dlq-list')).toHaveTextContent(/FHIR-DLQ-/);
+      });
+      fireEvent.click(within(fhirModal).getByLabelText(/Close FHIR Ingestion Modal/i));
+
+      // 4. Queue Async Background Export Job in Tab 4
+      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      fireEvent.click(screen.getByTestId('queue-async-export-btn'));
+
+      await vi.waitFor(() => {
+        const jobCard = screen.getByTestId('async-export-job-card');
+        expect(jobCard).toHaveTextContent(/EXP-JOB-/);
+        expect(jobCard).toHaveTextContent(/completed/i);
+      });
+    });
   });
 });
 

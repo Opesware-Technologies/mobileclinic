@@ -44,11 +44,11 @@ export interface Patient {
   village: string;
   region?: string;
   healthDistrict?: string;
-  preferredLanguage?: Language;
   coordinates?: { lat: number; lng: number };
   emergencyContact?: string;
   knownAllergies: string[];
   chronicConditions: string[];
+  preferredLanguage?: Language;
   registeredAt: string;
 }
 
@@ -312,12 +312,7 @@ export type AuditAction =
   | 'CREATE_LAB_ORDER' | 'UPDATE_LAB_ORDER' | 'DELETE_LAB_ORDER'
   | 'CREATE_INVOICE' | 'RECORD_PAYMENT'
   | 'UPDATE_FACILITY' | 'CREATE_STAFF' | 'UPDATE_STAFF' | 'DELETE_STAFF' | 'UPDATE_TARIFF' | 'UPDATE_RBAC'
-  | 'CREATE_TENANT' | 'UPDATE_TENANT' | 'DELETE_TENANT' | 'IMPERSONATE_TENANT'
-  | 'ISSUE_PRISE_EN_CHARGE' | 'CREATE_PAYER_CONVENTION'
-  | 'OPEN_CASHIER_SHIFT' | 'CLOSE_CASHIER_SHIFT'
-  | 'GENERATE_PAYSLIP' | 'DECLARE_CNPS_DIPE'
-  | 'CREATE_FORM_VERSION' | 'SUBMIT_VERSIONED_FORM' | 'UPDATE_WORKFLOW_RULE'
-  | 'ADD_TERMINOLOGY_CONCEPT' | 'DISPATCH_NOTIFICATION_TEMPLATE' | 'CREATE_CHANGE_REQUEST';
+  | 'CREATE_TENANT' | 'UPDATE_TENANT' | 'DELETE_TENANT' | 'IMPERSONATE_TENANT';
 
 export interface MpiPatientRecord {
   ins: string; // Cameroon National Health ID
@@ -881,6 +876,7 @@ export interface IngestedPharmacyRecord {
   unitCostXaf: number;
   totalCostXaf: number;
   paymentMethod: 'cash' | 'cnps_insurance' | 'momo' | 'free_national_program';
+  fhirExternalKey?: string;
 }
 
 export interface DeidentifiedPharmacyRecord {
@@ -1485,41 +1481,76 @@ export interface FhirR4Bundle {
   entry: FhirR4ResourceEntry[];
 }
 
-// ============================================================================
-// WAVE 1 — CORE PLATFORM MULTIPLIERS & CAMEROON PACK COMPLETION (ADDITIVE)
-// Modules 50, 52, 53, 71, 90, 91, 92 & Section 2.37 Change Request Governance
-// ============================================================================
+// --- Production Security & Operations Types (Step-Up MFA, FHIR DLQ, Async Bulk Export) ---
+export interface StepUpMfaSession {
+  token: string;
+  actorEmail: string;
+  actorRole: AppRole;
+  verifiedAt: string;
+  expiresAt: string;
+  scope: 'CLINICAL_PHI_EXPORT';
+}
 
-export type PayerOrganizationType = 'national_social_security' | 'private_insurer' | 'mutuelle_de_sante' | 'corporate_employer' | 'csu_uhc';
+export interface FhirDeadLetterEntry {
+  id: string;
+  receivedAt: string;
+  facilityId?: string;
+  sourceActor: string;
+  errors: string[];
+  rawPayloadSnippet: string;
+  rawPayload?: unknown;
+  status: 'PENDING_REPLAY' | 'REPLAYED' | 'DISMISSED';
+  replayedAt?: string;
+}
 
+export interface ExportJobRecord {
+  jobId: string;
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  exportCategory: ResearchExportCategory;
+  format: ResearchExportFileFormat;
+  domain: string;
+  irbProtocol: string;
+  actorUid: string;
+  actorName: string;
+  createdAt: string;
+  completedAt?: string;
+  recordCount?: number;
+  studySaltVersion?: number;
+  downloadToken?: string;
+  downloadUrl?: string;
+  kAnonymitySatisfied?: boolean;
+  errorMessage?: string;
+}
+
+// --- Wave 1 Core Platform Multipliers & Cameroon/CEMAC Localisation Types ---
 export interface PayerConvention {
   id: string;
-  conventionCode: string; // e.g. "CONV-CNPS-2026-01"
+  conventionCode: string;
   payerName: string;
-  payerType: PayerOrganizationType;
-  negotiatedDiscountPct: number; // Discount off standard MINSANTE/hospital tariff
-  defaultCoPayPct: number; // Percentage covered by payer (e.g. 80%)
+  payerType: 'national_social_security' | 'private_insurer' | 'mutuelle_de_sante' | 'csu_uhc' | 'ngo_sponsor';
+  negotiatedDiscountPct: number;
+  defaultCoPayPct: number;
   annualCeilingPerBeneficiaryXaf: number;
-  claimSubmissionChannel: 'API_REST' | 'EDI_837' | 'PAPER_BORDEREAU';
+  claimSubmissionChannel: 'API_REST' | 'EDI_837' | 'PAPER_BORDEREAU' | 'PORTAL';
   paymentTermsDays: number;
   validFrom: string;
   validUntil: string;
-  status: 'active' | 'expiring_soon' | 'suspended';
+  status: 'active' | 'pending' | 'suspended' | 'expired';
   contactPerson: string;
   contactPhone: string;
 }
 
 export interface LetterOfGuarantee {
   id: string;
-  pecNumber: string; // e.g. "PEC-CM-2026-8841" (Prise en Charge)
+  pecNumber: string;
   patientId: string;
   patientName: string;
   payerName: string;
   conventionId: string;
-  coveragePct: number; // e.g. 80% or 100%
-  ceilingAmountXaf: number; // Maximum guaranteed amount in XAF
-  consumedAmountXaf: number; // Amount billed against this Prise en Charge so far
-  coveredServices: Array<'consultation' | 'laboratory' | 'pharmacy' | 'inpatient_bed' | 'procedure' | 'maternity'>;
+  coveragePct: number;
+  ceilingAmountXaf: number;
+  consumedAmountXaf: number;
+  coveredServices: Array<'consultation' | 'laboratory' | 'pharmacy' | 'inpatient_bed' | 'procedure' | 'imaging'>;
   issuedAt: string;
   expiresAt: string;
   authorizedBy: string;
@@ -1530,10 +1561,10 @@ export interface LetterOfGuarantee {
 
 export interface CashierShiftRecord {
   id: string;
-  shiftCode: string; // e.g. "CSH-2026-1112-MORN"
+  shiftCode: string;
   cashierId: string;
   cashierName: string;
-  deskName: string; // e.g. "Caisse Principale OPD / Urgences"
+  deskName: string;
   openedAt: string;
   closedAt?: string;
   status: 'open' | 'closed_balanced' | 'closed_variance';
@@ -1552,90 +1583,86 @@ export interface CashierShiftRecord {
 
 export interface PayrollSlipRecord {
   id: string;
-  payslipNumber: string; // e.g. "PAIE-CM-2026-11-001"
+  payslipNumber: string;
   employeeId: string;
   employeeNumber: string;
   employeeName: string;
   role: string;
   department: string;
   contractType: string;
-  cnpsMatricule: string; // Cameroon CNPS Social Security #
-  periodMonth: string; // e.g. "2026-11"
+  cnpsMatricule: string;
+  periodMonth: string;
   baseSalaryXaf: number;
   onCallAllowanceXaf: number;
   clinicalRiskAllowanceXaf: number;
   transportHousingAllowanceXaf: number;
   grossSalaryXaf: number;
-  // Cameroon Statutory Employee Deductions
-  cnpsPvidEmployeeXaf: number; // 4.2% of pensionable base (capped at 750,000 XAF -> max 31,500 XAF)
-  irppTaxXaf: number; // Progressive Personal Income Tax
-  cacSurtaxXaf: number; // 10% of IRPP (Centimes Additionnels Communaux)
-  creditFoncierEmployeeXaf: number; // 1% CFC
-  ravTaxXaf: number; // Redevance Audio-Visuelle
-  tdlTaxXaf: number; // Taxe de Développement Local
+  cnpsPvidEmployeeXaf: number;
+  irppTaxXaf: number;
+  cacSurtaxXaf: number;
+  creditFoncierEmployeeXaf: number;
+  ravTaxXaf: number;
+  tdlTaxXaf: number;
   totalEmployeeDeductionsXaf: number;
-  // Cameroon Statutory Employer Contributions (CNPS & Fiscal)
-  cnpsFamilyAllowanceEmployerXaf: number; // 7.0% capped
-  cnpsPvidEmployerXaf: number; // 4.2% capped
-  cnpsWorkInjuryEmployerXaf: number; // 1.75% uncapped
+  cnpsFamilyAllowanceEmployerXaf: number;
+  cnpsPvidEmployerXaf: number;
+  cnpsWorkInjuryEmployerXaf: number;
   totalEmployerCnpsXaf: number;
   netPayableXaf: number;
-  paymentMethod: 'Bank Transfer (Virement)' | 'MTN MoMo Corporate' | 'Orange Money Corporate';
+  paymentMethod: string;
   dipeDeclared: boolean;
   status: 'draft' | 'approved' | 'paid';
   generatedAt: string;
 }
 
-// --- Module 90: Terminology Service ---
 export type TerminologySystem = 'ICD-10' | 'ICD-11' | 'SNOMED-CT' | 'LOINC' | 'ATC' | 'CENAME-EML';
+
+export interface TerminologyMapping {
+  system: TerminologySystem;
+  code: string;
+  display: string;
+  equivalence: 'exact' | 'narrower' | 'wider' | 'related';
+}
 
 export interface TerminologyConcept {
   id: string;
-  domain: 'diagnosis' | 'laboratory' | 'medication' | 'procedure' | 'observation';
+  domain: 'diagnosis' | 'laboratory' | 'medication' | 'procedure';
   primaryCode: string;
   primarySystem: TerminologySystem;
   displayEn: string;
   displayFr: string;
-  mappings: Array<{
-    system: TerminologySystem;
-    code: string;
-    display: string;
-    equivalence: 'exact' | 'narrower' | 'broader';
-  }>;
-  minsanteCategory?: string;
+  minsanteCategory: string;
   status: 'active' | 'deprecated';
+  mappings: TerminologyMapping[];
 }
-
-// --- Module 91: Versioned Form Builder & Workflow / Rules Engine ---
-export type CustomFormFieldType = 'text' | 'number' | 'select' | 'checkbox' | 'textarea' | 'date' | 'score_scale';
 
 export interface FormFieldDefinition {
   id: string;
   key: string;
   labelEn: string;
   labelFr: string;
-  type: CustomFormFieldType;
+  type: 'text' | 'number' | 'select' | 'checkbox' | 'textarea' | 'date' | 'score_scale';
   required: boolean;
   options?: string[];
-  terminologyBinding?: string; // e.g. "LOINC:9279-1" or "SNOMED:386661006"
+  terminologyBinding?: string;
   conditionalOnFieldKey?: string;
   conditionalEqualsValue?: string;
 }
 
 export interface VersionedFormTemplate {
   id: string;
-  formCode: string; // e.g. "FRM-2.2-CONSENT-GEN"
-  blueprintSection: string; // e.g. "2.2 Consents & Directives"
-  moduleNumber: number; // e.g. 4, 19, 22, 99
+  formCode: string;
+  blueprintSection: string;
+  moduleNumber: number;
   titleEn: string;
   titleFr: string;
-  version: number; // Strict version integer: 1, 2, 3...
-  versionLabel: string; // e.g. "v1.0"
-  status: 'published' | 'draft' | 'deprecated';
-  fields: FormFieldDefinition[];
+  version: number;
+  versionLabel: string;
+  status: 'draft' | 'published' | 'archived';
   updatedAt: string;
   updatedBy: string;
   changelogNote: string;
+  fields: FormFieldDefinition[];
 }
 
 export interface FormSubmissionRecord {
@@ -1643,7 +1670,7 @@ export interface FormSubmissionRecord {
   formId: string;
   formCode: string;
   formTitle: string;
-  lockedVersion: number; // Immutable schema version used when filled
+  lockedVersion: number;
   lockedVersionLabel: string;
   patientId: string;
   patientName: string;
@@ -1659,16 +1686,15 @@ export interface WorkflowRuleRecord {
   nameEn: string;
   nameFr: string;
   moduleNumber: number;
-  triggerEvent: 'ON_VITALS_SAVED' | 'ON_LAB_RESULT_CRITICAL' | 'ON_INVOICE_DISCOUNT' | 'ON_STOCK_BELOW_MIN' | 'ON_FORM_SUBMITTED';
-  conditionExpression: string; // e.g. "news2_score >= 7 OR spo2 < 92"
-  actionType: 'TRIGGER_CLINICAL_ALERT' | 'REQUIRE_SUPERVISOR_APPROVAL' | 'DISPATCH_NOTIFICATION_TEMPLATE' | 'CREATE_TASK_INBOX';
+  triggerEvent: string;
+  conditionExpression: string;
+  actionType: string;
   actionTarget: string;
   isEnabled: boolean;
   lastTriggeredAt?: string;
   triggerCount: number;
 }
 
-// --- Module 92: Bilingual Notification & Messaging Engine (Part 4 Templates) ---
 export type NotificationCategory =
   | 'Appointments'
   | 'Before & after care'
@@ -1683,7 +1709,7 @@ export type NotificationChannel = 'sms' | 'whatsapp' | 'email' | 'push' | 'voice
 
 export interface BilingualNotificationTemplate {
   id: string;
-  templateCode: string; // e.g. "TPL-4.1-APPT-CONFIRM"
+  templateCode: string;
   category: NotificationCategory;
   nameEn: string;
   nameFr: string;
@@ -1692,15 +1718,14 @@ export interface BilingualNotificationTemplate {
   subjectFr: string;
   bodyEn: string;
   bodyFr: string;
-  variables: string[]; // e.g. ["{{patientName}}", "{{facilityName}}", "{{date}}"]
+  variables: string[];
   isVerifiedBilingual: boolean;
   isActive: boolean;
 }
 
-// --- Section 2.37: Change Requests & Build-Safety Governance ---
 export interface ChangeRequestRecord {
   id: string;
-  crNumber: string; // e.g. "CR-2026-001"
+  crNumber: string;
   title: string;
   waveOrPhase: string;
   modulesAffected: number[];
@@ -1709,10 +1734,11 @@ export interface ChangeRequestRecord {
   featureFlagKey: string;
   pilotTenantId: string;
   rollbackPlan: string;
-  status: 'approved_deployed' | 'in_review' | 'rolled_back';
+  status: 'draft' | 'pending_approval' | 'approved_deployed' | 'rolled_back';
   requestedBy: string;
   approvedBy: string;
   deployedAt: string;
 }
+
 
 

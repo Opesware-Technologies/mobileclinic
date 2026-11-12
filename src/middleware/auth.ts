@@ -1,9 +1,10 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Server-Side Auth & RBAC Privilege Verification Middleware
+ * Server-Side Auth, Strict Token Enforcement & Step-Up MFA Verification Middleware
  * Opes Health Systems
  */
+import crypto from 'node:crypto';
 import { Request, Response, NextFunction } from 'express';
 import { adminAuth, adminDb } from '../lib/firebase-admin.ts';
 
@@ -20,6 +21,9 @@ export interface AuthRequest extends Request {
   actor?: AuthenticatedActor;
 }
 
+const STEP_UP_MFA_SECRET =
+  process.env.EXPORT_HMAC_MASTER_SECRET || 'OPES-SERVER-KMS-SECRET-2026';
+
 const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
   saas_admin: ['RESEARCH_DEID_EXPORT', 'CLINICAL_PHI_EXPORT', 'ROTATE_STUDY_SALT', 'FHIR_INGEST'],
   admin: ['RESEARCH_DEID_EXPORT', 'CLINICAL_PHI_EXPORT', 'FHIR_INGEST'],
@@ -27,6 +31,89 @@ const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
   patient: [],
   fhir_partner: ['FHIR_INGEST'],
 };
+
+/**
+ * In production (or when STRICT_FIREBASE_AUTH=true), unverified header fallbacks
+ * (x-opes-actor-*) are strictly rejected unless ALLOW_HEADER_AUTH=true is explicitly set.
+ */
+export function isHeaderAuthAllowed(): boolean {
+  if (process.env.STRICT_FIREBASE_AUTH === 'true') return false;
+  if (process.env.ALLOW_HEADER_AUTH === 'true') return true;
+  if (process.env.NODE_ENV === 'production') return false;
+  return true;
+}
+
+export function issueStepUpMfaToken(
+  actor: AuthenticatedActor,
+  ttlSeconds: number = 900
+): { token: string; verifiedAt: string; expiresAt: string } {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expSec = nowSec + ttlSeconds;
+  const payload = {
+    uid: actor.uid,
+    email: actor.email,
+    role: actor.role,
+    scope: 'CLINICAL_PHI_EXPORT',
+    iat: nowSec,
+    exp: expSec,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', STEP_UP_MFA_SECRET)
+    .update(encoded)
+    .digest('base64url');
+  return {
+    token: `${encoded}.${sig}`,
+    verifiedAt: new Date(nowSec * 1000).toISOString(),
+    expiresAt: new Date(expSec * 1000).toISOString(),
+  };
+}
+
+export function verifyStepUpMfaToken(
+  token: string | undefined,
+  actor: AuthenticatedActor
+): { valid: boolean; reason?: string } {
+  if (!token || !token.includes('.')) {
+    return { valid: false, reason: 'Missing step-up MFA token.' };
+  }
+  const [encoded, providedSig] = token.split('.', 2);
+  if (!encoded || !providedSig) {
+    return { valid: false, reason: 'Malformed step-up MFA token.' };
+  }
+
+  const expectedSig = crypto
+    .createHmac('sha256', STEP_UP_MFA_SECRET)
+    .update(encoded)
+    .digest('base64url');
+
+  const a = Buffer.from(providedSig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { valid: false, reason: 'Invalid step-up MFA signature.' };
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
+      uid: string;
+      email: string;
+      scope: string;
+      exp: number;
+    };
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (parsed.exp < nowSec) {
+      return { valid: false, reason: 'Step-up MFA token expired. Re-authentication required.' };
+    }
+    if (parsed.scope !== 'CLINICAL_PHI_EXPORT') {
+      return { valid: false, reason: 'Insufficient MFA scope.' };
+    }
+    if (parsed.email && actor.email && parsed.email !== actor.email) {
+      return { valid: false, reason: 'Step-up MFA token bound to a different user.' };
+    }
+    return { valid: true };
+  } catch {
+    return { valid: false, reason: 'Unreadable step-up MFA payload.' };
+  }
+}
 
 export const requireAuth = async (
   req: AuthRequest,
@@ -55,7 +142,7 @@ export const requireAuth = async (
           }
         }
       } catch {
-        // Fallback if Firestore admin lookup has transient network delay
+        // Transient lookup failure falls back cleanly to default clinician role
       }
 
       req.actor = {
@@ -74,7 +161,15 @@ export const requireAuth = async (
     }
   }
 
-  // Fallback institutional RBAC session headers ONLY for same-origin signed-in app context when Firebase popup is unavailable
+  // Strict server-only auth gate: disable header fallback in production / STRICT_FIREBASE_AUTH=true
+  if (!isHeaderAuthAllowed()) {
+    res.status(401).json({
+      error:
+        'Unauthorized: Strict server authentication enabled. Verified Firebase Bearer JWT is required.',
+    });
+    return;
+  }
+
   const sessionEmail = req.header('x-opes-actor-email');
   const sessionRole = req.header('x-opes-actor-role');
   const sessionName = req.header('x-opes-actor-name');
@@ -97,7 +192,7 @@ export const requireAuth = async (
   }
 
   res.status(401).json({
-    error: 'Unauthorized: Missing Bearer Firebase ID token or institutional session credentials.',
+    error: 'Unauthorized: Missing Bearer Firebase ID token or verified institutional session.',
   });
 };
 
@@ -115,6 +210,27 @@ export const requirePermission = (permissionCode: string) => {
     }
     next();
   };
+};
+
+export const requireStepUpMfa = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): void => {
+  if (!req.actor) {
+    res.status(401).json({ error: 'Unauthorized: Actor context missing.' });
+    return;
+  }
+  const token = req.header('x-opes-stepup-token');
+  const check = verifyStepUpMfaToken(token, req.actor);
+  if (!check.valid) {
+    res.status(403).json({
+      code: 'STEP_UP_MFA_REQUIRED',
+      error: `Step-up MFA verification required for Identified PHI access: ${check.reason}`,
+    });
+    return;
+  }
+  next();
 };
 
 export const requireFhirWebhookAuth = async (
@@ -138,7 +254,6 @@ export const requireFhirWebhookAuth = async (
     return;
   }
 
-  // Otherwise fall back to authenticated user with FHIR_INGEST or admin permission
   await requireAuth(req, res, () => {
     if (!req.actor?.permissions.includes('FHIR_INGEST')) {
       res.status(403).json({ error: 'Forbidden: Missing FHIR_INGEST permission.' });

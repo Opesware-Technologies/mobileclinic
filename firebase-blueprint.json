@@ -85,6 +85,47 @@
         "zeroPhiAttested": { "type": "boolean" }
       },
       "required": ["logId", "timestamp", "operationType", "selectedCategory", "outputFormat", "recordCount", "zeroPhiAttested"]
+    },
+    "FacilityLicensingAgreementRecord": {
+      "title": "FacilityLicensingAgreementRecord",
+      "description": "Hospital data licensing agreement and compensation ledger state",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "facilityId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["active", "pending_signature", "suspended"] },
+        "totalRecordsContributed": { "type": "integer" },
+        "accruedCompensationBalanceXaf": { "type": "integer" },
+        "legalContractHash": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "facilityId", "status", "totalRecordsContributed", "accruedCompensationBalanceXaf"]
+    },
+    "FhirDeadLetterRecord": {
+      "title": "FhirDeadLetterRecord",
+      "description": "Failed inbound FHIR R4 webhook payload awaiting remediation or replay",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receivedAt": { "type": "string", "format": "date-time" },
+        "sourceActor": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["PENDING_REPLAY", "REPLAYED", "DISMISSED"] },
+        "rawPayloadSnippet": { "type": "string", "maxLength": 2000 }
+      },
+      "required": ["id", "receivedAt", "sourceActor", "status", "rawPayloadSnippet"]
+    },
+    "ExportJobMetadata": {
+      "title": "ExportJobMetadata",
+      "description": "Background asynchronous research export job tracker",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["queued", "running", "completed", "failed"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "exportCategory": { "type": "string", "maxLength": 64 },
+        "format": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jobId", "status", "actorUid", "exportCategory", "format", "createdAt"]
     }
   },
   "firestore": {
@@ -115,6 +156,18 @@
     "/scrubbingLogs/{logId}": {
       "schema": { "$ref": "#/entities/ScrubbingAuditLog" },
       "description": "Non-sensitive audit log of scrubbing and export operations"
+    },
+    "/licensingAgreements/{facilityId}": {
+      "schema": { "$ref": "#/entities/FacilityLicensingAgreementRecord" },
+      "description": "Institutional data licensing agreements and payout balances"
+    },
+    "/fhirDeadLetters/{dlqId}": {
+      "schema": { "$ref": "#/entities/FhirDeadLetterRecord" },
+      "description": "Dead-letter queue of invalid partner FHIR R4 payloads"
+    },
+    "/exportJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/ExportJobMetadata" },
+      "description": "Asynchronous multi-hospital bulk export job metadata"
     }
   }
 }
