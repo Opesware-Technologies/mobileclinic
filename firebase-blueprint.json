@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated institutional user profile with server-verified role",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["clinician", "admin", "patient", "saas_admin"] },
+        "facilityId": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "role", "updatedAt"]
+    },
+    "PatientPhiRecord": {
+      "title": "PatientPhiRecord",
+      "description": "Protected raw patient record stored strictly in isolated PHI collection",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "facilityId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "age": { "type": "integer" },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "phone": { "type": "string", "maxLength": 64 },
+        "village": { "type": "string", "maxLength": 120 },
+        "region": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "facilityId", "fullName", "age", "gender", "updatedAt"]
+    },
+    "PharmacyDispensationPhi": {
+      "title": "PharmacyDispensationPhi",
+      "description": "Raw pharmacy dispensation PHI ingested from partner hospitals and FHIR endpoints",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "facilityId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "medicationName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "atcCode": { "type": "string", "maxLength": 16 },
+        "indicationIcd10": { "type": "string", "maxLength": 24 },
+        "dispensedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "facilityId", "patientId", "patientName", "medicationName", "dispensedAt"]
+    },
+    "StudyProtocolSalt": {
+      "title": "StudyProtocolSalt",
+      "description": "Server-only rotating cryptographic HMAC-SHA256 study salt registry",
+      "type": "object",
+      "properties": {
+        "protocolId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "keyVersion": { "type": "integer" },
+        "rotatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["protocolId", "keyVersion", "rotatedAt"]
+    },
+    "DeidentificationPipeline": {
+      "title": "DeidentificationPipeline",
+      "description": "Saved custom de-identification pipeline rule set",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "ownerUid", "updatedAt"]
+    },
+    "ScrubbingAuditLog": {
+      "title": "ScrubbingAuditLog",
+      "description": "Non-sensitive operational scrubbing audit log entry containing zero PHI",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "operationType": { "type": "string", "maxLength": 64 },
+        "selectedCategory": { "type": "string", "maxLength": 64 },
+        "outputFormat": { "type": "string", "maxLength": 24 },
+        "recordCount": { "type": "integer" },
+        "piiFieldsScrubbedCount": { "type": "integer" },
+        "zeroPhiAttested": { "type": "boolean" }
+      },
+      "required": ["logId", "timestamp", "operationType", "selectedCategory", "outputFormat", "recordCount", "zeroPhiAttested"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Institutional user profile directory"
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Trusted administrator lookup table"
+    },
+    "/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/PatientPhiRecord" },
+      "description": "Protected raw patient PHI records"
+    },
+    "/pharmacyDispensations/{recordId}": {
+      "schema": { "$ref": "#/entities/PharmacyDispensationPhi" },
+      "description": "Protected pharmacy dispensation PHI records"
+    },
+    "/studyProtocolSalts/{protocolId}": {
+      "schema": { "$ref": "#/entities/StudyProtocolSalt" },
+      "description": "Server-managed rotating HMAC-SHA256 study salt metadata"
+    },
+    "/deidentificationPipelines/{pipelineId}": {
+      "schema": { "$ref": "#/entities/DeidentificationPipeline" },
+      "description": "Custom batch de-identification pipelines"
+    },
+    "/scrubbingLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ScrubbingAuditLog" },
+      "description": "Non-sensitive audit log of scrubbing and export operations"
+    }
+  }
+}

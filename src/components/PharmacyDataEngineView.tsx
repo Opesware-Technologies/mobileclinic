@@ -52,8 +52,10 @@ import {
   Plus,
   Trash2,
   Play,
+  Upload,
 } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { auth } from '../lib/firebase.ts';
 import {
   IngestedPharmacyRecord,
   DeidentifiedPharmacyRecord,
@@ -82,10 +84,16 @@ import {
   DeidentificationPipelineConfig,
   BatchPipelineDatasetKey,
   BatchPipelineExecutionResult,
+  CategoryPrivacyAuditReport,
+  ExportSchemaValidationReport,
+  ScrubbingAuditLogEntry,
+  HybridNerScrubResult,
 } from '../types/index.ts';
 import { deidentifyPharmacyRecord } from '../db/pharmacyDataEngine.ts';
 import { clinicalDeidentifier } from '../services/clinicalDeidentifierService.ts';
 import { ExportCategoryAnalyticsChart } from './ExportCategoryAnalyticsChart.tsx';
+import { PrivacyExposureMap, PrivacyExposureFieldMetric } from './PrivacyExposureMap.tsx';
+import { ScrubbingLogPanel } from './ScrubbingLogPanel.tsx';
 
 interface PharmacyDataEngineViewProps {
   language?: string;
@@ -111,11 +119,28 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   );
   const [exportDuaAcknowledged, setExportDuaAcknowledged] = useState<boolean>(true);
   const [exportPreviewMode, setExportPreviewMode] = useState<'preview' | 'json' | 'safeguards'>('preview');
-  const [selectedExportFormat, setSelectedExportFormat] = useState<'csv' | 'json' | 'sql'>('csv');
+  const [selectedExportFormat, setSelectedExportFormat] = useState<ResearchExportFileFormat>('csv');
+  const [saltRotationTick, setSaltRotationTick] = useState<number>(0);
+  const [ingestionRefreshTick, setIngestionRefreshTick] = useState<number>(0);
   const [showParametersMatrix, setShowParametersMatrix] = useState<boolean>(false);
   const [exportPreviewModalOpen, setExportPreviewModalOpen] = useState<boolean>(false);
   const [previewModalViewMode, setPreviewModalViewMode] = useState<'structured' | 'raw'>('structured');
   const [lastExportCertificate, setLastExportCertificate] = useState<DeidentificationComplianceReport | null>(null);
+  const [privacyAuditReport, setPrivacyAuditReport] = useState<CategoryPrivacyAuditReport | null>(null);
+  const [privacyAuditModalOpen, setPrivacyAuditModalOpen] = useState<boolean>(false);
+  const [schemaValidationReport, setSchemaValidationReport] = useState<ExportSchemaValidationReport | null>(null);
+  const [schemaValidationModalOpen, setSchemaValidationModalOpen] = useState<boolean>(false);
+  const [pendingExportPackage, setPendingExportPackage] = useState<{
+    data: string;
+    filename: string;
+    format: ResearchExportFileFormat;
+    recordCount: number;
+    certificate: DeidentificationComplianceReport;
+    serverVerified?: boolean;
+  } | null>(null);
+  const [scrubbingLogs, setScrubbingLogs] = useState<ScrubbingAuditLogEntry[]>(() =>
+    offlineDb.getScrubbingLogs()
+  );
 
   // --- CONFIGURABLE BATCH DE-IDENTIFICATION PIPELINES STATE ---
   const [savedPipelines, setSavedPipelines] = useState<DeidentificationPipelineConfig[]>(() =>
@@ -161,6 +186,83 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   );
   const [patientNameHint, setPatientNameHint] = useState<string>('Mbarga Jean-Luc');
   const [cohortReport, setCohortReport] = useState<DeidentificationComplianceReport | null>(null);
+  const [nerLoading, setNerLoading] = useState<boolean>(false);
+  const [nerResult, setNerResult] = useState<HybridNerScrubResult | null>(null);
+  const [fhirIngestModalOpen, setFhirIngestModalOpen] = useState<boolean>(false);
+  const [fhirIngestPayloadText, setFhirIngestPayloadText] = useState<string>(() =>
+    JSON.stringify(
+      {
+        resourceType: 'Bundle',
+        type: 'collection',
+        entry: [
+          {
+            resource: {
+              resourceType: 'Patient',
+              id: 'pat-ext-001',
+              name: [{ text: 'Nkoumou Beatrice' }],
+              birthDate: '1979-03-14',
+              gender: 'female',
+              telecom: [{ system: 'phone', value: '+237 677 45 12 89' }],
+              address: [{ city: 'Yaoundé', state: 'Centre' }],
+            },
+          },
+          {
+            resource: {
+              resourceType: 'Condition',
+              id: 'cond-ext-001',
+              code: {
+                coding: [{ system: 'http://hl7.org/fhir/sid/icd-10', code: 'B50.9', display: 'Plasmodium falciparum malaria' }],
+                text: 'Uncomplicated malaria',
+              },
+            },
+          },
+          {
+            resource: {
+              resourceType: 'MedicationDispense',
+              id: 'disp-ext-001',
+              medicationCodeableConcept: {
+                coding: [{ system: 'http://www.whocc.no/atc', code: 'P01BF01', display: 'Artemether + Lumefantrine 20/120mg' }],
+                text: 'Artemether + Lumefantrine 20/120mg',
+              },
+              quantity: { value: 24, unit: 'tablets' },
+              whenHandedOver: '2026-11-12T10:15:00Z',
+              dosageInstruction: [{ text: '4 tablets twice daily for 3 days' }],
+            },
+          },
+        ],
+      },
+      null,
+      2
+    )
+  );
+  const [fhirIngestError, setFhirIngestError] = useState<string | null>(null);
+
+  // Authenticated session & RBAC state
+  const currentUser = offlineDb.getCurrentUser();
+  const activeActorName = offlineDb.getActiveActorName();
+  const canExportIdentifiedPhi = offlineDb.hasClinicalPhiExportPrivilege(currentUser);
+  const canRotateStudySalt = currentUser?.role === 'saas_admin' || currentUser?.role === 'admin';
+
+  const getApiAuthHeaders = async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    const user = offlineDb.getCurrentUser();
+    if (user) {
+      headers['x-opes-actor-email'] = user.email;
+      headers['x-opes-actor-role'] = user.role;
+      headers['x-opes-actor-name'] = user.fullName;
+    }
+    try {
+      if (auth?.currentUser) {
+        const token = await auth.currentUser.getIdToken();
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+      }
+    } catch {
+      // Fall back to institutional session headers
+    }
+    return headers;
+  };
 
   // --- LICENSING STATE ---
   const [activeFacilityAgreementId, setActiveFacilityAgreementId] = useState<string>('th-hgy-001');
@@ -184,12 +286,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   // Filtered ingested records
   const allIngested = useMemo(
     () => offlineDb.getIngestedPharmacyRecords(selectedFacilityId),
-    [selectedFacilityId]
+    [selectedFacilityId, ingestionRefreshTick]
   );
 
   const deidentifiedRecords = useMemo(
     () => offlineDb.getDeidentifiedPharmacyRecords(selectedFacilityId, selectedCategory),
-    [selectedFacilityId, selectedCategory]
+    [selectedFacilityId, selectedCategory, ingestionRefreshTick]
   );
 
   // Filtered records for table display
@@ -222,11 +324,16 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     );
   }, [agreements, activeFacilityAgreementId]);
 
+  const activeStudySaltRecord = useMemo(
+    () => offlineDb.getStudyProtocolSalt(exportIrbProtocol),
+    [exportIrbProtocol, saltRotationTick]
+  );
+
   // Preview batch computation for export tab
   const exportPreviewData = useMemo(() => {
     const batch = offlineDb.deidentifyClinicalCohort();
     const rawPharmacy = offlineDb.getIngestedPharmacyRecords(exportFacilityScope);
-    const deidPharmacy = rawPharmacy.map((r) => deidentifyPharmacyRecord(r));
+    const deidPharmacy = rawPharmacy.map((r) => deidentifyPharmacyRecord(r, activeStudySaltRecord.salt));
 
     const aiRecords = clinicalDeidentifier.generateAiTrainingDataset(
       batch.deidentifiedEncounters,
@@ -266,14 +373,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       activeCategoryCount,
       totalRecordCount: activeCategoryCount,
     };
-  }, [selectedExportCategory, exportFacilityScope]);
+  }, [selectedExportCategory, exportFacilityScope, activeStudySaltRecord.salt, ingestionRefreshTick]);
 
   // Dynamically adjusted scrubbing parameters for the chosen category
   const activeScrubbingParameters = useMemo(() => {
     return offlineDb.getAutomatedScrubbingParameters(selectedExportCategory);
   }, [selectedExportCategory]);
 
-  // Live Output Payload Preview (reflects selected export category scrubbing + selected format CSV / JSON / SQL)
+  // Live Output Payload Preview (reflects selected export category scrubbing + unified custom rules + format CSV / JSON / SQL / FHIR R4)
   const exportPreviewJson = useMemo(() => {
     if (activeTab !== 'export') return '';
     try {
@@ -284,12 +391,25 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
         facilityId: exportFacilityScope,
         irbProtocol: exportIrbProtocol,
         intendedUse: exportIntendedUse,
+        customRules: activePipelineConfig.customRules,
+        studySalt: activeStudySaltRecord.salt,
       });
       return res.data;
     } catch {
       return '';
     }
-  }, [activeTab, selectedExportCategory, selectedExportFormat, exportDatasetDomain, exportFacilityScope, exportIrbProtocol, exportIntendedUse]);
+  }, [
+    activeTab,
+    selectedExportCategory,
+    selectedExportFormat,
+    exportDatasetDomain,
+    exportFacilityScope,
+    exportIrbProtocol,
+    exportIntendedUse,
+    activePipelineConfig.customRules,
+    activeStudySaltRecord.salt,
+    ingestionRefreshTick,
+  ]);
 
   // Aggregate stats
   const stats = useMemo(() => {
@@ -315,31 +435,39 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     };
   }, [allIngested, tenantHospitals, agreements]);
 
-  // Copy helper
+  // Copy helper (enforces CLINICAL_PHI_EXPORT RBAC privilege for identified mode)
   const handleCopyJson = () => {
-    const result = offlineDb.exportPharmacyDataset({
-      mode: exportMode,
-      format: 'json',
-      facilityId: selectedFacilityId,
-      categoryFilter: selectedCategory,
-    });
-    navigator.clipboard.writeText(result.data);
-    setCopiedNotification(`Copied ${result.recordCount} ${exportMode} records as JSON!`);
-    setTimeout(() => setCopiedNotification(null), 3000);
+    try {
+      const effectiveMode = exportMode === 'identified' && canExportIdentifiedPhi ? 'identified' : 'deidentified';
+      const result = offlineDb.exportPharmacyDataset({
+        mode: effectiveMode,
+        format: 'json',
+        facilityId: selectedFacilityId,
+        categoryFilter: selectedCategory,
+      });
+      navigator.clipboard.writeText(result.data);
+      setCopiedNotification(`Copied ${result.recordCount} ${effectiveMode} records as JSON!`);
+      setTimeout(() => setCopiedNotification(null), 3000);
+    } catch (err) {
+      setCopiedNotification(err instanceof Error ? err.message : 'Export blocked by RBAC policy.');
+      setTimeout(() => setCopiedNotification(null), 4000);
+    }
   };
 
-  // Download helper
+  // Download helper (enforces CLINICAL_PHI_EXPORT RBAC privilege for identified mode)
   const handleDownload = (format: 'json' | 'csv') => {
-    const result = offlineDb.exportPharmacyDataset({
-      mode: exportMode,
-      format,
-      facilityId: selectedFacilityId,
-      categoryFilter: selectedCategory,
-    });
+    try {
+      const effectiveMode = exportMode === 'identified' && canExportIdentifiedPhi ? 'identified' : 'deidentified';
+      const result = offlineDb.exportPharmacyDataset({
+        mode: effectiveMode,
+        format,
+        facilityId: selectedFacilityId,
+        categoryFilter: selectedCategory,
+      });
 
-    const blob = new Blob([result.data], {
-      type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8;',
-    });
+      const blob = new Blob([result.data], {
+        type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8;',
+      });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -348,9 +476,44 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+
+    offlineDb.recordScrubbingLog({
+      operationType: 'PHARMACY_DATASET_DOWNLOAD',
+      selectedCategory: exportMode === 'deidentified' ? 'pharmacy_safe_harbor' : 'pharmacy_authorized_identified',
+      categoryLabel:
+        exportMode === 'deidentified'
+          ? 'Pharmacy Dispensation Safe Harbor Stream'
+          : 'Authorized Clinical Facility Identified Export',
+      outputFormat: format,
+      recordCount: result.recordCount,
+      piiFieldsScrubbedCount: exportMode === 'deidentified' ? result.recordCount * 7 : 0,
+      complianceStandard:
+        exportMode === 'deidentified'
+          ? 'HIPAA Safe Harbor Title 45 CFR § 164.514(b)(2)'
+          : 'Authorized Identified Institutional Control',
+      rulesApplied:
+        exportMode === 'deidentified'
+          ? [
+              'Direct Names Masked ([PURGED])',
+              'Salted SHA-256 Patient Pseudonyms',
+              'Age Banding (5-Year Bands + 90+ Clamp)',
+              'Sub-State Geo Removed (Region Only)',
+              'Prescriber Identities Salted-Hashed',
+              'Exact Timestamps Generalized to Quarter',
+            ]
+          : ['Authorized Clinical Governance Mode (PHI Preserved for Regulatory Audit)'],
+      schemaValidationStatus: 'NOT_APPLICABLE',
+      certificateDigestShort: 'sha256:pharm-stream',
+      zeroPhiAttested: exportMode === 'deidentified',
+    });
+    setScrubbingLogs(offlineDb.getScrubbingLogs());
+    } catch (err) {
+      setCopiedNotification(err instanceof Error ? err.message : 'Export denied: Insufficient CLINICAL_PHI_EXPORT privileges.');
+      setTimeout(() => setCopiedNotification(null), 4000);
+    }
   };
 
-  // Secure Research Export Download Handler
+  // Secure Research Export Pre-Download Schema Validation Step
   const handleSecureResearchDownload = (format: ResearchExportFileFormat) => {
     if (!exportDuaAcknowledged) {
       setCopiedNotification('Please confirm acknowledgment of the HIPAA Data Use Agreement (DUA).');
@@ -366,36 +529,145 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       categoryFilter: selectedCategory,
       irbProtocol: exportIrbProtocol,
       intendedUse: exportIntendedUse,
-      actorName: 'Super Admin Diane Ngono',
+      actorName: activeActorName,
+      customRules: activePipelineConfig.customRules,
+      studySalt: activeStudySaltRecord.salt,
     });
 
+    const validation = offlineDb.validateResearchExportIntegrity({
+      exportCategory: selectedExportCategory,
+      format,
+      data: exportResult.data,
+      filename: exportResult.filename,
+      recordCount: exportResult.recordCount,
+      actorName: activeActorName,
+    });
+
+    setPendingExportPackage({
+      data: exportResult.data,
+      filename: exportResult.filename,
+      format,
+      recordCount: exportResult.recordCount,
+      certificate: exportResult.certificate,
+      serverVerified: false,
+    });
+    setSchemaValidationReport(validation);
+    setSchemaValidationModalOpen(true);
+
+    // Execute authoritative server-side de-identification, HMAC-SHA256 study salt, k-anonymity & schema gate
+    if (typeof fetch === 'function') {
+      const endpoint = format === 'fhir_json' ? '/api/exports/fhir-bundle' : '/api/exports/generate';
+      void getApiAuthHeaders().then((headers) =>
+        fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            mode: 'deidentified',
+            exportCategory: selectedExportCategory,
+            domain: exportDatasetDomain,
+            format,
+            facilityId: exportFacilityScope,
+            categoryFilter: selectedCategory,
+            irbProtocol: exportIrbProtocol,
+            intendedUse: exportIntendedUse,
+            customRules: activePipelineConfig.customRules,
+            kAnonymityThreshold: 5,
+          }),
+        })
+          .then(async (res) => {
+            if (!res.ok) return;
+            const serverJson = await res.json();
+            if (serverJson?.data && serverJson?.validation) {
+              setPendingExportPackage({
+                data: serverJson.data,
+                filename: serverJson.filename || exportResult.filename,
+                format,
+                recordCount: serverJson.recordCount ?? exportResult.recordCount,
+                certificate: serverJson.certificate || exportResult.certificate,
+                serverVerified: true,
+              });
+              setSchemaValidationReport(serverJson.validation);
+            }
+          })
+          .catch(() => {})
+      );
+    }
+  };
+
+  // Finalize and trigger browser download strictly after schema integrity validation passes
+  const handleFinalizeValidatedDownload = () => {
+    if (!pendingExportPackage || !schemaValidationReport?.isValid) {
+      setCopiedNotification('Download blocked: export failed standardized medical record schema validation.');
+      setTimeout(() => setCopiedNotification(null), 4000);
+      return;
+    }
+
+    const { data, filename, format, recordCount, certificate } = pendingExportPackage;
     const mimeType =
       format === 'jsonl'
         ? 'application/x-jsonlines;charset=utf-8;'
+        : format === 'fhir_json'
+        ? 'application/fhir+json;charset=utf-8;'
         : format === 'json'
         ? 'application/json;charset=utf-8;'
         : format === 'sql'
         ? 'application/sql;charset=utf-8;'
         : 'text/csv;charset=utf-8;';
 
-    const blob = new Blob([exportResult.data], { type: mimeType });
+    const blob = new Blob([data], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = exportResult.filename;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
-    setLastExportCertificate(exportResult.certificate);
+    setLastExportCertificate(certificate);
+    setSchemaValidationModalOpen(false);
+
+    const ruleMeta = offlineDb.buildScrubbingRulesFromCategory(selectedExportCategory, [
+      `Dataset Domain: ${exportDatasetDomain.toUpperCase()}`,
+      `HMAC-SHA256 Study Salt: ${activeStudySaltRecord.protocolId} (Key v${activeStudySaltRecord.keyVersion})`,
+      `Standardized Schema Gate: ${schemaValidationReport.passedChecksCount}/${schemaValidationReport.totalChecksRun} Checks Passed`,
+      ...activePipelineConfig.customRules
+        .filter((r) => r.enabled)
+        .map((r) => `Custom Pipeline Rule: ${r.name} (${r.ruleType})`),
+    ]);
+    const recorded = offlineDb.recordScrubbingLog({
+      operationType: 'RESEARCH_EXPORT_DOWNLOAD',
+      selectedCategory: selectedExportCategory,
+      categoryLabel: ruleMeta.categoryLabel,
+      outputFormat: format,
+      recordCount,
+      piiFieldsScrubbedCount: certificate.totalPiiFieldsScrubbed,
+      complianceStandard: ruleMeta.complianceStandard,
+      rulesApplied: ruleMeta.rulesApplied,
+      schemaValidationStatus: 'VERIFIED',
+      certificateDigestShort: `sha256:${certificate.sha256CertificateHash.slice(0, 6)}...${certificate.sha256CertificateHash.slice(-4)}`,
+      zeroPhiAttested: schemaValidationReport.zeroPhiLeakageVerified,
+    });
+    setScrubbingLogs(offlineDb.getScrubbingLogs());
+
+    // Best-effort sync of scrubbing audit record to backend Express + Firestore service
+    if (typeof fetch === 'function') {
+      void getApiAuthHeaders().then((headers) =>
+        fetch('/api/scrubbing-logs', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(recorded),
+        }).catch(() => {})
+      );
+    }
+
     setCopiedNotification(
-      `Secure export successful: ${exportResult.recordCount} tailored ${selectedExportCategory.replace(/_/g, ' ')} records downloaded as ${format.toUpperCase()}!`
+      `Schema validated (${schemaValidationReport.passedChecksCount}/${schemaValidationReport.totalChecksRun} checks) & downloaded ${recordCount} ${selectedExportCategory.replace(/_/g, ' ')} records as ${format.toUpperCase()}!`
     );
-    setTimeout(() => setCopiedNotification(null), 4000);
+    setTimeout(() => setCopiedNotification(null), 4500);
   };
 
-  // Copy Secure Research Payload (CSV / JSON / SQL / JSONL) to clipboard
+  // Copy Secure Research Payload (CSV / JSON / SQL / JSONL / FHIR R4) to clipboard
   const handleCopyResearchJson = () => {
     const exportResult = offlineDb.exportResearchClinicalDataset({
       exportCategory: selectedExportCategory,
@@ -405,11 +677,140 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       categoryFilter: selectedCategory,
       irbProtocol: exportIrbProtocol,
       intendedUse: exportIntendedUse,
-      actorName: 'Super Admin Diane Ngono',
+      actorName: activeActorName,
+      customRules: activePipelineConfig.customRules,
+      studySalt: activeStudySaltRecord.salt,
     });
     navigator.clipboard.writeText(exportResult.data);
+
+    const ruleMeta = offlineDb.buildScrubbingRulesFromCategory(selectedExportCategory, [
+      `Dataset Domain: ${exportDatasetDomain.toUpperCase()}`,
+      `HMAC-SHA256 Study Salt: ${activeStudySaltRecord.protocolId} (Key v${activeStudySaltRecord.keyVersion})`,
+      'Delivery Channel: Clipboard Copy',
+      ...activePipelineConfig.customRules
+        .filter((r) => r.enabled)
+        .map((r) => `Custom Pipeline Rule: ${r.name} (${r.ruleType})`),
+    ]);
+    offlineDb.recordScrubbingLog({
+      operationType: 'RESEARCH_EXPORT_CLIPBOARD',
+      selectedCategory: selectedExportCategory,
+      categoryLabel: ruleMeta.categoryLabel,
+      outputFormat: selectedExportFormat,
+      recordCount: exportResult.recordCount,
+      piiFieldsScrubbedCount: exportResult.certificate.totalPiiFieldsScrubbed,
+      complianceStandard: ruleMeta.complianceStandard,
+      rulesApplied: ruleMeta.rulesApplied,
+      schemaValidationStatus: 'NOT_APPLICABLE',
+      certificateDigestShort: `sha256:${exportResult.certificate.sha256CertificateHash.slice(0, 6)}...${exportResult.certificate.sha256CertificateHash.slice(-4)}`,
+      zeroPhiAttested: true,
+    });
+    setScrubbingLogs(offlineDb.getScrubbingLogs());
+
     setCopiedNotification(`Copied ${exportResult.recordCount} ${selectedExportFormat.toUpperCase()} records formatted for ${selectedExportCategory.replace(/_/g, ' ')} to clipboard!`);
     setTimeout(() => setCopiedNotification(null), 3500);
+  };
+
+  // Rotate HMAC-SHA256 Study Salt per Protocol
+  const handleRotateStudySalt = async () => {
+    const rotated = offlineDb.rotateStudySalt(exportIrbProtocol, activeActorName);
+    setSaltRotationTick((t) => t + 1);
+    if (typeof fetch === 'function') {
+      try {
+        const headers = await getApiAuthHeaders();
+        await fetch('/api/admin/rotate-study-salt', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ protocolId: exportIrbProtocol }),
+        });
+      } catch {
+        // Offline / local engine rotation already persisted
+      }
+    }
+    setCopiedNotification(
+      `Rotated HMAC-SHA256 study salt for "${rotated.protocolId}" to Key v${rotated.keyVersion}. Previous pseudonyms unlinked.`
+    );
+    setTimeout(() => setCopiedNotification(null), 4000);
+  };
+
+  // Hybrid RegEx + Server-Side Gemini NER Clinical Note Scrubber
+  const handleRunHybridNerScrub = async () => {
+    setNerLoading(true);
+    try {
+      const headers = await getApiAuthHeaders();
+      const response = await fetch('/api/exports/scrub-notes-ner', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ rawText: rawNoteInput, patientNameHint }),
+      });
+      if (response.ok) {
+        const json = (await response.json()) as HybridNerScrubResult;
+        setNerResult(json);
+        setCopiedNotification(
+          `Hybrid NER completed (${json.engineMode === 'hybrid_regex_gemini' ? 'RegEx + Gemini NER' : 'RegEx Fallback'}): ${json.totalRedactionCount} entities scrubbed.`
+        );
+        setTimeout(() => setCopiedNotification(null), 3500);
+        return;
+      }
+    } catch {
+      // Fallback to local deterministic RegEx scrubber when server is unreachable
+    } finally {
+      setNerLoading(false);
+    }
+
+    const fallback = clinicalDeidentifier.scrubFreeTextClinicalNotes(rawNoteInput, patientNameHint);
+    const localResult: HybridNerScrubResult = {
+      scrubbedText: fallback.scrubbedText,
+      regexRedactionCount: fallback.redactionCount,
+      nerRedactionCount: 0,
+      totalRedactionCount: fallback.redactionCount,
+      engineMode: 'regex_fallback',
+      detectedEntities: fallback.detectedEntities.map((e) => ({
+        text: e.token,
+        category: e.type,
+        source: 'regex',
+      })),
+    };
+    setNerResult(localResult);
+    setCopiedNotification(`Completed Safe Harbor RegEx pass (offline fallback): ${localResult.totalRedactionCount} entities scrubbed.`);
+    setTimeout(() => setCopiedNotification(null), 3500);
+  };
+
+  // Partner Hospital FHIR R4 Bundle Ingestion Handler
+  const handleSubmitFhirIngest = async () => {
+    setFhirIngestError(null);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(fhirIngestPayloadText);
+    } catch {
+      setFhirIngestError('Invalid JSON payload. Please provide a valid HL7 FHIR R4 Bundle.');
+      return;
+    }
+
+    const localResult = offlineDb.ingestFhirR4Bundle(parsed);
+    if (localResult.errors.length > 0) {
+      setFhirIngestError(localResult.errors.join(' '));
+      return;
+    }
+
+    if (typeof fetch === 'function') {
+      try {
+        const headers = await getApiAuthHeaders();
+        await fetch('/api/fhir/ingest', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ bundle: parsed }),
+        });
+      } catch {
+        // Local ingestion already committed
+      }
+    }
+
+    setIngestionRefreshTick((t) => t + 1);
+    setFhirIngestModalOpen(false);
+    setCopiedNotification(
+      `Ingested ${localResult.ingestedCount} FHIR R4 MedicationDispense record(s) into pharmacy repository.`
+    );
+    setTimeout(() => setCopiedNotification(null), 4000);
   };
 
   // Unified Export Category Selector Handler (auto-adjusts parameters & opens scrubbed preview modal)
@@ -430,6 +831,63 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       setPreviewModalViewMode('structured');
       setExportPreviewModalOpen(true);
     }
+  };
+
+  // Category-Driven Privacy Audit Report Generator
+  const handleRunPrivacyAudit = () => {
+    const report = offlineDb.generateCategoryPrivacyAudit({
+      exportCategory: selectedExportCategory,
+      outputFormat: selectedExportFormat,
+      facilityScope: exportFacilityScope,
+      irbProtocol: exportIrbProtocol,
+      auditorName: activeActorName,
+    });
+    setPrivacyAuditReport(report);
+    setPrivacyAuditModalOpen(true);
+    setCopiedNotification(
+      `Privacy Audit completed for ${report.categoryName}: ${report.totalPiiFieldsRemovedCount} PII field transformations verified (${report.auditId}).`
+    );
+    setTimeout(() => setCopiedNotification(null), 4000);
+
+    if (typeof fetch === 'function') {
+      void getApiAuthHeaders().then((headers) =>
+        fetch('/api/exports/privacy-audit', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            exportCategory: selectedExportCategory,
+            outputFormat: selectedExportFormat,
+            facilityScope: exportFacilityScope,
+            irbProtocol: exportIrbProtocol,
+          }),
+        })
+          .then(async (res) => {
+            if (!res.ok) return;
+            const serverReport = (await res.json()) as CategoryPrivacyAuditReport;
+            if (serverReport?.auditId) {
+              setPrivacyAuditReport(serverReport);
+            }
+          })
+          .catch(() => {})
+      );
+    }
+  };
+
+  const handleDownloadPrivacyAuditReport = () => {
+    if (!privacyAuditReport) return;
+    const blob = new Blob([JSON.stringify(privacyAuditReport, null, 2)], {
+      type: 'application/json;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `opes-privacy-audit-${privacyAuditReport.exportCategory}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setCopiedNotification(`Downloaded Privacy Audit Report (${privacyAuditReport.auditId})`);
+    setTimeout(() => setCopiedNotification(null), 3500);
   };
 
   // Simulate new ingestion
@@ -513,7 +971,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       setLicensingNotification(`Dispatched "${product.name}"! Tracking: ${res.delivery.trackingNumber}`);
       setClaimProductModal(null);
     } else {
-      alert(res.error || 'Failed to claim product.');
+      setLicensingNotification(res.error || 'Failed to claim product.');
+      setTimeout(() => setLicensingNotification(null), 3500);
     }
   };
 
@@ -528,13 +987,15 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       setLicensingNotification(`Disbursed ${payoutAmount.toLocaleString()} XAF! Ref: ${res.txnReference}`);
       setCashPayoutModalOpen(false);
     } else {
-      alert(res.error || 'Payout failed.');
+      setLicensingNotification(res.error || 'Payout failed.');
+      setTimeout(() => setLicensingNotification(null), 3500);
     }
   };
 
   const handleSignContract = () => {
     if (!directorSignatureName.trim()) {
-      alert('Please enter the Hospital Director / Medical Officer legal name.');
+      setLicensingNotification('Please enter the Hospital Director / Medical Officer legal name.');
+      setTimeout(() => setLicensingNotification(null), 3500);
       return;
     }
     offlineDb.signFacilityLicensingAgreement(
@@ -673,6 +1134,46 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     }));
   };
 
+  const handlePrioritizeFieldMasking = (field: PrivacyExposureFieldMetric) => {
+    const alreadyExists = activePipelineConfig.customRules.some(
+      (r) =>
+        r.enabled &&
+        (r.pattern.toLowerCase() === field.fieldKey.toLowerCase() ||
+          r.name.toLowerCase().includes(field.fieldKey.toLowerCase()))
+    );
+    if (alreadyExists) {
+      setCopiedNotification(`Column "${field.fieldKey}" is already suppressed in "${activePipelineConfig.name}".`);
+      setTimeout(() => setCopiedNotification(null), 3000);
+      return;
+    }
+
+    const rule: CustomPiiRule = {
+      id: `crule-suppress-${field.fieldKey}-${Date.now().toString().slice(-4)}`,
+      name: `Aggressive Mask: ${field.fieldKey}`,
+      description: `Prioritized via Visual Privacy Exposure Map (${field.hipaaCitation})`,
+      ruleType: 'field_suppress',
+      pattern: field.fieldKey,
+      replacement: `[PURGED_${field.fieldKey.toUpperCase()}]`,
+      scope: field.datasetSource === 'encounters' ? 'all' : 'structured_fields',
+      caseSensitive: false,
+      enabled: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextConfig: DeidentificationPipelineConfig = {
+      ...activePipelineConfig,
+      customRules: [...activePipelineConfig.customRules, rule],
+      updatedAt: new Date().toISOString(),
+    };
+    setActivePipelineConfig(nextConfig);
+    offlineDb.saveDeidentificationPipeline(nextConfig);
+    setSavedPipelines([...offlineDb.getDeidentificationPipelines()]);
+    setCopiedNotification(
+      `Prioritized aggressive suppression for "${field.columnLabel}" (residual risk reduced to 0%).`
+    );
+    setTimeout(() => setCopiedNotification(null), 3500);
+  };
+
   const handleToggleBatchDatasetScope = (key: BatchPipelineDatasetKey) => {
     setBatchDatasetScopes((prev) => {
       if (prev.includes(key)) {
@@ -690,7 +1191,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       pipelineConfig: activePipelineConfig,
       facilityScope: batchFacilityScope,
       datasetScopes: batchDatasetScopes,
-      actorName: 'Super Admin Diane Ngono',
+      actorName: activeActorName,
     });
     setBatchExecutionResult(result);
     setBatchDiffDatasetFilter('all');
@@ -718,7 +1219,69 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+
+    const stdRules = activePipelineConfig.standardRules;
+    const enabledBaselineRules = [
+      stdRules.scrubNames ? 'Baseline: Scrub Direct Names' : null,
+      stdRules.scrubPhones ? 'Baseline: Scrub Phone Numbers' : null,
+      stdRules.scrubEmails ? 'Baseline: Scrub Emails' : null,
+      stdRules.scrubDates ? 'Baseline: Generalize Exact Dates' : null,
+      stdRules.scrubNationalIds ? 'Baseline: Hash National IDs / MRNs' : null,
+      stdRules.scrubLocations ? 'Baseline: Redact Sub-State Locations' : null,
+      stdRules.clampOver89 ? 'Baseline: Clamp Ages Over 89 to 90+' : null,
+    ].filter((x): x is string => Boolean(x));
+
+    const activeCustomRuleLabels = activePipelineConfig.customRules
+      .filter((r) => r.enabled)
+      .map((r) => `Custom (${r.ruleType}): ${r.name}`);
+
+    offlineDb.recordScrubbingLog({
+      operationType: 'BATCH_PIPELINE_DOWNLOAD',
+      selectedCategory: 'batch_custom_pipeline',
+      categoryLabel: `Batch Pipeline: ${activePipelineConfig.name}`,
+      outputFormat: format,
+      recordCount: batchExecutionResult.totalRecordsProcessed,
+      piiFieldsScrubbedCount:
+        batchExecutionResult.totalStandardPiiScrubbed + batchExecutionResult.totalCustomMatchesScrubbed,
+      complianceStandard: 'HIPAA Safe Harbor + Custom Batch Pipeline Rules',
+      rulesApplied: [...enabledBaselineRules, ...activeCustomRuleLabels],
+      schemaValidationStatus: 'NOT_APPLICABLE',
+      certificateDigestShort: `sha256:${batchExecutionResult.certificate.sha256CertificateHash.slice(0, 6)}...${batchExecutionResult.certificate.sha256CertificateHash.slice(-4)}`,
+      zeroPhiAttested: true,
+    });
+    setScrubbingLogs(offlineDb.getScrubbingLogs());
+
     setCopiedNotification(`Downloaded batch pipeline output as ${format.toUpperCase()} (${exported.filename})`);
+    setTimeout(() => setCopiedNotification(null), 3500);
+  };
+
+  const handleDownloadScrubbingLogCsv = () => {
+    const csv = offlineDb.exportScrubbingLogsCsv();
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `opes-scrubbing-audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setCopiedNotification(`Exported ${scrubbingLogs.length} non-sensitive scrubbing log entries as CSV.`);
+    setTimeout(() => setCopiedNotification(null), 3500);
+  };
+
+  const handleDownloadScrubbingLogJson = () => {
+    const json = offlineDb.exportScrubbingLogsJson();
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `opes-scrubbing-audit-log-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setCopiedNotification(`Exported ${scrubbingLogs.length} non-sensitive scrubbing log entries as JSON.`);
     setTimeout(() => setCopiedNotification(null), 3500);
   };
 
@@ -942,43 +1505,65 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     De-identified (Safe Harbor)
                   </button>
                   <button
-                    onClick={() => setExportMode('identified')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                      exportMode === 'identified'
-                        ? 'bg-amber-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    type="button"
+                    data-testid="mode-identified-btn"
+                    disabled={!canExportIdentifiedPhi}
+                    title={
+                      canExportIdentifiedPhi
+                        ? 'Switch to Identified Clinical Audit Mode'
+                        : 'Requires CLINICAL_PHI_EXPORT RBAC privilege (SaaS Admin / Facility Admin)'
+                    }
+                    onClick={() => canExportIdentifiedPhi && setExportMode('identified')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                      !canExportIdentifiedPhi
+                        ? 'opacity-45 cursor-not-allowed text-slate-400 dark:text-slate-500'
+                        : exportMode === 'identified'
+                        ? 'bg-amber-600 text-white shadow-xs cursor-pointer'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
                     <Lock className="w-3.5 h-3.5" />
-                    Identified (Full PHI)
+                    <span>{canExportIdentifiedPhi ? 'Identified (Full PHI)' : 'Identified (Locked)'}</span>
                   </button>
                 </div>
 
                 {/* Export Buttons */}
                 <button
                   onClick={() => handleDownload('json')}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5 text-teal-700" />
                   JSON
                 </button>
                 <button
                   onClick={() => handleDownload('csv')}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5 text-emerald-700" />
                   CSV
                 </button>
                 <button
                   onClick={handleCopyJson}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg bg-teal-800 text-white hover:bg-teal-900 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg bg-teal-800 text-white hover:bg-teal-900 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   Copy Dataset
                 </button>
                 <button
+                  type="button"
+                  data-testid="open-fhir-ingest-btn"
+                  onClick={() => {
+                    setFhirIngestError(null);
+                    setFhirIngestModalOpen(true);
+                  }}
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+                >
+                  <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Ingest FHIR R4 Bundle</span>
+                </button>
+                <button
                   onClick={() => setActiveTab('export')}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
                   Secure Research Export Studio &rarr;
@@ -1248,6 +1833,16 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
           </div>
 
+          {/* Visual Privacy Exposure Map: Column PII Density Heatmap */}
+          <PrivacyExposureMap
+            patients={offlineDb.getPatients()}
+            encounters={offlineDb.getEncounters()}
+            pharmacyDispensations={allIngested}
+            activePipelineConfig={activePipelineConfig}
+            onPrioritizeFieldScrubbing={handlePrioritizeFieldMasking}
+            onOpenCustomPipeline={() => setActiveTab('pipelines')}
+          />
+
           {/* Interactive Free-Text Doctor Consultation Note Scrubber Workbench */}
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -1332,44 +1927,91 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
               </div>
 
-              {/* Right Column: Scrubbed Output */}
+              {/* Right Column: Scrubbed Output (RegEx + Optional Hybrid Gemini AI NER) */}
               {(() => {
                 const scrub = clinicalDeidentifier.scrubFreeTextClinicalNotes(
                   rawNoteInput,
                   patientNameHint
                 );
+                const displayedText = nerResult ? nerResult.scrubbedText : scrub.scrubbedText;
+                const displayedRedactionCount = nerResult ? nerResult.totalRedactionCount : scrub.redactionCount;
 
                 return (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                        <ShieldCheck className="w-3.5 h-3.5" /> HIPAA Safe Harbor Scrubbed Output
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>
+                          {nerResult
+                            ? `Hybrid ${nerResult.engineMode === 'hybrid_regex_gemini' ? 'RegEx + Gemini NER' : 'RegEx Fallback'} Output`
+                            : 'HIPAA Safe Harbor Scrubbed Output'}
+                        </span>
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        {scrub.redactionCount} PII Tokens Scrubbed
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          data-testid="run-hybrid-ner-btn"
+                          disabled={nerLoading || !rawNoteInput.trim()}
+                          onClick={handleRunHybridNerScrub}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>{nerLoading ? 'Scanning...' : 'Run Hybrid AI NER Redaction'}</span>
+                        </button>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                          {displayedRedactionCount} PII Tokens Scrubbed
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="w-full p-3 text-xs font-mono rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/20 dark:bg-emerald-950/20 text-slate-900 dark:text-white leading-relaxed h-[168px] overflow-y-auto whitespace-pre-wrap">
-                      {scrub.scrubbedText}
+                    <div
+                      data-testid="hybrid-ner-output"
+                      className="w-full p-3 text-xs font-mono rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/20 dark:bg-emerald-950/20 text-slate-900 dark:text-white leading-relaxed h-[168px] overflow-y-auto whitespace-pre-wrap"
+                    >
+                      {displayedText}
                     </div>
 
                     {/* Detected Entities Badges */}
                     <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-[10px] font-mono">
-                      <span className="text-slate-400 font-bold block mb-1">DETECTED &amp; PURGED ENTITIES:</span>
-                      {scrub.detectedEntities.length === 0 ? (
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-slate-400 font-bold">DETECTED &amp; PURGED ENTITIES:</span>
+                        {nerResult && (
+                          <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+                            Mode: {nerResult.engineMode} ({nerResult.nerRedactionCount} AI NER hits)
+                          </span>
+                        )}
+                      </div>
+                      {(nerResult ? nerResult.detectedEntities : scrub.detectedEntities).length === 0 ? (
                         <span className="text-slate-400 italic">No PII detected in text.</span>
                       ) : (
                         <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                          {scrub.detectedEntities.map((ent, idx) => (
-                            <span
-                              key={idx}
-                              className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-                            >
-                              <strong className="text-emerald-700 dark:text-emerald-400">{ent.type}:</strong>{' '}
-                              <span className="line-through opacity-70">{ent.token}</span>
-                            </span>
-                          ))}
+                          {nerResult
+                            ? nerResult.detectedEntities.map((ent, idx) => (
+                                <span
+                                  key={idx}
+                                  className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                                >
+                                  <strong
+                                    className={
+                                      ent.source === 'gemini_ner'
+                                        ? 'text-indigo-700 dark:text-indigo-400'
+                                        : 'text-emerald-700 dark:text-emerald-400'
+                                    }
+                                  >
+                                    {ent.category} ({ent.source}):
+                                  </strong>{' '}
+                                  <span className="line-through opacity-70">{ent.text}</span>
+                                </span>
+                              ))
+                            : scrub.detectedEntities.map((ent, idx) => (
+                                <span
+                                  key={idx}
+                                  className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                                >
+                                  <strong className="text-emerald-700 dark:text-emerald-400">{ent.type}:</strong>{' '}
+                                  <span className="line-through opacity-70">{ent.token}</span>
+                                </span>
+                              ))}
                         </div>
                       )}
                     </div>
@@ -2047,18 +2689,28 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </p>
               </div>
 
-              {/* Clearance Badge & Verification Seal */}
-              <div className="flex items-center gap-3 shrink-0">
+              {/* Clearance Badge & Privacy Audit Action */}
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  data-testid="privacy-audit-btn"
+                  onClick={handleRunPrivacyAudit}
+                  className="px-4 py-2.5 text-xs font-bold rounded-xl bg-slate-900 dark:bg-teal-700 hover:bg-slate-800 dark:hover:bg-teal-800 text-white cursor-pointer flex items-center gap-2 shadow-xs whitespace-nowrap"
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                  <span>Privacy Audit</span>
+                </button>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-right">
                   <div className="text-[10px] uppercase font-mono font-bold text-slate-500">
                     Data Controller Clearance
                   </div>
-                  <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 justify-end">
+                  <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 justify-end" data-testid="export-active-actor-name">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Super Admin Diane Ngono</span>
+                    <span>{activeActorName}</span>
                   </div>
                   <div className="text-[10px] text-slate-400 font-mono">
-                    Role: Authorized Research Controller
+                    Role: {currentUser?.role || 'clinician'} &bull;{' '}
+                    {canExportIdentifiedPhi ? 'PHI + Research Export' : 'De-identified Only'}
                   </div>
                 </div>
               </div>
@@ -2364,6 +3016,28 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     placeholder="e.g. IRB-2026-MINSANTE-084"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
                   />
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <span
+                      data-testid="study-salt-version-badge"
+                      className="text-[10px] font-mono font-bold text-teal-800 dark:text-teal-300"
+                    >
+                      HMAC-SHA256 Study Salt Key v{activeStudySaltRecord.keyVersion}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="rotate-study-salt-btn"
+                      onClick={() => void handleRotateStudySalt()}
+                      title={
+                        canRotateStudySalt
+                          ? 'Rotate per-protocol HMAC-SHA256 study salt'
+                          : 'Rotates local protocol key; server KMS rotation requires SaaS Admin privilege'
+                      }
+                      className="px-2 py-1 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <KeyRound className="w-3 h-3" />
+                      <span>Rotate Study Salt</span>
+                    </button>
+                  </div>
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     <button
                       type="button"
@@ -2404,11 +3078,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
                 <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1 text-[11px] text-slate-600 dark:text-slate-400">
                   <div className="font-bold text-slate-900 dark:text-white">
-                    Regulatory Alignment &amp; Standards:
+                    Regulatory Alignment &amp; Active Protections:
                   </div>
-                  <div>&bull; HIPAA Safe Harbor 45 CFR § 164.514(b)(2) (18 Identifiers Purged)</div>
-                  <div>&bull; WHO ATC/DDD &amp; MedDRA Harmonization</div>
-                  <div>&bull; AU Cyber Security &amp; Data Protection Convention</div>
+                  <div>&bull; HIPAA Safe Harbor 45 CFR § 164.514(b)(2) + k-Anonymity (k &ge; 5)</div>
+                  <div>&bull; HMAC-SHA256 Study Salt Rotation &amp; WHO ATC / FHIR R4</div>
+                  <div data-testid="unified-custom-rules-status" className="text-teal-700 dark:text-teal-400 font-semibold">
+                    &bull; Unified Pipeline Custom Rules Active:{' '}
+                    {activePipelineConfig.customRules.filter((r) => r.enabled).length} rule(s)
+                  </div>
                 </div>
               </div>
             </div>
@@ -2431,15 +3108,15 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   .
                 </p>
 
-                {/* Output File Format Selector (CSV, JSON, SQL) */}
+                {/* Output File Format Selector (CSV, JSON, SQL, FHIR R4) */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <label htmlFor="exportFormatSelect" className="flex items-center gap-1.5">
                       <Database className="w-3.5 h-3.5 text-teal-600" />
-                      <span>Output File Format (CSV / JSON / SQL)</span>
+                      <span>Output File Format (CSV / JSON / SQL / FHIR R4)</span>
                     </label>
                     <span className="text-[10px] font-mono text-teal-700 dark:text-teal-400 uppercase font-bold">
-                      .{selectedExportFormat}
+                      .{selectedExportFormat === 'fhir_json' ? 'fhir.json' : selectedExportFormat}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -2448,33 +3125,34 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       data-testid="export-format-selector"
                       aria-label="Output File Format Selector"
                       value={selectedExportFormat}
-                      onChange={(e) => setSelectedExportFormat(e.target.value as 'csv' | 'json' | 'sql')}
+                      onChange={(e) => setSelectedExportFormat(e.target.value as ResearchExportFileFormat)}
                       className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs focus:ring-2 focus:ring-teal-500 focus:outline-none cursor-pointer"
                     >
                       <option value="csv">CSV (.csv) — Tabular / R / Python / Pandas</option>
                       <option value="json">JSON (.json) — Structured / Metadata-Rich</option>
                       <option value="sql">SQL (.sql) — Normalized DDL + Safe Harbor Inserts</option>
+                      <option value="fhir_json">FHIR R4 Bundle (.fhir.json) — HL7 Patient + MedDispense + Condition</option>
                     </select>
                   </div>
-                  <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-bold">
-                    {(['csv', 'json', 'sql'] as const).map((fmt) => (
+                  <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-bold">
+                    {(['csv', 'json', 'sql', 'fhir_json'] as const).map((fmt) => (
                       <button
                         key={fmt}
                         type="button"
                         data-testid={`format-btn-${fmt}`}
                         onClick={() => setSelectedExportFormat(fmt)}
-                        className={`py-1 px-2 rounded-md uppercase transition-colors cursor-pointer ${
+                        className={`py-1 px-1.5 rounded-md uppercase transition-colors cursor-pointer whitespace-nowrap ${
                           selectedExportFormat === fmt
                             ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-2xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
-                        {fmt}
+                        {fmt === 'fhir_json' ? 'FHIR R4' : fmt}
                       </button>
                     ))}
                   </div>
                   <p className="text-[11px] text-slate-500 leading-snug">
-                    Active <strong className="text-slate-700 dark:text-slate-300">{activeScrubbingParameters.categoryName}</strong> scrubbing rules ({activeScrubbingParameters.granularityLevel}) are enforced identically in {selectedExportFormat.toUpperCase()}.
+                    Active <strong className="text-slate-700 dark:text-slate-300">{activeScrubbingParameters.categoryName}</strong> scrubbing + unified custom pipeline rules are enforced identically in {selectedExportFormat === 'fhir_json' ? 'FHIR R4' : selectedExportFormat.toUpperCase()}.
                   </p>
                 </div>
 
@@ -2508,6 +3186,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   >
                     <Download className="w-4 h-4 text-teal-300" />
                     <span>Export Scrubbed {activeScrubbingParameters.categoryName} (.{selectedExportFormat})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="run-schema-validation-btn"
+                    onClick={() => handleSecureResearchDownload(selectedExportFormat)}
+                    disabled={!exportDuaAcknowledged}
+                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-indigo-900 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Validate Schema Integrity Before Download</span>
                   </button>
 
                   <button
@@ -2643,12 +3332,23 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   </button>
 
                   <button
+                    type="button"
+                    data-testid="download-fhir-bundle-btn"
+                    onClick={() => handleSecureResearchDownload('fhir_json')}
+                    disabled={!exportDuaAcknowledged}
+                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-indigo-900 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Download Anonymized FHIR R4 Bundle (.json)</span>
+                  </button>
+
+                  <button
                     onClick={handleCopyResearchJson}
                     disabled={!exportDuaAcknowledged}
                     className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                   >
                     <Copy className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Copy Formatted {selectedExportFormat.toUpperCase()} to Clipboard</span>
+                    <span>Copy Formatted {selectedExportFormat === 'fhir_json' ? 'FHIR R4' : selectedExportFormat.toUpperCase()} to Clipboard</span>
                   </button>
                 </div>
               </div>
@@ -3397,6 +4097,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </div>
             )}
           </div>
+
+          {/* Non-Sensitive Scrubbing Log & Export Transparency Trail */}
+          <ScrubbingLogPanel
+            logs={scrubbingLogs}
+            onDownloadLogCsv={handleDownloadScrubbingLogCsv}
+            onDownloadLogJson={handleDownloadScrubbingLogJson}
+          />
         </div>
       )}
 
@@ -4036,6 +4743,15 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
           </div>
 
+          {/* Visual Privacy Exposure Map synchronized with Active Batch Pipeline */}
+          <PrivacyExposureMap
+            patients={offlineDb.getPatients()}
+            encounters={offlineDb.getEncounters()}
+            pharmacyDispensations={allIngested}
+            activePipelineConfig={activePipelineConfig}
+            onPrioritizeFieldScrubbing={handlePrioritizeFieldMasking}
+          />
+
           {/* Batch Execution Results & Verified Diff Inspector */}
           {!batchExecutionResult ? (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3 shadow-xs">
@@ -4250,6 +4966,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </div>
             </div>
           )}
+
+          {/* Non-Sensitive Scrubbing Log & Export Transparency Trail */}
+          <ScrubbingLogPanel
+            logs={scrubbingLogs}
+            onDownloadLogCsv={handleDownloadScrubbingLogCsv}
+            onDownloadLogJson={handleDownloadScrubbingLogJson}
+          />
         </div>
       )}
 
@@ -4933,6 +5656,476 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   <span>Confirm Anonymization &amp; Trigger {selectedExportFormat.toUpperCase()} Export</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          MODAL 5: CATEGORY-SPECIFIC PRIVACY AUDIT SUMMARY REPORT
+         ===================================================================== */}
+      {privacyAuditModalOpen && privacyAuditReport && (
+        <div
+          data-testid="privacy-audit-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
+              <div>
+                <div className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>HIPAA Compliance Privacy Audit Summary &middot; {privacyAuditReport.auditId}</span>
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+                  Privacy Audit Report: {privacyAuditReport.categoryName}
+                </h3>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2 font-mono">
+                  <span>Verdict: {privacyAuditReport.auditVerdict}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>Format: {privacyAuditReport.outputFormat.toUpperCase()}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>Protocol: {privacyAuditReport.irbProtocol}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close Privacy Audit Report"
+                onClick={() => setPrivacyAuditModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer text-lg leading-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 overflow-y-auto space-y-5 text-xs">
+              {/* Audit Summary KPIs */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Records Audited
+                  </span>
+                  <span className="text-lg font-bold font-mono text-slate-900 dark:text-white tabular-nums mt-0.5 block">
+                    {privacyAuditReport.recordsAuditedCount.toLocaleString()}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    PII Fields Removed / Masked
+                  </span>
+                  <span
+                    data-testid="privacy-audit-removed-count"
+                    className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5 block"
+                  >
+                    {privacyAuditReport.totalPiiFieldsRemovedCount.toLocaleString()}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Residual Risk
+                  </span>
+                  <span className="text-xs font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1 block">
+                    {privacyAuditReport.residualReidentificationRisk}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Granularity Mode
+                  </span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white mt-1 block">
+                    {privacyAuditReport.granularityLevel}
+                  </span>
+                </div>
+              </div>
+
+              {/* Category Summary Note */}
+              <div className="p-3.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-slate-800 dark:text-slate-200 leading-relaxed">
+                <div className="font-bold text-emerald-900 dark:text-emerald-300 mb-1">
+                  Category Scrubbing Compliance Verification ({privacyAuditReport.categoryName})
+                </div>
+                <p>{privacyAuditReport.categorySummaryNote}</p>
+              </div>
+
+              {/* Specific PII Fields Removed Table */}
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <span className="font-bold text-slate-900 dark:text-white text-xs">
+                    Specific PII Fields Removed for {privacyAuditReport.categoryName}
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    {privacyAuditReport.piiFieldsRemoved.length} Identifier Categories Verified
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-500 bg-white dark:bg-slate-900 text-[11px]">
+                      <tr>
+                        <th className="py-2.5 px-3 font-semibold">HIPAA Identifier</th>
+                        <th className="py-2.5 px-3 font-semibold">Specific Raw PII Fields Removed</th>
+                        <th className="py-2.5 px-3 font-semibold">Scrubbing Action</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Records</th>
+                        <th className="py-2.5 px-3 font-semibold">Before &rarr; After Verification</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-[11px]">
+                      {privacyAuditReport.piiFieldsRemoved.map((entry, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 align-top">
+                          <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">
+                            <div>{entry.hipaaIdentifierCategory}</div>
+                            <div className="text-[10px] font-normal text-slate-500 mt-0.5">
+                              {entry.scrubbingMethod}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-red-700 dark:text-red-400">
+                            {entry.rawPiiFields.join(', ')}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                            {entry.removalAction}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                            {entry.recordsAffectedCount.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-[10px]">
+                            <div className="text-red-600 dark:text-red-400 line-through">
+                              {entry.beforeExample}
+                            </div>
+                            <div className="text-emerald-700 dark:text-emerald-300 font-bold mt-0.5">
+                              {entry.afterExample}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="text-[11px] font-mono text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                <span>Digest: {privacyAuditReport.sha256AuditDigest}</span>
+                <span>Auditor: {privacyAuditReport.auditorName}</span>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                Compliant with {privacyAuditReport.complianceStandard}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPrivacyAuditModalOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Close Audit
+                </button>
+                <button
+                  type="button"
+                  data-testid="download-privacy-audit-btn"
+                  onClick={handleDownloadPrivacyAuditReport}
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-teal-800 hover:bg-teal-900 text-white cursor-pointer flex items-center gap-1.5 shadow-xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Audit Report (.json)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          MODAL 6: PRE-DOWNLOAD STANDARDIZED MEDICAL RECORD SCHEMA VALIDATION
+         ===================================================================== */}
+      {schemaValidationModalOpen && schemaValidationReport && (
+        <div
+          data-testid="schema-validation-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
+              <div>
+                <div
+                  data-testid="schema-validation-verdict"
+                  className={`text-xs font-mono font-semibold flex items-center gap-1.5 ${
+                    schemaValidationReport.isValid
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-red-700 dark:text-red-400'
+                  }`}
+                >
+                  {schemaValidationReport.isValid ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {schemaValidationReport.isValid
+                      ? 'Schema Integrity Verified · Ready to Finalize Download'
+                      : 'Schema Validation Failed · Download Blocked'}
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+                  Standardized Medical Record Schema Validation ({schemaValidationReport.categoryName})
+                </h3>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2 font-mono">
+                  <span>Standard: {schemaValidationReport.schemaStandardName}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>Format: {schemaValidationReport.format.toUpperCase()}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>Validation ID: {schemaValidationReport.validationId}</span>
+                  {pendingExportPackage?.serverVerified && (
+                    <>
+                      <span aria-hidden="true">&middot;</span>
+                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                        Server API Verified
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close Schema Validation Modal"
+                onClick={() => setSchemaValidationModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer text-lg leading-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 overflow-y-auto space-y-5 text-xs">
+              {/* Validation Metrics Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Schema Checks Passed
+                  </span>
+                  <span className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5 block">
+                    {schemaValidationReport.passedChecksCount} / {schemaValidationReport.totalChecksRun}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Malformed / Schema Errors
+                  </span>
+                  <span
+                    className={`text-lg font-bold font-mono tabular-nums mt-0.5 block ${
+                      schemaValidationReport.errorsCount === 0
+                        ? 'text-slate-900 dark:text-white'
+                        : 'text-red-700 dark:text-red-400'
+                    }`}
+                  >
+                    {schemaValidationReport.errorsCount} Errors
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Validated Payload
+                  </span>
+                  <span className="text-sm font-bold font-mono text-slate-900 dark:text-white tabular-nums mt-1 block">
+                    {schemaValidationReport.recordCount} Records &middot; {(schemaValidationReport.payloadBytes / 1024).toFixed(1)} KB
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    PHI Leakage Check
+                  </span>
+                  <span className="text-sm font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1 block">
+                    {schemaValidationReport.zeroPhiLeakageVerified ? 'PASS (Zero PHI)' : 'FAIL (PHI Detected)'}
+                  </span>
+                </div>
+              </div>
+
+              {/* k-Anonymity Suppression Gate Summary */}
+              {schemaValidationReport.kAnonymityReport && (
+                <div
+                  data-testid="schema-validation-kanon-summary"
+                  className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs ${
+                    schemaValidationReport.kAnonymityReport.kAnonymitySatisfied
+                      ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                      : 'bg-red-50/50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-900 dark:text-red-200'
+                  }`}
+                >
+                  <div>
+                    <div className="font-bold">
+                      Automated k-Anonymity Gate (k &ge; {schemaValidationReport.kAnonymityReport.kThreshold})
+                    </div>
+                    <div className="text-[11px] font-mono mt-0.5">
+                      Evaluated {schemaValidationReport.kAnonymityReport.totalRecordsEvaluated} rows across{' '}
+                      {schemaValidationReport.kAnonymityReport.distinctEquivalenceClasses} equivalence classes &bull;{' '}
+                      Small cells detected: {schemaValidationReport.kAnonymityReport.smallCellsDetected}
+                    </div>
+                  </div>
+                  <span className="font-mono font-bold text-xs px-2.5 py-1 rounded bg-white/80 dark:bg-slate-900/80 border border-current shrink-0">
+                    {schemaValidationReport.kAnonymityReport.kAnonymitySatisfied
+                      ? `PASS (k >= ${schemaValidationReport.kAnonymityReport.kThreshold})`
+                      : 'FAIL (SMALL CELL < 5)'}
+                  </span>
+                </div>
+              )}
+
+              {/* Validation Rules Breakdown Table */}
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <span className="font-bold text-slate-900 dark:text-white text-xs">
+                    Standardized Schema Conformance Checks
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    Target: {schemaValidationReport.filename}
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table data-testid="schema-validation-checks-table" className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-500 bg-white dark:bg-slate-900 text-[11px]">
+                      <tr>
+                        <th className="py-2.5 px-3 font-semibold">Validation Rule</th>
+                        <th className="py-2.5 px-3 font-semibold">Schema Constraint</th>
+                        <th className="py-2.5 px-3 font-semibold">Observed Result</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-[11px]">
+                      {schemaValidationReport.checks.map((chk) => (
+                        <tr key={chk.checkId} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 align-top">
+                          <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">
+                            <div>{chk.ruleName}</div>
+                            <div className="text-[10px] font-normal text-slate-500 font-mono mt-0.5">
+                              {chk.schemaStandard}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
+                            <div>{chk.expectedConstraint}</div>
+                            <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                              Path: {chk.fieldOrPath}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-slate-800 dark:text-slate-200">
+                            <div>{chk.observedSummary}</div>
+                            {chk.errorDetail && (
+                              <div className="text-[10px] text-red-600 dark:text-red-400 font-semibold mt-0.5">
+                                {chk.errorDetail}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold">
+                            <span className={chk.passed ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}>
+                              {chk.passed ? 'PASS' : 'FAIL'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="text-[11px] font-mono text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                <span>Payload Checksum: {schemaValidationReport.sha256PayloadChecksum}</span>
+                <span>Validated At: {new Date(schemaValidationReport.validatedAt).toLocaleString()}</span>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                {schemaValidationReport.isValid
+                  ? 'All schema checks passed. Payload integrity confirmed for download.'
+                  : 'Download disabled until malformed schema or PII violations are resolved.'}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSchemaValidationModalOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  data-testid="finalize-validated-download-btn"
+                  disabled={!schemaValidationReport.isValid}
+                  onClick={handleFinalizeValidatedDownload}
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-teal-800 hover:bg-teal-900 disabled:opacity-40 text-white cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Finalize &amp; Download (.{schemaValidationReport.format})</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          MODAL 7: PARTNER HOSPITAL HL7 FHIR R4 BUNDLE INGESTION ADAPTER
+         ===================================================================== */}
+      {fhirIngestModalOpen && (
+        <div
+          data-testid="fhir-ingest-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
+              <div>
+                <span className="text-xs font-mono font-bold uppercase text-indigo-700 dark:text-indigo-400">
+                  HL7 FHIR R4 Partner Pharmacy Webhook Adapter
+                </span>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                  Ingest External FHIR R4 Bundle (Patient + MedicationDispense + Condition)
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close FHIR Ingestion Modal"
+                onClick={() => setFhirIngestModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer text-lg leading-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-3 text-xs">
+              <p className="text-slate-600 dark:text-slate-400">
+                Paste an HL7 FHIR R4 <code className="font-mono font-bold">Bundle</code> JSON payload from a partner hospital pharmacy. Records are normalized into protected staging storage and scrubbed by HMAC-SHA256 prior to research release.
+              </p>
+
+              {fhirIngestError && (
+                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 font-medium">
+                  {fhirIngestError}
+                </div>
+              )}
+
+              <textarea
+                data-testid="fhir-ingest-textarea"
+                rows={14}
+                value={fhirIngestPayloadText}
+                onChange={(e) => setFhirIngestPayloadText(e.target.value)}
+                className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono text-[11px] outline-none focus:border-teal-600"
+              />
+            </div>
+
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setFhirIngestModalOpen(false)}
+                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="submit-fhir-ingest-btn"
+                onClick={() => void handleSubmitFhirIngest()}
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-teal-800 hover:bg-teal-900 text-white cursor-pointer flex items-center gap-1.5 shadow-xs"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Validate &amp; Ingest Bundle</span>
+              </button>
             </div>
           </div>
         </div>

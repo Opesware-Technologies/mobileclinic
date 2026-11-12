@@ -82,6 +82,14 @@ import {
   DeidentificationPipelineConfig,
   BatchPipelineDatasetKey,
   BatchPipelineExecutionResult,
+  CategoryPrivacyAuditReport,
+  ExportSchemaValidationReport,
+  ScrubbingAuditLogEntry,
+  ScrubbingLogCategory,
+  ScrubbingLogOperationType,
+  CustomPiiRule,
+  StudyProtocolSaltRecord,
+  KAnonymityReport,
 } from '../types/index.ts';
 import {
   DISTRIBUTION_PARTNERS,
@@ -94,6 +102,7 @@ import {
 import {
   clinicalDeidentifier,
   ClinicalDeidentifierService,
+  hmacSha256Hex,
 } from '../services/clinicalDeidentifierService.ts';
 import {
   INITIAL_INVOICES,
@@ -178,6 +187,8 @@ interface DatabaseState {
   pharmacyRecords?: IngestedPharmacyRecord[];
   licensingAgreements?: FacilityDataLicensingAgreement[];
   deidentificationPipelines?: DeidentificationPipelineConfig[];
+  scrubbingLogs?: ScrubbingAuditLogEntry[];
+  studyProtocolSalts?: Record<string, StudyProtocolSaltRecord>;
 }
 
 export const INITIAL_USERS: UserAccount[] = [
@@ -1121,6 +1132,8 @@ class OfflineSqlEngine {
             platformSubscriptions: parsed.platformSubscriptions || INITIAL_SUBSCRIPTIONS,
             gatewayConfigs: parsed.gatewayConfigs || INITIAL_GATEWAY_CONFIGS,
             gatewayLogs: parsed.gatewayLogs || INITIAL_GATEWAY_LOGS,
+            scrubbingLogs: parsed.scrubbingLogs || this.getInitialScrubbingLogs(),
+            studyProtocolSalts: parsed.studyProtocolSalts || {},
           };
         }
       }
@@ -1157,7 +1170,84 @@ class OfflineSqlEngine {
       platformSubscriptions: INITIAL_SUBSCRIPTIONS,
       gatewayConfigs: INITIAL_GATEWAY_CONFIGS,
       gatewayLogs: INITIAL_GATEWAY_LOGS,
+      scrubbingLogs: this.getInitialScrubbingLogs(),
+      studyProtocolSalts: {},
     };
+  }
+
+  private getInitialScrubbingLogs(): ScrubbingAuditLogEntry[] {
+    return [
+      {
+        logId: 'SCRUB-20261111-101',
+        timestamp: '2026-11-11T16:40:00Z',
+        operationType: 'RESEARCH_EXPORT_DOWNLOAD',
+        selectedCategory: 'clinical_medicine_research',
+        categoryLabel: 'Medical Research & Clinical Studies',
+        outputFormat: 'csv',
+        recordCount: 10,
+        piiFieldsScrubbedCount: 162,
+        complianceStandard: 'HIPAA Safe Harbor Title 45 CFR § 164.514(b)(2)',
+        rulesApplied: [
+          'Name Handling: SALTED_USUBJID',
+          'Age Strategy: FIVE_YEAR_BANDS (Over-89 Clamped to 90+)',
+          'Date Granularity: YEAR_QUARTER_OFFSET',
+          'Geo Retention: PROVINCE_REGION_ONLY',
+          'Free-Text Scrubbing: REGEX_NLP_PLUS_SAFE_HARBOR',
+          'Clinical Coding: PRESERVE_ICD10_ATC',
+          'Direct Identifiers Purged (Names, Phones, National IDs)',
+          'CDISC SDTM Schema Gate Verified',
+        ],
+        schemaValidationStatus: 'VERIFIED',
+        certificateDigestShort: 'sha256:9f2c4e...81ab',
+        zeroPhiAttested: true,
+      },
+      {
+        logId: 'SCRUB-20261111-102',
+        timestamp: '2026-11-11T18:12:00Z',
+        operationType: 'RESEARCH_EXPORT_DOWNLOAD',
+        selectedCategory: 'ai_machine_learning_training',
+        categoryLabel: 'AI / Machine Learning Model Training',
+        outputFormat: 'jsonl',
+        recordCount: 10,
+        piiFieldsScrubbedCount: 184,
+        complianceStandard: 'HIPAA Safe Harbor + k-Anonymized Tensor Aggregation',
+        rulesApplied: [
+          'Name Handling: EPHEMERAL_HASH_PER_BATCH',
+          'Age Strategy: NORMALIZED_CONTINUOUS_CLIP_89',
+          'Date Granularity: RELATIVE_EPOCH_DAYS',
+          'Geo Retention: MACRO_CLIMATE_ZONE',
+          'Free-Text Scrubbing: STRIP_UNSTRUCTURED_NARRATIVE',
+          'Clinical Coding: NUMERIC_VECTOR_TOKENS',
+          'k-Anonymity & Numeric Tensor Schema Verified',
+        ],
+        schemaValidationStatus: 'VERIFIED',
+        certificateDigestShort: 'sha256:4a8d10...3c92',
+        zeroPhiAttested: true,
+      },
+      {
+        logId: 'SCRUB-20261112-103',
+        timestamp: '2026-11-12T09:05:00Z',
+        operationType: 'RESEARCH_EXPORT_DOWNLOAD',
+        selectedCategory: 'drug_betterment_pharmacology',
+        categoryLabel: 'Drug Betterment / Efficacy Analysis',
+        outputFormat: 'sql',
+        recordCount: 10,
+        piiFieldsScrubbedCount: 170,
+        complianceStandard: 'HIPAA Safe Harbor + WHO ATC / MedDRA Pharmacovigilance',
+        rulesApplied: [
+          'Name Handling: SALTED_USUBJID',
+          'Age Strategy: PHARMACOVIGILANCE_COHORTS',
+          'Date Granularity: EXPOSURE_DURATION_ONLY',
+          'Geo Retention: PROVINCE_REGION_ONLY',
+          'Free-Text Scrubbing: ADVERSE_EVENT_TOKENIZATION_ONLY',
+          'Clinical Coding: STRICT_WHO_ATC_MEDDRA',
+          'WHO ATC / MedDRA SQL DDL Schema Verified',
+        ],
+        schemaValidationStatus: 'VERIFIED',
+        certificateDigestShort: 'sha256:7b119d...e504',
+        zeroPhiAttested: true,
+      },
+    ];
   }
 
   private getInitialAuditLogs(): AuditLogEntry[] {
@@ -1187,6 +1277,7 @@ class OfflineSqlEngine {
   }
 
   private saveState() {
+    if (typeof localStorage === 'undefined') return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
     } catch (e) {
@@ -1791,6 +1882,44 @@ class OfflineSqlEngine {
       // ignore
     }
     return INITIAL_USERS[0];
+  }
+
+  public setCurrentUser(user: UserAccount | null): void {
+    this.state.currentUser = user;
+    try {
+      if (user) {
+        localStorage.setItem('mobileemr_auth_session', JSON.stringify(user));
+      } else {
+        localStorage.removeItem('mobileemr_auth_session');
+      }
+    } catch {
+      // ignore
+    }
+    this.saveState();
+  }
+
+  public getActiveActorName(): string {
+    const user = this.getCurrentUser();
+    return user?.fullName || 'Dr. Kwame Mensah, MD';
+  }
+
+  public hasClinicalPhiExportPrivilege(user?: UserAccount | null): boolean {
+    const target = user || this.getCurrentUser();
+    if (!target) return false;
+    if (target.role === 'saas_admin' || target.role === 'admin') {
+      return true;
+    }
+    const rbacMatrix = this.state.rbacRoles || INITIAL_RBAC_ROLES;
+    const roleMap: Record<string, string> = {
+      saas_admin: 'super_admin',
+      admin: 'facility_director',
+      clinician: target.clinicianRole === 'nurse' ? 'triage_nurse' : 'senior_doctor',
+    };
+    const matrixKey = roleMap[target.role] || '';
+    const matrixEntry = rbacMatrix.find((r) => r.roleKey === matrixKey);
+    return Boolean(
+      matrixEntry?.permissions.some((p) => p.code === 'CLINICAL_PHI_EXPORT' && p.allowed)
+    );
   }
   
   public getUsers(): UserAccount[] {
@@ -4336,14 +4465,30 @@ class OfflineSqlEngine {
   }): { data: string; recordCount: number; mode: string; filename: string } {
     const { mode, format, facilityId, categoryFilter } = options;
     const isDeidentified = mode === 'deidentified';
-    
+    const currentUser = this.getCurrentUser();
+    const actorName = this.getActiveActorName();
+
+    if (!isDeidentified && !this.hasClinicalPhiExportPrivilege(currentUser)) {
+      this.recordGlobalAuditLog({
+        actorName,
+        actorRole: currentUser?.role || 'clinician',
+        actionType: 'CLINICAL_ACCESS',
+        facilityId: facilityId && facilityId !== 'all' ? facilityId : undefined,
+        details: `DENIED unauthorized Identified PHI pharmacy export attempt by '${actorName}' (role: ${currentUser?.role || 'unknown'}) — lacks CLINICAL_PHI_EXPORT privilege.`,
+      });
+      throw new Error(
+        `RBAC_DENIED: User '${actorName}' (${currentUser?.role || 'unknown'}) lacks CLINICAL_PHI_EXPORT privilege for Identified PHI export.`
+      );
+    }
+
     let rawRecords = this.getIngestedPharmacyRecords(facilityId);
     if (categoryFilter && categoryFilter !== 'all') {
       rawRecords = rawRecords.filter((r) => r.drugCategory === categoryFilter);
     }
 
+    const activeSalt = this.getStudyProtocolSalt('PHARMACY-DEFAULT').salt;
     const processedData = isDeidentified
-      ? rawRecords.map((r) => deidentifyPharmacyRecord(r))
+      ? rawRecords.map((r) => deidentifyPharmacyRecord(r, activeSalt))
       : rawRecords;
 
     let outputString = '';
@@ -4358,6 +4503,8 @@ class OfflineSqlEngine {
         {
           exportMetadata: {
             mode,
+            actorName,
+            actorRole: currentUser?.role || 'clinician',
             standard: isDeidentified ? 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS' : 'AUTHORIZED_IDENTIFIED_CLINICAL',
             timestamp: new Date().toISOString(),
             recordCount: processedData.length,
@@ -4376,8 +4523,8 @@ class OfflineSqlEngine {
 
     // Cryptographic audit log entry for the export
     this.recordGlobalAuditLog({
-      actorName: this.state.currentUser?.fullName || 'Super Admin Diane Ngono',
-      actorRole: 'Data Export Controller',
+      actorName,
+      actorRole: currentUser?.role || 'Data Export Controller',
       actionType: 'CLINICAL_ACCESS',
       facilityId: facilityId && facilityId !== 'all' ? facilityId : undefined,
       details: `Executed ${mode.toUpperCase()} pharmacy data export (${processedData.length} records, format: ${format.toUpperCase()}, filename: ${filename})`,
@@ -4389,6 +4536,35 @@ class OfflineSqlEngine {
       mode,
       filename,
     };
+  }
+
+  /**
+   * Parses and ingests an inbound HL7 FHIR R4 Bundle into the pharmacy dispensation registry.
+   */
+  public ingestFhirR4Bundle(
+    rawPayload: unknown,
+    facilityOverride?: { id: string; name: string; code: string; region: string }
+  ): { ingestedCount: number; records: IngestedPharmacyRecord[]; errors: string[] } {
+    const parsed = clinicalDeidentifier.parseFhirR4BundleToIngestions(rawPayload, facilityOverride);
+    if (parsed.errors.length > 0 || parsed.records.length === 0) {
+      return { ingestedCount: 0, records: [], errors: parsed.errors };
+    }
+
+    const ingested: IngestedPharmacyRecord[] = [];
+    for (const rec of parsed.records) {
+      const saved = this.ingestPharmacyDispensation(rec);
+      ingested.push(saved);
+    }
+
+    this.recordGlobalAuditLog({
+      actorName: this.getActiveActorName(),
+      actorRole: this.getCurrentUser()?.role || 'FHIR Gateway Controller',
+      actionType: 'DISPENSATION_AUDIT',
+      facilityId: facilityOverride?.id,
+      details: `Ingested HL7 FHIR R4 Bundle: ${ingested.length} MedicationDispense record(s) normalized & indexed.`,
+    });
+
+    return { ingestedCount: ingested.length, records: ingested, errors: [] };
   }
 
   // =========================================================================
@@ -4719,6 +4895,72 @@ class OfflineSqlEngine {
    * Guarantees all 18 HIPAA statutory personal identifiers are purged with zero PHI leakage.
    * Logs a cryptographic audit trail upon each export request.
    */
+  /**
+   * Retrieves (or initializes) the active rotating HMAC-SHA256 study salt for a research protocol.
+   */
+  public getStudyProtocolSalt(protocolId: string = 'IRB-2026-MINSANTE-084'): StudyProtocolSaltRecord {
+    const cleanId = (protocolId || 'IRB-2026-MINSANTE-084').trim() || 'IRB-2026-MINSANTE-084';
+    if (!this.state.studyProtocolSalts) {
+      this.state.studyProtocolSalts = {};
+    }
+    if (!this.state.studyProtocolSalts[cleanId]) {
+      const digest = hmacSha256Hex('OPES-STUDY-KMS-MASTER', `${cleanId}::V1`).slice(0, 24);
+      this.state.studyProtocolSalts[cleanId] = {
+        protocolId: cleanId,
+        salt: `OPES-HMAC-${cleanId}-V1-${digest}`,
+        keyVersion: 1,
+        rotatedAt: '2026-11-12T00:00:00.000Z',
+        rotatedBy: this.getActiveActorName(),
+      };
+      this.saveState();
+    }
+    return this.state.studyProtocolSalts[cleanId];
+  }
+
+  /**
+   * Cryptographically rotates the HMAC-SHA256 salt for a study protocol, guaranteeing
+   * unlinkable pseudonyms across separate buyers or longitudinal study epochs.
+   */
+  public rotateStudySalt(
+    protocolId: string = 'IRB-2026-MINSANTE-084',
+    actorName?: string
+  ): StudyProtocolSaltRecord {
+    const current = this.getStudyProtocolSalt(protocolId);
+    const nextVersion = current.keyVersion + 1;
+    let entropy = `${Date.now()}-${Math.random()}`;
+    if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+      const buf = new Uint8Array(16);
+      globalThis.crypto.getRandomValues(buf);
+      entropy = Array.from(buf).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    const rotatedSalt = `OPES-HMAC-${current.protocolId}-V${nextVersion}-${hmacSha256Hex(current.salt, entropy).slice(0, 24)}`;
+    const actor = actorName || this.getActiveActorName();
+    const nextRecord: StudyProtocolSaltRecord = {
+      protocolId: current.protocolId,
+      salt: rotatedSalt,
+      keyVersion: nextVersion,
+      rotatedAt: new Date().toISOString(),
+      rotatedBy: actor,
+    };
+
+    if (!this.state.studyProtocolSalts) this.state.studyProtocolSalts = {};
+    this.state.studyProtocolSalts[current.protocolId] = nextRecord;
+    this.saveState();
+
+    this.recordGlobalAuditLog({
+      actorName: actor,
+      actorRole: this.getCurrentUser()?.role || 'Cryptographic Key Custodian',
+      actionType: 'CONFIG_UPDATED',
+      details: `Rotated study HMAC-SHA256 salt for protocol '${current.protocolId}' to Key v${nextVersion}. Prior pseudonyms unlinked.`,
+    });
+
+    return nextRecord;
+  }
+
+  /**
+   * Securely exports de-identified clinical and pharmacy datasets in CSV, JSON, SQL, JSONL, or FHIR R4 Bundle formats,
+   * unifying custom pipeline rules, rotating study HMAC salts, and k-anonymity suppression (k >= 5).
+   */
   public exportResearchClinicalDataset(options: {
     domain?: 'all_combined' | 'clinical_encounters' | 'patients_cohort' | 'pharmacy_dispensations';
     exportCategory?: ResearchExportCategory;
@@ -4728,6 +4970,9 @@ class OfflineSqlEngine {
     irbProtocol?: string;
     intendedUse?: string;
     actorName?: string;
+    customRules?: CustomPiiRule[];
+    kAnonymityThreshold?: number;
+    studySalt?: string;
   }): {
     format: ResearchExportFileFormat;
     data: string;
@@ -4736,6 +4981,9 @@ class OfflineSqlEngine {
     certificate: DeidentificationComplianceReport;
     exportCategory: ResearchExportCategory;
     scrubbingParameters: AutomatedScrubbingParameters;
+    kAnonymityReport?: KAnonymityReport;
+    customRulesApplied?: string[];
+    studySaltVersion?: number;
   } {
     const {
       domain = 'all_combined',
@@ -4745,39 +4993,65 @@ class OfflineSqlEngine {
       categoryFilter,
       irbProtocol = 'IRB-2026-MINSANTE-084',
       intendedUse = 'Academic Clinical & Pharmacological Research',
-      actorName = 'Super Admin Diane Ngono',
+      actorName = this.getActiveActorName(),
+      customRules = [],
+      kAnonymityThreshold = 5,
+      studySalt,
     } = options;
 
+    const saltRecord = this.getStudyProtocolSalt(irbProtocol);
+    const activeSalt = studySalt || saltRecord.salt;
     const dateStr = new Date().toISOString().slice(0, 10);
     const scopeStr = facilityId && facilityId !== 'all' ? facilityId : 'all-facilities';
     const scrubbingParameters = clinicalDeidentifier.getScrubbingParameters(exportCategory);
 
-    // 1. Process Clinical Cohort with Zero PHI Guarantee
-    const batchResult = this.deidentifyClinicalCohort();
+    // 1. Process Clinical Cohort with rotating HMAC-SHA256 Salt & Zero PHI Guarantee
+    const batchResult = this.deidentifyClinicalCohort(activeSalt);
     const finalPatients = batchResult.deidentifiedPatients;
     const finalEncounters = batchResult.deidentifiedEncounters;
 
-    // 2. Process Pharmacy Dispensations
+    // 2. Process Pharmacy Dispensations with the exact same rotating Study Salt
     let rawPharmacy = this.getIngestedPharmacyRecords(facilityId);
     if (categoryFilter && categoryFilter !== 'all') {
       rawPharmacy = rawPharmacy.filter((r) => r.drugCategory === categoryFilter);
     }
-    const deidentifiedPharmacy = rawPharmacy.map((r) => deidentifyPharmacyRecord(r));
+    const deidentifiedPharmacy = rawPharmacy.map((r) => deidentifyPharmacyRecord(r, activeSalt));
 
     let outputData = '';
     let recordCount = 0;
     let filename = '';
+    let kAnonymityReport: KAnonymityReport | undefined;
+    let customRulesApplied: string[] = [];
 
     // =========================================================================
-    // CATEGORY ROUTING & SPECIALIZED TAILORED EXPORT HANDLERS
+    // FHIR R4 BUNDLE EXPORT HANDLER (UNIFIED ACROSS CATEGORIES)
     // =========================================================================
-
-    if (exportCategory === 'ai_machine_learning_training') {
-      const aiRecords = clinicalDeidentifier.generateAiTrainingDataset(
+    if (format === 'fhir_json') {
+      const fhirRes = clinicalDeidentifier.generateAnonymizedFhirR4Bundle({
+        patients: finalPatients,
+        pharmacyRecords: deidentifiedPharmacy,
+        encounters: finalEncounters,
+        customRules,
+        salt: activeSalt,
+        kThreshold: kAnonymityThreshold,
+      });
+      kAnonymityReport = fhirRes.kAnonymityReport;
+      customRulesApplied = fhirRes.appliedRuleNames;
+      recordCount = fhirRes.bundle.total;
+      filename = `opes-${exportCategory.replace(/_/g, '-')}-fhir-r4-${scopeStr}-${dateStr}.fhir.json`;
+      outputData = JSON.stringify(fhirRes.bundle, null, 2);
+    } else if (exportCategory === 'ai_machine_learning_training') {
+      const rawAi = clinicalDeidentifier.generateAiTrainingDataset(
         finalEncounters,
         finalPatients,
         deidentifiedPharmacy
       );
+      const customRes = clinicalDeidentifier.applyCustomRulesToExportRecords(rawAi, customRules, {
+        pseudonymSalt: activeSalt,
+        pseudonymPrefix: 'AI-SUBJ',
+      });
+      const aiRecords = customRes.records;
+      customRulesApplied = customRes.appliedRuleNames;
       recordCount = aiRecords.length;
       filename = `opes-ai-training-prompt-completion-${scopeStr}-${dateStr}.${format}`;
 
@@ -4808,6 +5082,9 @@ class OfflineSqlEngine {
               ),
               complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
               scrubbingParametersApplied: scrubbingParameters,
+              customRulesApplied,
+              studySaltVersion: saltRecord.keyVersion,
+              actorName,
               irbProtocol,
               auditDigest: batchResult.report.sha256CertificateHash,
               timestamp: new Date().toISOString(),
@@ -4821,7 +5098,15 @@ class OfflineSqlEngine {
         );
       }
     } else if (exportCategory === 'drug_betterment_pharmacology') {
-      const bettermentRecords = clinicalDeidentifier.generateDrugBettermentDataset(deidentifiedPharmacy);
+      const rawBetterment = clinicalDeidentifier.generateDrugBettermentDataset(deidentifiedPharmacy);
+      const customRes = clinicalDeidentifier.applyCustomRulesToExportRecords(rawBetterment, customRules, {
+        pseudonymSalt: activeSalt,
+        pseudonymPrefix: 'PV-SUB',
+      });
+      const kRes = clinicalDeidentifier.enforceKAnonymity(customRes.records, kAnonymityThreshold);
+      const bettermentRecords = kRes.records;
+      kAnonymityReport = kRes.kAnonymityReport;
+      customRulesApplied = customRes.appliedRuleNames;
       recordCount = bettermentRecords.length;
       filename = `opes-drug-betterment-pharmacovigilance-atc-${scopeStr}-${dateStr}.${format}`;
 
@@ -4842,6 +5127,10 @@ class OfflineSqlEngine {
               adrObservedCount: bettermentRecords.filter((r) => r.safetyAndBettermentSignals.adverseEventReported).length,
               complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
               scrubbingParametersApplied: scrubbingParameters,
+              customRulesApplied,
+              kAnonymityReport,
+              studySaltVersion: saltRecord.keyVersion,
+              actorName,
               irbProtocol,
               auditDigest: batchResult.report.sha256CertificateHash,
               timestamp: new Date().toISOString(),
@@ -4855,10 +5144,16 @@ class OfflineSqlEngine {
         );
       }
     } else if (exportCategory === 'epidemiological_surveillance') {
-      const epiRecords = clinicalDeidentifier.generateEpidemiologicalSurveillanceDataset(
+      const rawEpi = clinicalDeidentifier.generateEpidemiologicalSurveillanceDataset(
         finalEncounters,
         deidentifiedPharmacy
       );
+      const customRes = clinicalDeidentifier.applyCustomRulesToExportRecords(rawEpi, customRules, {
+        pseudonymSalt: activeSalt,
+        pseudonymPrefix: 'EPI',
+      });
+      const epiRecords = customRes.records;
+      customRulesApplied = customRes.appliedRuleNames;
       recordCount = epiRecords.length;
       filename = `opes-epidemiological-surveillance-epiweek-${scopeStr}-${dateStr}.${format}`;
 
@@ -4879,6 +5174,9 @@ class OfflineSqlEngine {
               totalSyndromicCohorts: recordCount,
               complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
               scrubbingParametersApplied: scrubbingParameters,
+              customRulesApplied,
+              studySaltVersion: saltRecord.keyVersion,
+              actorName,
               irbProtocol,
               auditDigest: batchResult.report.sha256CertificateHash,
               timestamp: new Date().toISOString(),
@@ -4892,7 +5190,13 @@ class OfflineSqlEngine {
         );
       }
     } else if (exportCategory === 'health_economics_supply_chain') {
-      const econRecords = clinicalDeidentifier.generateHealthEconomicsDataset(deidentifiedPharmacy);
+      const rawEcon = clinicalDeidentifier.generateHealthEconomicsDataset(deidentifiedPharmacy);
+      const customRes = clinicalDeidentifier.applyCustomRulesToExportRecords(rawEcon, customRules, {
+        pseudonymSalt: activeSalt,
+        pseudonymPrefix: 'ECON',
+      });
+      const econRecords = customRes.records;
+      customRulesApplied = customRes.appliedRuleNames;
       recordCount = econRecords.length;
       filename = `opes-health-economics-procurement-velocity-${scopeStr}-${dateStr}.${format}`;
 
@@ -4911,6 +5215,9 @@ class OfflineSqlEngine {
               criticalStockoutCount: econRecords.filter((r) => r.stockoutRiskIndex === 'HIGH_CRITICAL').length,
               complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
               scrubbingParametersApplied: scrubbingParameters,
+              customRulesApplied,
+              studySaltVersion: saltRecord.keyVersion,
+              actorName,
               irbProtocol,
               auditDigest: batchResult.report.sha256CertificateHash,
               timestamp: new Date().toISOString(),
@@ -4925,10 +5232,18 @@ class OfflineSqlEngine {
       }
     } else {
       // Default / Standard: Medicine Research & Clinical Studies (CDISC Longitudinal)
-      const medicineRecords = clinicalDeidentifier.generateClinicalMedicineResearchDataset(
+      const rawMedicine = clinicalDeidentifier.generateClinicalMedicineResearchDataset(
         finalEncounters,
         finalPatients
       );
+      const customRes = clinicalDeidentifier.applyCustomRulesToExportRecords(rawMedicine, customRules, {
+        pseudonymSalt: activeSalt,
+        pseudonymPrefix: 'MED-RES',
+      });
+      const kRes = clinicalDeidentifier.enforceKAnonymity(customRes.records, kAnonymityThreshold);
+      const medicineRecords = kRes.records;
+      kAnonymityReport = kRes.kAnonymityReport;
+      customRulesApplied = customRes.appliedRuleNames;
       recordCount = medicineRecords.length;
       filename = `opes-medicine-research-cdisc-longitudinal-${scopeStr}-${dateStr}.${format}`;
 
@@ -4944,6 +5259,10 @@ class OfflineSqlEngine {
               exportCategory: 'clinical_medicine_research',
               complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
               scrubbingParametersApplied: scrubbingParameters,
+              customRulesApplied,
+              kAnonymityReport,
+              studySaltVersion: saltRecord.keyVersion,
+              actorName,
               cdiscDomainsIncluded: ['DM (Demographics)', 'VS (Vital Signs)', 'CM (Concomitant Medications)', 'DS (Disposition)'],
               irbProtocol,
               intendedUse,
@@ -4965,10 +5284,10 @@ class OfflineSqlEngine {
     // Cryptographic audit log entry for the research export
     this.recordGlobalAuditLog({
       actorName,
-      actorRole: 'Authorized Research Data Controller',
+      actorRole: this.getCurrentUser()?.role || 'Authorized Research Data Controller',
       actionType: 'CLINICAL_ACCESS',
       facilityId: facilityId && facilityId !== 'all' ? facilityId : undefined,
-      details: `Authorized research export executed: Category='${exportCategory.toUpperCase()}', Domain='${domain.toUpperCase()}', Format='${format.toUpperCase()}', Records=${recordCount}, Protocol='${irbProtocol}', Filename='${filename}'`,
+      details: `Authorized research export executed: Category='${exportCategory.toUpperCase()}', Domain='${domain.toUpperCase()}', Format='${format.toUpperCase()}', Records=${recordCount}, Protocol='${irbProtocol}', SaltKeyV=${saltRecord.keyVersion}, CustomRules=${customRulesApplied.length}, Filename='${filename}'`,
     });
 
     return {
@@ -4979,6 +5298,9 @@ class OfflineSqlEngine {
       certificate: batchResult.report,
       exportCategory,
       scrubbingParameters,
+      kAnonymityReport,
+      customRulesApplied,
+      studySaltVersion: saltRecord.keyVersion,
     };
   }
 
@@ -5024,8 +5346,8 @@ class OfflineSqlEngine {
     this.saveState();
 
     this.recordGlobalAuditLog({
-      actorName: 'Super Admin Diane Ngono',
-      actorRole: 'Data Privacy & Pipeline Architect',
+      actorName: this.getActiveActorName(),
+      actorRole: this.getCurrentUser()?.role || 'Data Privacy & Pipeline Architect',
       actionType: 'CONFIG_UPDATED',
       details: `Saved configurable de-identification pipeline '${updated.name}' (${updated.customRules.filter((r) => r.enabled).length} active custom PII rules).`,
     });
@@ -5059,7 +5381,7 @@ class OfflineSqlEngine {
       pipelineConfig,
       facilityScope = 'all',
       datasetScopes = ['patients', 'encounters', 'pharmacy_dispensations', 'triage_vitals'],
-      actorName = 'Super Admin Diane Ngono',
+      actorName = this.getActiveActorName(),
     } = options;
 
     const patients = this.getPatients();
@@ -5083,7 +5405,7 @@ class OfflineSqlEngine {
 
     this.recordGlobalAuditLog({
       actorName,
-      actorRole: 'Data Privacy & Pipeline Architect',
+      actorRole: this.getCurrentUser()?.role || 'Data Privacy & Pipeline Architect',
       actionType: 'CLINICAL_ACCESS',
       facilityId: facilityScope !== 'all' ? facilityScope : undefined,
       details: `Executed batch de-identification pipeline '${pipelineConfig.name}' across [${datasetScopes.join(', ')}]: ${result.totalRecordsProcessed} records processed, ${result.totalStandardPiiScrubbed} standard PII + ${result.totalCustomMatchesScrubbed} custom rule matches scrubbed (Cert: ${result.certificate.certificateId}).`,
@@ -5100,6 +5422,255 @@ class OfflineSqlEngine {
     format: 'csv' | 'json' | 'sql'
   ): { data: string; filename: string; format: 'csv' | 'json' | 'sql' } {
     return clinicalDeidentifier.exportBatchPipelineResult(result, format);
+  }
+
+  /**
+   * Generates a Category-Specific Privacy Audit Report detailing every PII identifier removed,
+   * generalized, or omitted based on the active export category and facility scope.
+   */
+  public generateCategoryPrivacyAudit(options: {
+    exportCategory: ResearchExportCategory;
+    outputFormat?: ResearchExportFileFormat;
+    facilityScope?: string;
+    irbProtocol?: string;
+    auditorName?: string;
+  }): CategoryPrivacyAuditReport {
+    const {
+      exportCategory,
+      outputFormat = 'csv',
+      facilityScope = 'all',
+      irbProtocol = 'IRB-2026-MINSANTE-084',
+      auditorName = this.getActiveActorName(),
+    } = options;
+
+    const patients = this.getPatients();
+    const encounters = this.getEncounters();
+    const pharmacyDispensations = this.getIngestedPharmacyRecords(facilityScope);
+
+    const report = clinicalDeidentifier.generateCategoryPrivacyAuditReport({
+      exportCategory,
+      outputFormat,
+      facilityScope,
+      irbProtocol,
+      auditorName,
+      datasets: {
+        patients,
+        encounters,
+        pharmacyDispensations,
+      },
+    });
+
+    this.recordGlobalAuditLog({
+      actorName: auditorName,
+      actorRole: this.getCurrentUser()?.role || 'Authorized Privacy Compliance Officer',
+      actionType: 'CLINICAL_ACCESS',
+      facilityId: facilityScope !== 'all' ? facilityScope : undefined,
+      details: `Executed Category Privacy Audit (${report.auditId}) for '${report.categoryName}' (${outputFormat.toUpperCase()}): Verified ${report.totalPiiFieldsRemovedCount} PII field transformations across ${report.recordsAuditedCount} records.`,
+    });
+
+    return report;
+  }
+
+  /**
+   * Validates an exported dataset payload against the standardized medical record schema
+   * (CDISC SDTM, WHO ATC/MedDRA, Supervised ML Tensor Schema, FHIR R4, or RFC 4180/SQL integrity)
+   * and enforces automated k-anonymity (k >= 5) before finalizing a download.
+   */
+  public validateResearchExportIntegrity(options: {
+    exportCategory: ResearchExportCategory;
+    format: ResearchExportFileFormat;
+    data: string;
+    filename: string;
+    recordCount: number;
+    actorName?: string;
+  }): ExportSchemaValidationReport {
+    const { exportCategory, format, data, filename, recordCount, actorName = this.getActiveActorName() } = options;
+
+    const validation = clinicalDeidentifier.validateExportPayloadAgainstSchema({
+      exportCategory,
+      format,
+      data,
+      filename,
+      recordCount,
+    });
+
+    this.recordGlobalAuditLog({
+      actorName,
+      actorRole: this.getCurrentUser()?.role || 'Authorized Research Data Controller',
+      actionType: 'CLINICAL_ACCESS',
+      details: `Pre-download Schema Validation (${validation.validationId}) [${validation.isValid ? 'PASSED' : 'BLOCKED'}]: ${validation.passedChecksCount}/${validation.totalChecksRun} checks passed for '${validation.categoryName}' (${format.toUpperCase()}, ${recordCount} records).`,
+    });
+
+    return validation;
+  }
+
+  // ===========================================================================
+  // NON-SENSITIVE EXPORT SCRUBBING AUDIT LOG (TRANSPARENCY LEDGER)
+  // ===========================================================================
+
+  /**
+   * Builds a deterministic, non-sensitive list of applied scrubbing rules
+   * from a category's AutomatedScrubbingParameters.
+   */
+  public buildScrubbingRulesFromCategory(
+    category: ResearchExportCategory,
+    extras: string[] = []
+  ): { categoryLabel: string; complianceStandard: string; rulesApplied: string[] } {
+    const params = clinicalDeidentifier.getScrubbingParameters(category);
+    const labelMap: Record<ResearchExportCategory, string> = {
+      clinical_medicine_research: 'Medical Research & Clinical Studies',
+      ai_machine_learning_training: 'AI / Machine Learning Model Training',
+      drug_betterment_pharmacology: 'Drug Betterment / Efficacy Analysis',
+      epidemiological_surveillance: 'Epidemiological Surveillance',
+      health_economics_supply_chain: 'Health Economics & Supply Chain',
+    };
+    const standardMap: Record<ResearchExportCategory, string> = {
+      clinical_medicine_research: 'HIPAA Safe Harbor Title 45 CFR § 164.514(b)(2)',
+      ai_machine_learning_training: 'HIPAA Safe Harbor + k-Anonymized Tensor Aggregation',
+      drug_betterment_pharmacology: 'HIPAA Safe Harbor + WHO ATC / MedDRA Pharmacovigilance',
+      epidemiological_surveillance: 'HIPAA Safe Harbor + WHO IDSR Epi-Week Aggregation',
+      health_economics_supply_chain: 'HIPAA Safe Harbor + De-identified Institutional Supply Ledger',
+    };
+
+    const rulesApplied = [
+      `Granularity: ${params.granularityLevel}`,
+      `Entity Masking: ${params.entityMaskingStrategy}`,
+      `Age Granularity: ${params.ageGranularity}`,
+      `Temporal Resolution: ${params.temporalResolution}`,
+      `Clinical Metrics: ${params.clinicalMetricsEncoding}`,
+      `Diagnostic Taxonomy: ${params.diagnosticTaxonomy}`,
+      `Pharmacological Coding: ${params.pharmacologicalEncoding}`,
+      `Partitioning Scheme: ${params.partitioningScheme}`,
+      `Safe Harbor Rule Set: ${params.safeHarborStandard}`,
+      ...extras,
+    ];
+
+    return {
+      categoryLabel: labelMap[category] || category,
+      complianceStandard: standardMap[category] || 'HIPAA Safe Harbor Title 45 CFR § 164.514(b)(2)',
+      rulesApplied,
+    };
+  }
+
+  /**
+   * Returns the persistent non-sensitive scrubbing log ledger sorted newest-first.
+   */
+  public getScrubbingLogs(): ScrubbingAuditLogEntry[] {
+    if (!this.state.scrubbingLogs || this.state.scrubbingLogs.length === 0) {
+      this.state.scrubbingLogs = this.getInitialScrubbingLogs();
+      this.saveState();
+    }
+    return [...this.state.scrubbingLogs];
+  }
+
+  /**
+   * Records a non-sensitive audit entry for an export operation (no PHI/PII persisted).
+   */
+  public recordScrubbingLog(options: {
+    operationType: ScrubbingLogOperationType;
+    selectedCategory: ScrubbingLogCategory;
+    categoryLabel: string;
+    outputFormat: ResearchExportFileFormat;
+    recordCount: number;
+    piiFieldsScrubbedCount: number;
+    complianceStandard: string;
+    rulesApplied: string[];
+    schemaValidationStatus: 'VERIFIED' | 'NOT_APPLICABLE';
+    certificateDigestShort: string;
+    zeroPhiAttested: boolean;
+    timestamp?: string;
+  }): ScrubbingAuditLogEntry {
+    const existing = this.getScrubbingLogs();
+    const nowIso = options.timestamp || new Date().toISOString();
+    const dateSlug = nowIso.slice(0, 10).replace(/-/g, '');
+    const seq = 101 + existing.length;
+
+    const entry: ScrubbingAuditLogEntry = {
+      logId: `SCRUB-${dateSlug}-${seq}`,
+      timestamp: nowIso,
+      operationType: options.operationType,
+      selectedCategory: options.selectedCategory,
+      categoryLabel: options.categoryLabel,
+      outputFormat: options.outputFormat,
+      recordCount: options.recordCount,
+      piiFieldsScrubbedCount: options.piiFieldsScrubbedCount,
+      complianceStandard: options.complianceStandard,
+      rulesApplied: [...options.rulesApplied],
+      schemaValidationStatus: options.schemaValidationStatus,
+      certificateDigestShort: options.certificateDigestShort,
+      zeroPhiAttested: options.zeroPhiAttested,
+    };
+
+    this.state.scrubbingLogs = [entry, ...existing];
+    this.saveState();
+    return entry;
+  }
+
+  /**
+   * Exports the non-sensitive scrubbing audit ledger as RFC 4180 CSV.
+   */
+  public exportScrubbingLogsCsv(): string {
+    const logs = this.getScrubbingLogs();
+    const escapeCsv = (val: unknown): string => {
+      const s = String(val ?? '');
+      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    };
+    const header = [
+      'logId',
+      'timestampUtc',
+      'operationType',
+      'selectedCategory',
+      'categoryLabel',
+      'outputFormat',
+      'recordCount',
+      'piiFieldsScrubbedCount',
+      'complianceStandard',
+      'schemaValidationStatus',
+      'zeroPhiAttested',
+      'certificateDigestShort',
+      'rulesApplied',
+    ].join(',');
+    const rows = logs.map((l) =>
+      [
+        l.logId,
+        l.timestamp,
+        l.operationType,
+        l.selectedCategory,
+        l.categoryLabel,
+        l.outputFormat.toUpperCase(),
+        l.recordCount,
+        l.piiFieldsScrubbedCount,
+        l.complianceStandard,
+        l.schemaValidationStatus,
+        l.zeroPhiAttested,
+        l.certificateDigestShort,
+        l.rulesApplied.join(' | '),
+      ]
+        .map(escapeCsv)
+        .join(',')
+    );
+    return [header, ...rows].join('\n');
+  }
+
+  /**
+   * Exports the non-sensitive scrubbing audit ledger as structured JSON.
+   */
+  public exportScrubbingLogsJson(): string {
+    const logs = this.getScrubbingLogs();
+    return JSON.stringify(
+      {
+        ledgerType: 'NON_SENSITIVE_SCRUBBING_AUDIT_LOG',
+        exportedAt: new Date().toISOString(),
+        totalEntries: logs.length,
+        containsPhiOrPii: false,
+        entries: logs,
+      },
+      null,
+      2
+    );
   }
 }
 

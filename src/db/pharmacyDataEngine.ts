@@ -17,6 +17,7 @@ import {
   LicenseComplianceStandard,
   CompensationModelType,
 } from '../types/index.ts';
+import { hmacSha256Hex } from '../services/clinicalDeidentifierService.ts';
 
 // -----------------------------------------------------------------------------
 // 1. DISTRIBUTION PARTNERS
@@ -952,24 +953,20 @@ export function calculateSafeHarborAgeBand(dobString: string): string {
 }
 
 /**
- * Generates a deterministic, non-reversible pseudo-random hash token from an identifier.
+ * Generates a deterministic, cryptographically unlinkable HMAC-SHA256 token from an identifier and study salt.
  */
 export function generateSaltedToken(prefix: string, rawIdentifier: string, salt: string = 'OPES-HIPAA-SALT-2026'): string {
-  let hash = 0;
-  const str = `${salt}::${rawIdentifier}::${prefix}`;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash |= 0; // Convert to 32bit integer
-  }
-  const hex = Math.abs(hash).toString(16).padStart(8, '0').toUpperCase();
+  const hex = hmacSha256Hex(salt, `${prefix}::${rawIdentifier}`);
   return `${prefix}-${hex}`;
 }
 
 /**
  * De-identifies an identified pharmacy dispensation record according to HIPAA Safe Harbor (18 Direct Identifiers).
  */
-export function deidentifyPharmacyRecord(record: IngestedPharmacyRecord): DeidentifiedPharmacyRecord {
+export function deidentifyPharmacyRecord(
+  record: IngestedPharmacyRecord,
+  studySalt: string = 'OPES-HIPAA-SALT-2026'
+): DeidentifiedPharmacyRecord {
   const dispensationDate = new Date(record.dispensedAt);
   const year = isNaN(dispensationDate.getFullYear()) ? 2026 : dispensationDate.getFullYear();
   const month = isNaN(dispensationDate.getMonth()) ? 10 : dispensationDate.getMonth();
@@ -980,7 +977,7 @@ export function deidentifyPharmacyRecord(record: IngestedPharmacyRecord): Deiden
   const relativeDayOffset = ((month % 3) * 30) + dayOfMonth;
 
   return {
-    recordToken: generateSaltedToken('PHARM-REC', record.id),
+    recordToken: generateSaltedToken('PHARM-REC', record.id, studySalt),
     facilityGeneralTier: record.facilityName.includes('Général') 
       ? 'Level 5 National Referral Hospital'
       : record.facilityName.includes('Régional') 
@@ -989,11 +986,11 @@ export function deidentifyPharmacyRecord(record: IngestedPharmacyRecord): Deiden
       ? 'Level 3 District Hospital'
       : 'Level 2 Sub-Divisional / Primary Health Centre',
     facilityRegion: record.facilityRegion,
-    pseudonymPatientToken: generateSaltedToken('PT-SH', record.patientId),
+    pseudonymPatientToken: generateSaltedToken('PT-SH', record.patientId, studySalt),
     ageBand: calculateSafeHarborAgeBand(record.dateOfBirth),
     gender: record.gender,
     patientRegion: record.facilityRegion, // Broad administrative level only
-    pseudonymPrescriberToken: generateSaltedToken('PRAC-SH', record.prescriberId),
+    pseudonymPrescriberToken: generateSaltedToken('PRAC-SH', record.prescriberId, studySalt),
     prescriberSpecialty: record.prescriberRole === 'doctor' 
       ? (record.prescriberName.includes('Cardio') ? 'Cardiology' : record.prescriberName.includes('Pediat') ? 'Pediatrics' : 'General Medicine')
       : record.prescriberRole === 'nurse' ? 'Nursing / Midwifery' : 'Clinical Pharmacy',

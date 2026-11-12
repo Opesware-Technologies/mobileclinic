@@ -6,15 +6,21 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { signInWithPopup, signOut as firebaseSignOut, onAuthStateChanged } from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { biometricService } from '../services/biometricService.ts';
+import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/firebase.ts';
 
 interface AuthContextType {
   currentUser: UserAccount | null;
   isAuthenticated: boolean;
   role: AppRole;
+  firebaseIdToken: string | null;
   login: (email: string, password: string, rememberMe?: boolean) => { success: boolean; user?: UserAccount; error?: string };
+  loginWithGoogle: () => Promise<{ success: boolean; user?: UserAccount; error?: string }>;
+  getFirebaseIdToken: () => Promise<string | null>;
   logout: () => void;
   switchRole: (newRole: AppRole) => void;
   updateCurrentUser: (user: UserAccount) => void;
@@ -48,10 +54,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return currentUser !== null;
   });
 
+  const [firebaseIdToken, setFirebaseIdToken] = useState<string | null>(null);
+
   // Keep isAuthenticated in sync with currentUser
   useEffect(() => {
     setIsAuthenticated(currentUser !== null);
   }, [currentUser]);
+
+  // Verify Firestore connection and subscribe to Firebase Auth state changes (memory-only ID token)
+  useEffect(() => {
+    void testFirestoreConnection();
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser) {
+        try {
+          const idToken = await fbUser.getIdToken();
+          setFirebaseIdToken(idToken);
+        } catch {
+          setFirebaseIdToken(null);
+        }
+      } else {
+        setFirebaseIdToken(null);
+      }
+    });
+    return () => unsub();
+  }, []);
 
   const login = (email: string, password: string, rememberMe: boolean = false) => {
     const result = offlineDb.login(email, password, rememberMe);
@@ -62,8 +88,69 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return result;
   };
 
+  const loginWithGoogle = async () => {
+    try {
+      const cred = await signInWithPopup(auth, googleAuthProvider);
+      const fbUser = cred.user;
+      const idToken = await fbUser.getIdToken();
+      setFirebaseIdToken(idToken);
+
+      let resolvedRole: AppRole = 'clinician';
+      try {
+        const userRef = doc(db, 'users', fbUser.uid);
+        const snap = await getDoc(userRef);
+        if (snap.exists() && snap.data()?.role) {
+          resolvedRole = snap.data().role as AppRole;
+        } else {
+          await setDoc(
+            userRef,
+            {
+              uid: fbUser.uid,
+              email: fbUser.email || '',
+              fullName: fbUser.displayName || fbUser.email || 'Google Authenticated User',
+              role: 'clinician',
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+        }
+      } catch {
+        // Gracefully handle offline / non-admin initial lookup
+      }
+
+      const mappedUser: UserAccount = {
+        id: fbUser.uid,
+        email: fbUser.email || '',
+        fullName: fbUser.displayName || fbUser.email || 'Google Authenticated User',
+        role: resolvedRole,
+        facilityName: 'MobileEMR Federated Hub',
+        facilityLevel: 'District Hospital',
+        region: 'Centre',
+        healthDistrict: 'Yaoundé Central District',
+      };
+      offlineDb.setCurrentUser(mappedUser);
+      setCurrentUser(mappedUser);
+      setIsAuthenticated(true);
+      return { success: true, user: mappedUser };
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Google Sign-In cancelled or failed.';
+      return { success: false, error: msg };
+    }
+  };
+
+  const getFirebaseIdToken = async (): Promise<string | null> => {
+    if (auth.currentUser) {
+      const fresh = await auth.currentUser.getIdToken();
+      setFirebaseIdToken(fresh);
+      return fresh;
+    }
+    return firebaseIdToken;
+  };
+
   const logout = () => {
     offlineDb.logout();
+    void firebaseSignOut(auth).catch(() => {});
+    setFirebaseIdToken(null);
     setCurrentUser(null);
     setIsAuthenticated(false);
   };
@@ -80,12 +167,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const updateCurrentUser = (user: UserAccount) => {
+    offlineDb.setCurrentUser(user);
     setCurrentUser(user);
-    try {
-      localStorage.setItem('mobileemr_auth_session', JSON.stringify(user));
-    } catch (e) {
-      // ignore
-    }
   };
 
   const [isBiometricAvailable, setIsBiometricAvailable] = useState(false);
@@ -141,7 +224,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         currentUser,
         isAuthenticated,
         role,
+        firebaseIdToken,
         login,
+        loginWithGoogle,
+        getFirebaseIdToken,
         logout,
         switchRole,
         updateCurrentUser,

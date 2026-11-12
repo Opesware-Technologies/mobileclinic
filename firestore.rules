@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'jiencestonmorningstar@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'fullName', 'role', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'fullName', 'role', 'facilityId', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 160
+        && data.role in ['clinician', 'admin', 'patient', 'saas_admin']
+        && (!data.keys().hasAny(['facilityId']) || (data.facilityId is string && data.facilityId.size() <= 64))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPatientPhi(data) {
+      return data.keys().hasAll(['id', 'facilityId', 'fullName', 'age', 'gender', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'facilityId', 'fullName', 'age', 'gender', 'phone', 'village', 'region', 'updatedAt'])
+        && isValidId(data.id)
+        && data.facilityId is string && data.facilityId.size() >= 1 && data.facilityId.size() <= 64
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 160
+        && data.age is int && data.age >= 0 && data.age <= 130
+        && data.gender in ['male', 'female', 'other']
+        && (!data.keys().hasAny(['phone']) || (data.phone is string && data.phone.size() <= 64))
+        && (!data.keys().hasAny(['village']) || (data.village is string && data.village.size() <= 120))
+        && (!data.keys().hasAny(['region']) || (data.region is string && data.region.size() <= 80))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPharmacyDispensationPhi(data) {
+      return data.keys().hasAll(['id', 'facilityId', 'patientId', 'patientName', 'medicationName', 'dispensedAt'])
+        && data.keys().hasOnly(['id', 'facilityId', 'patientId', 'patientName', 'medicationName', 'atcCode', 'indicationIcd10', 'dispensedAt'])
+        && isValidId(data.id)
+        && data.facilityId is string && data.facilityId.size() >= 1 && data.facilityId.size() <= 64
+        && data.patientId is string && data.patientId.size() >= 1 && data.patientId.size() <= 64
+        && data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 160
+        && data.medicationName is string && data.medicationName.size() >= 1 && data.medicationName.size() <= 180
+        && (!data.keys().hasAny(['atcCode']) || (data.atcCode is string && data.atcCode.size() <= 16))
+        && (!data.keys().hasAny(['indicationIcd10']) || (data.indicationIcd10 is string && data.indicationIcd10.size() <= 24))
+        && data.dispensedAt is timestamp;
+    }
+
+    function isValidPipeline(data) {
+      return data.keys().hasAll(['id', 'name', 'ownerUid', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'ownerUid', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection check document (non-sensitive ping)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Users collection: owner-only PII access, self-assigned admin role elevation blocked
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().role in ['clinician', 'patient']
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'facilityId', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Trusted Admin Registry: strictly server-provisioned or existing admin managed
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // Protected Raw PHI: Patient records (strictly Admin/Server only from client SDK)
+    match /patients/{patientId} {
+      allow get: if isAdmin() && isValidId(patientId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(patientId) && isValidPatientPhi(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(patientId) && isValidPatientPhi(incoming())
+        && incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(patientId);
+    }
+
+    // Protected Raw PHI: Pharmacy dispensations (strictly Admin/Server only from client SDK)
+    match /pharmacyDispensations/{recordId} {
+      allow get: if isAdmin() && isValidId(recordId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(recordId) && isValidPharmacyDispensationPhi(incoming());
+      allow update: if isAdmin() && isValidId(recordId) && isValidPharmacyDispensationPhi(incoming())
+        && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(recordId);
+    }
+
+    // Server-only HMAC-SHA256 Study Protocol Salts: completely locked from client SDK reads/writes
+    match /studyProtocolSalts/{protocolId} {
+      allow read, write: if false;
+    }
+
+    // Custom De-identification Pipelines: owner or admin scoped
+    match /deidentificationPipelines/{pipelineId} {
+      allow get: if isSignedIn() && isValidId(pipelineId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(pipelineId) && isValidPipeline(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(pipelineId) && isValidPipeline(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow delete: if isAdmin() && isValidId(pipelineId);
+    }
+
+    // Non-sensitive Scrubbing Audit Logs: Server-written, Admin-readable only
+    match /scrubbingLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+  }
+}

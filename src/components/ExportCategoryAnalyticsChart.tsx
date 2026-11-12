@@ -8,6 +8,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   ComposedChart,
+  BarChart,
   Bar,
   Line,
   Area,
@@ -17,7 +18,21 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { BarChart3, ShieldCheck, Activity, FlaskConical, Brain, Microscope, Globe, TrendingUp } from 'lucide-react';
+import {
+  BarChart3,
+  ShieldCheck,
+  Activity,
+  FlaskConical,
+  Brain,
+  Microscope,
+  Globe,
+  TrendingUp,
+  ArrowLeftRight,
+  Calendar,
+  Users,
+  Layers,
+  Columns2,
+} from 'lucide-react';
 import {
   ResearchExportCategory,
   AutomatedScrubbingParameters,
@@ -27,6 +42,7 @@ import {
   EpidemiologicalSurveillanceRecord,
   HealthEconomicsRecord,
   DeidentifiedPharmacyRecord,
+  DrugCategory,
 } from '../types/index.ts';
 
 interface ExportCategoryAnalyticsChartProps {
@@ -48,6 +64,334 @@ interface ChartDatum {
   detailNote: string;
 }
 
+export type ComparisonDimension = 'time_periods' | 'demographic_subsets';
+
+export interface CohortOption {
+  id: string;
+  label: string;
+  shortLabel: string;
+  description: string;
+}
+
+export const TIME_PERIOD_COHORT_OPTIONS: CohortOption[] = [
+  {
+    id: 'baseline_early',
+    label: 'Baseline Window (Day <= 40 / Visit 1)',
+    shortLabel: 'Baseline (Day <= 40)',
+    description: 'Initial intake and early clinical presentation window',
+  },
+  {
+    id: 'mid_cycle',
+    label: 'Mid-Cycle Window (Day 41 / Visit 2)',
+    shortLabel: 'Mid-Cycle (Day 41)',
+    description: 'Interim treatment titration and acute care interval',
+  },
+  {
+    id: 'followup_late',
+    label: 'Follow-Up Window (Day >= 42 / Visit 3)',
+    shortLabel: 'Follow-Up (Day >= 42)',
+    description: 'Post-therapy resolution and follow-up surveillance interval',
+  },
+  {
+    id: 'full_quarter',
+    label: 'Full Q4 Baseline (All Reporting Days)',
+    shortLabel: 'Full 2026-Q4',
+    description: 'Cumulative quarterly reference across all anonymized days',
+  },
+];
+
+export const DEMOGRAPHIC_COHORT_OPTIONS: CohortOption[] = [
+  {
+    id: 'age_under_35',
+    label: 'Pediatric & Young Adult (< 35 yrs)',
+    shortLabel: 'Age < 35',
+    description: 'Safe Harbor 5-year brackets 0-4 through 30-34',
+  },
+  {
+    id: 'age_35_59',
+    label: 'Middle-Aged Adult (35-59 yrs)',
+    shortLabel: 'Age 35-59',
+    description: 'Safe Harbor 5-year brackets 35-39 through 55-59',
+  },
+  {
+    id: 'age_60_plus',
+    label: 'Older Adult & Geriatric (60+ / 90+ Clamp)',
+    shortLabel: 'Age 60+ / 90+',
+    description: 'Older cohorts including HIPAA Rule 18 geriatric clamp',
+  },
+  {
+    id: 'sex_female',
+    label: 'Female Sub-Cohort',
+    shortLabel: 'Female Cohort',
+    description: 'De-identified observations stratified to female patients',
+  },
+  {
+    id: 'sex_male',
+    label: 'Male Sub-Cohort',
+    shortLabel: 'Male Cohort',
+    description: 'De-identified observations stratified to male patients',
+  },
+  {
+    id: 'region_urban',
+    label: 'Urban Referral Hubs (Centre & Littoral)',
+    shortLabel: 'Urban Hubs',
+    description: 'Metropolitan Yaounde and Douala tertiary/district catchment',
+  },
+  {
+    id: 'region_regional',
+    label: 'Regional Districts (West, North, Far North, SW)',
+    shortLabel: 'Regional Districts',
+    description: 'Provincial and northern regional surveillance facilities',
+  },
+];
+
+export interface ComparisonSeriesDatum {
+  drugClass: string;
+  drugClassKey: DrugCategory;
+  cohortAEfficacy: number;
+  cohortBEfficacy: number;
+  cohortAUsage: number;
+  cohortBUsage: number;
+  cohortAAdrRate: number;
+  cohortBAdrRate: number;
+  efficacyDeltaPp: number;
+}
+
+const DRUG_CLASS_METADATA: Array<{ key: DrugCategory; label: string }> = [
+  { key: 'antimalarial', label: 'Antimalarials' },
+  { key: 'antibiotic', label: 'Antibiotics' },
+  { key: 'antihypertensive', label: 'Antihypertensives' },
+  { key: 'antidiabetic', label: 'Antidiabetics' },
+  { key: 'antiretroviral', label: 'Antiretrovirals' },
+  { key: 'maternal_health', label: 'Maternal Health' },
+  { key: 'analgesic', label: 'Analgesics' },
+];
+
+function getApproxAgeFromBand(ageBand: string): number {
+  if (!ageBand) return 35;
+  if (ageBand.includes('90+')) return 92;
+  const parts = ageBand.split('-').map((n) => parseInt(n.trim(), 10));
+  if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+    return (parts[0] + parts[1]) / 2;
+  }
+  const single = parseInt(ageBand, 10);
+  return isNaN(single) ? 35 : single;
+}
+
+function mapMedicineAtcToDrugClass(atcCode: string): DrugCategory {
+  if (atcCode.startsWith('P01')) return 'antimalarial';
+  if (atcCode.startsWith('J01')) return 'antibiotic';
+  if (atcCode.startsWith('C08')) return 'antihypertensive';
+  if (atcCode.startsWith('A10')) return 'antidiabetic';
+  if (atcCode.startsWith('J05')) return 'antiretroviral';
+  if (atcCode.startsWith('N02')) return 'analgesic';
+  return 'antimalarial';
+}
+
+interface UnifiedEfficacyObservation {
+  drugClass: DrugCategory;
+  ageBand: string;
+  gender: 'male' | 'female' | 'other';
+  region: string;
+  dayOffset: number;
+  visitIndex: number;
+  efficacyScore: number;
+  adrObserved: boolean;
+}
+
+function matchesCohortFilter(
+  obs: UnifiedEfficacyObservation,
+  dimension: ComparisonDimension,
+  cohortId: string
+): boolean {
+  if (dimension === 'time_periods') {
+    switch (cohortId) {
+      case 'baseline_early':
+        return obs.dayOffset <= 40 || obs.visitIndex === 1;
+      case 'mid_cycle':
+        return obs.dayOffset === 41 || obs.visitIndex === 2;
+      case 'followup_late':
+        return obs.dayOffset >= 42 || obs.visitIndex === 3;
+      case 'full_quarter':
+      default:
+        return true;
+    }
+  }
+
+  const approxAge = getApproxAgeFromBand(obs.ageBand);
+  switch (cohortId) {
+    case 'age_under_35':
+      return approxAge < 35;
+    case 'age_35_59':
+      return approxAge >= 35 && approxAge < 60;
+    case 'age_60_plus':
+      return approxAge >= 60;
+    case 'sex_female':
+      return obs.gender === 'female';
+    case 'sex_male':
+      return obs.gender === 'male';
+    case 'region_urban':
+      return obs.region === 'Centre' || obs.region === 'Littoral';
+    case 'region_regional':
+      return obs.region !== 'Centre' && obs.region !== 'Littoral';
+    default:
+      return true;
+  }
+}
+
+function scorePharmacyOutcome(rec: DeidentifiedPharmacyRecord): number {
+  if (rec.adverseReactionObserved) return 62;
+  switch (rec.therapeuticOutcome) {
+    case 'recovered':
+      return 96;
+    case 'improving':
+      return 89;
+    case 'ongoing':
+      return 81;
+    default:
+      return 90;
+  }
+}
+
+function scoreMedicineOutcome(rec: ClinicalMedicineResearchRecord): number {
+  switch (rec.clinicalOutcome) {
+    case 'recovered':
+      return 95;
+    case 'improving':
+      return 88;
+    case 'ongoing':
+      return 79;
+    default:
+      return 86;
+  }
+}
+
+/**
+ * Pure computation engine for Side-by-Side Cohort & Time-Period Comparison.
+ * Aggregates anonymized clinical + pharmacy observations without exposing any PHI.
+ */
+export function computeCohortComparisonSeries(options: {
+  dimension: ComparisonDimension;
+  cohortAId: string;
+  cohortBId: string;
+  selectedCategory: ResearchExportCategory;
+  deidPharmacy: DeidentifiedPharmacyRecord[];
+  medicineRecords: ClinicalMedicineResearchRecord[];
+}): {
+  series: ComparisonSeriesDatum[];
+  cohortAMeanEfficacy: number;
+  cohortBMeanEfficacy: number;
+  cohortATotalUsage: number;
+  cohortBTotalUsage: number;
+  overallDeltaPp: number;
+} {
+  const { dimension, cohortAId, cohortBId, selectedCategory, deidPharmacy, medicineRecords } = options;
+
+  const observations: UnifiedEfficacyObservation[] = [
+    ...deidPharmacy.map((rx) => ({
+      drugClass: rx.drugCategory,
+      ageBand: rx.ageBand || '30-34',
+      gender: rx.gender,
+      region: rx.facilityRegion || 'Centre',
+      dayOffset: rx.relativeDayOffset ?? 41,
+      visitIndex: rx.relativeDayOffset <= 40 ? 1 : rx.relativeDayOffset === 41 ? 2 : 3,
+      efficacyScore: scorePharmacyOutcome(rx),
+      adrObserved: rx.adverseReactionObserved,
+    })),
+    ...medicineRecords.map((med) => ({
+      drugClass: mapMedicineAtcToDrugClass(med.medicationAtcCode),
+      ageBand: med.ageBand || '30-34',
+      gender: (med.sexAtBirth as 'male' | 'female' | 'other') || 'female',
+      region: med.cohortRegion || 'Centre',
+      dayOffset: med.studyDayOffset ?? 39,
+      visitIndex: med.studyVisitIndex ?? 1,
+      efficacyScore: scoreMedicineOutcome(med),
+      adrObserved: med.clinicalOutcome === 'ongoing',
+    })),
+  ];
+
+  // Slight category-faithful normalization nuance matching active scrubbing parameters
+  const categoryScoreOffset =
+    selectedCategory === 'ai_machine_learning_training'
+      ? -1
+      : selectedCategory === 'drug_betterment_pharmacology'
+      ? 1
+      : 0;
+
+  const series: ComparisonSeriesDatum[] = DRUG_CLASS_METADATA.map((meta) => {
+    const classObs = observations.filter((o) => o.drugClass === meta.key);
+    const matchedA = classObs.filter((o) => matchesCohortFilter(o, dimension, cohortAId));
+    const matchedB = classObs.filter((o) => matchesCohortFilter(o, dimension, cohortBId));
+
+    const effA =
+      matchedA.length > 0
+        ? Math.min(
+            99,
+            Math.max(
+              0,
+              Math.round(matchedA.reduce((sum, o) => sum + o.efficacyScore, 0) / matchedA.length + categoryScoreOffset)
+            )
+          )
+        : 0;
+
+    const effB =
+      matchedB.length > 0
+        ? Math.min(
+            99,
+            Math.max(
+              0,
+              Math.round(matchedB.reduce((sum, o) => sum + o.efficacyScore, 0) / matchedB.length + categoryScoreOffset)
+            )
+          )
+        : 0;
+
+    const adrRateA =
+      matchedA.length > 0
+        ? Math.round((matchedA.filter((o) => o.adrObserved).length / matchedA.length) * 100)
+        : 0;
+    const adrRateB =
+      matchedB.length > 0
+        ? Math.round((matchedB.filter((o) => o.adrObserved).length / matchedB.length) * 100)
+        : 0;
+
+    return {
+      drugClass: meta.label,
+      drugClassKey: meta.key,
+      cohortAEfficacy: effA,
+      cohortBEfficacy: effB,
+      cohortAUsage: matchedA.length,
+      cohortBUsage: matchedB.length,
+      cohortAAdrRate: adrRateA,
+      cohortBAdrRate: adrRateB,
+      efficacyDeltaPp: matchedA.length > 0 && matchedB.length > 0 ? effB - effA : 0,
+    };
+  }).filter((row) => row.cohortAUsage > 0 || row.cohortBUsage > 0);
+
+  const activeA = series.filter((s) => s.cohortAUsage > 0);
+  const activeB = series.filter((s) => s.cohortBUsage > 0);
+
+  const cohortATotalUsage = series.reduce((sum, s) => sum + s.cohortAUsage, 0);
+  const cohortBTotalUsage = series.reduce((sum, s) => sum + s.cohortBUsage, 0);
+
+  const cohortAMeanEfficacy =
+    activeA.length > 0
+      ? Math.round(activeA.reduce((sum, s) => sum + s.cohortAEfficacy, 0) / activeA.length)
+      : 0;
+  const cohortBMeanEfficacy =
+    activeB.length > 0
+      ? Math.round(activeB.reduce((sum, s) => sum + s.cohortBEfficacy, 0) / activeB.length)
+      : 0;
+
+  return {
+    series,
+    cohortAMeanEfficacy,
+    cohortBMeanEfficacy,
+    cohortATotalUsage,
+    cohortBTotalUsage,
+    overallDeltaPp: cohortBMeanEfficacy - cohortAMeanEfficacy,
+  };
+}
+
 export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChartProps> = ({
   selectedCategory,
   scrubbingParameters,
@@ -58,7 +402,49 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
   econRecords,
   deidPharmacy,
 }) => {
-  const [chartView, setChartView] = useState<'usage_efficacy' | 'granularity_impact'>('usage_efficacy');
+  const [chartView, setChartView] = useState<'usage_efficacy' | 'side_by_side_comparison' | 'granularity_impact'>(
+    'usage_efficacy'
+  );
+  const [comparisonDimension, setComparisonDimension] = useState<ComparisonDimension>('demographic_subsets');
+  const [cohortAId, setCohortAId] = useState<string>('age_under_35');
+  const [cohortBId, setCohortBId] = useState<string>('age_35_59');
+  const [comparisonLayout, setComparisonLayout] = useState<'side_by_side' | 'grouped_overlay'>('side_by_side');
+
+  const activeCohortOptions =
+    comparisonDimension === 'time_periods' ? TIME_PERIOD_COHORT_OPTIONS : DEMOGRAPHIC_COHORT_OPTIONS;
+
+  const cohortAOption = activeCohortOptions.find((o) => o.id === cohortAId) || activeCohortOptions[0];
+  const cohortBOption = activeCohortOptions.find((o) => o.id === cohortBId) || activeCohortOptions[1];
+
+  const handleSwitchComparisonDimension = (nextDim: ComparisonDimension) => {
+    setComparisonDimension(nextDim);
+    if (nextDim === 'time_periods') {
+      setCohortAId('baseline_early');
+      setCohortBId('followup_late');
+    } else {
+      setCohortAId('age_under_35');
+      setCohortBId('age_35_59');
+    }
+  };
+
+  const handleSwapCohorts = () => {
+    const prevA = cohortAId;
+    setCohortAId(cohortBId);
+    setCohortBId(prevA);
+  };
+
+  const comparisonStats = useMemo(
+    () =>
+      computeCohortComparisonSeries({
+        dimension: comparisonDimension,
+        cohortAId: cohortAOption.id,
+        cohortBId: cohortBOption.id,
+        selectedCategory,
+        deidPharmacy,
+        medicineRecords,
+      }),
+    [comparisonDimension, cohortAOption.id, cohortBOption.id, selectedCategory, deidPharmacy, medicineRecords]
+  );
 
   // Build category-tailored Recharts series dynamically from live de-identified cohorts
   const { chartData, primarySeriesLabel, secondarySeriesLabel, chartTitle, chartSubtitle, summaryMetrics } = useMemo(() => {
@@ -335,7 +721,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
       className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4"
     >
       {/* Header Row */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
             <CategoryIcon className="w-4 h-4 text-teal-600 shrink-0" />
@@ -348,19 +734,28 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
             </span>
           </div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            {chartTitle}
+            {chartView === 'side_by_side_comparison'
+              ? `Side-by-Side Efficacy Comparison: ${cohortAOption.shortLabel} vs ${cohortBOption.shortLabel}`
+              : chartTitle}
           </h3>
-          <p className="text-[11px] text-slate-500 leading-relaxed max-w-3xl">
-            {chartSubtitle}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed max-w-3xl">
+            {chartView === 'side_by_side_comparison'
+              ? `Comparing de-identified therapeutic efficacy (%) and dispensation counts across ${
+                  comparisonDimension === 'time_periods'
+                    ? 'two longitudinal observation windows'
+                    : 'two Safe Harbor patient demographic subsets'
+                } under ${scrubbingParameters.categoryName} scrubbing rules.`
+              : chartSubtitle}
           </p>
         </div>
 
         {/* Segmented Chart Switcher */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-semibold shrink-0 self-start lg:self-center">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-semibold shrink-0 self-start xl:self-center">
           <button
             type="button"
+            data-testid="chart-mode-usage-btn"
             onClick={() => setChartView('usage_efficacy')}
-            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               chartView === 'usage_efficacy'
                 ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -371,8 +766,22 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
           </button>
           <button
             type="button"
+            data-testid="chart-mode-comparison-btn"
+            onClick={() => setChartView('side_by_side_comparison')}
+            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+              chartView === 'side_by_side_comparison'
+                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Columns2 className="w-3.5 h-3.5" />
+            <span>Side-by-Side Comparison</span>
+          </button>
+          <button
+            type="button"
+            data-testid="chart-mode-granularity-btn"
             onClick={() => setChartView('granularity_impact')}
-            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               chartView === 'granularity_impact'
                 ? 'bg-white dark:bg-slate-900 text-indigo-800 dark:text-indigo-300 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -384,139 +793,588 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
         </div>
       </div>
 
-      {/* Concise Metric Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        {summaryMetrics.map((m) => (
-          <div
-            key={m.label}
-            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex items-center justify-between"
-          >
-            <span className="text-[11px] font-medium text-slate-500">{m.label}</span>
-            <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-              {m.value}
-            </span>
-          </div>
-        ))}
-      </div>
+      {/* =====================================================================
+          MODE 2: SIDE-BY-SIDE TIME PERIOD / DEMOGRAPHIC SUBSET COMPARISON
+         ===================================================================== */}
+      {chartView === 'side_by_side_comparison' ? (
+        <div data-testid="comparison-view-panel" className="space-y-4">
+          {/* Comparison Axis & Cohort Selectors */}
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Dimension Switch: Time Periods vs Demographic Subsets */}
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                Compare By:
+              </span>
+              <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold">
+                <button
+                  type="button"
+                  data-testid="compare-dim-demo"
+                  onClick={() => handleSwitchComparisonDimension('demographic_subsets')}
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                    comparisonDimension === 'demographic_subsets'
+                      ? 'bg-teal-700 text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Demographic Subsets</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="compare-dim-time"
+                  onClick={() => handleSwitchComparisonDimension('time_periods')}
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                    comparisonDimension === 'time_periods'
+                      ? 'bg-teal-700 text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Time Periods</span>
+                </button>
+              </div>
+            </div>
 
-      {/* Main Recharts Viewport */}
-      <div className="w-full h-72 pt-2">
-        <ResponsiveContainer width="100%" height="100%">
-          {chartView === 'usage_efficacy' ? (
-            <ComposedChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                axisLine={{ stroke: '#cbd5e1' }}
-                tickLine={false}
-              />
-              <YAxis
-                yAxisId="left"
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                axisLine={false}
-                tickLine={false}
-                label={{
-                  value: 'Volume / Usage',
-                  angle: -90,
-                  position: 'insideLeft',
-                  style: { fontSize: 10, fill: '#64748b' },
-                }}
-              />
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                domain={[0, 100]}
-                tick={{ fontSize: 11, fill: '#0d9488' }}
-                axisLine={false}
-                tickLine={false}
-                label={{
-                  value: 'Efficacy (%)',
-                  angle: 90,
-                  position: 'insideRight',
-                  style: { fontSize: 10, fill: '#0d9488' },
-                }}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#0f172a',
-                  borderColor: '#1e293b',
-                  borderRadius: '0.75rem',
-                  fontSize: '12px',
-                  color: '#f8fafc',
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-              <Bar
-                yAxisId="left"
-                dataKey="usageVolume"
-                name={primarySeriesLabel}
-                fill={
-                  selectedCategory === 'ai_machine_learning_training'
-                    ? '#4f46e5'
-                    : selectedCategory === 'drug_betterment_pharmacology'
-                    ? '#d97706'
-                    : '#0f766e'
-                }
-                radius={[6, 6, 0, 0]}
-                barSize={28}
-              />
-              <Line
-                yAxisId="right"
-                type="monotone"
-                dataKey="efficacyRate"
-                name={secondarySeriesLabel}
-                stroke="#10b981"
-                strokeWidth={2.5}
-                dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#ffffff' }}
-                activeDot={{ r: 6 }}
-              />
-            </ComposedChart>
+            {/* Cohort A vs Cohort B Dropdown Controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor="cohortASelect"
+                  className="text-[11px] font-bold text-teal-700 dark:text-teal-400 whitespace-nowrap"
+                >
+                  Cohort A:
+                </label>
+                <select
+                  id="cohortASelect"
+                  data-testid="cohort-a-select"
+                  value={cohortAOption.id}
+                  onChange={(e) => setCohortAId(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                >
+                  {activeCohortOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                data-testid="swap-cohorts-btn"
+                onClick={handleSwapCohorts}
+                title="Swap Cohort A and Cohort B"
+                className="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+              </button>
+
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor="cohortBSelect"
+                  className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 whitespace-nowrap"
+                >
+                  Cohort B:
+                </label>
+                <select
+                  id="cohortBSelect"
+                  data-testid="cohort-b-select"
+                  value={cohortBOption.id}
+                  onChange={(e) => setCohortBId(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                >
+                  {activeCohortOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Dual Panels vs Overlay Layout Switch */}
+              <div className="flex items-center gap-1 p-0.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-semibold">
+                <button
+                  type="button"
+                  data-testid="layout-side-by-side-btn"
+                  onClick={() => setComparisonLayout('side_by_side')}
+                  className={`px-2 py-1 rounded-md cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                    comparisonLayout === 'side_by_side'
+                      ? 'bg-slate-900 dark:bg-slate-700 text-white'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <Columns2 className="w-3 h-3" />
+                  <span>Dual Panels</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="layout-overlay-btn"
+                  onClick={() => setComparisonLayout('grouped_overlay')}
+                  className={`px-2 py-1 rounded-md cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                    comparisonLayout === 'grouped_overlay'
+                      ? 'bg-slate-900 dark:bg-slate-700 text-white'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <Layers className="w-3 h-3" />
+                  <span>Grouped Overlay</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Comparison Delta KPI Strip */}
+          <div data-testid="comparison-kpi-strip" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                Cohort A: {cohortAOption.shortLabel}
+              </div>
+              <div className="mt-0.5 flex items-baseline justify-between">
+                <span className="font-mono font-bold text-base text-teal-700 dark:text-teal-400 tabular-nums">
+                  {comparisonStats.cohortAMeanEfficacy}% Mean Efficacy
+                </span>
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  n = {comparisonStats.cohortATotalUsage}
+                </span>
+              </div>
+            </div>
+
+            <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                Cohort B: {cohortBOption.shortLabel}
+              </div>
+              <div className="mt-0.5 flex items-baseline justify-between">
+                <span className="font-mono font-bold text-base text-indigo-700 dark:text-indigo-400 tabular-nums">
+                  {comparisonStats.cohortBMeanEfficacy}% Mean Efficacy
+                </span>
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  n = {comparisonStats.cohortBTotalUsage}
+                </span>
+              </div>
+            </div>
+
+            <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Net Efficacy Delta (B &minus; A)
+              </div>
+              <div
+                data-testid="comparison-net-delta"
+                className={`mt-0.5 font-mono font-bold text-base tabular-nums ${
+                  comparisonStats.overallDeltaPp > 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : comparisonStats.overallDeltaPp < 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {comparisonStats.overallDeltaPp > 0 ? '+' : ''}
+                {comparisonStats.overallDeltaPp} pp{' '}
+                <span className="text-[11px] font-sans font-medium">
+                  ({comparisonStats.overallDeltaPp > 0 ? 'Higher in B' : comparisonStats.overallDeltaPp < 0 ? 'Higher in A' : 'Parity'})
+                </span>
+              </div>
+            </div>
+
+            <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Scrubbing Compliance
+              </div>
+              <div className="mt-0.5 font-mono font-bold text-sm text-slate-900 dark:text-white">
+                Safe Harbor Verified &middot; Zero-PHI
+              </div>
+            </div>
+          </div>
+
+          {/* Side-by-Side Dual Panels OR Grouped Overlay Chart */}
+          {comparisonLayout === 'side_by_side' ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Left Chart Panel: Cohort A */}
+              <div
+                data-testid="comparison-chart-a"
+                className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-teal-800 dark:text-teal-300">
+                      Cohort A &middot; {cohortAOption.shortLabel}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {cohortAOption.description}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 tabular-nums shrink-0">
+                    n = {comparisonStats.cohortATotalUsage}
+                  </span>
+                </div>
+                <div className="w-full h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart
+                      data={comparisonStats.series}
+                      margin={{ top: 10, right: 12, left: -8, bottom: 10 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <XAxis
+                        dataKey="drugClass"
+                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        axisLine={{ stroke: '#cbd5e1' }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        domain={[0, 100]}
+                        tick={{ fontSize: 10, fill: '#0f766e' }}
+                        axisLine={false}
+                        tickLine={false}
+                        unit="%"
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          borderColor: '#1e293b',
+                          borderRadius: '0.75rem',
+                          fontSize: '12px',
+                          color: '#f8fafc',
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
+                      <Bar
+                        dataKey="cohortAEfficacy"
+                        name={`${cohortAOption.shortLabel} Efficacy (%)`}
+                        fill="#0f766e"
+                        radius={[6, 6, 0, 0]}
+                        barSize={24}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="cohortAAdrRate"
+                        name="Cohort A ADR Rate (%)"
+                        stroke="#d97706"
+                        strokeWidth={2}
+                        dot={{ r: 3.5, fill: '#d97706' }}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* Right Chart Panel: Cohort B */}
+              <div
+                data-testid="comparison-chart-b"
+                className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-indigo-800 dark:text-indigo-300">
+                      Cohort B &middot; {cohortBOption.shortLabel}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {cohortBOption.description}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 tabular-nums shrink-0">
+                    n = {comparisonStats.cohortBTotalUsage}
+                  </span>
+                </div>
+                <div className="w-full h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart
+                      data={comparisonStats.series}
+                      margin={{ top: 10, right: 12, left: -8, bottom: 10 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <XAxis
+                        dataKey="drugClass"
+                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        axisLine={{ stroke: '#cbd5e1' }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        domain={[0, 100]}
+                        tick={{ fontSize: 10, fill: '#4f46e5' }}
+                        axisLine={false}
+                        tickLine={false}
+                        unit="%"
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          borderColor: '#1e293b',
+                          borderRadius: '0.75rem',
+                          fontSize: '12px',
+                          color: '#f8fafc',
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
+                      <Bar
+                        dataKey="cohortBEfficacy"
+                        name={`${cohortBOption.shortLabel} Efficacy (%)`}
+                        fill="#4f46e5"
+                        radius={[6, 6, 0, 0]}
+                        barSize={24}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="cohortBAdrRate"
+                        name="Cohort B ADR Rate (%)"
+                        stroke="#d97706"
+                        strokeWidth={2}
+                        dot={{ r: 3.5, fill: '#d97706' }}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
           ) : (
-            <ComposedChart data={granularityComparisonData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis
-                dataKey="dimension"
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                axisLine={{ stroke: '#cbd5e1' }}
-                tickLine={false}
-              />
-              <YAxis
-                domain={[0, 100]}
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#0f172a',
-                  borderColor: '#1e293b',
-                  borderRadius: '0.75rem',
-                  fontSize: '12px',
-                  color: '#f8fafc',
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-              <Bar
-                dataKey="activeScore"
-                name="Analytical Granularity Retained (%)"
-                fill="#0284c7"
-                radius={[6, 6, 0, 0]}
-                barSize={30}
-              />
-              <Area
-                type="monotone"
-                dataKey="privacyShield"
-                name="Safe Harbor Privacy Guarantee (%)"
-                fill="#d1fae5"
-                stroke="#059669"
-                fillOpacity={0.35}
-                strokeWidth={2}
-              />
-            </ComposedChart>
+            /* Grouped Overlay Chart */
+            <div
+              data-testid="comparison-chart-overlay"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+            >
+              <div className="w-full h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={comparisonStats.series}
+                    margin={{ top: 10, right: 20, left: 0, bottom: 10 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis
+                      dataKey="drugClass"
+                      tick={{ fontSize: 11, fill: '#64748b' }}
+                      axisLine={{ stroke: '#cbd5e1' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      tick={{ fontSize: 11, fill: '#64748b' }}
+                      axisLine={false}
+                      tickLine={false}
+                      unit="%"
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        borderColor: '#1e293b',
+                        borderRadius: '0.75rem',
+                        fontSize: '12px',
+                        color: '#f8fafc',
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                    <Bar
+                      dataKey="cohortAEfficacy"
+                      name={`Cohort A: ${cohortAOption.shortLabel} (%)`}
+                      fill="#0f766e"
+                      radius={[6, 6, 0, 0]}
+                      barSize={22}
+                    />
+                    <Bar
+                      dataKey="cohortBEfficacy"
+                      name={`Cohort B: ${cohortBOption.shortLabel} (%)`}
+                      fill="#4f46e5"
+                      radius={[6, 6, 0, 0]}
+                      barSize={22}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           )}
-        </ResponsiveContainer>
-      </div>
+
+          {/* Granular Therapeutic Class Delta Table */}
+          <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-900 dark:text-white">
+                Therapeutic Class Efficacy Comparison Breakdown
+              </span>
+              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                {comparisonDimension === 'time_periods' ? 'Longitudinal Window Comparison' : 'Demographic Stratum Comparison'}
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table data-testid="comparison-delta-table" className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 text-[11px]">
+                  <tr>
+                    <th className="py-2 px-3 font-semibold">Therapeutic Drug Class</th>
+                    <th className="py-2 px-3 font-semibold text-right">{cohortAOption.shortLabel} Efficacy</th>
+                    <th className="py-2 px-3 font-semibold text-right">{cohortBOption.shortLabel} Efficacy</th>
+                    <th className="py-2 px-3 font-semibold text-right">Efficacy Delta (B &minus; A)</th>
+                    <th className="py-2 px-3 font-semibold text-right">Sample Size (A / B)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-[11px]">
+                  {comparisonStats.series.map((row) => (
+                    <tr key={row.drugClassKey} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                      <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
+                        {row.drugClass}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono font-bold text-teal-700 dark:text-teal-400 tabular-nums">
+                        {row.cohortAUsage > 0 ? `${row.cohortAEfficacy}%` : 'No obs.'}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono font-bold text-indigo-700 dark:text-indigo-400 tabular-nums">
+                        {row.cohortBUsage > 0 ? `${row.cohortBEfficacy}%` : 'No obs.'}
+                      </td>
+                      <td
+                        className={`py-2 px-3 text-right font-mono font-bold tabular-nums ${
+                          row.cohortAUsage === 0 || row.cohortBUsage === 0
+                            ? 'text-slate-400 dark:text-slate-500'
+                            : row.efficacyDeltaPp > 0
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : row.efficacyDeltaPp < 0
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {row.cohortAUsage === 0 || row.cohortBUsage === 0
+                          ? 'Unpaired'
+                          : `${row.efficacyDeltaPp > 0 ? '+' : ''}${row.efficacyDeltaPp} pp`}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-600 dark:text-slate-300 tabular-nums">
+                        n={row.cohortAUsage} / n={row.cohortBUsage}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Concise Metric Summary Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            {summaryMetrics.map((m) => (
+              <div
+                key={m.label}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex items-center justify-between"
+              >
+                <span className="text-[11px] font-medium text-slate-500">{m.label}</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                  {m.value}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* Main Recharts Viewport */}
+          <div className="w-full h-72 pt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              {chartView === 'usage_efficacy' ? (
+                <ComposedChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    axisLine={{ stroke: '#cbd5e1' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    yAxisId="left"
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    axisLine={false}
+                    tickLine={false}
+                    label={{
+                      value: 'Volume / Usage',
+                      angle: -90,
+                      position: 'insideLeft',
+                      style: { fontSize: 10, fill: '#64748b' },
+                    }}
+                  />
+                  <YAxis
+                    yAxisId="right"
+                    orientation="right"
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11, fill: '#0d9488' }}
+                    axisLine={false}
+                    tickLine={false}
+                    label={{
+                      value: 'Efficacy (%)',
+                      angle: 90,
+                      position: 'insideRight',
+                      style: { fontSize: 10, fill: '#0d9488' },
+                    }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0f172a',
+                      borderColor: '#1e293b',
+                      borderRadius: '0.75rem',
+                      fontSize: '12px',
+                      color: '#f8fafc',
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                  <Bar
+                    yAxisId="left"
+                    dataKey="usageVolume"
+                    name={primarySeriesLabel}
+                    fill={
+                      selectedCategory === 'ai_machine_learning_training'
+                        ? '#4f46e5'
+                        : selectedCategory === 'drug_betterment_pharmacology'
+                        ? '#d97706'
+                        : '#0f766e'
+                    }
+                    radius={[6, 6, 0, 0]}
+                    barSize={28}
+                  />
+                  <Line
+                    yAxisId="right"
+                    type="monotone"
+                    dataKey="efficacyRate"
+                    name={secondarySeriesLabel}
+                    stroke="#10b981"
+                    strokeWidth={2.5}
+                    dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#ffffff' }}
+                    activeDot={{ r: 6 }}
+                  />
+                </ComposedChart>
+              ) : (
+                <ComposedChart data={granularityComparisonData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis
+                    dataKey="dimension"
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    axisLine={{ stroke: '#cbd5e1' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0f172a',
+                      borderColor: '#1e293b',
+                      borderRadius: '0.75rem',
+                      fontSize: '12px',
+                      color: '#f8fafc',
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                  <Bar
+                    dataKey="activeScore"
+                    name="Analytical Granularity Retained (%)"
+                    fill="#0284c7"
+                    radius={[6, 6, 0, 0]}
+                    barSize={30}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="privacyShield"
+                    name="Safe Harbor Privacy Guarantee (%)"
+                    fill="#d1fae5"
+                    stroke="#059669"
+                    fillOpacity={0.35}
+                    strokeWidth={2}
+                  />
+                </ComposedChart>
+              )}
+            </ResponsiveContainer>
+          </div>
+        </>
+      )}
 
       {/* Footer note linking scrubbing parameters to visual output */}
       <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">

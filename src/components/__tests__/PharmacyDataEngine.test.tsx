@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import {
@@ -15,6 +15,9 @@ import {
   exportPharmacyRecordsToCsv,
 } from '../../db/pharmacyDataEngine.ts';
 import { PharmacyDataEngineView } from '../PharmacyDataEngineView.tsx';
+import { computeCohortComparisonSeries } from '../ExportCategoryAnalyticsChart.tsx';
+import { computePrivacyExposureProfile } from '../PrivacyExposureMap.tsx';
+import { clinicalDeidentifier } from '../../services/clinicalDeidentifierService.ts';
 import { IngestedPharmacyRecord } from '../../types/index.ts';
 
 describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
@@ -146,10 +149,10 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect((deidentified as any).dateOfBirth).toBeUndefined();
       expect((deidentified as any).prescriberName).toBeUndefined();
 
-      // 2. Deterministic salted pseudonyms and generalized classifications are present
-      expect(deidentified.recordToken).toMatch(/^PHARM-REC-[A-F0-9]{8}$/);
-      expect(deidentified.pseudonymPatientToken).toMatch(/^PT-SH-[A-F0-9]{8}$/);
-      expect(deidentified.pseudonymPrescriberToken).toMatch(/^PRAC-SH-[A-F0-9]{8}$/);
+      // 2. Deterministic salted pseudonyms (64-hex HMAC-SHA256) and generalized classifications are present
+      expect(deidentified.recordToken).toMatch(/^PHARM-REC-[A-F0-9]{64}$/);
+      expect(deidentified.pseudonymPatientToken).toMatch(/^PT-SH-[A-F0-9]{64}$/);
+      expect(deidentified.pseudonymPrescriberToken).toMatch(/^PRAC-SH-[A-F0-9]{64}$/);
       expect(deidentified.patientRegion).toBe('Centre');
       expect(deidentified.facilityGeneralTier).toBe('Level 5 National Referral Hospital');
 
@@ -211,7 +214,18 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect(csvExport.data).not.toContain('Patient_Full_Name');
     });
 
-    it('exports identified dataset for authorized clinical audit with PHI and audit log', () => {
+    it('exports identified dataset for authorized clinical audit with PHI and audit log, and blocks unprivileged roles', () => {
+      // Unprivileged clinician must be denied Identified (Full PHI) mode
+      offlineDb.login('doctor@mobileemr.cm', 'doctor123');
+      expect(() =>
+        offlineDb.exportPharmacyDataset({
+          mode: 'identified',
+          format: 'json',
+        })
+      ).toThrow(/RBAC_DENIED/);
+
+      // Authenticated SaaS Super Admin with CLINICAL_PHI_EXPORT privilege succeeds
+      offlineDb.login('superadmin@opeshealth.com', 'superadmin123');
       const identifiedExport = offlineDb.exportPharmacyDataset({
         mode: 'identified',
         format: 'json',
@@ -721,4 +735,613 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect(screen.getByTestId('batch-export-sql')).toBeInTheDocument();
     });
   });
+
+  describe('Category-Specific Privacy Audit Report', () => {
+    it('generates distinct PII removal summaries tailored to each export category and logs to global audit trail', () => {
+      const medAudit = offlineDb.generateCategoryPrivacyAudit({
+        exportCategory: 'clinical_medicine_research',
+        outputFormat: 'csv',
+        irbProtocol: 'IRB-AUDIT-MED-01',
+      });
+
+      expect(medAudit.exportCategory).toBe('clinical_medicine_research');
+      expect(medAudit.categoryName).toBe('Medical Research');
+      expect(medAudit.auditVerdict).toBe('PASS_COMPLIANT_ZERO_PHI');
+      expect(medAudit.recordsAuditedCount).toBeGreaterThan(0);
+      expect(medAudit.totalPiiFieldsRemovedCount).toBeGreaterThan(0);
+      expect(medAudit.piiFieldsRemoved.some((e) => e.rawPiiFields.includes('patientName'))).toBe(true);
+      expect(medAudit.piiFieldsRemoved.some((e) => e.removalAction === 'PSEUDONYMIZED')).toBe(true);
+      expect(medAudit.piiFieldsRemoved.some((e) => e.removalAction === 'CLAMPED_90_PLUS')).toBe(true);
+
+      const aiAudit = offlineDb.generateCategoryPrivacyAudit({
+        exportCategory: 'ai_machine_learning_training',
+        outputFormat: 'json',
+        irbProtocol: 'IRB-AUDIT-AI-02',
+      });
+
+      expect(aiAudit.categoryName).toBe('AI Model Training');
+      expect(aiAudit.piiFieldsRemoved.some((e) => e.afterExample === '[PATIENT_PROFILE]')).toBe(true);
+      expect(aiAudit.piiFieldsRemoved.some((e) => e.afterExample.includes('ageNormalized'))).toBe(true);
+
+      const drugAudit = offlineDb.generateCategoryPrivacyAudit({
+        exportCategory: 'drug_betterment_pharmacology',
+        outputFormat: 'sql',
+        irbProtocol: 'IRB-AUDIT-DRUG-03',
+      });
+
+      expect(drugAudit.categoryName).toBe('Drug Betterment/Efficacy Analysis');
+      expect(drugAudit.piiFieldsRemoved.some((e) => e.removalAction === 'OMITTED_AT_SOURCE')).toBe(true);
+      expect(drugAudit.piiFieldsRemoved.some((e) => e.afterExample === '[NO_PATIENT_IDENTIFIER_EMITTED]')).toBe(true);
+
+      const auditLogs = offlineDb.getGlobalAuditLogs();
+      expect(auditLogs.some((log) => log.actionType === 'CLINICAL_ACCESS' && log.details.includes(medAudit.auditId))).toBe(true);
+    });
+
+    it('renders Privacy Audit button in Tab 4 and opens category-specific audit modal with downloadable report', () => {
+      render(<PharmacyDataEngineView language="en" />);
+
+      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+
+      const auditBtn = screen.getByTestId('privacy-audit-btn');
+      expect(auditBtn).toBeInTheDocument();
+
+      // Run audit for default Medical Research category
+      fireEvent.click(auditBtn);
+
+      const medModal = screen.getByTestId('privacy-audit-modal');
+      expect(medModal).toBeInTheDocument();
+      expect(within(medModal).getByText(/Privacy Audit Report: Medical Research/i)).toBeInTheDocument();
+      expect(within(medModal).getByText(/Verdict: PASS_COMPLIANT_ZERO_PHI/i)).toBeInTheDocument();
+      expect(within(medModal).getByTestId('privacy-audit-removed-count')).toBeInTheDocument();
+      expect(within(medModal).getByText(/patientName, fullName, clinicianName, emergencyContact/i)).toBeInTheDocument();
+      expect(within(medModal).getByTestId('download-privacy-audit-btn')).toBeInTheDocument();
+
+      // Close Privacy Audit modal
+      fireEvent.click(within(medModal).getByText(/Close Audit/i));
+      expect(screen.queryByTestId('privacy-audit-modal')).not.toBeInTheDocument();
+
+      // Switch category to AI Model Training, dismiss auto-preview modal, then re-run Privacy Audit
+      const categorySelector = screen.getByTestId('export-category-selector');
+      fireEvent.change(categorySelector, { target: { value: 'ai_machine_learning_training' } });
+      fireEvent.click(within(screen.getByTestId('scrubbed-preview-modal')).getByText(/Close Preview/i));
+
+      fireEvent.click(screen.getByTestId('privacy-audit-btn'));
+      const aiModal = screen.getByTestId('privacy-audit-modal');
+      expect(within(aiModal).getByText(/Privacy Audit Report: AI Model Training/i)).toBeInTheDocument();
+      expect(within(aiModal).getAllByText(/\[PATIENT_PROFILE\]/i).length).toBeGreaterThan(0);
+      expect(within(aiModal).getByText(/ageNormalized: 0\.64/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('Side-by-Side Cohort & Time-Period Efficacy Comparison Visualization', () => {
+    it('computes comparative efficacy trends across demographic subsets and time periods', () => {
+      const batch = offlineDb.deidentifyClinicalCohort();
+      const rawPharmacy = offlineDb.getIngestedPharmacyRecords('all');
+      const deidPharmacy = rawPharmacy.map((r) => deidentifyPharmacyRecord(r));
+      const medicineRecords = clinicalDeidentifier.generateClinicalMedicineResearchDataset(
+        batch.deidentifiedEncounters,
+        batch.deidentifiedPatients
+      );
+
+      // Demographic comparison: Pediatric & Young Adult (<35) vs Middle-Aged Adult (35-59)
+      const ageComparison = computeCohortComparisonSeries({
+        dimension: 'demographic_subsets',
+        cohortAId: 'age_under_35',
+        cohortBId: 'age_35_59',
+        selectedCategory: 'clinical_medicine_research',
+        deidPharmacy,
+        medicineRecords,
+      });
+
+      expect(ageComparison.cohortATotalUsage).toBeGreaterThan(0);
+      expect(ageComparison.cohortBTotalUsage).toBeGreaterThan(0);
+      expect(ageComparison.cohortAMeanEfficacy).toBeGreaterThan(0);
+      expect(ageComparison.cohortBMeanEfficacy).toBeGreaterThan(0);
+      expect(ageComparison.series.length).toBeGreaterThan(0);
+
+      // Sex subset comparison: Female vs Male
+      const sexComparison = computeCohortComparisonSeries({
+        dimension: 'demographic_subsets',
+        cohortAId: 'sex_female',
+        cohortBId: 'sex_male',
+        selectedCategory: 'drug_betterment_pharmacology',
+        deidPharmacy,
+        medicineRecords,
+      });
+
+      expect(sexComparison.cohortATotalUsage).toBeGreaterThan(0);
+      expect(sexComparison.cohortBTotalUsage).toBeGreaterThan(0);
+
+      // Time-Period comparison: Baseline Window (Day <= 40) vs Follow-Up Window (Day >= 42)
+      const timeComparison = computeCohortComparisonSeries({
+        dimension: 'time_periods',
+        cohortAId: 'baseline_early',
+        cohortBId: 'followup_late',
+        selectedCategory: 'clinical_medicine_research',
+        deidPharmacy,
+        medicineRecords,
+      });
+
+      expect(timeComparison.cohortATotalUsage).toBeGreaterThan(0);
+      expect(timeComparison.cohortBTotalUsage).toBeGreaterThan(0);
+      expect(timeComparison.series.some((row) => row.cohortAUsage > 0 || row.cohortBUsage > 0)).toBe(true);
+    });
+
+    it('renders side-by-side comparison controls, dual panels, overlay mode, and delta breakdown table in Tab 4 UI', () => {
+      render(<PharmacyDataEngineView language="en" />);
+
+      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+
+      const chartRoot = screen.getByTestId('export-category-analytics-chart');
+      fireEvent.click(within(chartRoot).getByTestId('chart-mode-comparison-btn'));
+
+      const comparisonPanel = within(chartRoot).getByTestId('comparison-view-panel');
+      expect(comparisonPanel).toBeInTheDocument();
+      expect(within(comparisonPanel).getByTestId('comparison-kpi-strip')).toBeInTheDocument();
+      expect(within(comparisonPanel).getByTestId('comparison-chart-a')).toBeInTheDocument();
+      expect(within(comparisonPanel).getByTestId('comparison-chart-b')).toBeInTheDocument();
+      expect(within(comparisonPanel).getByTestId('comparison-delta-table')).toBeInTheDocument();
+      expect(within(chartRoot).getByText(/Side-by-Side Efficacy Comparison: Age < 35 vs Age 35-59/i)).toBeInTheDocument();
+
+      // Switch Cohort B to Older Adult & Geriatric and swap A <-> B
+      fireEvent.change(within(comparisonPanel).getByTestId('cohort-b-select'), {
+        target: { value: 'age_60_plus' },
+      });
+      expect(within(chartRoot).getByText(/Age < 35 vs Age 60\+ \/ 90\+/i)).toBeInTheDocument();
+
+      fireEvent.click(within(comparisonPanel).getByTestId('swap-cohorts-btn'));
+      expect(within(chartRoot).getByText(/Age 60\+ \/ 90\+ vs Age < 35/i)).toBeInTheDocument();
+
+      // Switch comparison dimension to Time Periods
+      fireEvent.click(within(comparisonPanel).getByTestId('compare-dim-time'));
+      expect(within(chartRoot).getByText(/Baseline \(Day <= 40\) vs Follow-Up \(Day >= 42\)/i)).toBeInTheDocument();
+      expect(within(comparisonPanel).getByText(/Longitudinal Window Comparison/i)).toBeInTheDocument();
+
+      // Switch visualization layout to Grouped Overlay and back to Dual Panels
+      fireEvent.click(within(comparisonPanel).getByTestId('layout-overlay-btn'));
+      expect(within(comparisonPanel).getByTestId('comparison-chart-overlay')).toBeInTheDocument();
+      expect(within(comparisonPanel).queryByTestId('comparison-chart-a')).not.toBeInTheDocument();
+
+      fireEvent.click(within(comparisonPanel).getByTestId('layout-side-by-side-btn'));
+      expect(within(comparisonPanel).getByTestId('comparison-chart-a')).toBeInTheDocument();
+      expect(within(comparisonPanel).getByTestId('comparison-chart-b')).toBeInTheDocument();
+    });
+  });
+
+  describe('Pre-Download Standardized Medical Record Schema Integrity Validation', () => {
+    it('validates authentic CSV, JSON, JSONL, and SQL exports as compliant and rejects malformed or PHI-leaking payloads', () => {
+      // 1. Valid Medical Research CSV & JSON
+      const medCsv = offlineDb.exportResearchClinicalDataset({
+        exportCategory: 'clinical_medicine_research',
+        format: 'csv',
+      });
+      const csvValidation = offlineDb.validateResearchExportIntegrity({
+        exportCategory: 'clinical_medicine_research',
+        format: 'csv',
+        data: medCsv.data,
+        filename: medCsv.filename,
+        recordCount: medCsv.recordCount,
+      });
+      expect(csvValidation.isValid).toBe(true);
+      expect(csvValidation.errorsCount).toBe(0);
+      expect(csvValidation.zeroPhiLeakageVerified).toBe(true);
+      expect(csvValidation.passedChecksCount).toBe(csvValidation.totalChecksRun);
+
+      // 2. Valid AI Model Training JSONL & Drug Betterment SQL
+      const aiJsonl = offlineDb.exportResearchClinicalDataset({
+        exportCategory: 'ai_machine_learning_training',
+        format: 'jsonl',
+      });
+      const jsonlValidation = offlineDb.validateResearchExportIntegrity({
+        exportCategory: 'ai_machine_learning_training',
+        format: 'jsonl',
+        data: aiJsonl.data,
+        filename: aiJsonl.filename,
+        recordCount: aiJsonl.recordCount,
+      });
+      expect(jsonlValidation.isValid).toBe(true);
+
+      const drugSql = offlineDb.exportResearchClinicalDataset({
+        exportCategory: 'drug_betterment_pharmacology',
+        format: 'sql',
+      });
+      const sqlValidation = offlineDb.validateResearchExportIntegrity({
+        exportCategory: 'drug_betterment_pharmacology',
+        format: 'sql',
+        data: drugSql.data,
+        filename: drugSql.filename,
+        recordCount: drugSql.recordCount,
+      });
+      expect(sqlValidation.isValid).toBe(true);
+
+      // 3. Reject malformed CSV (missing standardized CDISC header & ragged row columns + raw PHI leak)
+      const malformedCsvReport = offlineDb.validateResearchExportIntegrity({
+        exportCategory: 'clinical_medicine_research',
+        format: 'csv',
+        data: 'BROKEN_HEADER,COL2\nONLY_ONE_CELL,+237 677 88 99 00,EXTRA',
+        filename: 'broken.csv',
+        recordCount: 1,
+      });
+      expect(malformedCsvReport.isValid).toBe(false);
+      expect(malformedCsvReport.errorsCount).toBeGreaterThanOrEqual(3);
+      expect(malformedCsvReport.zeroPhiLeakageVerified).toBe(false);
+
+      // 4. Reject malformed JSON (invalid syntax)
+      const malformedJsonReport = offlineDb.validateResearchExportIntegrity({
+        exportCategory: 'clinical_medicine_research',
+        format: 'json',
+        data: '{ invalid json payload',
+        filename: 'broken.json',
+        recordCount: 1,
+      });
+      expect(malformedJsonReport.isValid).toBe(false);
+      expect(malformedJsonReport.checks.some((c) => c.checkId === 'CHK-JSON-SYNTAX' && !c.passed)).toBe(true);
+
+      // 5. Reject truncated SQL dump missing table/semicolon
+      const malformedSqlReport = offlineDb.validateResearchExportIntegrity({
+        exportCategory: 'drug_betterment_pharmacology',
+        format: 'sql',
+        data: 'SELECT * FROM wrong_table',
+        filename: 'broken.sql',
+        recordCount: 1,
+      });
+      expect(malformedSqlReport.isValid).toBe(false);
+      expect(malformedSqlReport.checks.some((c) => c.checkId === 'CHK-SQL-DDL' && !c.passed)).toBe(true);
+    });
+
+    it('runs schema integrity validation modal before finalizing download in Tab 4 UI', () => {
+      if (!URL.createObjectURL) {
+        Object.defineProperty(URL, 'createObjectURL', {
+          writable: true,
+          value: vi.fn(() => 'blob:mock-validated-url'),
+        });
+      }
+      if (!URL.revokeObjectURL) {
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          writable: true,
+          value: vi.fn(),
+        });
+      }
+      const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-validated-url');
+      const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+      render(<PharmacyDataEngineView language="en" />);
+
+      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+
+      // Clicking primary export button opens Schema Integrity Validation gate BEFORE downloading
+      fireEvent.click(screen.getByTestId('primary-format-download-btn'));
+      expect(createObjectUrlSpy).not.toHaveBeenCalled();
+
+      const valModal = screen.getByTestId('schema-validation-modal');
+      expect(valModal).toBeInTheDocument();
+      expect(within(valModal).getByTestId('schema-validation-verdict')).toHaveTextContent(
+        /Schema Integrity Verified · Ready to Finalize Download/i
+      );
+      expect(within(valModal).getByTestId('schema-validation-checks-table')).toBeInTheDocument();
+      expect(within(valModal).getByText(/Standardized CSV Schema Header Conformance/i)).toBeInTheDocument();
+      expect(within(valModal).getByText(/Zero-PHI Safe Harbor Leakage Verification/i)).toBeInTheDocument();
+
+      const finalizeBtn = within(valModal).getByTestId('finalize-validated-download-btn');
+      expect(finalizeBtn).not.toBeDisabled();
+
+      // Finalizing download after validation passes triggers Blob creation & closes modal
+      fireEvent.click(finalizeBtn);
+      expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('schema-validation-modal')).not.toBeInTheDocument();
+
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+    });
+  });
+
+  describe('Visual Privacy Exposure Map & PII Density Prioritization', () => {
+    it('ranks dataset columns by raw PII density and reflects aggressive field_suppress rules', () => {
+      const patients = offlineDb.getPatients();
+      const encounters = offlineDb.getEncounters();
+      const pharmacyDispensations = offlineDb.getIngestedPharmacyRecords('all');
+      const baselinePipeline = offlineDb.getDeidentificationPipelines()[0];
+
+      const baselineProfile = computePrivacyExposureProfile({
+        patients,
+        encounters,
+        pharmacyDispensations,
+        activePipelineConfig: baselinePipeline,
+      });
+
+      expect(baselineProfile.fields.length).toBe(10);
+      expect(baselineProfile.criticalCount).toBe(3);
+      expect(baselineProfile.highCount).toBe(4);
+      expect(baselineProfile.totalRawPiiInstances).toBeGreaterThan(0);
+
+      // Highest PII density columns ranked first
+      expect(['patientName', 'nationalHealthId', 'phone']).toContain(baselineProfile.fields[0].fieldKey);
+      expect(baselineProfile.fields[0].severity).toBe('CRITICAL');
+      expect(baselineProfile.fields[baselineProfile.fields.length - 1].fieldKey).toBe('atcCode');
+      expect(baselineProfile.fields[baselineProfile.fields.length - 1].severity).toBe('LOW');
+
+      // Adding an aggressive field_suppress rule drops residual exposure to 0%
+      const hardenedPipeline = {
+        ...baselinePipeline,
+        customRules: [
+          ...baselinePipeline.customRules,
+          {
+            id: 'test-suppress-nid',
+            name: 'Aggressive Mask: nationalHealthId',
+            ruleType: 'field_suppress' as const,
+            pattern: 'nationalHealthId',
+            replacement: '[PURGED_NATIONALHEALTHID]',
+            scope: 'structured_fields' as const,
+            caseSensitive: false,
+            enabled: true,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      };
+
+      const hardenedProfile = computePrivacyExposureProfile({
+        patients,
+        encounters,
+        pharmacyDispensations,
+        activePipelineConfig: hardenedPipeline,
+      });
+
+      const nidField = hardenedProfile.fields.find((f) => f.fieldKey === 'nationalHealthId');
+      expect(nidField?.isAggressivelyPrioritized).toBe(true);
+      expect(nidField?.postScrubResidualPct).toBe(0);
+    });
+
+    it('renders Privacy Exposure Map in Tab 2, supports filtering/selection, and prioritizes aggressive masking', () => {
+      render(<PharmacyDataEngineView language="en" />);
+
+      fireEvent.click(screen.getByText(/2. Clinical Note & PII Scrubber/i));
+
+      const exposureMap = screen.getByTestId('privacy-exposure-map');
+      expect(exposureMap).toBeInTheDocument();
+      expect(within(exposureMap).getByTestId('privacy-exposure-recharts')).toBeInTheDocument();
+      expect(within(exposureMap).getByTestId('privacy-exposure-heatmap')).toBeInTheDocument();
+
+      // Low-risk atcCode cell visible in "All Columns" mode
+      expect(within(exposureMap).getByTestId('exposure-cell-atcCode')).toBeInTheDocument();
+
+      // Switch to Critical & High Only filter
+      fireEvent.click(within(exposureMap).getByTestId('exposure-filter-high'));
+      expect(within(exposureMap).queryByTestId('exposure-cell-atcCode')).not.toBeInTheDocument();
+      expect(within(exposureMap).getByTestId('exposure-cell-nationalHealthId')).toBeInTheDocument();
+
+      // Click column cell to inspect remediation guidance
+      fireEvent.click(within(exposureMap).getByTestId('exposure-cell-nationalHealthId'));
+      expect(within(exposureMap).getByTestId('exposure-selected-detail')).toHaveTextContent(
+        /nationalHealthId \/ clinicNumber/i
+      );
+
+      // Click Suppress Column on patientName to prioritize aggressive masking
+      const suppressBtn = within(exposureMap).getByTestId('prioritize-mask-patientName');
+      expect(suppressBtn).toHaveTextContent(/Suppress Column/i);
+      fireEvent.click(suppressBtn);
+
+      expect(within(exposureMap).getByTestId('prioritize-mask-patientName')).toHaveTextContent(
+        /Masked \(0% Risk\)/i
+      );
+      expect(within(exposureMap).getByTestId('exposure-cell-patientName')).toHaveTextContent(
+        /Residual 0%/i
+      );
+
+      // Verify custom suppression rule persisted into Tab 5 active pipeline rules registry
+      fireEvent.click(screen.getByTestId('tab-batch-pipelines'));
+      expect(screen.getByText(/Aggressive Mask: patientName/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('Non-Sensitive Scrubbing Log & Export Audit Trail', () => {
+    it('maintains persistent non-sensitive export audit entries and serializes CSV/JSON without PHI', () => {
+      const initialLogs = offlineDb.getScrubbingLogs();
+      expect(initialLogs.length).toBeGreaterThanOrEqual(3);
+
+      const ruleMeta = offlineDb.buildScrubbingRulesFromCategory('drug_betterment_pharmacology', [
+        'Custom Rule: Zero-PHI Gate Verified',
+      ]);
+      const created = offlineDb.recordScrubbingLog({
+        operationType: 'RESEARCH_EXPORT_DOWNLOAD',
+        selectedCategory: 'drug_betterment_pharmacology',
+        categoryLabel: ruleMeta.categoryLabel,
+        outputFormat: 'sql',
+        recordCount: 14,
+        piiFieldsScrubbedCount: 196,
+        complianceStandard: ruleMeta.complianceStandard,
+        rulesApplied: ruleMeta.rulesApplied,
+        schemaValidationStatus: 'VERIFIED',
+        certificateDigestShort: 'sha256:aa1122...bb33',
+        zeroPhiAttested: true,
+      });
+
+      expect(created.logId).toMatch(/^SCRUB-\d{8}-\d+$/);
+      const updatedLogs = offlineDb.getScrubbingLogs();
+      expect(updatedLogs[0].logId).toBe(created.logId);
+      expect(
+        updatedLogs[0].rulesApplied.some((r) => r.startsWith('Pharmacological Coding:'))
+      ).toBe(true);
+      expect(
+        updatedLogs[0].rulesApplied.some((r) => r.startsWith('Entity Masking:'))
+      ).toBe(true);
+
+      const csvOut = offlineDb.exportScrubbingLogsCsv();
+      const jsonOut = offlineDb.exportScrubbingLogsJson();
+      const parsedJson = JSON.parse(jsonOut);
+
+      expect(parsedJson.containsPhiOrPii).toBe(false);
+      expect(csvOut).toContain(created.logId);
+      // Confirm zero raw patient PII in audit ledger exports
+      expect(csvOut).not.toMatch(/Mbarga Jean-Luc|\+237 677 88 99 00/);
+      expect(jsonOut).not.toMatch(/Mbarga Jean-Luc|\+237 677 88 99 00/);
+    });
+
+    it('renders Scrubbing Log in Tab 4, supports filtering/rule expansion, and logs new exports live', () => {
+      if (!URL.createObjectURL) {
+        Object.defineProperty(URL, 'createObjectURL', {
+          writable: true,
+          value: vi.fn(() => 'blob:mock-log-url'),
+        });
+      }
+      if (!URL.revokeObjectURL) {
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          writable: true,
+          value: vi.fn(),
+        });
+      }
+      const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-log-url');
+      const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+      render(<PharmacyDataEngineView language="en" />);
+      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+
+      const logSection = screen.getByTestId('scrubbing-log-section');
+      expect(logSection).toBeInTheDocument();
+      expect(within(logSection).getByTestId('scrubbing-log-table')).toBeInTheDocument();
+
+      const beforeCount = Number(
+        within(logSection).getByTestId('scrubbing-log-total-count').textContent || '0'
+      );
+      expect(beforeCount).toBeGreaterThanOrEqual(3);
+
+      // Expand applied rules on first log entry
+      const expandButtons = within(logSection).getAllByText(/more rules/i);
+      expect(expandButtons.length).toBeGreaterThan(0);
+      fireEvent.click(expandButtons[0]);
+      expect(within(logSection).getByText(/Show fewer rules/i)).toBeInTheDocument();
+
+      // Category filtering & search empty-state recovery
+      fireEvent.click(within(logSection).getByTestId('scrubbing-log-filter-ai'));
+      expect(within(logSection).getByText(/AI \/ Machine Learning Model Training/i)).toBeInTheDocument();
+
+      const searchInput = within(logSection).getByTestId('scrubbing-log-search');
+      fireEvent.change(searchInput, { target: { value: 'NONEXISTENT_XYZ_RULE' } });
+      expect(within(logSection).getByTestId('scrubbing-log-empty')).toBeInTheDocument();
+
+      fireEvent.click(within(logSection).getByTestId('scrubbing-log-reset-filters'));
+      expect(within(logSection).getByTestId('scrubbing-log-table')).toBeInTheDocument();
+
+      // Switch export category to Drug Betterment & finalize a validated download
+      fireEvent.change(screen.getByTestId('export-category-selector'), {
+        target: { value: 'drug_betterment_pharmacology' },
+      });
+      const modal = screen.getByTestId('scrubbed-preview-modal');
+      fireEvent.click(within(modal).getByText(/Close Preview/i));
+
+      fireEvent.click(screen.getByTestId('primary-format-download-btn'));
+      const valModal = screen.getByTestId('schema-validation-modal');
+      fireEvent.click(within(valModal).getByTestId('finalize-validated-download-btn'));
+
+      const afterCount = Number(
+        within(screen.getByTestId('scrubbing-log-section'))
+          .getByTestId('scrubbing-log-total-count')
+          .textContent || '0'
+      );
+      expect(afterCount).toBe(beforeCount + 1);
+
+      // Export audit ledger itself as CSV & JSON
+      fireEvent.click(within(logSection).getByTestId('download-scrubbing-log-csv'));
+      fireEvent.click(within(logSection).getByTestId('download-scrubbing-log-json'));
+      expect(createObjectUrlSpy).toHaveBeenCalledTimes(3);
+
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+    });
+  });
+
+  describe('Security Hardening, RBAC Gating, Study Salt Rotation, Custom Rule Unification & FHIR R4', () => {
+    it('enforces CLINICAL_PHI_EXPORT RBAC lock on Tab 1 Identified toggle and binds active actor name in Tab 4', () => {
+      // Sign in as unprivileged clinician
+      offlineDb.login('doctor@mobileemr.cm', 'doctor123');
+      render(<PharmacyDataEngineView language="en" />);
+
+      const identifiedBtn = screen.getByTestId('mode-identified-btn') as HTMLButtonElement;
+      expect(identifiedBtn).toBeDisabled();
+      expect(identifiedBtn).toHaveTextContent(/Identified \(Locked\)/i);
+
+      // Navigate to Tab 4 & confirm authenticated actor (not hardcoded Diane Ngono)
+      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      const actorBadge = screen.getByTestId('export-active-actor-name');
+      expect(actorBadge).toHaveTextContent(/Dr\. Kwame Mensah, MD/i);
+      expect(actorBadge).not.toHaveTextContent(/Super Admin Diane Ngono/i);
+    });
+
+    it('unifies Exposure Map / Tab 5 custom column suppression rules directly into Tab 4 research exports', () => {
+      const pipeline = offlineDb.getDeidentificationPipelines()[0];
+      const hardenedCustomRules = [
+        ...pipeline.customRules,
+        {
+          id: 'test-unify-diag',
+          name: 'Suppress Primary Diagnosis ICD-10',
+          ruleType: 'field_suppress' as const,
+          pattern: 'indicationIcd10',
+          replacement: '[PURGED_ICD10]',
+          scope: 'structured_fields' as const,
+          caseSensitive: false,
+          enabled: true,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+
+      const csvWithCustom = offlineDb.exportResearchClinicalDataset({
+        exportCategory: 'clinical_medicine_research',
+        format: 'csv',
+        customRules: hardenedCustomRules,
+      });
+
+      expect(csvWithCustom.customRulesApplied).toContain('Suppress Primary Diagnosis ICD-10');
+      expect(csvWithCustom.data).toContain('[PURGED_ICD10]');
+
+      const validation = offlineDb.validateResearchExportIntegrity({
+        exportCategory: 'clinical_medicine_research',
+        format: 'csv',
+        data: csvWithCustom.data,
+        filename: csvWithCustom.filename,
+        recordCount: csvWithCustom.recordCount,
+      });
+      expect(validation.isValid).toBe(true);
+      expect(validation.kAnonymityReport?.kAnonymitySatisfied).toBe(true);
+    });
+
+    it('rotates per-study HMAC-SHA256 salts and exports/ingests HL7 FHIR R4 Bundles via UI & engine', async () => {
+      offlineDb.login('superadmin@opeshealth.com', 'superadmin123');
+      render(<PharmacyDataEngineView language="en" />);
+
+      // 1. Ingest a FHIR R4 Bundle via Tab 1 Modal
+      const countBefore = offlineDb.getIngestedPharmacyRecords().length;
+      fireEvent.click(screen.getByTestId('open-fhir-ingest-btn'));
+      const ingestModal = screen.getByTestId('fhir-ingest-modal');
+      expect(ingestModal).toBeInTheDocument();
+      fireEvent.click(within(ingestModal).getByTestId('submit-fhir-ingest-btn'));
+      await vi.waitFor(() => {
+        expect(screen.queryByTestId('fhir-ingest-modal')).not.toBeInTheDocument();
+      });
+      expect(offlineDb.getIngestedPharmacyRecords().length).toBe(countBefore + 1);
+
+      // 2. Test Hybrid NER Scrubber button in Tab 2 (offline fallback completes cleanly)
+      fireEvent.click(screen.getByText(/2. Clinical Note & PII Scrubber/i));
+      fireEvent.click(screen.getByTestId('run-hybrid-ner-btn'));
+      await vi.waitFor(() => {
+        expect(screen.getByTestId('hybrid-ner-output')).toHaveTextContent(/\[PHONE_REDACTED\]/);
+      });
+
+      // 3. Test Study Salt Rotation & FHIR R4 + k-Anonymity Schema Gate in Tab 4
+      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      expect(screen.getByTestId('study-salt-version-badge')).toHaveTextContent(/Key v1/i);
+      fireEvent.click(screen.getByTestId('rotate-study-salt-btn'));
+      await vi.waitFor(() => {
+        expect(screen.getByTestId('study-salt-version-badge')).toHaveTextContent(/Key v2/i);
+      });
+
+      // Switch format selector to FHIR R4 and trigger validation modal
+      fireEvent.click(screen.getByTestId('format-btn-fhir_json'));
+      fireEvent.click(screen.getByTestId('primary-format-download-btn'));
+
+      const valModal = screen.getByTestId('schema-validation-modal');
+      expect(valModal).toBeInTheDocument();
+      expect(within(valModal).getByTestId('schema-validation-kanon-summary')).toHaveTextContent(/PASS \(k >= 5\)/i);
+      expect(within(valModal).getByTestId('finalize-validated-download-btn')).not.toBeDisabled();
+    });
+  });
 });
+

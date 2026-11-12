@@ -1091,7 +1091,7 @@ export type ResearchExportCategory =
   | 'epidemiological_surveillance'    // Syndromic indicators, Epi-weeks & regional attack rate trends for MINSANTE/WHO
   | 'health_economics_supply_chain';  // Velocity, stockout risk indices, unit cost in XAF & reimbursement channels
 
-export type ResearchExportFileFormat = 'json' | 'csv' | 'sql' | 'jsonl';
+export type ResearchExportFileFormat = 'json' | 'csv' | 'sql' | 'jsonl' | 'fhir_json';
 
 // --- Automated De-identification & Scrubbing Parameters Configuration ---
 export interface AutomatedScrubbingParameters {
@@ -1324,4 +1324,159 @@ export interface BatchPipelineExecutionResult {
   beforeAfterSamples: BatchPipelineBeforeAfterSample[];
   certificate: DeidentificationComplianceReport;
 }
+
+// --- Category-Specific Privacy Audit Summary Report ---
+export interface CategoryPrivacyAuditFieldEntry {
+  hipaaIdentifierCategory: string;
+  rawPiiFields: string[];
+  scrubbingMethod: string;
+  removalAction: 'PURGED' | 'GENERALIZED' | 'PSEUDONYMIZED' | 'OMITTED_AT_SOURCE' | 'CLAMPED_90_PLUS';
+  recordsAffectedCount: number;
+  beforeExample: string;
+  afterExample: string;
+}
+
+export interface CategoryPrivacyAuditReport {
+  auditId: string;
+  generatedAt: string;
+  auditorName: string;
+  exportCategory: ResearchExportCategory;
+  categoryName: string;
+  granularityLevel: string;
+  outputFormat: ResearchExportFileFormat;
+  facilityScope: string;
+  irbProtocol: string;
+  recordsAuditedCount: number;
+  totalPiiFieldsRemovedCount: number;
+  complianceStandard: string;
+  residualReidentificationRisk: string;
+  auditVerdict: 'PASS_COMPLIANT_ZERO_PHI';
+  sha256AuditDigest: string;
+  categorySummaryNote: string;
+  piiFieldsRemoved: CategoryPrivacyAuditFieldEntry[];
+}
+
+// --- Pre-Download Standardized Medical Record Schema Integrity Validation ---
+export interface SchemaValidationRuleCheck {
+  checkId: string;
+  schemaStandard: string;
+  ruleName: string;
+  fieldOrPath: string;
+  expectedConstraint: string;
+  observedSummary: string;
+  passed: boolean;
+  severity: 'error' | 'warning';
+  errorDetail?: string;
+}
+
+export interface ExportSchemaValidationReport {
+  validationId: string;
+  validatedAt: string;
+  exportCategory: ResearchExportCategory;
+  categoryName: string;
+  format: ResearchExportFileFormat;
+  filename: string;
+  recordCount: number;
+  payloadBytes: number;
+  schemaStandardName: string;
+  isValid: boolean;
+  totalChecksRun: number;
+  passedChecksCount: number;
+  errorsCount: number;
+  warningsCount: number;
+  zeroPhiLeakageVerified: boolean;
+  checks: SchemaValidationRuleCheck[];
+  sha256PayloadChecksum: string;
+  kAnonymityReport?: KAnonymityReport;
+}
+
+// --- Non-Sensitive Export Scrubbing Audit Trail ---
+export type ScrubbingLogCategory =
+  | ResearchExportCategory
+  | 'pharmacy_safe_harbor'
+  | 'pharmacy_authorized_identified'
+  | 'batch_custom_pipeline';
+
+export type ScrubbingLogOperationType =
+  | 'RESEARCH_EXPORT_DOWNLOAD'
+  | 'RESEARCH_EXPORT_CLIPBOARD'
+  | 'PHARMACY_DATASET_DOWNLOAD'
+  | 'BATCH_PIPELINE_DOWNLOAD';
+
+export interface ScrubbingAuditLogEntry {
+  logId: string;
+  timestamp: string;
+  operationType: ScrubbingLogOperationType;
+  selectedCategory: ScrubbingLogCategory;
+  categoryLabel: string;
+  outputFormat: ResearchExportFileFormat;
+  recordCount: number;
+  piiFieldsScrubbedCount: number;
+  complianceStandard: string;
+  rulesApplied: string[];
+  schemaValidationStatus: 'VERIFIED' | 'NOT_APPLICABLE';
+  certificateDigestShort: string;
+  zeroPhiAttested: boolean;
+}
+
+// --- Rotating Study Protocol Salts, k-Anonymity, Hybrid NER & FHIR R4 Types ---
+export interface StudyProtocolSaltRecord {
+  protocolId: string;
+  salt: string;
+  keyVersion: number;
+  rotatedAt: string;
+  rotatedBy: string;
+}
+
+export interface KAnonymityEquivalenceClass {
+  equivalenceKey: string;
+  count: number;
+  wasSuppressed: boolean;
+}
+
+export interface KAnonymityReport {
+  kThreshold: number;
+  totalRecordsEvaluated: number;
+  distinctEquivalenceClasses: number;
+  smallCellsDetected: number;
+  smallCellsSuppressed: number;
+  kAnonymitySatisfied: boolean;
+  quasiIdentifiersEvaluated: string[];
+  smallCellSamples: KAnonymityEquivalenceClass[];
+}
+
+export interface HybridNerDetectedEntity {
+  text: string;
+  category: 'NAME' | 'PHONE' | 'EMAIL' | 'DATE' | 'NATIONAL_ID' | 'LOCATION' | 'EMPLOYER' | 'RELATIVE_TIME' | 'INDIRECT_IDENTIFIER';
+  source: 'regex' | 'gemini_ner';
+}
+
+export interface HybridNerScrubResult {
+  scrubbedText: string;
+  regexRedactionCount: number;
+  nerRedactionCount: number;
+  totalRedactionCount: number;
+  engineMode: 'hybrid_regex_gemini' | 'regex_fallback';
+  modelUsed?: string;
+  detectedEntities: HybridNerDetectedEntity[];
+}
+
+export interface FhirR4ResourceEntry {
+  fullUrl: string;
+  resource: Record<string, unknown>;
+}
+
+export interface FhirR4Bundle {
+  resourceType: 'Bundle';
+  id: string;
+  type: 'collection';
+  timestamp: string;
+  meta: {
+    profile: string[];
+    security: Array<{ system: string; code: string; display: string }>;
+  };
+  total: number;
+  entry: FhirR4ResourceEntry[];
+}
+
 

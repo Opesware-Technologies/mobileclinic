@@ -346,6 +346,7 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'forensic_audit', label: 'View SHA-256 Forensic Audit Trail', allowed: true },
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: true },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: true },
+      { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: true },
     ],
   },
   {
@@ -360,6 +361,7 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'forensic_audit', label: 'View SHA-256 Forensic Audit Trail', allowed: true },
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: true },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: false },
+      { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: true },
     ],
   },
   {
@@ -374,6 +376,7 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'forensic_audit', label: 'View SHA-256 Forensic Audit Trail', allowed: false },
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: true },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: false },
+      { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: false },
     ],
   },
   {
@@ -388,6 +391,7 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'forensic_audit', label: 'View SHA-256 Forensic Audit Trail', allowed: false },
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: false },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: false },
+      { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: false },
     ],
   },
   {
@@ -402,6 +406,7 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'forensic_audit', label: 'View SHA-256 Forensic Audit Trail', allowed: false },
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: false },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: true },
+      { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: false },
     ],
   },
   {
@@ -416,6 +421,7 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'forensic_audit', label: 'View SHA-256 Forensic Audit Trail', allowed: false },
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: false },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: false },
+      { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: false },
     ],
   },
 ];

@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import crypto from 'node:crypto';
 import {
   clinicalDeidentifier,
   ClinicalDeidentifierService,
@@ -138,8 +139,8 @@ describe('ClinicalDeidentifierService — HIPAA Safe Harbor PII Scrubber', () =>
       expect((deid as any).nationalHealthId).toBeUndefined();
       expect((deid as any).coordinates).toBeUndefined();
 
-      // Pseudonyms and Safe Harbor brackets generated
-      expect(deid.researchSubjectToken).toMatch(/^PT-RES-[A-F0-9]{8}$/);
+      // Pseudonyms and Safe Harbor brackets generated (RFC 2104 HMAC-SHA256 64-hex)
+      expect(deid.researchSubjectToken).toMatch(/^PT-RES-[A-F0-9]{64}$/);
       expect(deid.ageBand).toBe('90+');
       expect(deid.gender).toBe('female');
       expect(deid.region).toBe('Littoral');
@@ -207,8 +208,8 @@ describe('ClinicalDeidentifierService — HIPAA Safe Harbor PII Scrubber', () =>
       const result = service.deidentifyClinicalEncounter(mockEncounter);
       const deid = result.deidentified;
 
-      expect(deid.researchEncounterToken).toMatch(/^ENC-RES-[A-F0-9]{8}$/);
-      expect(deid.researchSubjectToken).toMatch(/^PT-RES-[A-F0-9]{8}$/);
+      expect(deid.researchEncounterToken).toMatch(/^ENC-RES-[A-F0-9]{64}$/);
+      expect(deid.researchSubjectToken).toMatch(/^PT-RES-[A-F0-9]{64}$/);
 
       // Generalized timestamps (no exact day/hour)
       expect(deid.encounterYear).toBe(2026);
@@ -329,6 +330,159 @@ describe('ClinicalDeidentifierService — HIPAA Safe Harbor PII Scrubber', () =>
       expect(csvExport).toContain('Research_Subject_Token,Age_Band,Gender,Region');
       expect(csvExport).toContain('"90+"');
       expect(csvExport).not.toContain('Fadimatou Oumarou');
+    });
+  });
+
+  describe('RFC 2104 HMAC-SHA256, k-Anonymity Gate, Unified Custom Rules & FHIR R4', () => {
+    it('produces exact RFC 2104 HMAC-SHA256 digests and unlinkable tokens across rotating study salts', () => {
+      const saltV1 = 'OPES-STUDY-SALT-V1';
+      const saltV2 = 'OPES-STUDY-SALT-V2';
+      const subjectId = 'p-101';
+
+      const tokenV1 = service.generatePseudonymToken('PT-RES', subjectId, saltV1);
+      const tokenV2 = service.generatePseudonymToken('PT-RES', subjectId, saltV2);
+      const expectedHex = crypto
+        .createHmac('sha256', saltV1)
+        .update(`PT-RES::${subjectId}`)
+        .digest('hex')
+        .toUpperCase();
+
+      expect(tokenV1).toBe(`PT-RES-${expectedHex}`);
+      expect(tokenV1).not.toBe(tokenV2);
+    });
+
+    it('suppresses small cohorts (< k) in enforceKAnonymity and blocks unsuppressed small cohorts in schema gate', () => {
+      const cohort = Array.from({ length: 6 }, (_, i) => ({
+        usubjid: `SUBJ-${i < 4 ? 'A' : `U-${i}`}`,
+        cohortRegion: i < 4 ? 'Centre' : 'Adamaoua',
+        ageBand: i < 4 ? '30-34' : '85-89',
+        sexAtBirth: 'female',
+        primaryDiagnosisIcd10: i < 4 ? 'B50.9 malaria' : 'E11.9 diabetes',
+      }));
+
+      const gated = service.enforceKAnonymity(cohort, 5);
+      expect(gated.kAnonymityReport.kThreshold).toBe(5);
+      expect(gated.kAnonymityReport.smallCellsDetected).toBeGreaterThanOrEqual(2);
+      expect(gated.kAnonymityReport.smallCellsSuppressed).toBe(gated.kAnonymityReport.smallCellsDetected);
+      expect(gated.kAnonymityReport.kAnonymitySatisfied).toBe(true);
+      expect(gated.records[0].cohortRegion).toBe('NATIONAL_GENERALIZED');
+      expect(gated.records[0].ageBand).toBe('0-99');
+
+      // Direct validation of an unsuppressed small-cell CSV payload must fail CHK-K-ANONYMITY
+      const unsuppressedCsv = [
+        'USUBJID,VISITNUM,STUDYDAY,AGE_BAND,SEX,COHORT_REGION,FACILITY_TIER,VSORRES_SBP_MMHG,VSORRES_DBP_MMHG,VSORRES_HR_BPM,VSORRES_TEMP_C,VSORRES_SPO2_PCT,DIAG_ICD10_PRIMARY,RX_GENERIC,ATC_CODE,DOSE_TEXT,DURATION_DAYS,OUTCOME,CDISC_DOMAIN',
+        'SUBJ-1,1,10,30-34,female,Centre,Tier 5,120,80,72,37.0,98,B50.9,Artemether,P01BF01,4 tab,3,recovered,DM/VS/CM',
+        'SUBJ-2,1,12,85-89,male,North,Tier 4,130,85,76,37.5,97,J18.9,Amoxicillin,J01CA04,500mg,7,improving,DM/VS/CM',
+      ].join('\n');
+
+      const validation = service.validateExportPayloadAgainstSchema({
+        exportCategory: 'clinical_medicine_research',
+        format: 'csv',
+        data: unsuppressedCsv,
+        filename: 'unsuppressed.csv',
+        recordCount: 2,
+      });
+
+      expect(validation.isValid).toBe(false);
+      expect(validation.checks.some((c) => c.checkId === 'CHK-K-ANONYMITY' && !c.passed)).toBe(true);
+    });
+
+    it('generates and parses anonymized HL7 FHIR R4 Bundles (Patient + MedicationDispense + Condition)', () => {
+      const { bundle: sampleBundle } = service.generateAnonymizedFhirR4Bundle({
+        patients: [],
+        encounters: [],
+        salt: 'FHIR-TEST-SALT',
+        pharmacyRecords: [
+          {
+            recordToken: 'PHARM-REC-AAA',
+            facilityGeneralTier: 'Level 5 National Referral Hospital',
+            patientRegion: 'Centre',
+            pseudonymPatientToken: 'PT-SH-AAA',
+            ageBand: '30-34',
+            gender: 'female',
+            dispensationYear: 2026,
+            dispensationQuarter: '2026-Q4',
+            relativeDayOffset: 15,
+            medicationName: 'Artemether + Lumefantrine 20/120mg',
+            genericName: 'Artemether + Lumefantrine',
+            atcCode: 'P01BF01',
+            drugCategory: 'antimalarial',
+            formulation: 'tablet',
+            dosage: '4 tablets BID',
+            frequency: 'BID',
+            durationDays: 3,
+            quantityDispensed: 24,
+            unit: 'tablets',
+            indicationIcd10: 'B50.9',
+            indicationDescription: 'Uncomplicated malaria',
+            adverseReactionObserved: false,
+            therapeuticOutcome: 'recovered',
+            pseudonymPrescriberToken: 'PRAC-SH-AAA',
+            prescriberSpecialty: 'doctor',
+            facilityRegion: 'Centre',
+            unitCostXaf: 1500,
+            totalCostXaf: 3000,
+            paymentMethod: 'cash',
+            deidentifiedAt: '2026-11-12T08:00:00Z',
+            complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
+          },
+        ],
+      });
+
+      expect(sampleBundle.resourceType).toBe('Bundle');
+      expect(sampleBundle.entry.some((e) => e.resource.resourceType === 'Patient')).toBe(true);
+      expect(sampleBundle.entry.some((e) => e.resource.resourceType === 'MedicationDispense')).toBe(true);
+      expect(sampleBundle.entry.some((e) => e.resource.resourceType === 'Condition')).toBe(true);
+
+      const fhirCheck = service.validateExportPayloadAgainstSchema({
+        exportCategory: 'clinical_medicine_research',
+        format: 'fhir_json',
+        data: JSON.stringify(sampleBundle),
+        filename: 'test-export.fhir.json',
+        recordCount: 1,
+      });
+      expect(fhirCheck.checks.some((c) => c.checkId === 'CHK-FHIR-BUNDLE' && c.passed)).toBe(true);
+
+      const parsedIngest = service.parseFhirR4BundleToIngestions({
+        resourceType: 'Bundle',
+        type: 'collection',
+        entry: [
+          {
+            resource: {
+              resourceType: 'Patient',
+              id: 'p-fhir-99',
+              name: [{ text: 'Claire Ngoh' }],
+              birthDate: '1986-07-04',
+              gender: 'female',
+              telecom: [{ system: 'phone', value: '+237 677 00 11 22' }],
+              address: [{ city: 'Douala', state: 'Littoral' }],
+            },
+          },
+          {
+            resource: {
+              resourceType: 'Condition',
+              code: { coding: [{ code: 'I10', display: 'Essential hypertension' }] },
+            },
+          },
+          {
+            resource: {
+              resourceType: 'MedicationDispense',
+              medicationCodeableConcept: {
+                coding: [{ code: 'C08CA01', display: 'Amlodipine 10mg' }],
+                text: 'Amlodipine 10mg',
+              },
+              quantity: { value: 30, unit: 'tablets' },
+              whenHandedOver: '2026-11-12T08:00:00Z',
+            },
+          },
+        ],
+      });
+
+      expect(parsedIngest.errors).toEqual([]);
+      expect(parsedIngest.records).toHaveLength(1);
+      expect(parsedIngest.records[0].medicationName).toBe('Amlodipine 10mg');
+      expect(parsedIngest.records[0].atcCode).toBe('C08CA01');
+      expect(parsedIngest.records[0].indicationIcd10).toBe('I10');
     });
   });
 });

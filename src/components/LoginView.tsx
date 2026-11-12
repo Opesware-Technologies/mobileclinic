@@ -41,8 +41,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
   onLoginSuccess,
   darkMode,
 }) => {
-  const { loginWithBiometrics, isBiometricAvailable } = useAuth();
+  const { loginWithBiometrics, loginWithGoogle, isBiometricAvailable } = useAuth();
   const [selectedRole, setSelectedRole] = useState<AppRole>('clinician');
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [emailOrId, setEmailOrId] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -58,6 +59,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
     const res = await loginWithBiometrics();
     setIsBiometricLoading(false);
 
+    if (res.success && res.user) {
+      onLoginSuccess(res.user);
+    } else if (res.error) {
+      setErrorMsg(res.error);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setErrorMsg(null);
+    setIsGoogleLoading(true);
+    const res = await loginWithGoogle();
+    setIsGoogleLoading(false);
     if (res.success && res.user) {
       onLoginSuccess(res.user);
     } else if (res.error) {
@@ -458,7 +471,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               {/* Submit Button */}
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGoogleLoading}
                 className="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isSubmitting ? (
@@ -469,6 +482,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="google-signin-btn"
+                onClick={handleGoogleLogin}
+                disabled={isGoogleLoading || isSubmitting}
+                className="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <ShieldCheck className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                <span>{isGoogleLoading ? 'Connecting Google Account...' : 'Sign in with Google (Firebase Auth)'}</span>
               </button>
 
               {isBiometricAvailable && (
