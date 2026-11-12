@@ -34,6 +34,8 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
   const [selectedClusterId, setSelectedClusterId] = useState<string>('cluster-bonassama');
   const [showCoordinatesGrid, setShowCoordinatesGrid] = useState<boolean>(true);
+  const [dispatchedClusters, setDispatchedClusters] = useState<Record<string, string>>({});
+  const [dispatchBanner, setDispatchBanner] = useState<string | null>(null);
 
   const filteredClusters = useMemo(() => {
     if (selectedRegion === 'all') return clusters;
@@ -41,6 +43,30 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
   }, [clusters, selectedRegion]);
 
   const activeCluster = clusters.find((c) => c.id === selectedClusterId) || clusters[0];
+
+  const handleDispatchMobileVan = () => {
+    const resources = offlineDb.getResources();
+    const mobileVan = resources.find((r) => r.category === 'vehicle') || resources[0];
+    const start = new Date();
+    const end = new Date(start.getTime() + 6 * 3600000);
+
+    if (mobileVan) {
+      offlineDb.bookResource({
+        resourceId: mobileVan.id,
+        bookedBy: 'Dr. Kwame Mensah, MD (Outreach Command)',
+        startTime: start.toISOString(),
+        endTime: end.toISOString(),
+        purpose: `Mobile Outreach Deployment: ${activeCluster.village} (${activeCluster.healthDistrict})`,
+      });
+    }
+
+    const missionCode = `VAN-DEP-${Date.now().toString().slice(-4)}`;
+    setDispatchedClusters((prev) => ({ ...prev, [activeCluster.id]: missionCode }));
+    setDispatchBanner(
+      `Mobile Clinic Unit #MC-04 dispatched to ${activeCluster.village} (${activeCluster.lat.toFixed(3)}°N, ${activeCluster.lng.toFixed(3)}°E) · Mission ID: ${missionCode}`
+    );
+    setTimeout(() => setDispatchBanner(null), 4500);
+  };
 
   // Map coordinates projection helper:
   // Cameroon bounds: Lat ~2°N to 13°N, Lng ~8.5°E to 16.2°E
@@ -95,6 +121,19 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
           </select>
         </div>
       </div>
+
+      {dispatchBanner && (
+        <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-bold flex items-center justify-between">
+          <span>{dispatchBanner}</span>
+          <button
+            type="button"
+            onClick={() => setDispatchBanner(null)}
+            className="text-[11px] underline cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
@@ -255,13 +294,14 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
                   className="cursor-pointer transition-transform duration-200"
                   style={{ transformOrigin: `${x}px ${y}px` }}
                 >
-                  {/* Outer Pulsing Ring */}
+                  {/* Outer Selection Ring (Zero-Glow / Static Precision Ring) */}
                   <circle
                     cx={x}
                     cy={y}
                     r={radius + 8}
                     fill={ringColor}
-                    className={isSelected ? 'animate-ping' : ''}
+                    stroke={isSelected ? '#14b8a6' : 'none'}
+                    strokeWidth={isSelected ? 1.5 : 0}
                   />
 
                   {/* Cluster Density Bubble */}
@@ -425,6 +465,24 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
             >
               {activeCluster.primaryAcuity}
             </span>
+          </div>
+
+          {/* Mobile Clinic Fleet Dispatch Button */}
+          <div className="pt-2">
+            {dispatchedClusters[activeCluster.id] ? (
+              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold text-center font-mono">
+                Van Deployed · Mission #{dispatchedClusters[activeCluster.id]}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleDispatchMobileVan}
+                className="w-full py-2.5 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                <span>Dispatch Mobile Van to {activeCluster.village.split(' ')[0]}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

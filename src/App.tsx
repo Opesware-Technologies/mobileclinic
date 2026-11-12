@@ -50,6 +50,8 @@ import { EmergencyBroadcastBanner } from './components/EmergencyBroadcastBanner.
 import { TriggerEmergencyModal } from './components/TriggerEmergencyModal.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { SaasProgressAuditor } from './components/SaasProgressAuditor.tsx';
+import { FacilityManagementHub } from './components/FacilityManagementHub.tsx';
+import { MobileAppSimulator } from './components/MobileAppSimulator.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 
@@ -231,7 +233,7 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'followups' && (
+            {(currentTab === 'followups' || currentTab === 'followup') && (
               <FollowUpTracker
                 key={`followups-${dataVersion}-${language}`}
                 language={language}
@@ -304,7 +306,7 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'reports' && (
+            {(currentTab === 'reports' || currentTab === 'outreach' || currentTab === 'dhis2') && (
               <OutreachReports
                 key={`reports-${dataVersion}-${language}`}
                 language={language}
@@ -319,7 +321,7 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'system' && (
+            {(currentTab === 'system' || currentTab === 'audit') && (
               <SystemAdminHub
                 key={`system-${dataVersion}-${language}`}
                 language={language}
@@ -338,6 +340,15 @@ export default function App() {
               <PublicHealthAlerts
                 key={`alerts-${dataVersion}-${language}`}
                 language={language}
+                onDataMutated={handleDataMutated}
+              />
+            )}
+
+            {(currentTab === 'portal' || currentTab === 'patient-portal') && (
+              <PatientPortal
+                key={`portal-${dataVersion}-${language}`}
+                language={language}
+                onDataMutated={handleDataMutated}
               />
             )}
 
@@ -364,6 +375,35 @@ export default function App() {
             {currentTab === 'intake' && (
               <ClinicalIntakeWizard
                 key={`intake-${dataVersion}-${language}`}
+                onDataMutated={handleDataMutated}
+              />
+            )}
+
+            {(currentTab === 'admin-hub' || currentTab === 'facility-settings' || currentTab === 'hr-management' || currentTab === 'pricing-ledger' || currentTab === 'rbac') && (
+              <FacilityManagementHub
+                key={`admin-hub-${dataVersion}-${language}`}
+                language={language}
+                onDataMutated={handleDataMutated}
+                initialTab={
+                  currentTab === 'facility-settings'
+                    ? 'settings'
+                    : currentTab === 'hr-management'
+                    ? 'hr'
+                    : currentTab === 'pricing-ledger'
+                    ? 'pricing'
+                    : currentTab === 'rbac'
+                    ? 'rbac'
+                    : 'settings'
+                }
+              />
+            )}
+
+            {currentTab === 'mobile' && (
+              <MobileAppSimulator
+                key={`mobile-${dataVersion}-${language}`}
+                language={language}
+                onSelectPatientForConsult={handleSelectPatientForConsult}
+                onDataMutated={handleDataMutated}
               />
             )}
           </>

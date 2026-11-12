@@ -84,7 +84,7 @@ export const TelehealthHistory: React.FC<TelehealthHistoryProps> = ({ patientId 
       
       <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 text-[10px] font-medium text-slate-500 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+          <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
           Real-time Sync Enabled
         </div>
         <span className="font-mono">SQLite: remote_consults</span>

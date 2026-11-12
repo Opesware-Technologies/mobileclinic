@@ -25,13 +25,30 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface SmartInventoryDashboardProps {
   inventory: InventoryItem[];
+  onInventoryUpdated?: () => void;
 }
 
 export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = ({
   inventory,
+  onInventoryUpdated,
 }) => {
   // Critical items (at or below threshold)
   const criticalItems = inventory.filter((item) => item.stockQuantity <= item.minThreshold);
+
+  const handleQuickRestock = (item: InventoryItem) => {
+    offlineDb.restockInventory({
+      name: item.name,
+      genericName: item.genericName,
+      category: item.category,
+      form: item.form,
+      unit: item.unit,
+      stockQuantity: Math.max(100, item.minThreshold * 2),
+      minThreshold: item.minThreshold,
+      batchNumber: item.batchNumber,
+      expiryDate: item.expiryDate,
+    });
+    onInventoryUpdated?.();
+  };
   
   // Sort items by stock level relative to threshold for the bar chart
   const barChartData = [...inventory]
@@ -58,16 +75,16 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
   const COLORS = ['#0d9488', '#0891b2', '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#9333ea'];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6">
       {/* Top Alerts Section */}
       {criticalItems.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {criticalItems.map((item) => (
             <div 
               key={item.id}
-              className="bg-rose-50 dark:bg-rose-900/10 border border-rose-200 dark:border-rose-900/30 rounded-2xl p-4 flex items-start gap-4 shadow-sm"
+              className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 rounded-2xl p-4 flex items-start gap-4 shadow-xs"
             >
-              <div className="p-2 bg-rose-100 dark:bg-rose-900/20 rounded-xl text-rose-600 dark:text-rose-400">
+              <div className="p-2 bg-rose-100 dark:bg-rose-900/40 rounded-xl text-rose-600 dark:text-rose-400">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div className="flex-1 min-w-0">
@@ -78,7 +95,7 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
                   <span className="text-xl font-mono font-bold text-rose-700 dark:text-rose-400 tabular-nums">
                     {item.stockQuantity}
                   </span>
-                  <span className="text-xs text-rose-500 font-medium">
+                  <span className="text-xs text-rose-600 dark:text-rose-300 font-medium">
                     / Threshold: {item.minThreshold} {item.unit}
                   </span>
                 </div>
@@ -88,10 +105,19 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
                     style={{ width: `${Math.min(100, (item.stockQuantity / item.minThreshold) * 100)}%` }}
                   />
                 </div>
-                <p className="mt-2 text-[10px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-widest flex items-center gap-1">
-                  <Zap className="w-3 h-3 fill-current" />
-                  Immediate Restock Required
-                </p>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1">
+                    <Zap className="w-3 h-3 fill-current" />
+                    Low Stock
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickRestock(item)}
+                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold uppercase tracking-wider transition cursor-pointer"
+                  >
+                    + Restock CENAME Lot
+                  </button>
+                </div>
               </div>
             </div>
           ))}

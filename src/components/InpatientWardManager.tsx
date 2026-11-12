@@ -24,6 +24,8 @@ import {
   Sparkles,
   UserCheck,
   ArrowRight,
+  Wallet,
+  Receipt,
 } from 'lucide-react';
 import {
   Language,
@@ -31,6 +33,7 @@ import {
   Bed as BedType,
   InpatientAdmission,
   NursingNote,
+  InvoiceLine,
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -93,6 +96,8 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   const [dischargeSummary, setDischargeSummary] = useState(
     'Évolution clinique favorable. Constantes hémodynamiques stables. Sortie autorisée avec ordonnance de relais ambulatoire et contrôle à J7.'
   );
+  const [autoBillDischarge, setAutoBillDischarge] = useState(true);
+  const [dischargeBedDays, setDischargeBedDays] = useState(3);
 
   const triggerRefresh = (msg?: string) => {
     setRefreshTick((t) => t + 1);
@@ -202,12 +207,75 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       dischargeSummary.trim()
     );
     const name = dischargingAdmission.patientName;
+    const targetBed = beds.find((b) => b.id === dischargingAdmission.bedId);
+
+    let billingMsg = '';
+    if (autoBillDischarge) {
+      const days = Math.max(1, Number(dischargeBedDays) || 1);
+      const targetWard = wards.find((w) => w.id === dischargingAdmission.wardId);
+      const isIcu = targetWard?.category === 'icu';
+      const bedDailyRate = isIcu ? 25000 : 10000;
+      const nursingFee = days * 3000;
+
+      const lines: InvoiceLine[] = [
+        {
+          id: `ln-ward-${Date.now()}-1`,
+          description: `Hospital Inpatient Stay (${days} day${days > 1 ? 's' : ''} in ${targetWard?.name || 'General Ward'}, Bed ${targetBed?.label || 'Bed'})`,
+          category: 'bed',
+          quantity: days,
+          unitPrice: bedDailyRate,
+          total: days * bedDailyRate,
+        },
+        {
+          id: `ln-ward-${Date.now()}-2`,
+          description: `Bedside Clinical Nursing & Vitals Monitoring (${days} days)`,
+          category: 'ward',
+          quantity: days,
+          unitPrice: 3000,
+          total: nursingFee,
+        },
+      ];
+      const subtotal = lines.reduce((acc, ln) => acc + ln.total, 0);
+
+      const activePolicy = offlineDb
+        .getInsurancePolicies()
+        .find((pol) => pol.patientId === dischargingAdmission.patientId && pol.status === 'active');
+      const coveragePct = activePolicy
+        ? activePolicy.coverageLevel === 'VIP'
+          ? 90
+          : activePolicy.coverageLevel === 'Premium'
+          ? 80
+          : 70
+        : 0;
+      const discount = activePolicy ? Math.round((subtotal * coveragePct) / 100) : 0;
+      const totalAmount = Math.max(0, subtotal - discount);
+
+      const createdInv = offlineDb.createInvoice({
+        patientId: dischargingAdmission.patientId,
+        patientName: dischargingAdmission.patientName,
+        issuedAt: new Date().toISOString(),
+        dueDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+        status: totalAmount === 0 ? 'paid' : 'unpaid',
+        lines,
+        subtotal,
+        tax: 0,
+        discount,
+        totalAmount,
+        balanceDue: totalAmount,
+        insurancePolicyId: activePolicy?.id,
+      });
+
+      billingMsg = ` · IPD Invoice ${createdInv.id.toUpperCase()} generated (${totalAmount.toLocaleString()} XAF due${
+        activePolicy ? `, ${activePolicy.provider} ${coveragePct}% insurance co-pay applied` : ''
+      })`;
+    }
+
     setDischargingAdmission(null);
     if (activeRoundsAdmission?.id === dischargingAdmission.id) {
       setActiveRoundsAdmission(null);
     }
     triggerRefresh(
-      `Discharged ${name}. Bed marked for bio-cleaning & sanitization.`
+      `Discharged ${name}. Bed marked for bio-cleaning & sanitization.${billingMsg}`
     );
   };
 
@@ -1040,6 +1108,41 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
                   required
                 />
+              </div>
+
+              {/* IPD Billing Reconciliation Checkbox */}
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                <label className="flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoBillDischarge}
+                    onChange={(e) => setAutoBillDischarge(e.target.checked)}
+                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                  />
+                  <Wallet className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                  <span>Auto-Generate Itemized Inpatient Stay Invoice</span>
+                </label>
+                {autoBillDischarge && (
+                  <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
+                    <div>
+                      <span className="block text-[11px] text-slate-500 font-medium">Billed Bed Days:</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="90"
+                        value={dischargeBedDays}
+                        onChange={(e) => setDischargeBedDays(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
+                      />
+                    </div>
+                    <div className="text-right flex flex-col justify-end">
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold">Estimated Gross:</span>
+                      <span className="font-mono font-bold text-slate-900 dark:text-white">
+                        {(dischargeBedDays * 13000).toLocaleString()} XAF
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

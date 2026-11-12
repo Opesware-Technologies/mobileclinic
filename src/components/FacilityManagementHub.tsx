@@ -1,0 +1,1495 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Facility Management Hub — Comprehensive Admin Panel, Facility Settings,
+ * Onboarding Wizard, HR Lifecycle Manager, Pricing/Accounting Ledger, and RBAC Matrix
+ * Developed by Opes Health Systems for MINSANTE Cameroon National Health Architecture
+ */
+
+import React, { useState, useMemo } from 'react';
+import {
+  Building2,
+  ShieldCheck,
+  Users,
+  BadgeDollarSign,
+  Lock,
+  Plus,
+  CheckCircle2,
+  AlertTriangle,
+  RefreshCw,
+  Phone,
+  Clock,
+  MapPin,
+  Save,
+  Check,
+  Calendar,
+  CreditCard,
+  UserCheck,
+  Briefcase,
+  Sliders,
+  DollarSign,
+  Receipt,
+  FileSpreadsheet,
+} from 'lucide-react';
+import {
+  Language,
+  FacilityAccountProfile,
+  StaffEmployee,
+  EmployeeLifecycleStage,
+  TariffPriceItem,
+  AccountingJournalEntry,
+} from '../types/index.ts';
+import { offlineDb } from '../db/offlineSqlEngine.ts';
+
+interface FacilityManagementHubProps {
+  language: Language;
+  onDataMutated?: () => void;
+  initialTab?: 'settings' | 'onboarding' | 'hr' | 'pricing' | 'rbac';
+}
+
+export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
+  initialTab = 'settings',
+  onDataMutated,
+}) => {
+  const [activeTab, setActiveTab] = useState<'settings' | 'onboarding' | 'hr' | 'pricing' | 'rbac'>(
+    initialTab
+  );
+
+  // Facility Profile State
+  const [facilityProfile, setFacilityProfile] = useState<FacilityAccountProfile>(() =>
+    offlineDb.getFacilityAccount()
+  );
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+
+  // Staff State
+  const [staffList, setStaffList] = useState<StaffEmployee[]>(() => offlineDb.getStaffEmployees());
+  const [staffFilter, setStaffFilter] = useState<'all' | EmployeeLifecycleStage>('all');
+  const [staffDepartmentFilter, setStaffDepartmentFilter] = useState<string>('all');
+  const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<StaffEmployee | null>(null);
+
+  // Tariff & Accounting State
+  const [tariffs, setTariffs] = useState<TariffPriceItem[]>(() => offlineDb.getTariffPricing());
+  const [journal, setJournal] = useState<AccountingJournalEntry[]>(() =>
+    offlineDb.getAccountingJournal()
+  );
+  const [editingTariff, setEditingTariff] = useState<TariffPriceItem | null>(null);
+  const [newTariffPrice, setNewTariffPrice] = useState<number>(0);
+
+  // RBAC State
+  const [rbacMatrix, setRbacMatrix] = useState(() => offlineDb.getRbacRoleMatrix());
+
+  // Onboarding Wizard State
+  const [onboardingStep, setOnboardingStep] = useState<number>(1);
+  const [onboardingForm, setOnboardingForm] = useState({
+    facilityName: '',
+    minSanteCode: '',
+    category: 'Sub-Divisional Hospital (CMA)',
+    region: 'Centre',
+    healthDistrict: 'Yaoundé II',
+    directorName: '',
+    directorPhone: '',
+    emergencyHotline: '',
+    bedCount: 24,
+    departments: ['General OPD', 'Maternity Ward', 'Clinical Lab', 'Dispensary'],
+    adminEmail: '',
+    adminPass: '',
+  });
+  const [onboardingCompleted, setOnboardingCompleted] = useState(false);
+
+  // Filtered staff
+  const filteredStaff = useMemo(() => {
+    return staffList.filter((s) => {
+      const matchStage = staffFilter === 'all' || s.status === staffFilter;
+      const matchDept = staffDepartmentFilter === 'all' || s.department === staffDepartmentFilter;
+      return matchStage && matchDept;
+    });
+  }, [staffList, staffFilter, staffDepartmentFilter]);
+
+  // Handlers
+  const handleSaveFacilityProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updated = offlineDb.updateFacilityAccount(facilityProfile);
+    setFacilityProfile(updated);
+    setSaveSuccessMsg('Facility profile and operational parameters saved to SQLite successfully');
+    setTimeout(() => setSaveSuccessMsg(null), 4000);
+    if (onDataMutated) onDataMutated();
+  };
+
+  const handleUpdateTariff = () => {
+    if (!editingTariff || newTariffPrice <= 0) return;
+    offlineDb.updateTariffPrice(editingTariff.id, { standardPriceXaf: newTariffPrice });
+    setTariffs(offlineDb.getTariffPricing());
+    setJournal(offlineDb.getAccountingJournal());
+    setEditingTariff(null);
+    if (onDataMutated) onDataMutated();
+  };
+
+  const handleToggleRbac = (roleKey: string, permCode: string) => {
+    offlineDb.toggleRbacPermission(roleKey, permCode);
+    setRbacMatrix(offlineDb.getRbacRoleMatrix());
+    if (onDataMutated) onDataMutated();
+  };
+
+  const handleSaveStaff = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStaff) return;
+
+    if (editingStaff.id) {
+      offlineDb.updateStaffEmployee(editingStaff.id, editingStaff);
+    } else {
+      offlineDb.createStaffEmployee({
+        fullName: editingStaff.fullName,
+        role: editingStaff.role,
+        systemAppRole: editingStaff.systemAppRole,
+        department: editingStaff.department,
+        contractType: editingStaff.contractType,
+        onmcLicenseNumber: editingStaff.onmcLicenseNumber,
+        licenseExpiryDate: editingStaff.licenseExpiryDate,
+        hireDate: editingStaff.hireDate || new Date().toISOString().split('T')[0],
+        phone: editingStaff.phone,
+        email: editingStaff.email,
+        status: editingStaff.status,
+        emergencyContact: editingStaff.emergencyContact,
+        annualLeaveDaysRemaining: editingStaff.annualLeaveDaysRemaining || 24,
+        lastAppraisalScore: editingStaff.lastAppraisalScore || 85,
+        assignedWard: editingStaff.assignedWard,
+      });
+    }
+
+    setStaffList(offlineDb.getStaffEmployees());
+    setIsStaffModalOpen(false);
+    setEditingStaff(null);
+    if (onDataMutated) onDataMutated();
+  };
+
+  const handleCompleteOnboarding = () => {
+    offlineDb.updateFacilityAccount({
+      facilityName: onboardingForm.facilityName,
+      minSanteCode: onboardingForm.minSanteCode,
+      region: onboardingForm.region,
+      healthDistrict: onboardingForm.healthDistrict,
+      directorName: onboardingForm.directorName,
+      directorPhone: onboardingForm.directorPhone,
+      emergencyHotline: onboardingForm.emergencyHotline,
+      totalBedCapacity: onboardingForm.bedCount,
+      onboardingStatus: 'completed',
+    });
+    setFacilityProfile(offlineDb.getFacilityAccount());
+    setOnboardingCompleted(true);
+    if (onDataMutated) onDataMutated();
+  };
+
+  return (
+    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
+      {/* Header Banner — Pure White / Dark Slate with Crisp Borders */}
+      <div className="glass-white p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+              <ShieldCheck className="w-3.5 h-3.5" /> MINSANTE Accredited Operations Hub
+            </span>
+            <span className="text-xs text-slate-500 font-mono">
+              Code: {facilityProfile.minSanteCode}
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
+            Admin & Facility Operations Command Center
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {facilityProfile.facilityName} &bull; {facilityProfile.healthDistrict} District (
+            {facilityProfile.region} Region) &bull; Edge Engine Online
+          </p>
+        </div>
+
+        {/* Global Tab Switcher */}
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+              activeTab === 'settings'
+                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Building2 className="w-3.5 h-3.5" /> Facility Settings
+          </button>
+          <button
+            onClick={() => setActiveTab('onboarding')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+              activeTab === 'onboarding'
+                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Sliders className="w-3.5 h-3.5" /> Onboarding Wizard
+          </button>
+          <button
+            onClick={() => setActiveTab('hr')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+              activeTab === 'hr'
+                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" /> HR & Staff ({staffList.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('pricing')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+              activeTab === 'pricing'
+                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <BadgeDollarSign className="w-3.5 h-3.5" /> Tariffs & Accounting
+          </button>
+          <button
+            onClick={() => setActiveTab('rbac')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+              activeTab === 'rbac'
+                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Lock className="w-3.5 h-3.5" /> RBAC Matrix
+          </button>
+        </div>
+      </div>
+
+      {/* TAB 1: FACILITY SETTINGS & ACCOUNT SETUP */}
+      {activeTab === 'settings' && (
+        <form onSubmit={handleSaveFacilityProfile} className="space-y-6">
+          {saveSuccessMsg && (
+            <div className="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{saveSuccessMsg}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Column 1 & 2: Main Facility Information */}
+            <div className="lg:col-span-2 space-y-6">
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+                <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                    Facility Legal Identity & MINSANTE Accreditation
+                  </h2>
+                  <span className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-600 dark:text-slate-400 font-mono">
+                    ID: {facilityProfile.id}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Operating Clinic Name
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.facilityName}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, facilityName: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Legal Registered Entity Name
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.legalEntityName}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, legalEntityName: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      MINSANTE National Health Code
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.minSanteCode}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, minSanteCode: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg font-mono"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Facility Category / Level
+                    </label>
+                    <select
+                      value={facilityProfile.facilityCategory}
+                      onChange={(e) =>
+                        setFacilityProfile({
+                          ...facilityProfile,
+                          facilityCategory: e.target.value as FacilityAccountProfile['facilityCategory'],
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                    >
+                      <option value="District Hospital">District Hospital (Hôpital de District)</option>
+                      <option value="Sub-Divisional Hospital (CMA)">
+                        Sub-Divisional Hospital (CMA)
+                      </option>
+                      <option value="Integrated Health Centre (CSI)">
+                        Integrated Health Centre (CSI)
+                      </option>
+                      <option value="Mobile Outreach Van">
+                        Mobile Outreach Van (Unité Médicale Mobile)
+                      </option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Health District Delegation
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.healthDistrict}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, healthDistrict: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Administrative Region
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.region}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, region: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Physical Street Address & Catchment Area
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.physicalAddress}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, physicalAddress: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Operational & Clinical Parameters */}
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                  <Clock className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                  Clinical Capacity & Emergency Contacts
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Operating Hours
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.operatingHours}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, operatingHours: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Emergency Hotline (24/7)
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.emergencyHotline}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, emergencyHotline: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Total Inpatient Beds
+                    </label>
+                    <input
+                      type="number"
+                      value={facilityProfile.totalBedCapacity}
+                      onChange={(e) =>
+                        setFacilityProfile({
+                          ...facilityProfile,
+                          totalBedCapacity: parseInt(e.target.value, 10) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Medical Director
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.directorName}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, directorName: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Director Phone
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityProfile.directorPhone}
+                      onChange={(e) =>
+                        setFacilityProfile({ ...facilityProfile, directorPhone: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Active Ambulances
+                    </label>
+                    <input
+                      type="number"
+                      value={facilityProfile.activeAmbulances}
+                      onChange={(e) =>
+                        setFacilityProfile({
+                          ...facilityProfile,
+                          activeAmbulances: parseInt(e.target.value, 10) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-lg tabular-nums"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 3: Edge Vault, Accreditation, and Action Button */}
+            <div className="space-y-6">
+              <div className="glass-green p-5 rounded-xl shadow-xs space-y-4">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-teal-100" />
+                  <h3 className="font-semibold text-sm">MINSANTE Edge Vault</h3>
+                </div>
+                <div className="text-xs space-y-2 opacity-95 text-teal-50">
+                  <p>
+                    <strong>License:</strong> {facilityProfile.licenseNumber}
+                  </p>
+                  <p>
+                    <strong>Valid Until:</strong> {facilityProfile.licenseValidUntil}
+                  </p>
+                  <p>
+                    <strong>DHIS2 Org Unit:</strong>{' '}
+                    <span className="font-mono">{facilityProfile.dhis2OrgUnitCode}</span>
+                  </p>
+                  <p>
+                    <strong>Sync Frequency:</strong> Every {facilityProfile.syncIntervalMinutes} min
+                  </p>
+                  <p>
+                    <strong>Currency:</strong> {facilityProfile.currency} (Central African CFA Franc)
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-teal-700/50">
+                  <span className="inline-block px-2.5 py-1 text-xs font-semibold bg-emerald-600 rounded text-white">
+                    Operational Status: Active & Compliant
+                  </span>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Save Changes</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Updates are saved immediately to local SQLite edge storage and queued for central
+                  MINSANTE server synchronization.
+                </p>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 px-4 bg-teal-800 hover:bg-teal-900 text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Save className="w-4 h-4" /> Save Facility Profile
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* TAB 2: FACILITY ONBOARDING FLOW & WIZARD */}
+      {activeTab === 'onboarding' && (
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs p-6 space-y-6">
+          <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              Health Facility Onboarding Wizard
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              5-step guided enrollment workflow for new sub-divisional hospitals, health centres, or mobile clinic outreach vans.
+            </p>
+          </div>
+
+          {/* Stepper Header */}
+          <div className="grid grid-cols-5 gap-2 text-center text-xs">
+            {[
+              '1. Accreditation',
+              '2. Departments',
+              '3. Tariffs & Fees',
+              '4. Staff Setup',
+              '5. Edge Activation',
+            ].map((stepLabel, idx) => {
+              const stepNum = idx + 1;
+              const isDone = onboardingStep > stepNum;
+              const isCurrent = onboardingStep === stepNum;
+              return (
+                <div
+                  key={idx}
+                  className={`p-2.5 rounded-lg border text-xs font-medium transition-all ${
+                    isDone
+                      ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-300'
+                      : isCurrent
+                      ? 'bg-white dark:bg-slate-800 border-teal-700 text-teal-800 dark:text-teal-300 font-semibold'
+                      : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-400'
+                  }`}
+                >
+                  {isDone ? <Check className="w-3.5 h-3.5 mx-auto mb-1 text-teal-700" /> : null}
+                  {stepLabel}
+                </div>
+              );
+            })}
+          </div>
+
+          {onboardingCompleted ? (
+            <div className="p-8 text-center space-y-4 max-w-lg mx-auto">
+              <div className="w-14 h-14 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-300 dark:border-emerald-800">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                Facility Successfully Onboarded!
+              </h3>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                {onboardingForm.facilityName} is now fully provisioned on the Opes Health Systems
+                edge network. MINSANTE DHIS2 unit code registered.
+              </p>
+              <button
+                onClick={() => {
+                  setOnboardingCompleted(false);
+                  setOnboardingStep(1);
+                  setActiveTab('settings');
+                }}
+                className="px-5 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-lg text-sm font-semibold"
+              >
+                Go to Facility Dashboard
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Step 1 */}
+              {onboardingStep === 1 && (
+                <div className="space-y-4 max-w-2xl">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Step 1: Facility Registration & Official Accreditation
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Facility Name *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. CMA d'Akwa Outreach Unit"
+                        value={onboardingForm.facilityName}
+                        onChange={(e) =>
+                          setOnboardingForm({ ...onboardingForm, facilityName: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        MINSANTE Hospital Code *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. MIN-LT-2026-402"
+                        value={onboardingForm.minSanteCode}
+                        onChange={(e) =>
+                          setOnboardingForm({ ...onboardingForm, minSanteCode: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Administrative Region
+                      </label>
+                      <select
+                        value={onboardingForm.region}
+                        onChange={(e) =>
+                          setOnboardingForm({ ...onboardingForm, region: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg"
+                      >
+                        <option value="Centre">Centre (Yaoundé)</option>
+                        <option value="Littoral">Littoral (Douala)</option>
+                        <option value="West">West (Bafoussam)</option>
+                        <option value="North West">North West (Bamenda)</option>
+                        <option value="South West">South West (Buea)</option>
+                        <option value="North">North (Garoua)</option>
+                        <option value="Far North">Far North (Maroua)</option>
+                        <option value="Adamawa">Adamawa (Ngaoundéré)</option>
+                        <option value="East">East (Bertoua)</option>
+                        <option value="South">South (Ebolowa)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Health District
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Deido Health District"
+                        value={onboardingForm.healthDistrict}
+                        onChange={(e) =>
+                          setOnboardingForm({ ...onboardingForm, healthDistrict: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 2 */}
+              {onboardingStep === 2 && (
+                <div className="space-y-4 max-w-2xl">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Step 2: Clinical Departments & Wards
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Select the active departments running in this facility.
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {[
+                      'General OPD',
+                      'Triage & Emergency',
+                      'Maternity & Labor Ward',
+                      'Pediatric Ward',
+                      'Clinical Laboratory',
+                      'Pharmacy Store',
+                      'Minor Surgery Theatre',
+                      'Immunization & EPI',
+                      'Mobile Outreach Van',
+                    ].map((dept) => {
+                      const isSelected = onboardingForm.departments.includes(dept);
+                      return (
+                        <button
+                          key={dept}
+                          type="button"
+                          onClick={() => {
+                            if (isSelected) {
+                              setOnboardingForm({
+                                ...onboardingForm,
+                                departments: onboardingForm.departments.filter((d) => d !== dept),
+                              });
+                            } else {
+                              setOnboardingForm({
+                                ...onboardingForm,
+                                departments: [...onboardingForm.departments, dept],
+                              });
+                            }
+                          }}
+                          className={`p-3 text-left text-xs rounded-lg border flex items-center justify-between ${
+                            isSelected
+                              ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-600 text-teal-800 dark:text-teal-300 font-semibold'
+                              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <span>{dept}</span>
+                          {isSelected ? <Check className="w-3.5 h-3.5 text-teal-700" /> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Step 3 */}
+              {onboardingStep === 3 && (
+                <div className="space-y-4 max-w-2xl">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Step 3: Initial Tariffs & Accounting Integration
+                  </h3>
+                  <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+                    <p className="font-semibold text-slate-800 dark:text-slate-200">
+                      Standard MINSANTE Public Health Tariff Model Pre-configured:
+                    </p>
+                    <ul className="list-disc pl-5 space-y-1 text-slate-600 dark:text-slate-400">
+                      <li>General Consultation: 1,500 XAF (Account 7061)</li>
+                      <li>Inpatient Bed Day: 3,000 XAF (Account 7063)</li>
+                      <li>Malaria RDT: 500 XAF (Account 7062)</li>
+                      <li>CNPS Universal Co-Pay standard: 80% coverage on registered insured patients</li>
+                    </ul>
+                    <p className="text-slate-500 italic">
+                      Tariffs will link automatically to the General Ledger Journal upon onboarding.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 4 */}
+              {onboardingStep === 4 && (
+                <div className="space-y-4 max-w-2xl">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Step 4: Medical Director & Administrative Access
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Medical Director Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Dr. Jean Paul Mbarga"
+                        value={onboardingForm.directorName}
+                        onChange={(e) =>
+                          setOnboardingForm({ ...onboardingForm, directorName: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Director Contact Phone *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="+237 677 000 000"
+                        value={onboardingForm.directorPhone}
+                        onChange={(e) =>
+                          setOnboardingForm({ ...onboardingForm, directorPhone: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        24/7 Emergency Line
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="+237 222 000 112"
+                        value={onboardingForm.emergencyHotline}
+                        onChange={(e) =>
+                          setOnboardingForm({ ...onboardingForm, emergencyHotline: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Inpatient Bed Capacity
+                      </label>
+                      <input
+                        type="number"
+                        value={onboardingForm.bedCount}
+                        onChange={(e) =>
+                          setOnboardingForm({
+                            ...onboardingForm,
+                            bedCount: parseInt(e.target.value, 10) || 0,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-sm rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 5 */}
+              {onboardingStep === 5 && (
+                <div className="space-y-4 max-w-2xl">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Step 5: Edge Encryption & Network Activation
+                  </h3>
+                  <div className="p-4 bg-teal-50 dark:bg-teal-950/40 rounded-lg border border-teal-200 dark:border-teal-800 text-xs space-y-2 text-teal-900 dark:text-teal-200">
+                    <p className="font-semibold flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-teal-700" />
+                      Offline First SQLite Database Provisioning Ready
+                    </p>
+                    <p>
+                      Clicking <strong>Complete Onboarding</strong> creates the facility encryption key, seeds the clinical registers, and marks this facility as operational under the MINSANTE national registry.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Nav buttons */}
+              <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={onboardingStep === 1}
+                  onClick={() => setOnboardingStep((s) => s - 1)}
+                  className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                {onboardingStep < 5 ? (
+                  <button
+                    type="button"
+                    onClick={() => setOnboardingStep((s) => s + 1)}
+                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-teal-800 text-white hover:bg-teal-900"
+                  >
+                    Next Step
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCompleteOnboarding}
+                    className="px-5 py-2 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4" /> Complete Onboarding & Activate
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: HR & STAFF LIFECYCLE MANAGEMENT */}
+      {activeTab === 'hr' && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Users className="w-4 h-4 text-teal-700" />
+                Staff Directory & Employee Lifecycle Manager
+              </h2>
+              <p className="text-xs text-slate-500">
+                Manage recruitment, ONMC licensing, active contracts, appraisal ratings, and offboarding.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                setEditingStaff({
+                  id: '',
+                  employeeNumber: '',
+                  fullName: '',
+                  role: 'Senior Clinician',
+                  systemAppRole: 'clinician',
+                  department: 'Clinical OPD',
+                  contractType: 'Permanent (CDI)',
+                  onmcLicenseNumber: 'ONMC-2026-',
+                  licenseExpiryDate: '2027-12-31',
+                  hireDate: new Date().toISOString().split('T')[0],
+                  phone: '+237 6',
+                  email: '',
+                  status: 'onboarding',
+                  emergencyContact: '',
+                  annualLeaveDaysRemaining: 24,
+                  lastAppraisalScore: 85,
+                });
+                setIsStaffModalOpen(true);
+              }}
+              className="py-2 px-3.5 bg-teal-800 hover:bg-teal-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 self-start"
+            >
+              <Plus className="w-3.5 h-3.5" /> Onboard New Employee
+            </button>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <span>Lifecycle Status:</span>
+              <select
+                value={staffFilter}
+                onChange={(e) => setStaffFilter(e.target.value as any)}
+                className="px-2.5 py-1.5 text-xs rounded-lg"
+              >
+                <option value="all">All Stages ({staffList.length})</option>
+                <option value="active">Active Duty</option>
+                <option value="onboarding">Onboarding</option>
+                <option value="leave">On Leave</option>
+                <option value="appraisal">Appraisal Due</option>
+                <option value="offboarded">Offboarded</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <span>Department:</span>
+              <select
+                value={staffDepartmentFilter}
+                onChange={(e) => setStaffDepartmentFilter(e.target.value)}
+                className="px-2.5 py-1.5 text-xs rounded-lg"
+              >
+                <option value="all">All Departments</option>
+                <option value="Clinical OPD">Clinical OPD</option>
+                <option value="Inpatient IPD">Inpatient IPD</option>
+                <option value="Pharmacy">Pharmacy</option>
+                <option value="Laboratory">Laboratory</option>
+                <option value="Revenue & Administration">Revenue & Administration</option>
+                <option value="Outreach Van">Outreach Van</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Staff Table */}
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                  <tr>
+                    <th className="py-3 px-4">Employee</th>
+                    <th className="py-3 px-4">Role & Dept</th>
+                    <th className="py-3 px-4">Contract</th>
+                    <th className="py-3 px-4">ONMC License</th>
+                    <th className="py-3 px-4">Appraisal</th>
+                    <th className="py-3 px-4">Leave Days</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredStaff.map((emp) => (
+                    <tr key={emp.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-slate-900 dark:text-white">
+                          {emp.fullName}
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono">
+                          {emp.employeeNumber} &bull; {emp.phone}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-slate-800 dark:text-slate-200">{emp.role}</div>
+                        <div className="text-[11px] text-slate-500">{emp.department}</div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                          {emp.contractType}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-mono text-slate-700 dark:text-slate-300 font-medium">
+                          {emp.onmcLicenseNumber}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          Exp: {emp.licenseExpiryDate}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        {emp.lastAppraisalScore ? (
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`font-semibold tabular-nums ${
+                                emp.lastAppraisalScore >= 80
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : emp.lastAppraisalScore >= 65
+                                  ? 'text-amber-600'
+                                  : 'text-rose-600'
+                              }`}
+                            >
+                              {emp.lastAppraisalScore}%
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 italic">Pending</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-mono tabular-nums">
+                        {emp.annualLeaveDaysRemaining} days
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            emp.status === 'active'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                              : emp.status === 'onboarding'
+                              ? 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
+                              : emp.status === 'leave'
+                              ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                              : emp.status === 'appraisal'
+                              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {emp.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          onClick={() => {
+                            setEditingStaff(emp);
+                            setIsStaffModalOpen(true);
+                          }}
+                          className="px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-400 hover:underline"
+                        >
+                          Edit Profile
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: PRICING TARIFFS & GENERAL LEDGER ACCOUNTING */}
+      {activeTab === 'pricing' && (
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <BadgeDollarSign className="w-4 h-4 text-teal-700" />
+                  Dynamic Tariff Pricing & Financial Ledger Integration
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Every price revision automatically records double-entry journal vouchers to hospital general ledger accounts.
+                </p>
+              </div>
+              <span className="text-xs px-2.5 py-1 rounded bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-800">
+                OHADA / MINSANTE Standard
+              </span>
+            </div>
+
+            {/* Tariffs Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                  <tr>
+                    <th className="py-3 px-4">MINSANTE Code</th>
+                    <th className="py-3 px-4">Clinical Service Item</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Standard Price</th>
+                    <th className="py-3 px-4">CNPS Co-Pay</th>
+                    <th className="py-3 px-4">Subsidized Price</th>
+                    <th className="py-3 px-4">GL Account</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {tariffs.map((tariff) => (
+                    <tr key={tariff.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                      <td className="py-3 px-4 font-mono font-medium text-slate-700 dark:text-slate-300">
+                        {tariff.minsanteTariffCode}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+                        {tariff.name}
+                      </td>
+                      <td className="py-3 px-4 capitalize text-slate-600 dark:text-slate-400">
+                        {tariff.category}
+                      </td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                        {tariff.standardPriceXaf.toLocaleString()} XAF
+                      </td>
+                      <td className="py-3 px-4 font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
+                        {tariff.cnpsCoPayPercentage}%
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-400 tabular-nums">
+                        {tariff.subsidizedPriceXaf.toLocaleString()} XAF
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="font-mono text-[11px] text-teal-800 dark:text-teal-300 font-semibold">
+                          {tariff.ledgerAccountCode}
+                        </span>
+                        <div className="text-[10px] text-slate-500">{tariff.ledgerAccountName}</div>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          onClick={() => {
+                            setEditingTariff(tariff);
+                            setNewTariffPrice(tariff.standardPriceXaf);
+                          }}
+                          className="px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-400 hover:underline"
+                        >
+                          Revise Price
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Real-time General Ledger Journal View */}
+          <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-teal-700" />
+                Live General Ledger Journal (Double-Entry Accounting)
+              </h3>
+              <span className="text-xs text-slate-500">
+                {journal.length} Vouchers Recorded
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                  <tr>
+                    <th className="py-2.5 px-3">Voucher #</th>
+                    <th className="py-2.5 px-3">Date</th>
+                    <th className="py-2.5 px-3">Description</th>
+                    <th className="py-2.5 px-3">Debit Account</th>
+                    <th className="py-2.5 px-3">Credit Account</th>
+                    <th className="py-2.5 px-3 text-right">Amount (XAF)</th>
+                    <th className="py-2.5 px-3">Recorded By</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-[11px]">
+                  {journal.slice(0, 8).map((jrn) => (
+                    <tr key={jrn.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                      <td className="py-2 px-3 font-semibold text-teal-800 dark:text-teal-400">
+                        {jrn.voucherNumber}
+                      </td>
+                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400">
+                        {jrn.entryDate.split('T')[0]}
+                      </td>
+                      <td className="py-2 px-3 font-sans text-slate-800 dark:text-slate-200 max-w-xs truncate">
+                        {jrn.description}
+                      </td>
+                      <td className="py-2 px-3 text-slate-700 dark:text-slate-300">
+                        {jrn.accountDebitCode} ({jrn.accountDebitName})
+                      </td>
+                      <td className="py-2 px-3 text-slate-700 dark:text-slate-300">
+                        {jrn.accountCreditCode} ({jrn.accountCreditName})
+                      </td>
+                      <td className="py-2 px-3 text-right font-bold text-slate-900 dark:text-white tabular-nums">
+                        {jrn.amountXaf.toLocaleString()}
+                      </td>
+                      <td className="py-2 px-3 font-sans text-slate-500">
+                        {jrn.recordedBy}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: RBAC (ROLE-BASED ACCESS CONTROL MATRIX) */}
+      {activeTab === 'rbac' && (
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Lock className="w-4 h-4 text-teal-700" />
+              Role-Based Access Control (RBAC Matrix)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Interactive permission matrix across clinical and operational staff tiers. Click any permission cell to toggle active access.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                <tr>
+                  <th className="py-3 px-4 border-r border-slate-200 dark:border-slate-800 font-bold">
+                    Permission Scope
+                  </th>
+                  {rbacMatrix.map((role) => (
+                    <th
+                      key={role.roleKey}
+                      className="py-3 px-3 text-center border-r border-slate-200 dark:border-slate-800"
+                    >
+                      <div className="font-bold text-slate-900 dark:text-white">{role.name}</div>
+                      <div className="text-[10px] text-slate-500 font-normal">{role.description}</div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {rbacMatrix[0]?.permissions.map((perm) => (
+                  <tr key={perm.code} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                    <td className="py-2.5 px-4 border-r border-slate-200 dark:border-slate-800 font-medium text-slate-800 dark:text-slate-200">
+                      <div>{perm.label}</div>
+                      <div className="text-[10px] font-mono text-slate-400">{perm.code}</div>
+                    </td>
+                    {rbacMatrix.map((role) => {
+                      const rolePerm = role.permissions.find((p) => p.code === perm.code);
+                      const isAllowed = rolePerm?.allowed ?? false;
+                      return (
+                        <td
+                          key={role.roleKey}
+                          className="py-2 px-3 text-center border-r border-slate-200 dark:border-slate-800"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleToggleRbac(role.roleKey, perm.code)}
+                            className={`w-7 h-7 rounded-md inline-flex items-center justify-center transition-all ${
+                              isAllowed
+                                ? 'bg-teal-700 text-white shadow-xs'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600 hover:text-slate-500'
+                            }`}
+                            title={`Toggle ${perm.label} for ${role.name}`}
+                          >
+                            <Check className={`w-4 h-4 ${isAllowed ? 'opacity-100' : 'opacity-0'}`} />
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Price Revision Modal */}
+      {editingTariff && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-700 p-6 max-w-md w-full shadow-lg space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              Revise Official Tariff Price
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              {editingTariff.name} ({editingTariff.minsanteTariffCode})
+            </p>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                New Standard Price (XAF)
+              </label>
+              <input
+                type="number"
+                value={newTariffPrice}
+                onChange={(e) => setNewTariffPrice(parseInt(e.target.value, 10) || 0)}
+                className="w-full px-3 py-2 text-sm rounded-lg font-mono font-bold tabular-nums"
+              />
+            </div>
+            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg text-xs space-y-1 text-slate-600 dark:text-slate-400">
+              <p>
+                <strong>Accounting Impact:</strong> Price difference will immediately be logged to General Ledger Account{' '}
+                <span className="font-mono text-teal-800 dark:text-teal-300 font-semibold">
+                  {editingTariff.ledgerAccountCode}
+                </span>{' '}
+                ({editingTariff.ledgerAccountName}).
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingTariff(null)}
+                className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleUpdateTariff}
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-teal-800 text-white hover:bg-teal-900"
+              >
+                Post Revision to Ledger
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Staff Edit / Onboard Modal */}
+      {isStaffModalOpen && editingStaff && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveStaff}
+            className="bg-white dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-700 p-6 max-w-xl w-full shadow-lg space-y-4 max-h-[90vh] overflow-y-auto"
+          >
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              {editingStaff.id ? 'Edit Employee Profile' : 'Onboard New Staff Member'}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="sm:col-span-2">
+                <label className="block font-semibold mb-1">Full Legal Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingStaff.fullName}
+                  onChange={(e) => setEditingStaff({ ...editingStaff, fullName: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Clinical / Admin Role</label>
+                <select
+                  value={editingStaff.role}
+                  onChange={(e) =>
+                    setEditingStaff({ ...editingStaff, role: e.target.value as any })
+                  }
+                  className="w-full px-3 py-2 rounded-lg"
+                >
+                  <option value="Medical Director">Medical Director</option>
+                  <option value="Senior Clinician">Senior Clinician</option>
+                  <option value="Triage Nurse">Triage Nurse</option>
+                  <option value="Head Pharmacist">Head Pharmacist</option>
+                  <option value="Lab Scientist">Lab Scientist</option>
+                  <option value="Billing & Cashier">Billing & Cashier</option>
+                  <option value="Ward Matron">Ward Matron</option>
+                  <option value="Community Agent">Community Agent</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Department</label>
+                <select
+                  value={editingStaff.department}
+                  onChange={(e) =>
+                    setEditingStaff({ ...editingStaff, department: e.target.value as any })
+                  }
+                  className="w-full px-3 py-2 rounded-lg"
+                >
+                  <option value="Clinical OPD">Clinical OPD</option>
+                  <option value="Inpatient IPD">Inpatient IPD</option>
+                  <option value="Pharmacy">Pharmacy</option>
+                  <option value="Laboratory">Laboratory</option>
+                  <option value="Revenue & Administration">Revenue & Administration</option>
+                  <option value="Outreach Van">Outreach Van</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Contract Type</label>
+                <select
+                  value={editingStaff.contractType}
+                  onChange={(e) =>
+                    setEditingStaff({ ...editingStaff, contractType: e.target.value as any })
+                  }
+                  className="w-full px-3 py-2 rounded-lg"
+                >
+                  <option value="Permanent (CDI)">Permanent (CDI)</option>
+                  <option value="Fixed-Term (CDD)">Fixed-Term (CDD)</option>
+                  <option value="Ministry Civil Servant">Ministry Civil Servant</option>
+                  <option value="Community Volunteer">Community Volunteer</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Lifecycle Status</label>
+                <select
+                  value={editingStaff.status}
+                  onChange={(e) =>
+                    setEditingStaff({ ...editingStaff, status: e.target.value as any })
+                  }
+                  className="w-full px-3 py-2 rounded-lg"
+                >
+                  <option value="active">Active Duty</option>
+                  <option value="onboarding">Onboarding</option>
+                  <option value="leave">On Leave</option>
+                  <option value="appraisal">Appraisal Scheduled</option>
+                  <option value="offboarded">Offboarded</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">ONMC Medical License #</label>
+                <input
+                  type="text"
+                  value={editingStaff.onmcLicenseNumber}
+                  onChange={(e) =>
+                    setEditingStaff({ ...editingStaff, onmcLicenseNumber: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-lg font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">License Expiry Date</label>
+                <input
+                  type="date"
+                  value={editingStaff.licenseExpiryDate}
+                  onChange={(e) =>
+                    setEditingStaff({ ...editingStaff, licenseExpiryDate: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-lg font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Phone Number</label>
+                <input
+                  type="tel"
+                  value={editingStaff.phone}
+                  onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Email Address</label>
+                <input
+                  type="email"
+                  value={editingStaff.email}
+                  onChange={(e) => setEditingStaff({ ...editingStaff, email: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Performance Appraisal (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={editingStaff.lastAppraisalScore || 85}
+                  onChange={(e) =>
+                    setEditingStaff({
+                      ...editingStaff,
+                      lastAppraisalScore: parseInt(e.target.value, 10) || 0,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-lg tabular-nums font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Leave Balance (Days)</label>
+                <input
+                  type="number"
+                  value={editingStaff.annualLeaveDaysRemaining}
+                  onChange={(e) =>
+                    setEditingStaff({
+                      ...editingStaff,
+                      annualLeaveDaysRemaining: parseInt(e.target.value, 10) || 0,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-lg tabular-nums font-mono"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setIsStaffModalOpen(false)}
+                className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-teal-800 text-white hover:bg-teal-900"
+              >
+                Save Staff Record
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

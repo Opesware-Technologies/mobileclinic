@@ -54,6 +54,10 @@ import {
   PlatformSubscription,
   PaymentGatewayConfig,
   GatewayApiLog,
+  FacilityAccountProfile,
+  StaffEmployee,
+  TariffPriceItem,
+  AccountingJournalEntry,
 } from '../types/index.ts';
 import {
   INITIAL_INVOICES,
@@ -78,6 +82,14 @@ import {
   INITIAL_GATEWAY_CONFIGS,
   INITIAL_GATEWAY_LOGS,
 } from './initialHospitalData.ts';
+import {
+  DEFAULT_FACILITY_ACCOUNT,
+  INITIAL_STAFF_EMPLOYEES,
+  INITIAL_TARIFF_PRICES,
+  INITIAL_ACCOUNTING_JOURNAL,
+  INITIAL_RBAC_ROLES,
+  RbacRoleMatrixItem,
+} from './enterpriseFacilityData.ts';
 
 const STORAGE_KEY = 'mobileemr_offline_sql_db_v3';
 
@@ -119,6 +131,11 @@ interface DatabaseState {
   platformSubscriptions?: PlatformSubscription[];
   gatewayConfigs?: PaymentGatewayConfig[];
   gatewayLogs?: GatewayApiLog[];
+  facilityAccount?: FacilityAccountProfile;
+  staffEmployees?: StaffEmployee[];
+  tariffPrices?: TariffPriceItem[];
+  accountingJournal?: AccountingJournalEntry[];
+  rbacRoles?: RbacRoleMatrixItem[];
 }
 
 export const INITIAL_USERS: UserAccount[] = [
@@ -3346,6 +3363,25 @@ class OfflineSqlEngine {
     return this.state.alerts || INITIAL_ALERTS;
   }
 
+  public createPublicHealthAlert(
+    alertData: Omit<PublicHealthAlert, 'id' | 'publishedDate'>
+  ): PublicHealthAlert {
+    const newAlert: PublicHealthAlert = {
+      ...alertData,
+      id: `pha-${Date.now()}`,
+      publishedDate: new Date().toISOString().split('T')[0],
+    };
+    const current = this.state.alerts || INITIAL_ALERTS;
+    this.state.alerts = [newAlert, ...current];
+    this.saveState();
+    this.logActivity(
+      'UPDATE_SYSTEM_CONFIG',
+      `Published MINSANTE COUSP surveillance advisory: ${newAlert.title} (${newAlert.severity.toUpperCase()})`,
+      newAlert.id
+    );
+    return newAlert;
+  }
+
   public getRemoteConsults(): RemoteConsultRequest[] {
     return this.state.remoteConsults || INITIAL_REMOTE_CONSULTS;
   }
@@ -3632,6 +3668,153 @@ class OfflineSqlEngine {
       order.patientId
     );
 
+    return true;
+  }
+
+  // --- Enterprise Facility Account Profile ---
+  public getFacilityAccount(): FacilityAccountProfile {
+    if (!this.state.facilityAccount) {
+      this.state.facilityAccount = { ...DEFAULT_FACILITY_ACCOUNT };
+    }
+    return this.state.facilityAccount;
+  }
+
+  public updateFacilityAccount(updates: Partial<FacilityAccountProfile>): FacilityAccountProfile {
+    const current = this.getFacilityAccount();
+    this.state.facilityAccount = { ...current, ...updates };
+    this.saveState();
+    this.logActivity('UPDATE_FACILITY', `Updated facility account profile: ${this.state.facilityAccount.facilityName}`);
+    return this.state.facilityAccount;
+  }
+
+  // --- HR & Staff Lifecycle Management ---
+  public getStaffEmployees(): StaffEmployee[] {
+    if (!this.state.staffEmployees || this.state.staffEmployees.length === 0) {
+      this.state.staffEmployees = [...INITIAL_STAFF_EMPLOYEES];
+    }
+    return this.state.staffEmployees;
+  }
+
+  public createStaffEmployee(employee: Omit<StaffEmployee, 'id' | 'employeeNumber'>): StaffEmployee {
+    const existing = this.getStaffEmployees();
+    const newEmployee: StaffEmployee = {
+      ...employee,
+      id: `emp-${Date.now()}`,
+      employeeNumber: `EMP-2026-${String(existing.length + 1).padStart(3, '0')}`,
+    };
+    this.state.staffEmployees = [newEmployee, ...existing];
+    this.saveState();
+    this.logActivity('CREATE_STAFF', `Onboarded employee ${newEmployee.fullName} (${newEmployee.role})`);
+    return newEmployee;
+  }
+
+  public updateStaffEmployee(id: string, updates: Partial<StaffEmployee>): boolean {
+    const staff = [...this.getStaffEmployees()];
+    const index = staff.findIndex((e) => e.id === id);
+    if (index === -1) return false;
+    staff[index] = { ...staff[index], ...updates };
+    this.state.staffEmployees = staff;
+    this.saveState();
+    this.logActivity('UPDATE_STAFF', `Updated staff record for ${staff[index].fullName}`);
+    return true;
+  }
+
+  public deleteStaffEmployee(id: string): boolean {
+    const staff = this.getStaffEmployees().filter((e) => e.id !== id);
+    this.state.staffEmployees = staff;
+    this.saveState();
+    this.logActivity('DELETE_STAFF', `Archived staff member ID ${id}`);
+    return true;
+  }
+
+  // --- Dynamic Tariff Pricing & Ledger Accounting ---
+  public getTariffPricing(): TariffPriceItem[] {
+    if (!this.state.tariffPrices || this.state.tariffPrices.length === 0) {
+      this.state.tariffPrices = [...INITIAL_TARIFF_PRICES];
+    }
+    return this.state.tariffPrices;
+  }
+
+  public updateTariffPrice(id: string, updates: Partial<TariffPriceItem>): boolean {
+    const tariffs = [...this.getTariffPricing()];
+    const index = tariffs.findIndex((t) => t.id === id);
+    if (index === -1) return false;
+
+    const oldPrice = tariffs[index].standardPriceXaf;
+    tariffs[index] = {
+      ...tariffs[index],
+      ...updates,
+      lastModifiedAt: new Date().toISOString(),
+    };
+    this.state.tariffPrices = tariffs;
+    this.saveState();
+
+    // Auto-record accounting adjustment in journal if price changed
+    if (updates.standardPriceXaf && updates.standardPriceXaf !== oldPrice) {
+      this.recordJournalEntry({
+        transactionType: 'tariff_adjustment',
+        accountDebitCode: tariffs[index].ledgerAccountCode,
+        accountDebitName: tariffs[index].ledgerAccountName,
+        accountCreditCode: '311000',
+        accountCreditName: 'Operating Tariff Variance',
+        amountXaf: Math.abs(updates.standardPriceXaf - oldPrice),
+        referenceId: tariffs[index].minsanteTariffCode,
+        description: `Tariff update for ${tariffs[index].name} (${oldPrice.toLocaleString()} -> ${updates.standardPriceXaf.toLocaleString()} XAF)`,
+        recordedBy: this.state.currentUser?.fullName || 'Financial Administrator',
+      });
+    }
+
+    this.logActivity(
+      'UPDATE_TARIFF',
+      `Updated tariff ${tariffs[index].minsanteTariffCode} (${tariffs[index].name}) to ${tariffs[index].standardPriceXaf} XAF`
+    );
+    return true;
+  }
+
+  public getAccountingJournal(): AccountingJournalEntry[] {
+    if (!this.state.accountingJournal || this.state.accountingJournal.length === 0) {
+      this.state.accountingJournal = [...INITIAL_ACCOUNTING_JOURNAL];
+    }
+    return this.state.accountingJournal;
+  }
+
+  public recordJournalEntry(
+    entry: Omit<AccountingJournalEntry, 'id' | 'entryDate' | 'voucherNumber'>
+  ): AccountingJournalEntry {
+    const existing = this.getAccountingJournal();
+    const now = new Date().toISOString();
+    const newEntry: AccountingJournalEntry = {
+      ...entry,
+      id: `gl-${Date.now()}`,
+      entryDate: now,
+      voucherNumber: `JRN-2026-11-${String(existing.length + 1).padStart(3, '0')}`,
+    };
+    this.state.accountingJournal = [newEntry, ...existing];
+    this.saveState();
+    return newEntry;
+  }
+
+  // --- Role-Based Access Control (RBAC) ---
+  public getRbacRoleMatrix(): RbacRoleMatrixItem[] {
+    if (!this.state.rbacRoles || this.state.rbacRoles.length === 0) {
+      this.state.rbacRoles = [...INITIAL_RBAC_ROLES];
+    }
+    return this.state.rbacRoles;
+  }
+
+  public toggleRbacPermission(roleKey: string, permCode: string): boolean {
+    const roles = [...this.getRbacRoleMatrix()];
+    const roleIndex = roles.findIndex((r) => r.roleKey === roleKey);
+    if (roleIndex === -1) return false;
+
+    const role = { ...roles[roleIndex] };
+    role.permissions = role.permissions.map((p) =>
+      p.code === permCode ? { ...p, allowed: !p.allowed } : p
+    );
+    roles[roleIndex] = role;
+    this.state.rbacRoles = roles;
+    this.saveState();
+    this.logActivity('UPDATE_RBAC', `Toggled permission ${permCode} for role ${role.name}`);
     return true;
   }
 }

@@ -1169,7 +1169,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       </div>
 
       {/* SQLite Database Full Backup & SQL Export Engine Panel */}
-      <div className="bg-gradient-to-br from-slate-900 to-slate-950 text-white border border-slate-800 rounded-2xl p-6 shadow-md space-y-5">
+      <div className="bg-slate-900 text-white border border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="p-3 bg-teal-500/20 rounded-xl text-teal-400 border border-teal-500/30 shrink-0">

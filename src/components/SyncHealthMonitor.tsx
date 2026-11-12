@@ -164,7 +164,7 @@ export const SyncHealthMonitor: React.FC<SyncHealthMonitorProps> = ({
       <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-850/40">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-xs">
-            <Radio className="w-5 h-5 animate-pulse" />
+            <Radio className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -291,7 +291,7 @@ export const SyncHealthMonitor: React.FC<SyncHealthMonitorProps> = ({
           <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
             <span className="uppercase text-[10px] font-bold tracking-wider">Merge Health Status</span>
             {diagnosticLogs.length > 0 ? (
-              <AlertCircle className="w-4 h-4 text-rose-500 animate-pulse" />
+              <AlertCircle className="w-4 h-4 text-rose-500" />
             ) : (
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
             )}

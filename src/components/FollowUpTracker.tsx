@@ -18,6 +18,7 @@ import {
   MapPin,
   Calendar,
   Filter,
+  Video,
 } from 'lucide-react';
 import { Language, FollowUpRecord, FollowUpStatus } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
@@ -36,6 +37,7 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
   const [activeTab, setActiveTab] = useState<'queue' | 'calendar'>('queue');
   const [statusFilter, setStatusFilter] = useState<'all' | FollowUpStatus>('all');
   const [newNote, setNewNote] = useState<{ [id: string]: string }>({});
+  const [outreachNotice, setOutreachNotice] = useState<string | null>(null);
 
   const followups = offlineDb.getFollowUps();
 
@@ -51,21 +53,50 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
     onDataMutated();
   };
 
-  // WhatsApp prefilled message based on language
-  const getWhatsAppMessage = (record: FollowUpRecord) => {
-    if (language === 'fr') {
-      return encodeURIComponent(
-        `Bonjour ${record.patientName}, c'est l'équipe médicale de la Clinique Mobile Opes Health. Nous prenons de vos nouvelles suite à votre consultation (${record.reason}). Comment vous sentez-vous ?`
-      );
-    }
-    if (language === 'es') {
-      return encodeURIComponent(
-        `Hola ${record.patientName}, le saluda el equipo médico de la Clínica Móvil Opes Health. Le contactamos para saber cómo se siente tras su consulta (${record.reason}). ¿Cómo sigue su salud?`
-      );
-    }
-    return encodeURIComponent(
-      `Hello ${record.patientName}, this is the Mobileclinic healthcare team from Opes Health. We are checking in following your visit for: ${record.reason}. How are you feeling today?`
+  const handleDispatchSmsReminder = (record: FollowUpRecord) => {
+    const msg =
+      language === 'fr'
+        ? `Bonjour ${record.patientName}, rappel Clinique Mobile Opes Health: suivi prévu le ${record.dueDate} (${record.reason}).`
+        : `Hello ${record.patientName}, Opes Health Mobile Clinic reminder: follow-up due ${record.dueDate} (${record.reason}).`;
+
+    offlineDb.logSms({
+      patientId: record.patientId,
+      phone: record.patientPhone,
+      message: msg,
+      type: 'appointment_reminder',
+      status: 'delivered',
+    });
+    offlineDb.updateFollowUpStatus(
+      record.id,
+      'contacted',
+      `Automated SMPP SMS reminder dispatched to ${record.patientPhone}`
     );
+    onDataMutated();
+    setOutreachNotice(`SMPP SMS reminder delivered to ${record.patientName} (${record.patientPhone}).`);
+    setTimeout(() => setOutreachNotice(null), 4000);
+  };
+
+  const handleEscalateTeleConsult = (record: FollowUpRecord) => {
+    const pat = offlineDb.getPatients().find((p) => p.id === record.patientId);
+    offlineDb.createRemoteConsultRequest({
+      patientId: record.patientId,
+      patientName: record.patientName,
+      clinicNumber: pat?.clinicNumber || 'MC-FOLLOWUP',
+      requestingClinician: record.assignedStaff || 'Dr. Kwame Mensah, MD',
+      consultantName: 'Dr. André Mballa',
+      priority: record.status === 'requires_visit' ? 'urgent' : 'routine',
+      consultationType: 'video',
+      reason: `Follow-Up Review (${record.dueDate}): ${record.reason}`,
+      meetingUrl: `https://telehealth.mobileemr.cm/room/fu-${Date.now()}`,
+    });
+    offlineDb.updateFollowUpStatus(
+      record.id,
+      'contacted',
+      `Scheduled remote specialist tele-consultation for ${record.reason}`
+    );
+    onDataMutated();
+    setOutreachNotice(`Tele-Consultation queued for ${record.patientName} with Regional Specialist.`);
+    setTimeout(() => setOutreachNotice(null), 4000);
   };
 
   // Calendar groupings by date
@@ -116,6 +147,22 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
           </button>
         </div>
       </div>
+
+      {outreachNotice && (
+        <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-bold flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
+            <span>{outreachNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOutreachNotice(null)}
+            className="text-[11px] underline cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {activeTab === 'queue' ? (
         <div className="space-y-6">
@@ -190,7 +237,6 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
               </div>
             ) : (
               filteredFollowUps.map((record) => {
-                const cleanPhone = record.patientPhone.replace(/[^0-9]/g, '');
                 return (
                   <div
                     key={record.id}
@@ -221,33 +267,25 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
                         </div>
                       </div>
 
-                      {/* Direct Patient Outreach Triggers (Call, SMS, WhatsApp) */}
-                      <div className="flex items-center gap-2 shrink-0">
-                        <a
-                          href={`tel:${record.patientPhone}`}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors"
+                      {/* Direct In-App Patient Outreach Triggers (SMPP SMS & Tele-Consult) */}
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleDispatchSmsReminder(record)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 text-teal-800 dark:text-teal-300 text-xs font-bold transition-colors cursor-pointer"
                         >
-                          <Phone className="w-3.5 h-3.5 text-teal-600" />
-                          <span>{t.callPatient}</span>
-                        </a>
+                          <MessageSquare className="w-3.5 h-3.5 text-teal-600" />
+                          <span>Send SMPP SMS</span>
+                        </button>
 
-                        <a
-                          href={`sms:${record.patientPhone}`}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors"
+                        <button
+                          type="button"
+                          onClick={() => handleEscalateTeleConsult(record)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
                         >
-                          <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
-                          <span>{t.smsPatient}</span>
-                        </a>
-
-                        <a
-                          href={`https://wa.me/${cleanPhone}?text=${getWhatsAppMessage(record)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition-colors"
-                        >
-                          <Send className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>WhatsApp</span>
-                        </a>
+                          <Video className="w-3.5 h-3.5 text-teal-600" />
+                          <span>Queue Tele-Consult</span>
+                        </button>
                       </div>
                     </div>
 

@@ -38,6 +38,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
   const [isMuted, setIsMuted] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [confirmingStandDown, setConfirmingStandDown] = useState(false);
 
   useEffect(() => {
     const unsubscribe = emergencyBroadcastService.subscribe((active) => {
@@ -100,9 +101,8 @@ export const EmergencyBroadcastBanner: React.FC = () => {
   };
 
   const handleStandDown = () => {
-    if (confirm('Are you sure you want to broadcast ALL-CLEAR? This will stand down the emergency on all active terminals.')) {
-      emergencyBroadcastService.standDownBroadcast(currentUser?.fullName || 'Chief Medical Officer');
-    }
+    emergencyBroadcastService.standDownBroadcast(currentUser?.fullName || 'Chief Medical Officer');
+    setConfirmingStandDown(false);
   };
 
   const getCodeStyles = (code: EmergencyCode) => {
@@ -172,7 +172,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
     return (
       <div className={`fixed top-0 left-0 right-0 z-[100] ${styles.bannerBg} text-white shadow-2xl px-4 py-2 flex items-center justify-between border-b-2 ${styles.borderCol} animate-in slide-in-from-top-2 duration-300`}>
         <div className="flex items-center gap-3">
-          <div className="p-1.5 rounded-lg bg-white/20 animate-pulse">
+          <div className="p-1.5 rounded-lg bg-white/20">
             <IconComponent className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -201,7 +201,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
             title={isMuted ? 'Unmute Audio Alarm' : 'Silence Audio Alarm'}
             className="p-2 rounded-xl bg-white/20 hover:bg-white/30 text-white transition cursor-pointer"
           >
-            {isMuted ? <VolumeX className="w-4 h-4 text-amber-200" /> : <Volume2 className="w-4 h-4 animate-bounce" />}
+            {isMuted ? <VolumeX className="w-4 h-4 text-amber-200" /> : <Volume2 className="w-4 h-4" />}
           </button>
 
           {!hasAcknowledged && (
@@ -272,7 +272,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-4 h-4 animate-bounce" />
+                  <Volume2 className="w-4 h-4" />
                   <span className="text-[11px]">Alarm Active</span>
                 </>
               )}
@@ -381,7 +381,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
                   key={idx}
                   className="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold flex items-center gap-2"
                 >
-                  <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <div className="w-2 h-2 rounded-full bg-emerald-400" />
                   <span>{resp.name}</span>
                   <span className="text-[10px] text-slate-400 font-mono">({resp.role})</span>
                 </div>
@@ -396,7 +396,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
             {!hasAcknowledged ? (
               <button
                 onClick={handleAcknowledge}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs uppercase tracking-wider shadow-lg transition active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>I am Responding / Acknowledge Code</span>
@@ -417,13 +417,30 @@ export const EmergencyBroadcastBanner: React.FC = () => {
               Minimize Overlay
             </button>
 
-            <button
-              onClick={handleStandDown}
-              className="flex-1 sm:flex-initial px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-lg transition active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <XCircle className="w-4 h-4" />
-              <span>Broadcast All-Clear / Stand Down</span>
-            </button>
+            {confirmingStandDown ? (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleStandDown}
+                  className="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider cursor-pointer"
+                >
+                  Confirm Stand Down
+                </button>
+                <button
+                  onClick={() => setConfirmingStandDown(false)}
+                  className="px-3 py-2.5 rounded-2xl border border-slate-700 text-slate-300 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmingStandDown(true)}
+                className="flex-1 sm:flex-initial px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <XCircle className="w-4 h-4" />
+                <span>Broadcast All-Clear / Stand Down</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

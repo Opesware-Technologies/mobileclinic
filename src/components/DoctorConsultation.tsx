@@ -25,6 +25,7 @@ import {
   X,
   User,
   Check,
+  Wallet,
 } from 'lucide-react';
 import {
   Language,
@@ -35,6 +36,7 @@ import {
   Patient,
   PreconsultRecord,
   CdsAlert,
+  InvoiceLine,
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
@@ -120,6 +122,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
   const [notification, setNotification] = useState<string | null>(null);
   const [showVitalsChart, setShowVitalsChart] = useState(true);
+  const [autoGenerateInvoice, setAutoGenerateInvoice] = useState(true);
 
   const selectedInventoryItem = inventory.find((i) => i.id === selectedMedId);
 
@@ -241,8 +244,69 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
       followUpReason: followUpRequired ? followUpReason : undefined,
     });
 
+    let billingNote = '';
+    if (autoGenerateInvoice) {
+      const invoiceLines: InvoiceLine[] = [
+        {
+          id: `ln-cons-${Date.now()}`,
+          description: `MINSANTE Medical Consultation (${primaryDiagnosis.trim()})`,
+          category: 'consultation',
+          quantity: 1,
+          unitPrice: 2500,
+          total: 2500,
+        },
+        ...labTests.map((lt, idx) => ({
+          id: `ln-lab-${Date.now()}-${idx}`,
+          description: `Diagnostic Lab: ${lt.testName}`,
+          category: 'lab' as const,
+          quantity: 1,
+          unitPrice: 1500,
+          total: 1500,
+        })),
+        ...prescriptions.map((rx, idx) => ({
+          id: `ln-rx-${Date.now()}-${idx}`,
+          description: `CENAME Pharmacy: ${rx.medicationName} (${rx.dosage})`,
+          category: 'pharmacy' as const,
+          quantity: 1,
+          unitPrice: 1000,
+          total: 1000,
+        })),
+      ];
+      const subtotal = invoiceLines.reduce((sum, ln) => sum + ln.total, 0);
+      const activePolicy = offlineDb
+        .getInsurancePolicies()
+        .find((pol) => pol.patientId === activePatient.id && pol.status === 'active');
+      const coveragePct = activePolicy
+        ? activePolicy.coverageLevel === 'VIP'
+          ? 90
+          : activePolicy.coverageLevel === 'Premium'
+          ? 80
+          : 70
+        : 0;
+      const discount = activePolicy ? Math.round((subtotal * coveragePct) / 100) : 0;
+      const totalAmount = Math.max(0, subtotal - discount);
+
+      const createdInv = offlineDb.createInvoice({
+        patientId: activePatient.id,
+        patientName: activePatient.fullName,
+        issuedAt: new Date().toISOString(),
+        dueDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+        status: totalAmount === 0 ? 'paid' : 'unpaid',
+        lines: invoiceLines,
+        subtotal,
+        tax: 0,
+        discount,
+        totalAmount,
+        balanceDue: totalAmount,
+        insurancePolicyId: activePolicy?.id,
+      });
+      billingNote = ` · Auto-Billed Invoice ${createdInv.id.toUpperCase()} (${totalAmount.toLocaleString()} XAF due${
+        activePolicy ? `, ${activePolicy.provider} ${coveragePct}% co-pay applied` : ''
+      })`;
+    }
+
     onDataMutated();
-    setNotification(t.encounterSaved);
+    setNotification(`${t.encounterSaved}${billingNote}`);
 
     // Open printable slip
     onOpenEncounterSlip(saved);
@@ -256,7 +320,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
     setTimeout(() => {
       setNotification(null);
-    }, 4000);
+    }, 4500);
   };
 
   return (
@@ -1151,10 +1215,24 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
             {/* Complete Encounter Action Bar */}
             <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-xs text-slate-500">
-                <span>Clinician: <strong>{clinicianName}</strong></span>
-                <span className="mx-2">·</span>
-                <span>Date: {new Date().toLocaleDateString()}</span>
+              <div className="space-y-1.5">
+                <div className="text-xs text-slate-500">
+                  <span>Clinician: <strong>{clinicianName}</strong></span>
+                  <span className="mx-2">·</span>
+                  <span>Date: {new Date().toLocaleDateString()}</span>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-semibold text-teal-800 dark:text-teal-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoGenerateInvoice}
+                    onChange={(e) => setAutoGenerateInvoice(e.target.checked)}
+                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                  />
+                  <Wallet className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                  <span>
+                    Auto-Generate MINSANTE Hospital Invoice ({(2500 + labTests.length * 1500 + prescriptions.length * 1000).toLocaleString()} XAF gross · CNPS Co-Pay Auto-Applied)
+                  </span>
+                </label>
               </div>
 
               <button

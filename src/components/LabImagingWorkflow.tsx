@@ -131,7 +131,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                      <div key={lab.id} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors flex items-center justify-between">
                         <div className="flex items-center gap-4">
                            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">
-                              <Droplet className={`w-4 h-4 ${lab.priority === 'urgent' ? 'text-rose-500 animate-pulse' : 'text-blue-500'}`} />
+                              <Droplet className={`w-4 h-4 ${lab.priority === 'urgent' ? 'text-rose-500' : 'text-blue-500'}`} />
                            </div>
                            <div>
                               <div className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">{lab.test}</div>

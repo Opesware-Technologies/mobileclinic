@@ -719,7 +719,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider block">
               {t.flaggedAlertsMetric}
             </span>
-            <BellRing className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
+            <BellRing className="w-3.5 h-3.5 text-rose-500" />
           </div>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl font-bold text-rose-700 dark:text-rose-300 font-mono">
@@ -994,17 +994,17 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
       {/* Scanned Barcode Quick Action Card */}
       {scannedHighlightedId && (
-        <div className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+        <div className="bg-teal-700 text-white rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-              <ScanLine className="w-5 h-5 text-white animate-pulse" />
+              <ScanLine className="w-5 h-5 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-sm">
                   Barcode Scanned Successfully!
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-lg">
                   Instant Match
                 </span>
               </div>

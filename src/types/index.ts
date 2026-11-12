@@ -309,7 +309,8 @@ export type AuditAction =
   | 'RESTOCK_INVENTORY' | 'DISPENSE_INVENTORY'
   | 'VERIFY_INSURANCE' | 'ENROLL_INSURANCE' | 'BOOK_RESOURCE' | 'CREATE_SHIFT'
   | 'CREATE_LAB_ORDER' | 'UPDATE_LAB_ORDER' | 'DELETE_LAB_ORDER'
-  | 'CREATE_INVOICE' | 'RECORD_PAYMENT';
+  | 'CREATE_INVOICE' | 'RECORD_PAYMENT'
+  | 'UPDATE_FACILITY' | 'CREATE_STAFF' | 'UPDATE_STAFF' | 'DELETE_STAFF' | 'UPDATE_TARIFF' | 'UPDATE_RBAC';
 
 export interface MpiPatientRecord {
   ins: string; // Cameroon National Health ID
@@ -675,4 +676,83 @@ export interface GatewayApiLog {
   transactionStatus: 'SUCCESSFUL' | 'PENDING' | 'FAILED';
   rawResponseSnippet: string;
 }
+
+// --- Facility Profile & Onboarding ---
+export interface FacilityAccountProfile {
+  id: string;
+  facilityName: string;
+  legalEntityName: string;
+  minSanteCode: string;
+  facilityCategory: 'District Hospital' | 'Sub-Divisional Hospital (CMA)' | 'Integrated Health Centre (CSI)' | 'Mobile Outreach Van';
+  region: string;
+  healthDistrict: string;
+  physicalAddress: string;
+  gpsCoordinates: { lat: number; lng: number };
+  directorName: string;
+  directorPhone: string;
+  emergencyHotline: string;
+  operatingHours: string;
+  totalBedCapacity: number;
+  activeAmbulances: number;
+  licenseNumber: string;
+  licenseValidUntil: string;
+  dhis2OrgUnitCode: string;
+  syncIntervalMinutes: number;
+  currency: 'XAF';
+  onboardingStatus: 'completed' | 'in_progress' | 'pending_verification';
+}
+
+// --- HR & Employee Lifecycle Management ---
+export type EmployeeLifecycleStage = 'onboarding' | 'active' | 'leave' | 'appraisal' | 'offboarded';
+
+export interface StaffEmployee {
+  id: string;
+  employeeNumber: string;
+  fullName: string;
+  role: 'Medical Director' | 'Senior Clinician' | 'Triage Nurse' | 'Head Pharmacist' | 'Lab Scientist' | 'Billing & Cashier' | 'Ward Matron' | 'Community Agent';
+  systemAppRole: AppRole;
+  department: 'Clinical OPD' | 'Inpatient IPD' | 'Pharmacy' | 'Laboratory' | 'Revenue & Administration' | 'Outreach Van';
+  contractType: 'Permanent (CDI)' | 'Fixed-Term (CDD)' | 'Ministry Civil Servant' | 'Community Volunteer';
+  onmcLicenseNumber: string; // National Medical/Nursing Council registration
+  licenseExpiryDate: string;
+  hireDate: string;
+  phone: string;
+  email: string;
+  status: EmployeeLifecycleStage;
+  emergencyContact: string;
+  lastAppraisalScore?: number; // Out of 100
+  annualLeaveDaysRemaining: number;
+  assignedWard?: string;
+}
+
+// --- Dynamic Tariff Pricing & General Ledger Accounting ---
+export interface TariffPriceItem {
+  id: string;
+  category: 'consultation' | 'laboratory' | 'pharmacy' | 'inpatient_bed' | 'procedure';
+  minsanteTariffCode: string;
+  name: string;
+  standardPriceXaf: number;
+  cnpsCoPayPercentage: number;
+  subsidizedPriceXaf: number;
+  ledgerAccountCode: string; // e.g. 7061, 7062, 7071
+  ledgerAccountName: string; // e.g. "Medical Consultation Revenue", "Clinical Lab Revenue"
+  isTaxExempt: boolean;
+  lastModifiedAt: string;
+}
+
+export interface AccountingJournalEntry {
+  id: string;
+  entryDate: string;
+  voucherNumber: string;
+  transactionType: 'patient_billing' | 'momo_collection' | 'tariff_adjustment' | 'cnps_subsidy';
+  accountDebitCode: string;
+  accountDebitName: string;
+  accountCreditCode: string;
+  accountCreditName: string;
+  amountXaf: number;
+  referenceId: string; // Invoice ID, Payment ID, or Tariff ID
+  description: string;
+  recordedBy: string;
+}
+
 

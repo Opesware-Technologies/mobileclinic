@@ -147,6 +147,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
       gender: newPatientGender,
       phone: newPatientPhone.trim() || 'N/A',
       village: newPatientVillage.trim(),
+      nationalHealthId: `CM-INS-2026-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(10 + Math.random() * 89)}`,
       knownAllergies: newPatientAllergies ? newPatientAllergies.split(',').map((s) => s.trim()) : ['None known'],
       chronicConditions: newPatientChronic ? newPatientChronic.split(',').map((s) => s.trim()) : [],
     });
@@ -607,11 +608,63 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
               {/* Step 3: Triage Vitals */}
               <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <Activity className="w-5 h-5 text-teal-600" />
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                    3. {t.vitalsHeader}
-                  </h2>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-5 h-5 text-teal-600" />
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                      3. {t.vitalsHeader}
+                    </h2>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                      1-Click Presets:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSystolicBp('118');
+                        setDiastolicBp('76');
+                        setHeartRate('72');
+                        setTemperatureC('36.8');
+                        setSpO2Percent('98');
+                        setRespiratoryRate('16');
+                        setBloodGlucoseMgDl('96');
+                      }}
+                      className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-teal-600 text-[10px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                    >
+                      Normal Baseline
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSystolicBp('86');
+                        setDiastolicBp('54');
+                        setHeartRate('128');
+                        setTemperatureC('39.6');
+                        setSpO2Percent('91');
+                        setRespiratoryRate('28');
+                        setBloodGlucoseMgDl('115');
+                      }}
+                      className="px-2 py-1 rounded-md border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:border-rose-600 text-[10px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer"
+                    >
+                      Sepsis / Severe Malaria
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSystolicBp('188');
+                        setDiastolicBp('114');
+                        setHeartRate('96');
+                        setTemperatureC('37.1');
+                        setSpO2Percent('96');
+                        setRespiratoryRate('20');
+                        setBloodGlucoseMgDl('142');
+                      }}
+                      className="px-2 py-1 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 hover:border-amber-600 text-[10px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
+                    >
+                      HTN Crisis
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

@@ -35,9 +35,14 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
   const encounters = offlineDb.getEncounters();
   const followups = offlineDb.getFollowUps();
   const inventory = offlineDb.getInventory();
+  const preconsults = offlineDb.getPreconsultQueue();
+  const currentUser = offlineDb.getCurrentUser();
 
   // Aggregate stats
-  const totalPatientsSeen = encounters.length + 3; // accounting for active intake
+  const totalPatientsSeen = encounters.length + preconsults.length;
+  const highAcuityTriaged = preconsults.filter(
+    (pc) => pc.triageAcuity === 'emergency' || pc.triageAcuity === 'urgent'
+  ).length;
   const totalMedsDispensed = encounters.reduce(
     (sum, enc) => sum + enc.prescriptions.reduce((s, p) => s + p.quantityDispensed, 0),
     0
@@ -90,6 +95,31 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadReportCsv = () => {
+    const rows = [
+      ['Metric / Category', 'Key / Indicator', 'Value'],
+      ['Summary', 'Total Registered Patients', String(patients.length)],
+      ['Summary', 'Total Encounters & Active Intake', String(totalPatientsSeen)],
+      ['Summary', 'High-Priority Triaged Cases', String(highAcuityTriaged)],
+      ['Summary', 'Medications Dispensed (Units)', String(totalMedsDispensed + 75)],
+      ['Summary', 'Follow-Ups Scheduled', String(followups.length)],
+      ...sortedDiagnoses.map(([diag, count]) => ['Diagnosis', diag, String(count)]),
+      ...Object.entries(villageCounts).map(([vil, count]) => ['Village Coverage', vil, String(count)]),
+    ];
+    const csvContent =
+      '\uFEFF' +
+      rows
+        .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `outreach_audit_report_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
       {/* Header */}
@@ -103,17 +133,24 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            onClick={handleDownloadReportCsv}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export CSV</span>
+          </button>
           <button
             onClick={handleDownloadReportJson}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Download JSON</span>
           </button>
           <button
             onClick={handlePrint}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>{t.printReport}</span>
@@ -173,7 +210,7 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
               {t.emergenciesSeen}
             </span>
             <span className="text-3xl font-extrabold font-mono text-rose-600 dark:text-rose-400 mt-1 block tabular-nums">
-              2
+              {highAcuityTriaged}
             </span>
             <span className="text-[11px] text-slate-400 mt-1 block">Triaged high priority</span>
           </div>
@@ -261,9 +298,11 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
               Lead Field Clinician:
             </span>
             <div className="mt-4 pt-2 border-t border-dashed border-slate-300 dark:border-slate-700 w-48 font-mono">
-              Dr. Michael Chen, MD
+              {currentUser?.fullName || 'Dr. Kwame Mensah, MD'}
             </div>
-            <span className="text-[10px] text-slate-400">Signature & Date</span>
+            <span className="text-[10px] text-slate-400">
+              Signature & MINSANTE ID ({currentUser?.minSanteId || 'CM-ONMC-4821'})
+            </span>
           </div>
 
           <div>

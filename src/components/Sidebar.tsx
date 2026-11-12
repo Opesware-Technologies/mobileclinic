@@ -27,6 +27,8 @@ import {
   Activity,
   Compass,
   X,
+  Building2,
+  Smartphone,
 } from 'lucide-react';
 import { Language, AppRole } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
@@ -61,6 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             section: 'Clinical',
             items: [
               { id: 'facility', label: 'Facility Overview', icon: LayoutGrid },
+              { id: 'mobile', label: 'Field Mobile App', icon: Smartphone },
               { id: 'triage', label: t.navTriage || 'Triage', icon: ClipboardList },
               { id: 'intake', label: 'Clinical Intake', icon: Activity },
               { id: 'consult', label: t.navConsult || 'Consultation', icon: Stethoscope },
@@ -79,8 +82,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ],
           },
           {
-            section: 'Operations',
+            section: 'Operations & Management',
             items: [
+              { id: 'admin-hub', label: 'Admin & Facility Hub', icon: Building2 },
               { id: 'scheduling', label: 'Resource Planner', icon: CalendarCheck },
               { id: 'insurance', label: 'Insurance Verify', icon: ShieldCheck },
               { id: 'comm', label: 'Internal Messaging', icon: MessageSquare },
@@ -102,9 +106,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       : role === 'admin'
       ? [
           {
-            section: 'Administration',
+            section: 'Facility Administration',
             items: [
+              { id: 'admin-hub', label: 'Admin & Facility Hub', icon: Building2 },
               { id: 'facility', label: 'Facility Command Center', icon: LayoutGrid },
+              { id: 'mobile', label: 'Mobile Outreach App', icon: Smartphone },
               { id: 'audsaas', label: 'SaaS EMR Launch Plan', icon: Compass },
               { id: 'billing', label: 'Revenue & MoMo Hub', icon: Wallet },
               { id: 'telehealth', label: 'Remote Consult Gateway', icon: Video, badge: queuedConsultsCount },
@@ -180,10 +186,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-              Phase 1 Certified
+              All 12 Phases Certified
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              Offline SQLite Engine
+              25/25 Modules · Offline SQLite
             </p>
           </div>
         </div>

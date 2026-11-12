@@ -382,7 +382,7 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
           {/* Success Recognition Overlay */}
           {detectedPatient && (
             <div className="absolute inset-0 bg-emerald-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-white space-y-2 z-20 animate-fade-in">
-              <CheckCircle2 className="w-12 h-12 text-emerald-400 animate-pulse" />
+              <CheckCircle2 className="w-12 h-12 text-emerald-400" />
               <div className="text-lg font-bold">{detectedPatient.fullName}</div>
               <div className="font-mono text-xs text-emerald-200 bg-emerald-900/60 px-3 py-1 rounded-full">
                 {detectedPatient.clinicNumber} · {detectedPatient.village}
@@ -396,7 +396,7 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
           {/* Fallback View when camera is loading or stopped */}
           {!cameraActive && (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-400 space-y-3">
-              <ScanLine className="w-12 h-12 text-teal-500/60 animate-pulse" />
+              <ScanLine className="w-12 h-12 text-teal-500/60" />
               <div className="text-xs max-w-xs leading-relaxed">
                 {cameraError || 'Activating live camera feed...'}
               </div>

@@ -338,7 +338,7 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
   };
 
   return (
-    <div className="bg-gradient-to-br from-teal-50/70 via-emerald-50/40 to-slate-50 dark:from-slate-900 dark:via-teal-950/30 dark:to-slate-900 rounded-2xl border border-teal-200/80 dark:border-teal-800/60 p-4 sm:p-5 shadow-xs space-y-4">
+    <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl border border-teal-200/80 dark:border-teal-800/60 p-4 sm:p-5 shadow-xs space-y-4">
       {/* Helper Header Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-teal-200/60 dark:border-teal-900/60">
         <div className="flex items-center gap-2.5">

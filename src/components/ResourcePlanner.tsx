@@ -33,6 +33,14 @@ export const ResourcePlanner: React.FC = () => {
   const [bookingPurpose, setBookingPurpose] = useState('Emergency Surgical Preparation');
   const [bookingDurationHours, setBookingDurationHours] = useState(2);
 
+  // Staff Shift Modal State
+  const [showShiftModal, setShowShiftModal] = useState(false);
+  const [shiftUserName, setShiftUserName] = useState('Dr. Nadine Nkeng, MD');
+  const [shiftRole, setShiftRole] = useState('Attending Physician');
+  const [shiftArea, setShiftArea] = useState('Emergency & Triage Unit');
+  const [shiftDurationHours, setShiftDurationHours] = useState(8);
+  const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+
   useEffect(() => {
     setResources(offlineDb.getResources());
     setBookings(offlineDb.getBookings());
@@ -75,7 +83,31 @@ export const ResourcePlanner: React.FC = () => {
     });
 
     setBookings(offlineDb.getBookings());
+    setFeedbackBanner(`Reserved ${bookingResource.name} for "${bookingPurpose}" (${bookingDurationHours}h).`);
     setBookingResource(null);
+    setTimeout(() => setFeedbackBanner(null), 4000);
+  };
+
+  const handleCreateShift = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shiftUserName.trim()) return;
+
+    const start = new Date();
+    const end = new Date(start.getTime() + shiftDurationHours * 3600000);
+
+    offlineDb.createShift({
+      userId: `staff-${Date.now().toString().slice(-4)}`,
+      userName: shiftUserName.trim(),
+      role: shiftRole,
+      assignedArea: shiftArea,
+      startTime: start.toISOString(),
+      endTime: end.toISOString(),
+    });
+
+    setShifts([...offlineDb.getStaffShifts()]);
+    setShowShiftModal(false);
+    setFeedbackBanner(`Scheduled ${shiftDurationHours}h shift for ${shiftUserName.trim()} in ${shiftArea}.`);
+    setTimeout(() => setFeedbackBanner(null), 4000);
   };
 
   return (
@@ -86,17 +118,44 @@ export const ResourcePlanner: React.FC = () => {
             Resource & Fleet Scheduling
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Coordinate surgical rooms, diagnostic equipment, mobile clinic vans, and staff shifts
+            Coordinate surgical rooms, diagnostic equipment, mobile clinic vans, and 24-hour staff shifts
           </p>
         </div>
-        <button
-          onClick={() => setBookingResource(resources[0] || null)}
-          className="flex items-center gap-1.5 px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          <span>New Resource Booking</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            onClick={() => {
+              setActiveTab('roster');
+              setShowShiftModal(true);
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+          >
+            <Users className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            <span>Schedule Staff Shift</span>
+          </button>
+          <button
+            onClick={() => setBookingResource(resources[0] || null)}
+            className="flex items-center gap-1.5 px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>New Resource Booking</span>
+          </button>
+        </div>
       </div>
+
+      {feedbackBanner && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+            <span>{feedbackBanner}</span>
+          </div>
+          <button
+            onClick={() => setFeedbackBanner(null)}
+            className="text-emerald-700 dark:text-emerald-300 hover:underline text-[11px] cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Segmented Filter Tabs */}
       <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl w-fit">
@@ -109,7 +168,7 @@ export const ResourcePlanner: React.FC = () => {
           }`}
         >
           <Home className="h-4 w-4" />
-          <span>Hospital Rooms</span>
+          <span>Hospital Rooms ({resources.filter((r) => r.category === 'room').length})</span>
         </button>
         <button
           onClick={() => setActiveTab('equipment')}
@@ -120,7 +179,7 @@ export const ResourcePlanner: React.FC = () => {
           }`}
         >
           <Package className="h-4 w-4" />
-          <span>Equipment & Mobile Fleet</span>
+          <span>Equipment & Mobile Fleet ({resources.filter((r) => r.category !== 'room').length})</span>
         </button>
         <button
           onClick={() => setActiveTab('roster')}
@@ -131,7 +190,7 @@ export const ResourcePlanner: React.FC = () => {
           }`}
         >
           <Users className="h-4 w-4" />
-          <span>24h Staff Roster</span>
+          <span>24h Staff Roster ({shifts.length})</span>
         </button>
       </div>
 
@@ -232,10 +291,22 @@ export const ResourcePlanner: React.FC = () => {
         </div>
       ) : (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Hospital Clinical Shift Roster (24h Window)
-            </h2>
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Hospital Clinical Shift Roster (24h Window)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                On-duty and scheduled medical, nursing, and diagnostic staff across hospital units
+              </p>
+            </div>
+            <button
+              onClick={() => setShowShiftModal(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Clinical Shift</span>
+            </button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -289,10 +360,10 @@ export const ResourcePlanner: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <span
-                        className={`text-xs font-semibold capitalize ${
+                        className={`text-xs font-semibold capitalize px-2.5 py-1 rounded-lg border ${
                           shift.status === 'active'
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-teal-600 dark:text-teal-400'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                            : 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800'
                         }`}
                       >
                         {shift.status}
@@ -386,6 +457,110 @@ export const ResourcePlanner: React.FC = () => {
                   className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
                 >
                   Confirm Reservation
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Schedule Staff Shift Modal */}
+      {showShiftModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl relative">
+            <button
+              onClick={() => setShowShiftModal(false)}
+              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
+              Schedule 24h Clinical Shift
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              Assign a clinician, nurse, or laboratory specialist to an active hospital unit
+            </p>
+
+            <form onSubmit={handleCreateShift} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Clinician / Staff Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={shiftUserName}
+                  onChange={(e) => setShiftUserName(e.target.value)}
+                  placeholder="e.g. Dr. Nadine Nkeng, MD"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Clinical Role
+                </label>
+                <select
+                  value={shiftRole}
+                  onChange={(e) => setShiftRole(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white outline-none"
+                >
+                  <option value="Attending Physician">Attending Physician</option>
+                  <option value="Charge Nurse (RN)">Charge Nurse (RN)</option>
+                  <option value="Obstetric Midwife">Obstetric Midwife</option>
+                  <option value="Clinical Lab Scientist">Clinical Lab Scientist</option>
+                  <option value="Chief Pharmacist">Chief Pharmacist</option>
+                  <option value="Mobile Van Outreach Coordinator">Mobile Van Outreach Coordinator</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Assigned Hospital Unit / Ward
+                </label>
+                <select
+                  value={shiftArea}
+                  onChange={(e) => setShiftArea(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white outline-none"
+                >
+                  <option value="Emergency & Triage Unit">Emergency & Triage Unit</option>
+                  <option value="General Medical Ward A">General Medical Ward A</option>
+                  <option value="Maternity & ANC Ward">Maternity & ANC Ward</option>
+                  <option value="Pediatric & ETAT Unit">Pediatric & ETAT Unit</option>
+                  <option value="Central LIS & Radiology">Central LIS & Radiology</option>
+                  <option value="Mobile Clinic Van #1 (Outreach)">Mobile Clinic Van #1 (Outreach)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Shift Duration (Hours)
+                </label>
+                <input
+                  type="number"
+                  min={4}
+                  max={24}
+                  required
+                  value={shiftDurationHours}
+                  onChange={(e) => setShiftDurationHours(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowShiftModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Publish Shift to Roster
                 </button>
               </div>
             </form>

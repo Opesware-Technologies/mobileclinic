@@ -129,9 +129,36 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
   const [gpsCoordinates, setGpsCoordinates] = useState('Lat 4.0511° N, Lng 9.7679° E (Bonassama, Douala)');
   const [containmentMeasures, setContainmentMeasures] = useState('Isolement sous MILD, sensibilisation communautaire, 14 contacts identifiés.');
 
+  // Additional Universal Clinical / Civil Dossier Fields (for the remaining 13 MINSANTE templates)
+  const [customDossierNote, setCustomDossierNote] = useState(
+    'Constatations cliniques et biologiques vérifiées conformément aux directives nationales MINSANTE Cameroun.'
+  );
+  const [secondaryReference, setSecondaryReference] = useState(
+    'Protocole National de Prise en Charge Intégrée (MINSANTE 2026)'
+  );
+
   const selectedPatient = useMemo(() => {
     return patients.find((p) => p.id === selectedPatientId) || patients[0];
   }, [patients, selectedPatientId]);
+
+  const patientEncounters = useMemo(
+    () => offlineDb.getEncounters().filter((e) => e.patientId === selectedPatient?.id),
+    [selectedPatient]
+  );
+  const patientLabs = useMemo(
+    () => offlineDb.getLabOrders().filter((l) => l.patientId === selectedPatient?.id),
+    [selectedPatient]
+  );
+  const patientImaging = useMemo(
+    () => offlineDb.getRadiologyStudies().filter((i) => i.patientId === selectedPatient?.id),
+    [selectedPatient]
+  );
+  const patientAdmissions = useMemo(
+    () => offlineDb.getAdmissions().filter((a) => a.patientId === selectedPatient?.id),
+    [selectedPatient]
+  );
+  const pharmacyStock = useMemo(() => offlineDb.getInventory().slice(0, 5), []);
+  const facilityShifts = useMemo(() => offlineDb.getStaffShifts().slice(0, 6), []);
 
   // Synchronize patient vitals when patient selection changes
   const handleSelectPatient = (patientId: string) => {
@@ -199,7 +226,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
         treatmentInitiated,
         requestedCare,
       };
-    } else {
+    } else if (selectedTemplateType === 'epidemic_notification') {
       title = 'Fiche de Notification Immédiate de Maladie à Potentiel Épidémique (SIMR)';
       contentData = {
         suspectedDisease,
@@ -207,6 +234,32 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
         onsetDate,
         gpsCoordinates,
         containmentMeasures,
+      };
+    } else {
+      const templateTitles: Record<string, string> = {
+        birth_notification: 'Déclaration Officielle de Naissance (Avis Civil MINSANTE)',
+        death_certificate: 'Certificat Médical de Constat de Décès (MINSANTE Form #CM-904)',
+        surgical_consent: 'Formulaire de Consentement Éclairé Pré-Opératoire & Anesthésie',
+        admission_form: "Fiche d'Admission Hospitalière (Service d'Hospitalisation IPD)",
+        discharge_summary: "Compte Rendu d'Hospitalisation & Billet de Sortie",
+        prescription_official: 'Ordonnance Médicale Officielle (Liste Nationale MINSANTE)',
+        lab_results_report: 'Bulletin Officiel de Validation des Résultats Biologiques',
+        radiology_report: "Compte Rendu d'Imagerie Médicale & Radiodiagnostic",
+        anc_followup_detailed: 'Fiche de Suivi de Consultation Prénatale (CPN Recentrée)',
+        treatment_sheet: 'Feuille de Surveillance Clinique & Administration Thérapeutique',
+        consultation_form: 'Fiche de Consultation Médicale Générale & Spécialisée',
+        inventory_requisition: 'Bon de Commande & Réquisition de Médicaments Essentiels (CENAME)',
+        staff_schedule_official: 'Tableau Officiel de Garde & Planning Médical 24h/24',
+      };
+      title = templateTitles[selectedTemplateType] || `Document Officiel MINSANTE (${selectedTemplateType})`;
+      contentData = {
+        templateType: selectedTemplateType,
+        clinicalSummary: customDossierNote,
+        protocolReference: secondaryReference,
+        linkedEncountersCount: patientEncounters.length,
+        linkedLabOrdersCount: patientLabs.length,
+        linkedAdmissionsCount: patientAdmissions.length,
+        vitalsSnapshot: { bp: certBp, hr: certHr, weightKg: certWeight },
       };
     }
 
@@ -775,6 +828,39 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                   </>
                 )}
 
+                {![
+                  'medical_certificate',
+                  'lab_referral',
+                  'immunization_record',
+                  'counter_referral',
+                  'epidemic_notification',
+                ].includes(selectedTemplateType) && (
+                  <>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Reference Protocol / Administrative Directive
+                      </label>
+                      <input
+                        type="text"
+                        value={secondaryReference}
+                        onChange={(e) => setSecondaryReference(e.target.value)}
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Clinical Observations & Official Certification Notes
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={customDossierNote}
+                        onChange={(e) => setCustomDossierNote(e.target.value)}
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </>
+                )}
+
                 <div className="pt-2">
                   <button
                     type="button"
@@ -836,10 +922,23 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 </span>
                 <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight text-slate-950 border-b border-t border-slate-900 py-1 inline-block px-4">
                   {selectedTemplateType === 'medical_certificate' && "CERTIFICAT MÉDICAL D'APTITUDE PHYSIQUE"}
+                  {selectedTemplateType === 'birth_notification' && 'DÉCLARATION OFFICIELLE DE NAISSANCE (ÉTAT CIVIL)'}
+                  {selectedTemplateType === 'death_certificate' && 'CERTIFICAT MÉDICAL DE CONSTAT DE DÉCÈS'}
+                  {selectedTemplateType === 'surgical_consent' && 'CONSENTEMENT ÉCLAIRÉ PRÉ-OPÉRATOIRE & ANESTHÉSIE'}
+                  {selectedTemplateType === 'admission_form' && "FICHE D'ADMISSION HOSPITALIÈRE (IPD)"}
+                  {selectedTemplateType === 'discharge_summary' && "COMPTE RENDU D'HOSPITALISATION (BILLET DE SORTIE)"}
+                  {selectedTemplateType === 'prescription_official' && 'ORDONNANCE MÉDICALE OFFICIELLE'}
                   {selectedTemplateType === 'lab_referral' && 'BULLETIN DE RÉFÉRÉ ET DE LABORATOIRE'}
+                  {selectedTemplateType === 'lab_results_report' && 'RAPPORT OFFICIEL DE RÉSULTATS BIOLOGIQUES'}
+                  {selectedTemplateType === 'radiology_report' && "COMPTE RENDU D'IMAGERIE MÉDICALE (RADIOLOGIE)"}
+                  {selectedTemplateType === 'anc_followup_detailed' && 'FICHE DE SUIVI PRÉNATAL (CPN RECENTRÉE)'}
+                  {selectedTemplateType === 'treatment_sheet' && 'FEUILLE DE SURVEILLANCE & TRAITEMENTS INFIRMIERS'}
+                  {selectedTemplateType === 'consultation_form' && 'FICHE DE CONSULTATION CLINIQUE GÉNÉRALE'}
                   {selectedTemplateType === 'immunization_record' && 'CARNET DE VACCINATION PEV & NUTRITION'}
                   {selectedTemplateType === 'counter_referral' && 'FICHE DE RÉFÉRÉ & CONTRE-RÉFÉRENCE'}
                   {selectedTemplateType === 'epidemic_notification' && 'NOTIFICATION DE MALADIE À POTENTIEL ÉPIDÉMIQUE'}
+                  {selectedTemplateType === 'inventory_requisition' && 'BON DE RÉQUISITION DE MÉDICAMENTS ESSENTIELS'}
+                  {selectedTemplateType === 'staff_schedule_official' && 'TABLEAU OFFICIEL DE GARDE & PLANNING DU PERSONNEL'}
                 </h2>
                 <div className="text-[11px] font-mono text-slate-600">
                   N° D’ENREGISTREMENT: <strong>CM-DOC-2026-{selectedPatient?.clinicNumber || '0000'}</strong>
@@ -1044,6 +1143,192 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                       {containmentMeasures}
                     </p>
                   </>
+                )}
+
+                {![
+                  'medical_certificate',
+                  'lab_referral',
+                  'immunization_record',
+                  'counter_referral',
+                  'epidemic_notification',
+                ].includes(selectedTemplateType) && (
+                  <div className="space-y-3 font-sans text-xs">
+                    <div className="p-3 bg-slate-50 border border-slate-300 rounded space-y-1">
+                      <strong className="text-[11px] uppercase tracking-wider text-slate-700 block">
+                        Référence Réglementaire & Protocole:
+                      </strong>
+                      <p className="font-semibold text-slate-900">{secondaryReference}</p>
+                    </div>
+
+                    {/* Hydrated SQLite Clinical Summary Table */}
+                    <div className="grid grid-cols-3 gap-2 p-2.5 border border-slate-300 rounded text-[11px] bg-white">
+                      <div>
+                        <span className="text-slate-500 block">Paramètres Vitaux:</span>
+                        <strong>TA {certBp} · FC {certHr} bpm</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Poids / Dossier:</span>
+                        <strong>{certWeight} kg · {patientEncounters.length} Consult.</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Unité Sanitaire:</span>
+                        <strong>{facilityName.split('(')[0]}</strong>
+                      </div>
+                    </div>
+
+                    {selectedTemplateType === 'prescription_official' && (
+                      <div className="border border-slate-900 rounded overflow-hidden">
+                        <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-900 font-bold text-[11px] uppercase">
+                          Prescription Médicamenteuse (DCI - Liste Nationale MINSANTE)
+                        </div>
+                        <div className="p-3 space-y-2 text-xs">
+                          {(patientEncounters[0]?.prescriptions?.length
+                            ? patientEncounters[0].prescriptions.map(
+                                (p) => `${p.medicationName} ${p.dosage} — ${p.frequency} pendant ${p.durationDays} jours`
+                              )
+                            : [
+                                'Artéméther 20mg + Luméfantrine 120mg (Coartem) — 4 cp x 2/j pendant 3 jours',
+                                'Paracétamol 1000 mg cp — 1 cp toutes les 8 heures si fièvre > 38.5°C',
+                                'Sels de Réhydratation Orale (SRO) — 1 sachet dans 1L d’eau potable après chaque selle',
+                              ]
+                          ).map((rx, i) => (
+                            <div key={i} className="flex items-start gap-2 border-b border-slate-100 pb-1">
+                              <span className="font-mono font-bold">R/{i + 1}</span>
+                              <span>{rx}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedTemplateType === 'lab_results_report' && (
+                      <div className="border border-slate-900 rounded overflow-hidden">
+                        <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-900 font-bold text-[11px] uppercase">
+                          Résultats Biologiques Validés (SQLite LIS Store)
+                        </div>
+                        <div className="p-3 space-y-1.5 text-[11px]">
+                          {(patientLabs.length > 0
+                            ? patientLabs
+                            : [
+                                {
+                                  testName: 'Goutte Épaisse & TDR Paludisme Pf',
+                                  status: 'completed',
+                                  resultValue: 'Négatif (Absence de trophozoïtes)',
+                                },
+                                {
+                                  testName: 'Hémoglobine & Hématocrite (NFS)',
+                                  status: 'completed',
+                                  resultValue: 'Hb: 13.4 g/dL · GB: 6,800/mm³ · Plaquettes: 245,000/mm³',
+                                },
+                              ]
+                          ).map((lab: any, idx: number) => (
+                            <div key={idx} className="flex justify-between border-b border-slate-100 pb-1">
+                              <span className="font-semibold">{lab.testName}</span>
+                              <span className="font-mono font-bold text-teal-900">
+                                {lab.resultValue || lab.interpretation || lab.status?.toUpperCase()}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedTemplateType === 'radiology_report' && (
+                      <div className="border border-slate-900 rounded p-3 space-y-1.5 text-[11px]">
+                        <div className="font-bold uppercase text-slate-800">
+                          Examen d’Imagerie & Compte Rendu Radiologique:
+                        </div>
+                        <p>
+                          <strong>Modalité: </strong>
+                          {patientImaging[0]?.type?.toUpperCase() || 'RADIOGRAPHIE THORACIQUE DE FACE (DR)'} —{' '}
+                          {patientImaging[0]?.bodyPart || 'Thorax / Parenchyme Pulmonaire'}
+                        </p>
+                        <p>
+                          <strong>Conclusion Radiologique: </strong>
+                          {patientImaging[0]?.findings ||
+                            'Silhouette cardiomédiastinale d’aspect normal. Transparence parenchymateuse bilatérale conservée sans foyer de condensation alvéolaire ni épanchement pleural.'}
+                        </p>
+                      </div>
+                    )}
+
+                    {(selectedTemplateType === 'admission_form' ||
+                      selectedTemplateType === 'discharge_summary' ||
+                      selectedTemplateType === 'treatment_sheet') && (
+                      <div className="border border-slate-900 rounded p-3 space-y-1.5 text-[11px]">
+                        <div className="font-bold uppercase text-slate-800">
+                          Synthèse de Séjour Hospitalier (Unité IPD):
+                        </div>
+                        <p>
+                          <strong>Pavillon / Lit: </strong>
+                          Pavillon {patientAdmissions[0]?.wardId || 'Médecine Interne'} · Lit{' '}
+                          {patientAdmissions[0]?.bedId || 'MI-02'}
+                        </p>
+                        <p>
+                          <strong>Diagnostic Principal: </strong>
+                          {patientAdmissions[0]?.provisionalDiagnosis ||
+                            patientEncounters[0]?.primaryDiagnosis ||
+                            'Syndrome infectieux aigu sous surveillance hospitalière'}
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedTemplateType === 'inventory_requisition' && (
+                      <div className="border border-slate-900 rounded overflow-hidden text-[10px]">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="bg-slate-100 border-b border-slate-900 font-bold">
+                            <tr>
+                              <th className="p-1.5 border-r border-slate-900">Désignation CENAME</th>
+                              <th className="p-1.5 border-r border-slate-900">Lot FEFO</th>
+                              <th className="p-1.5 border-r border-slate-900">Stock Actuel</th>
+                              <th className="p-1.5">Qté Demandée</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {pharmacyStock.map((med) => (
+                              <tr key={med.id}>
+                                <td className="p-1.5 border-r border-slate-900 font-semibold">{med.name}</td>
+                                <td className="p-1.5 border-r border-slate-900 font-mono">{med.batchNumber}</td>
+                                <td className="p-1.5 border-r border-slate-900 font-mono">{med.stockQuantity} {med.unit}</td>
+                                <td className="p-1.5 font-mono font-bold">+{Math.max(50, med.minThreshold * 2)} {med.unit}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {selectedTemplateType === 'staff_schedule_official' && (
+                      <div className="border border-slate-900 rounded overflow-hidden text-[10px]">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="bg-slate-100 border-b border-slate-900 font-bold">
+                            <tr>
+                              <th className="p-1.5 border-r border-slate-900">Praticien / Agent</th>
+                              <th className="p-1.5 border-r border-slate-900">Rôle</th>
+                              <th className="p-1.5 border-r border-slate-900">Tranche Horaire</th>
+                              <th className="p-1.5">Affectation</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {facilityShifts.map((s) => (
+                              <tr key={s.id}>
+                                <td className="p-1.5 border-r border-slate-900 font-semibold">{s.userName}</td>
+                                <td className="p-1.5 border-r border-slate-900 uppercase">{s.role}</td>
+                                <td className="p-1.5 border-r border-slate-900 font-mono">{s.startTime} - {s.endTime}</td>
+                                <td className="p-1.5">{s.assignedArea || 'Unité Mobile #04'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-1 font-serif">
+                      <strong className="font-sans text-[11px] uppercase tracking-wider text-slate-700 block">
+                        Observations Médicales & Conclusions Certifiées:
+                      </strong>
+                      <p className="text-xs leading-relaxed text-slate-900">{customDossierNote}</p>
+                    </div>
+                  </div>
                 )}
               </div>
 

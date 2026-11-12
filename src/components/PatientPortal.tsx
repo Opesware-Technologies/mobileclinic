@@ -26,8 +26,13 @@ import {
   CalendarClock,
   AlertCircle,
   QrCode,
+  CreditCard,
+  Smartphone,
+  Printer,
+  FileText,
+  X,
 } from 'lucide-react';
-import { Language, Patient, ClinicalEncounter } from '../types/index.ts';
+import { Language, Patient, ClinicalEncounter, BillingInvoice, MobileMoneyProvider } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
@@ -66,16 +71,80 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
   const [intakeSuccess, setIntakeSuccess] = useState(false);
   const [alertToast, setAlertToast] = useState<string | null>(null);
 
+  const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
+  const [momoProvider, setMomoProvider] = useState<MobileMoneyProvider>('MTN MoMo');
+  const [momoPhone, setMomoPhone] = useState('+237 677-412-890');
+  const [portalTick, setPortalTick] = useState(0);
+  const [viewingReceiptInvoice, setViewingReceiptInvoice] = useState<BillingInvoice | null>(null);
+
+  const allPatients = offlineDb.getPatients();
+
+  const selectPatientProfile = (found: Patient) => {
+    setSearchKey(found.clinicNumber);
+    setSearchPerformed(true);
+    setActivePatient(found);
+    setMomoPhone(found.phone || '+237 677-412-890');
+    const encounters = offlineDb.getEncounters().filter((enc) => enc.patientId === found.id);
+    setPatientEncounters(encounters);
+  };
+
   const handleConfirmFollowUp = (followUpId: string) => {
     offlineDb.updateFollowUpStatus(followUpId, 'contacted', 'Patient confirmed attendance via Patient Portal');
     onDataMutated();
+    setPortalTick((t) => t + 1);
     setAlertToast(`${t.confirmVisit} — Attendance registered for next mobile clinic!`);
     setTimeout(() => setAlertToast(null), 3500);
   };
 
   const handleRequestRefill = (medicationName: string) => {
+    if (activePatient) {
+      offlineDb.logSms({
+        patientId: activePatient.id,
+        phone: activePatient.phone,
+        message: `Patient Portal Refill Request: ${activePatient.fullName} (${activePatient.clinicNumber}) requested refill for ${medicationName}.`,
+        type: 'medication_alert',
+        status: 'delivered',
+      });
+      onDataMutated();
+    }
     setAlertToast(`${t.refillRequestedMsg} (${medicationName})`);
     setTimeout(() => setAlertToast(null), 3500);
+  };
+
+  const handlePayPatientInvoice = (inv: BillingInvoice) => {
+    const balance = Math.max(0, inv.balanceDue);
+    if (balance <= 0) return;
+
+    const txRef = `${momoProvider === 'MTN MoMo' ? 'MTN-PORTAL' : 'OM-PORTAL'}-${Date.now().toString().slice(-6)}`;
+    offlineDb.recordPayment({
+      invoiceId: inv.id,
+      amount: balance,
+      method: 'mobile_money',
+      provider: momoProvider,
+      reference: txRef,
+      recordedBy: 'Patient Self-Service Portal',
+    });
+
+    offlineDb.recordGatewayLog({
+      provider: momoProvider,
+      scope: 'hospital_collection',
+      endpoint:
+        momoProvider === 'MTN MoMo'
+          ? 'POST /collection/v1_0/requesttopay (Patient Portal)'
+          : 'POST /orange-money-webpay/cm/v1/webpayment (Patient Portal)',
+      httpStatus: 200,
+      phone: momoPhone,
+      amount: balance,
+      reference: txRef,
+      transactionStatus: 'SUCCESSFUL',
+      rawResponseSnippet: `{"status":"SUCCESSFUL","financialTransactionId":"${txRef}","payer":"${momoPhone}"}`,
+    });
+
+    setPayingInvoiceId(null);
+    setPortalTick((t) => t + 1);
+    onDataMutated();
+    setAlertToast(`Payment of ${balance.toLocaleString()} XAF confirmed via ${momoProvider} (${txRef}).`);
+    setTimeout(() => setAlertToast(null), 4000);
   };
 
   const handleLookup = (e: React.FormEvent) => {
@@ -93,9 +162,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
     );
 
     if (found) {
-      setActivePatient(found);
-      const encounters = offlineDb.getEncounters().filter((enc) => enc.patientId === found.id);
-      setPatientEncounters(encounters);
+      selectPatientProfile(found);
     } else {
       setActivePatient(null);
       setPatientEncounters([]);
@@ -217,10 +284,29 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                 />
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs transition-colors shrink-0 shadow-xs"
+                  className="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs transition-colors shrink-0 shadow-xs cursor-pointer"
                 >
                   {t.lookup}
                 </button>
+              </div>
+              <div className="pt-2 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold text-slate-400">
+                  Quick Kiosk Patient Profiles:
+                </span>
+                {allPatients.slice(0, 4).map((pat) => (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    onClick={() => selectPatientProfile(pat)}
+                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+                      activePatient?.id === pat.id
+                        ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300'
+                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-teal-500'
+                    }`}
+                  >
+                    {pat.fullName} ({pat.clinicNumber})
+                  </button>
+                ))}
               </div>
             </form>
           </div>
@@ -556,6 +642,154 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                 )}
               </div>
 
+              {/* My Insurance Coverage & Hospital Bills (Self-Service MoMo Settlement) */}
+              {(() => {
+                void portalTick;
+                const policies = offlineDb
+                  .getInsurancePolicies()
+                  .filter((pol) => pol.patientId === activePatient.id);
+                const invoices = offlineDb
+                  .getInvoices()
+                  .filter((inv) => inv.patientId === activePatient.id);
+
+                return (
+                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <CreditCard className="w-5 h-5 text-teal-600" />
+                        <span>Insurance Coverage & Hospital Statements</span>
+                      </h3>
+                      {policies.length > 0 ? (
+                        <div className="px-3 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 text-xs font-bold flex items-center gap-1.5">
+                          <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
+                          <span>
+                            {policies[0].provider} Policy #{policies[0].policyNumber} ({policies[0].coverageLevel} Tier)
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">
+                          Self-Pay Tier (No active CNPS/Mutuelle policy linked)
+                        </span>
+                      )}
+                    </div>
+
+                    {invoices.length === 0 ? (
+                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-500 text-center">
+                        No open or historical hospital invoices for this patient record.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {invoices.map((inv) => {
+                          const balance = Math.max(0, inv.balanceDue);
+                          return (
+                            <div
+                              key={inv.id}
+                              className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-3"
+                            >
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                                      Invoice #{inv.id.toUpperCase()}
+                                    </span>
+                                    <span
+                                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${
+                                        balance === 0
+                                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                                          : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                                      }`}
+                                    >
+                                      {balance === 0 ? 'PAID IN FULL' : `${balance.toLocaleString()} XAF DUE`}
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                    Subtotal: {inv.subtotal.toLocaleString()} XAF · Insurance Deduction:{' '}
+                                    {inv.discount.toLocaleString()} XAF · Net Payable:{' '}
+                                    {inv.totalAmount.toLocaleString()} XAF
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-2 self-start sm:self-auto">
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewingReceiptInvoice(inv)}
+                                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <FileText className="w-3.5 h-3.5" />
+                                    <span>Statement</span>
+                                  </button>
+
+                                  {balance > 0 && payingInvoiceId !== inv.id && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setPayingInvoiceId(inv.id)}
+                                      className="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                                    >
+                                      <Smartphone className="w-3.5 h-3.5" />
+                                      <span>Pay via USSD</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {payingInvoiceId === inv.id && (
+                                <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 space-y-3 text-xs">
+                                  <div className="font-bold text-slate-900 dark:text-white">
+                                    Instant Mobile Money USSD Settlement ({balance.toLocaleString()} XAF)
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                        Mobile Money Operator
+                                      </label>
+                                      <select
+                                        value={momoProvider}
+                                        onChange={(e) => setMomoProvider(e.target.value as MobileMoneyProvider)}
+                                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+                                      >
+                                        <option value="MTN MoMo">MTN Mobile Money (*126#)</option>
+                                        <option value="Orange Money">Orange Money (*150#)</option>
+                                      </select>
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                        Subscriber Phone Number
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={momoPhone}
+                                        onChange={(e) => setMomoPhone(e.target.value)}
+                                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                                      />
+                                    </div>
+                                  </div>
+                                  <div className="flex justify-end gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setPayingInvoiceId(null)}
+                                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handlePayPatientInvoice(inv)}
+                                      className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                                    >
+                                      Confirm USSD Push ({balance.toLocaleString()} XAF)
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               {/* Historical Vitals Trend Line Chart */}
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                 <VitalsTrendChart
@@ -769,6 +1003,88 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
           language={language}
           onClose={() => setShowQRModal(false)}
         />
+      )}
+
+      {/* Printable Official Statement & MoMo Receipt Modal */}
+      {viewingReceiptInvoice && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-xl space-y-4 my-6">
+            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <div className="text-[10px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-widest">
+                  MINSANTE Health Facility Statement
+                </div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                  Official Patient Receipt & Invoice #{viewingReceiptInvoice.id.toUpperCase()}
+                </h3>
+                <p className="text-xs font-mono text-slate-500">
+                  Beneficiary: {viewingReceiptInvoice.patientName} ({viewingReceiptInvoice.patientId})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingReceiptInvoice(null)}
+                className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 border border-slate-200 dark:border-slate-800 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-800/30 text-xs">
+              <div className="font-bold text-slate-700 dark:text-slate-300 text-[11px] uppercase tracking-wider mb-1">
+                Itemized Clinical Services
+              </div>
+              {viewingReceiptInvoice.lines.map((ln) => (
+                <div key={ln.id} className="flex justify-between items-center py-1 border-b border-slate-100 dark:border-slate-800/60 last:border-none">
+                  <div>
+                    <span className="font-semibold text-slate-900 dark:text-white">{ln.description}</span>
+                    <span className="text-[11px] text-slate-400 ml-1.5 font-mono">({ln.quantity}x @ {ln.unitPrice.toLocaleString()} XAF)</span>
+                  </div>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">{ln.total.toLocaleString()} XAF</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-1.5 text-xs pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex justify-between text-slate-500">
+                <span>Gross Subtotal:</span>
+                <span className="font-mono font-semibold">{viewingReceiptInvoice.subtotal.toLocaleString()} XAF</span>
+              </div>
+              {viewingReceiptInvoice.discount > 0 && (
+                <div className="flex justify-between text-teal-700 dark:text-teal-400 font-semibold">
+                  <span>Insurance Co-Pay Deduction:</span>
+                  <span className="font-mono">-{viewingReceiptInvoice.discount.toLocaleString()} XAF</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-white pt-1 border-t border-slate-200 dark:border-slate-800">
+                <span>Net Amount:</span>
+                <span className="font-mono text-emerald-600 dark:text-emerald-400">{viewingReceiptInvoice.totalAmount.toLocaleString()} XAF</span>
+              </div>
+              <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span>Current Balance Due:</span>
+                <span className={`font-mono font-bold ${viewingReceiptInvoice.balanceDue === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                  {viewingReceiptInvoice.balanceDue.toLocaleString()} XAF
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+              <span className="text-[11px] font-mono text-slate-400">
+                Status: {viewingReceiptInvoice.status.toUpperCase()}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Receipt</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

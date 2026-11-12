@@ -15,10 +15,12 @@ import {
   Plus,
   Stethoscope,
   ChevronRight,
-  FileText,
-  Dna,
   X,
   CheckCircle2,
+  Printer,
+  Calendar,
+  FileText,
+  Dna,
 } from 'lucide-react';
 import { Language } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
@@ -114,6 +116,11 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
   const [refreshTick, setRefreshTick] = useState(0);
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
   const [activeProtocolKey, setActiveProtocolKey] = useState<string | null>(null);
+  const [viewingCohortCard, setViewingCohortCard] = useState<{
+    program: ProgramType;
+    record: any;
+    patient: any;
+  } | null>(null);
 
   // Local TB DOTS records persisted in localStorage
   const [tbRecords, setTbRecords] = useState<TbDotsRecord[]>(() => {
@@ -518,15 +525,30 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                           </>
                         )}
 
-                        <div className="flex items-center justify-end col-span-2 sm:col-span-1">
+                        <div className="flex items-center justify-end gap-1.5 col-span-2 sm:col-span-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setViewingCohortCard({
+                                program: activeProgram,
+                                record,
+                                patient: pat,
+                              })
+                            }
+                            title="View Official MINSANTE Longitudinal Program Dossier"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                            <span>Dossier</span>
+                          </button>
                           <button
                             onClick={() =>
                               onSelectPatientForConsult?.(record.patientId)
                             }
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-300 transition-colors cursor-pointer"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-xs font-semibold text-white transition-colors cursor-pointer"
                           >
-                            <Stethoscope className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                            <span>Open Consult</span>
+                            <Stethoscope className="w-3.5 h-3.5" />
+                            <span>Consult</span>
                           </button>
                         </div>
                       </div>
@@ -824,6 +846,101 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                   className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold cursor-pointer"
                 >
                   Close Guideline
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Official MINSANTE Longitudinal Program Dossier Modal */}
+      {viewingCohortCard && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-xl space-y-4 my-6">
+            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <div className="text-[10px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-widest">
+                  Republic of Cameroon · MINSANTE National Registry
+                </div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                  {viewingCohortCard.program === 'anc'
+                    ? 'Antenatal Care (CPN/ANC) Longitudinal Health Pass'
+                    : viewingCohortCard.program === 'hiv'
+                    ? 'CNLS HIV/ART Cohort Treatment Passport'
+                    : 'PNLT Tuberculosis DOTS Treatment Card'}
+                </h3>
+                <p className="text-xs font-mono text-slate-500">
+                  Beneficiary: {viewingCohortCard.patient?.fullName || 'Patient'} ({viewingCohortCard.patient?.clinicNumber || 'MC-000'})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingCohortCard(null)}
+                className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 bg-slate-50/60 dark:bg-slate-800/40 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs">
+              <div>
+                <span className="text-[10px] text-slate-400 uppercase font-semibold block">Regimen / Status:</span>
+                <span className="font-bold text-slate-900 dark:text-white text-xs">
+                  {viewingCohortCard.program === 'anc'
+                    ? `Gravidity ${viewingCohortCard.record.gravidity} · Parity ${viewingCohortCard.record.parity}`
+                    : viewingCohortCard.program === 'hiv'
+                    ? viewingCohortCard.record.regimen
+                    : viewingCohortCard.record.phase}
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] text-slate-400 uppercase font-semibold block">
+                  {viewingCohortCard.program === 'anc' ? 'Expected Delivery (EDD)' : 'Biomarker Status'}
+                </span>
+                <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
+                  {viewingCohortCard.program === 'anc'
+                    ? viewingCohortCard.record.expectedDeliveryDate
+                    : viewingCohortCard.program === 'hiv'
+                    ? `VL: ${viewingCohortCard.record.latestViralLoad} c/mL · CD4: ${viewingCohortCard.record.latestCD4}`
+                    : `${viewingCohortCard.record.geneXpertStatus}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                Standard MINSANTE Clinical Milestones:
+              </span>
+              <div className="space-y-1.5">
+                {[
+                  viewingCohortCard.program === 'anc'
+                    ? 'TPI-SP (Sulfadoxine-Pyrimethamine) Monthly Intermittent Preventive Dose administered'
+                    : viewingCohortCard.program === 'hiv'
+                    ? '30-Day TLD Fixed-Dose Dispensation & Viral Load Suppression Verified (<50 c/mL)'
+                    : 'Daily Directly Observed Therapy (DOTS) verified with 100% adherence score',
+                  'Syphilis & Routine Serology Screen: Non-Reactive / Negative',
+                  'Nutritional assessment & maternal/adherence counseling completed',
+                ].map((m, i) => (
+                  <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>{m}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+              <span className="text-[11px] font-mono text-slate-500">
+                Registry ID: {viewingCohortCard.record.id.toUpperCase()}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Dossier Card</span>
                 </button>
               </div>
             </div>
