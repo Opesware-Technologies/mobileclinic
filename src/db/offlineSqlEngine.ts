@@ -90,6 +90,16 @@ import {
   CustomPiiRule,
   StudyProtocolSaltRecord,
   KAnonymityReport,
+  PayerConvention,
+  LetterOfGuarantee,
+  CashierShiftRecord,
+  PayrollSlipRecord,
+  TerminologyConcept,
+  VersionedFormTemplate,
+  FormSubmissionRecord,
+  WorkflowRuleRecord,
+  BilingualNotificationTemplate,
+  ChangeRequestRecord,
 } from '../types/index.ts';
 import {
   DISTRIBUTION_PARTNERS,
@@ -136,6 +146,19 @@ import {
   RbacRoleMatrixItem,
 } from './enterpriseFacilityData.ts';
 import { INITIAL_TENANT_HOSPITALS, INITIAL_GLOBAL_AUDIT_LOGS } from './tenantHospitalData.ts';
+import {
+  calculateCameroonPayroll,
+  INITIAL_PAYER_CONVENTIONS,
+  INITIAL_LETTERS_OF_GUARANTEE,
+  INITIAL_CASHIER_SHIFTS,
+  INITIAL_PAYROLL_SLIPS,
+  INITIAL_TERMINOLOGY_CONCEPTS,
+  INITIAL_VERSIONED_FORMS,
+  INITIAL_FORM_SUBMISSIONS,
+  INITIAL_WORKFLOW_RULES,
+  INITIAL_BILINGUAL_NOTIFICATION_TEMPLATES,
+  INITIAL_CHANGE_REQUESTS,
+} from './wave1SeedData.ts';
 
 const STORAGE_KEY = 'mobileemr_offline_sql_db_v3';
 
@@ -189,6 +212,16 @@ interface DatabaseState {
   deidentificationPipelines?: DeidentificationPipelineConfig[];
   scrubbingLogs?: ScrubbingAuditLogEntry[];
   studyProtocolSalts?: Record<string, StudyProtocolSaltRecord>;
+  payerConventions?: PayerConvention[];
+  lettersOfGuarantee?: LetterOfGuarantee[];
+  cashierShifts?: CashierShiftRecord[];
+  payrollSlips?: PayrollSlipRecord[];
+  terminologyConcepts?: TerminologyConcept[];
+  versionedForms?: VersionedFormTemplate[];
+  formSubmissions?: FormSubmissionRecord[];
+  workflowRules?: WorkflowRuleRecord[];
+  notificationTemplates?: BilingualNotificationTemplate[];
+  changeRequests?: ChangeRequestRecord[];
 }
 
 export const INITIAL_USERS: UserAccount[] = [
@@ -5672,8 +5705,451 @@ class OfflineSqlEngine {
       2
     );
   }
+
+  // ==========================================================================
+  // WAVE 1 — CORE PLATFORM MULTIPLIERS & CAMEROON PACK COMPLETION METHODS
+  // ==========================================================================
+
+  // --- Module 50 & 52: Payer Conventions & Letters of Guarantee (Prise en Charge) ---
+  public getPayerConventions(): PayerConvention[] {
+    if (!this.state.payerConventions || this.state.payerConventions.length === 0) {
+      this.state.payerConventions = [...INITIAL_PAYER_CONVENTIONS];
+    }
+    return this.state.payerConventions;
+  }
+
+  public createPayerConvention(
+    conv: Omit<PayerConvention, 'id' | 'conventionCode'>
+  ): PayerConvention {
+    const existing = this.getPayerConventions();
+    const newConv: PayerConvention = {
+      ...conv,
+      id: `conv-${Date.now()}`,
+      conventionCode: `CONV-CMR-2026-${String(existing.length + 1).padStart(2, '0')}`,
+    };
+    this.state.payerConventions = [newConv, ...existing];
+    this.saveState();
+    this.logActivity(
+      'CREATE_PAYER_CONVENTION',
+      `Registered payer convention ${newConv.conventionCode} for ${newConv.payerName}`
+    );
+    return newConv;
+  }
+
+  public getLettersOfGuarantee(): LetterOfGuarantee[] {
+    if (!this.state.lettersOfGuarantee || this.state.lettersOfGuarantee.length === 0) {
+      this.state.lettersOfGuarantee = [...INITIAL_LETTERS_OF_GUARANTEE];
+    }
+    return this.state.lettersOfGuarantee;
+  }
+
+  public issueLetterOfGuarantee(
+    pec: Omit<LetterOfGuarantee, 'id' | 'pecNumber' | 'consumedAmountXaf' | 'status'>
+  ): LetterOfGuarantee {
+    const existing = this.getLettersOfGuarantee();
+    const newPec: LetterOfGuarantee = {
+      ...pec,
+      id: `pec-${Date.now()}`,
+      pecNumber: `PEC-CM-2026-${8840 + existing.length + 1}`,
+      consumedAmountXaf: 0,
+      status: 'active',
+    };
+    this.state.lettersOfGuarantee = [newPec, ...existing];
+    this.saveState();
+    this.logActivity(
+      'ISSUE_PRISE_EN_CHARGE',
+      `Issued Prise en Charge ${newPec.pecNumber} (${newPec.ceilingAmountXaf.toLocaleString()} XAF ceiling) for ${newPec.patientName}`,
+      newPec.patientId
+    );
+    return newPec;
+  }
+
+  public consumePriseEnChargeAmount(pecId: string, amountXaf: number): boolean {
+    const list = [...this.getLettersOfGuarantee()];
+    const idx = list.findIndex((p) => p.id === pecId);
+    if (idx === -1) return false;
+
+    const item = { ...list[idx] };
+    item.consumedAmountXaf = Math.min(item.ceilingAmountXaf, item.consumedAmountXaf + amountXaf);
+    if (item.consumedAmountXaf >= item.ceilingAmountXaf) {
+      item.status = 'exhausted';
+    }
+    list[idx] = item;
+    this.state.lettersOfGuarantee = list;
+    this.saveState();
+    return true;
+  }
+
+  // --- Module 53: Cashier Shift Opening & Closing Reconciliation ---
+  public getCashierShifts(): CashierShiftRecord[] {
+    if (!this.state.cashierShifts || this.state.cashierShifts.length === 0) {
+      this.state.cashierShifts = [...INITIAL_CASHIER_SHIFTS];
+    }
+    return this.state.cashierShifts;
+  }
+
+  public openCashierShift(data: {
+    cashierName: string;
+    deskName: string;
+    openingFloatXaf: number;
+    notes?: string;
+  }): CashierShiftRecord {
+    const existing = this.getCashierShifts();
+    const now = new Date();
+    const dateCode = now.toISOString().slice(0, 10).replace(/-/g, '');
+    const newShift: CashierShiftRecord = {
+      id: `shift-csh-${Date.now()}`,
+      shiftCode: `CSH-${dateCode}-${String(existing.length + 1).padStart(2, '0')}`,
+      cashierId: this.state.currentUser?.id || 'emp-06',
+      cashierName: data.cashierName,
+      deskName: data.deskName,
+      openedAt: now.toISOString(),
+      status: 'open',
+      openingFloatXaf: data.openingFloatXaf,
+      cashCollectedXaf: 0,
+      mtnMomoCollectedXaf: 0,
+      orangeMoneyCollectedXaf: 0,
+      insurancePecVouchersXaf: 0,
+      refundsDisbursedXaf: 0,
+      expectedClosingCashXaf: data.openingFloatXaf,
+      notes: data.notes,
+    };
+    this.state.cashierShifts = [newShift, ...existing];
+    this.saveState();
+    this.logActivity(
+      'OPEN_CASHIER_SHIFT',
+      `Opened cashier shift ${newShift.shiftCode} at ${newShift.deskName} with float ${newShift.openingFloatXaf.toLocaleString()} XAF`
+    );
+    return newShift;
+  }
+
+  public closeCashierShift(
+    shiftId: string,
+    countedPhysicalCashXaf: number,
+    supervisorSignOff: string,
+    notes?: string
+  ): CashierShiftRecord | null {
+    const shifts = [...this.getCashierShifts()];
+    const idx = shifts.findIndex((s) => s.id === shiftId);
+    if (idx === -1) return null;
+
+    const current = { ...shifts[idx] };
+    const variance = countedPhysicalCashXaf - current.expectedClosingCashXaf;
+    current.closedAt = new Date().toISOString();
+    current.countedPhysicalCashXaf = countedPhysicalCashXaf;
+    current.varianceXaf = variance;
+    current.status = variance === 0 ? 'closed_balanced' : 'closed_variance';
+    current.supervisorSignOff = supervisorSignOff;
+    if (notes) current.notes = notes;
+
+    shifts[idx] = current;
+    this.state.cashierShifts = shifts;
+    this.saveState();
+    this.logActivity(
+      'CLOSE_CASHIER_SHIFT',
+      `Closed cashier shift ${current.shiftCode} (Counted: ${countedPhysicalCashXaf.toLocaleString()} XAF, Variance: ${variance.toLocaleString()} XAF)`
+    );
+    return current;
+  }
+
+  // --- Module 71: Cameroon CNPS Payroll & DIPE Declarations ---
+  public getPayrollSlips(): PayrollSlipRecord[] {
+    if (!this.state.payrollSlips || this.state.payrollSlips.length === 0) {
+      this.state.payrollSlips = [...INITIAL_PAYROLL_SLIPS];
+    }
+    return this.state.payrollSlips;
+  }
+
+  public generateEmployeePayslip(data: {
+    employeeId: string;
+    periodMonth: string;
+    baseSalaryXaf: number;
+    onCallAllowanceXaf: number;
+    clinicalRiskAllowanceXaf: number;
+    transportHousingAllowanceXaf: number;
+    paymentMethod: PayrollSlipRecord['paymentMethod'];
+  }): PayrollSlipRecord | null {
+    const emp = this.getStaffEmployees().find((e) => e.id === data.employeeId);
+    if (!emp) return null;
+
+    const existing = this.getPayrollSlips();
+    const calc = calculateCameroonPayroll(
+      data.baseSalaryXaf,
+      data.onCallAllowanceXaf,
+      data.clinicalRiskAllowanceXaf,
+      data.transportHousingAllowanceXaf
+    );
+
+    const newSlip: PayrollSlipRecord = {
+      id: `pay-slip-${Date.now()}`,
+      payslipNumber: `PAIE-CM-${data.periodMonth}-${String(existing.length + 1).padStart(3, '0')}`,
+      employeeId: emp.id,
+      employeeNumber: emp.employeeNumber,
+      employeeName: emp.fullName,
+      role: emp.role,
+      department: emp.department,
+      contractType: emp.contractType,
+      cnpsMatricule: `CNPS-${emp.employeeNumber.slice(-3)}-88410`,
+      periodMonth: data.periodMonth,
+      baseSalaryXaf: data.baseSalaryXaf,
+      onCallAllowanceXaf: data.onCallAllowanceXaf,
+      clinicalRiskAllowanceXaf: data.clinicalRiskAllowanceXaf,
+      transportHousingAllowanceXaf: data.transportHousingAllowanceXaf,
+      ...calc,
+      paymentMethod: data.paymentMethod,
+      dipeDeclared: true,
+      status: 'paid',
+      generatedAt: new Date().toISOString(),
+    };
+
+    this.state.payrollSlips = [newSlip, ...existing];
+    this.saveState();
+    this.logActivity(
+      'GENERATE_PAYSLIP',
+      `Generated CNPS/DIPE payslip ${newSlip.payslipNumber} for ${newSlip.employeeName} (Net: ${newSlip.netPayableXaf.toLocaleString()} XAF)`
+    );
+    return newSlip;
+  }
+
+  // --- Module 90: Terminology Service ---
+  public getTerminologyConcepts(): TerminologyConcept[] {
+    if (!this.state.terminologyConcepts || this.state.terminologyConcepts.length === 0) {
+      this.state.terminologyConcepts = [...INITIAL_TERMINOLOGY_CONCEPTS];
+    }
+    return this.state.terminologyConcepts;
+  }
+
+  public addTerminologyConcept(
+    concept: Omit<TerminologyConcept, 'id' | 'status'>
+  ): TerminologyConcept {
+    const existing = this.getTerminologyConcepts();
+    const created: TerminologyConcept = {
+      ...concept,
+      id: `term-${Date.now()}`,
+      status: 'active',
+    };
+    this.state.terminologyConcepts = [created, ...existing];
+    this.saveState();
+    this.logActivity(
+      'ADD_TERMINOLOGY_CONCEPT',
+      `Added terminology concept ${created.primarySystem}:${created.primaryCode} (${created.displayEn})`
+    );
+    return created;
+  }
+
+  // --- Module 91: Versioned Form Builder & Workflow / Rules Engine ---
+  public getVersionedForms(): VersionedFormTemplate[] {
+    if (!this.state.versionedForms || this.state.versionedForms.length === 0) {
+      this.state.versionedForms = [...INITIAL_VERSIONED_FORMS];
+    }
+    return this.state.versionedForms;
+  }
+
+  public saveNewFormVersion(
+    formId: string | null,
+    payload: {
+      formCode: string;
+      blueprintSection: string;
+      moduleNumber: number;
+      titleEn: string;
+      titleFr: string;
+      fields: VersionedFormTemplate['fields'];
+      changelogNote: string;
+    }
+  ): VersionedFormTemplate {
+    const existing = [...this.getVersionedForms()];
+    const currentUser = this.state.currentUser?.fullName || 'Dr. Kwame Mensah, MD';
+    const now = new Date().toISOString();
+
+    if (formId) {
+      const idx = existing.findIndex((f) => f.id === formId);
+      if (idx !== -1) {
+        const nextVer = existing[idx].version + 1;
+        const updated: VersionedFormTemplate = {
+          ...existing[idx],
+          titleEn: payload.titleEn,
+          titleFr: payload.titleFr,
+          blueprintSection: payload.blueprintSection,
+          moduleNumber: payload.moduleNumber,
+          fields: payload.fields,
+          version: nextVer,
+          versionLabel: `v${nextVer}.0`,
+          updatedAt: now,
+          updatedBy: currentUser,
+          changelogNote: payload.changelogNote,
+        };
+        existing[idx] = updated;
+        this.state.versionedForms = existing;
+        this.saveState();
+        this.logActivity(
+          'CREATE_FORM_VERSION',
+          `Released new form schema version ${updated.formCode} (${updated.versionLabel}) — prior submissions stay locked on previous versions`
+        );
+        return updated;
+      }
+    }
+
+    const created: VersionedFormTemplate = {
+      id: `vform-${Date.now()}`,
+      formCode: payload.formCode,
+      blueprintSection: payload.blueprintSection,
+      moduleNumber: payload.moduleNumber,
+      titleEn: payload.titleEn,
+      titleFr: payload.titleFr,
+      version: 1,
+      versionLabel: 'v1.0',
+      status: 'published',
+      fields: payload.fields,
+      updatedAt: now,
+      updatedBy: currentUser,
+      changelogNote: payload.changelogNote || 'Initial v1.0 schema publication.',
+    };
+    this.state.versionedForms = [created, ...existing];
+    this.saveState();
+    this.logActivity(
+      'CREATE_FORM_VERSION',
+      `Created versioned form template ${created.formCode} (${created.versionLabel})`
+    );
+    return created;
+  }
+
+  public getFormSubmissions(): FormSubmissionRecord[] {
+    if (!this.state.formSubmissions || this.state.formSubmissions.length === 0) {
+      this.state.formSubmissions = [...INITIAL_FORM_SUBMISSIONS];
+    }
+    return this.state.formSubmissions;
+  }
+
+  public submitVersionedForm(
+    formId: string,
+    patientId: string,
+    values: Record<string, any>
+  ): FormSubmissionRecord | null {
+    const form = this.getVersionedForms().find((f) => f.id === formId);
+    const patient = this.getPatients().find((p) => p.id === patientId) || this.getPatients()[0];
+    if (!form || !patient) return null;
+
+    const existing = this.getFormSubmissions();
+    const submission: FormSubmissionRecord = {
+      id: `fsub-${Date.now()}`,
+      formId: form.id,
+      formCode: form.formCode,
+      formTitle: form.titleEn,
+      lockedVersion: form.version,
+      lockedVersionLabel: form.versionLabel,
+      patientId: patient.id,
+      patientName: patient.fullName,
+      submittedBy: this.state.currentUser?.fullName || 'Dr. Kwame Mensah, MD',
+      submittedAt: new Date().toISOString(),
+      values,
+      verificationHash: `SHA256-FRM-${Math.random().toString(16).slice(2, 9).toUpperCase()}`,
+    };
+
+    this.state.formSubmissions = [submission, ...existing];
+    this.saveState();
+    this.logActivity(
+      'SUBMIT_VERSIONED_FORM',
+      `Saved ${submission.formCode} locked on schema ${submission.lockedVersionLabel} for ${submission.patientName}`,
+      patient.id
+    );
+    return submission;
+  }
+
+  public getWorkflowRules(): WorkflowRuleRecord[] {
+    if (!this.state.workflowRules || this.state.workflowRules.length === 0) {
+      this.state.workflowRules = [...INITIAL_WORKFLOW_RULES];
+    }
+    return this.state.workflowRules;
+  }
+
+  public toggleWorkflowRule(ruleId: string): boolean {
+    const rules = [...this.getWorkflowRules()];
+    const idx = rules.findIndex((r) => r.id === ruleId);
+    if (idx === -1) return false;
+    rules[idx] = { ...rules[idx], isEnabled: !rules[idx].isEnabled };
+    this.state.workflowRules = rules;
+    this.saveState();
+    this.logActivity(
+      'UPDATE_WORKFLOW_RULE',
+      `Toggled workflow rule ${rules[idx].ruleCode} to ${rules[idx].isEnabled ? 'ENABLED' : 'DISABLED'}`
+    );
+    return true;
+  }
+
+  // --- Module 92: Bilingual Notification Templates (Part 4) ---
+  public getNotificationTemplates(): BilingualNotificationTemplate[] {
+    if (!this.state.notificationTemplates || this.state.notificationTemplates.length === 0) {
+      this.state.notificationTemplates = [...INITIAL_BILINGUAL_NOTIFICATION_TEMPLATES];
+    }
+    return this.state.notificationTemplates;
+  }
+
+  public dispatchNotificationFromTemplate(
+    templateId: string,
+    patientId: string,
+    channel: 'sms' | 'whatsapp' | 'email' | 'push' | 'voice_ivr',
+    overrideLang?: 'en' | 'fr'
+  ): SmsLog | null {
+    const tpl = this.getNotificationTemplates().find((t) => t.id === templateId);
+    const pat = this.getPatients().find((p) => p.id === patientId) || this.getPatients()[0];
+    if (!tpl || !pat) return null;
+
+    const facility = this.getFacilityAccount();
+    // Respect patient's chosen preferredLanguage from registration (Part 5 rule)
+    const effectiveLang: 'en' | 'fr' =
+      overrideLang || (pat.preferredLanguage === 'en' ? 'en' : 'fr');
+
+    const rawBody = effectiveLang === 'fr' ? tpl.bodyFr : tpl.bodyEn;
+    const hydratedMessage = rawBody
+      .replace(/\{\{patientName\}\}/g, pat.fullName)
+      .replace(/\{\{facilityName\}\}/g, facility.facilityName)
+      .replace(/\{\{date\}\}/g, new Date().toISOString().split('T')[0]);
+
+    const log = this.logSms({
+      patientId: pat.id,
+      phone: pat.phone,
+      message: `[${channel.toUpperCase()} · ${effectiveLang.toUpperCase()} · ${tpl.templateCode}] ${hydratedMessage}`,
+      type: 'appointment_reminder',
+      status: 'delivered',
+    });
+
+    this.logActivity(
+      'DISPATCH_NOTIFICATION_TEMPLATE',
+      `Dispatched ${tpl.templateCode} (${effectiveLang.toUpperCase()} via ${channel.toUpperCase()}) to ${pat.fullName}`,
+      pat.id
+    );
+    return log;
+  }
+
+  // --- Section 2.37: Change Requests (Additive-Only Governance) ---
+  public getChangeRequests(): ChangeRequestRecord[] {
+    if (!this.state.changeRequests || this.state.changeRequests.length === 0) {
+      this.state.changeRequests = [...INITIAL_CHANGE_REQUESTS];
+    }
+    return this.state.changeRequests;
+  }
+
+  public createChangeRequest(
+    cr: Omit<ChangeRequestRecord, 'id' | 'crNumber' | 'deployedAt'>
+  ): ChangeRequestRecord {
+    const existing = this.getChangeRequests();
+    const created: ChangeRequestRecord = {
+      ...cr,
+      id: `cr-${Date.now()}`,
+      crNumber: `CR-2026-WAVE-${String(existing.length + 1).padStart(3, '0')}`,
+      deployedAt: new Date().toISOString(),
+    };
+    this.state.changeRequests = [created, ...existing];
+    this.saveState();
+    this.logActivity(
+      'CREATE_CHANGE_REQUEST',
+      `Logged Change Request ${created.crNumber}: ${created.title}`
+    );
+    return created;
+  }
 }
 
 export const offlineDb = new OfflineSqlEngine();
+
 
 

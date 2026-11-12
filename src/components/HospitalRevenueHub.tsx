@@ -162,7 +162,23 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   const policies = useMemo(() => offlineDb.getInsurancePolicies(), [dataVersion]);
 
   // Active top-level tab
-  const [activeTab, setActiveTab] = useState<'hospital_billing' | 'platform_saas' | 'gateway_manager'>('hospital_billing');
+  const [activeTab, setActiveTab] = useState<
+    'hospital_billing' | 'platform_saas' | 'gateway_manager' | 'cashier_shift'
+  >('hospital_billing');
+
+  // Wave 1: Cashier Shift & Float Reconciliation (Module 53 & Form 2.33)
+  const cashierShifts = useMemo(
+    () => offlineDb.getCashierShifts(),
+    [dataVersion]
+  );
+  const [newShiftDesk, setNewShiftDesk] = useState(
+    'Caisse Principale OPD / Urgences #1'
+  );
+  const [newShiftFloatXaf, setNewShiftFloatXaf] = useState(50000);
+  const [countedCashInput, setCountedCashInput] = useState<number>(365000);
+  const [supervisorSignName, setSupervisorSignName] = useState(
+    'Mme. Chantal Biya-Ngo, Chef Comptable'
+  );
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -533,6 +549,18 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
           >
             <Smartphone className="w-3.5 h-3.5 text-amber-500" />
             <span>PaymentGatewayManager</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('cashier_shift')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'cashier_shift'
+                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Receipt className="w-3.5 h-3.5 text-teal-600" />
+            <span>Cashier Shift &amp; Float (Mod #53)</span>
           </button>
         </div>
       </div>
@@ -1114,6 +1142,108 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
           ))}
         </div>
       </div>
+
+      {/* WAVE 1 (MODULE 53 & FORM 2.33): CASHIER SHIFT OPENING & CLOSING RECONCILIATION */}
+      {activeTab === 'cashier_shift' && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-xs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Receipt className="w-4 h-4 text-teal-600" />
+                Module 53 — Cashier Shift Opening, Float &amp; Closing Reconciliation (Form 2.33 / Report 3.3)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Track opening float, physical cash drawer vs MTN MoMo / Orange Money digital collections, and supervisor sign-off
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                offlineDb.openCashierShift({
+                  cashierName: 'M. Fabrice Kenfack',
+                  deskName: newShiftDesk,
+                  openingFloatXaf: newShiftFloatXaf,
+                  notes: 'Nouveau poste ouvert.',
+                });
+                setDataVersion((v) => v + 1);
+              }}
+              className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Open New Cashier Shift ({newShiftFloatXaf.toLocaleString()} XAF Float)</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {cashierShifts.map((sh) => (
+              <div
+                key={sh.id}
+                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-3 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
+                    {sh.shiftCode}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      sh.status === 'open'
+                        ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                        : sh.status === 'closed_balanced'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                        : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                    }`}
+                  >
+                    {sh.status.replace('_', ' ')}
+                  </span>
+                </div>
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {sh.deskName} · Cashier: {sh.cashierName}
+                </div>
+                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
+                  <div>Opening Float: <strong>{sh.openingFloatXaf.toLocaleString()} XAF</strong></div>
+                  <div>Cash Collected: <strong>+{sh.cashCollectedXaf.toLocaleString()} XAF</strong></div>
+                  <div>MTN MoMo: <strong className="text-amber-600">+{sh.mtnMomoCollectedXaf.toLocaleString()} XAF</strong></div>
+                  <div>Orange Money: <strong className="text-orange-600">+{sh.orangeMoneyCollectedXaf.toLocaleString()} XAF</strong></div>
+                  <div>Prise en Charge: <strong>{sh.insurancePecVouchersXaf.toLocaleString()} XAF</strong></div>
+                  <div>Expected Drawer Cash: <strong className="text-teal-700 dark:text-teal-400">{sh.expectedClosingCashXaf.toLocaleString()} XAF</strong></div>
+                </div>
+                {sh.status === 'open' ? (
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <input
+                      type="number"
+                      value={countedCashInput}
+                      onChange={(e) => setCountedCashInput(Number(e.target.value) || 0)}
+                      className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs w-40"
+                      placeholder="Counted cash..."
+                    />
+                    <button
+                      onClick={() => {
+                        offlineDb.closeCashierShift(
+                          sh.id,
+                          countedCashInput,
+                          supervisorSignName,
+                          'Clôture de caisse vérifiée.'
+                        );
+                        setDataVersion((v) => v + 1);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
+                    >
+                      Close &amp; Reconcile Shift
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>
+                      Counted: <strong>{(sh.countedPhysicalCashXaf || 0).toLocaleString()} XAF</strong> (Variance:{' '}
+                      <strong>{(sh.varianceXaf || 0).toLocaleString()} XAF</strong>)
+                    </span>
+                    <span>Signed: {sh.supervisorSignOff}</span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* POINT-OF-CARE & MOBILE MONEY SETTLEMENT MODAL */}
       {showPaymentModal && (

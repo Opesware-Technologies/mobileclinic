@@ -101,6 +101,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {
             section: 'System & Audit',
             items: [
+              { id: 'platform-multipliers', label: 'Form Builder & Rules (#90-92)', icon: FileText },
+              { id: 'payroll', label: 'CNPS Payroll & DIPE (#71)', icon: Wallet },
               { id: 'audsaas', label: 'SaaS Launch Auditor', icon: Compass },
               { id: 'templates', label: 'Document Templates', icon: FileText },
               { id: 'gateway', label: 'Interop Gateway', icon: Network },
@@ -116,6 +118,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
               { id: 'platform-admin', label: 'SaaS Platform Admin', icon: Globe2 },
               { id: 'admin-hub', label: 'Admin & Facility Hub', icon: Building2 },
+              { id: 'platform-multipliers', label: 'Form Builder & Rules (#90-92)', icon: FileText },
+              { id: 'payroll', label: 'CNPS Payroll & DIPE (#71)', icon: Wallet },
               { id: 'facility', label: 'Facility Command Center', icon: LayoutGrid },
               { id: 'mobile', label: 'Mobile Outreach App', icon: Smartphone },
               { id: 'audsaas', label: 'SaaS EMR Launch Plan', icon: Compass },

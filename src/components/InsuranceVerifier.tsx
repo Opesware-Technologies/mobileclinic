@@ -14,6 +14,8 @@ import {
   InsuranceVerificationLog,
   InsuranceProvider,
   Patient,
+  PayerConvention,
+  LetterOfGuarantee,
 } from '../types/index.ts';
 import {
   CheckCircle,
@@ -26,6 +28,9 @@ import {
   Plus,
   Calculator,
   X,
+  FileCheck,
+  Building2,
+  Printer,
 } from 'lucide-react';
 
 function parseCoveragePercentage(coverageLevel?: string): number {
@@ -42,6 +47,12 @@ export const InsuranceVerifier: React.FC = () => {
   const [patients, setPatients] = useState<Record<string, Patient>>({});
   const [patientList, setPatientList] = useState<Patient[]>([]);
   const [logs, setLogs] = useState<InsuranceVerificationLog[]>([]);
+  const [conventions, setConventions] = useState<PayerConvention[]>(() =>
+    offlineDb.getPayerConventions()
+  );
+  const [lettersOfGuarantee, setLettersOfGuarantee] = useState<LetterOfGuarantee[]>(() =>
+    offlineDb.getLettersOfGuarantee()
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPolicy, setSelectedPolicy] = useState<PatientInsurancePolicy | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -57,10 +68,21 @@ export const InsuranceVerifier: React.FC = () => {
   const [enrollCoverageLevel, setEnrollCoverageLevel] = useState<'Standard' | 'Premium' | 'VIP'>('Premium');
   const [enrollExpiryDate, setEnrollExpiryDate] = useState('2027-12-31');
 
+  // New Letter of Guarantee (Prise en Charge) Modal State
+  const [showPecModal, setShowPecModal] = useState(false);
+  const [pecPatientId, setPecPatientId] = useState('p-101');
+  const [pecConventionId, setPecConventionId] = useState('conv-01');
+  const [pecCeilingXaf, setPecCeilingXaf] = useState(300000);
+  const [pecCoveragePct, setPecCoveragePct] = useState(80);
+  const [pecExpiresAt, setPecExpiresAt] = useState('2027-03-31');
+  const [pecDiagnosis, setPecDiagnosis] = useState('O14.1 — Surveillance CPN & Hospitalisation');
+
   useEffect(() => {
     const allPolicies = offlineDb.getInsurancePolicies();
     setPolicies(allPolicies);
     setLogs(offlineDb.getInsuranceVerificationLogs());
+    setConventions(offlineDb.getPayerConventions());
+    setLettersOfGuarantee(offlineDb.getLettersOfGuarantee());
     if (allPolicies.length > 0) {
       setSelectedPolicy(allPolicies[0]);
     }
@@ -69,6 +91,7 @@ export const InsuranceVerifier: React.FC = () => {
     setPatientList(allPats);
     if (allPats.length > 0) {
       setEnrollPatientId(allPats[0].id);
+      setPecPatientId(allPats[0].id);
     }
     const patientMap: Record<string, Patient> = {};
     allPats.forEach((p) => {
@@ -117,6 +140,29 @@ export const InsuranceVerifier: React.FC = () => {
     setPolicies(updated);
     setSelectedPolicy(created);
     setShowEnrollModal(false);
+  };
+
+  const handleIssuePec = (e: React.FormEvent) => {
+    e.preventDefault();
+    const pat = patients[pecPatientId] || patientList[0];
+    const conv = conventions.find((c) => c.id === pecConventionId) || conventions[0];
+    if (!pat || !conv) return;
+
+    offlineDb.issueLetterOfGuarantee({
+      patientId: pat.id,
+      patientName: pat.fullName,
+      payerName: conv.payerName,
+      conventionId: conv.id,
+      coveragePct: pecCoveragePct,
+      ceilingAmountXaf: pecCeilingXaf,
+      coveredServices: ['consultation', 'laboratory', 'pharmacy', 'inpatient_bed'],
+      issuedAt: new Date().toISOString().split('T')[0],
+      expiresAt: pecExpiresAt,
+      authorizedBy: conv.contactPerson,
+      diagnosisCode: pecDiagnosis,
+    });
+    setLettersOfGuarantee(offlineDb.getLettersOfGuarantee());
+    setShowPecModal(false);
   };
 
   const filteredPolicies = policies.filter((p) => {
@@ -547,6 +593,218 @@ export const InsuranceVerifier: React.FC = () => {
                   className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
                 >
                   Enroll & Activate Policy
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* WAVE 1 ENHANCEMENT (MODULE 50 & 52): LETTERS OF GUARANTEE & CONVENTIONS */}
+      {/* =================================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+        {/* Letters of Guarantee (Prise en Charge — Form 2.33) */}
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <FileCheck className="h-4 w-4 text-teal-600" />
+                Letters of Guarantee / Bons de Prise en Charge ({lettersOfGuarantee.length})
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Module 52 &amp; Form 2.33 — Guaranteed financial ceilings, consumed balances &amp; expiry dates
+              </p>
+            </div>
+            <button
+              onClick={() => setShowPecModal(true)}
+              className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Issue Prise en Charge</span>
+            </button>
+          </div>
+          <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+            {lettersOfGuarantee.map((pec) => {
+              const remainingXaf = Math.max(0, pec.ceilingAmountXaf - pec.consumedAmountXaf);
+              const usedPct = Math.min(
+                100,
+                Math.round((pec.consumedAmountXaf / Math.max(1, pec.ceilingAmountXaf)) * 100)
+              );
+              return (
+                <div key={pec.id} className="p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-teal-700 dark:text-teal-400">
+                        {pec.pecNumber}
+                      </span>
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">
+                        {pec.patientName}
+                      </span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        {pec.coveragePct}% Covered
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      Expires: {pec.expiresAt}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400">
+                    <strong>Payer:</strong> {pec.payerName} · <strong>Diagnosis:</strong>{' '}
+                    {pec.diagnosisCode}
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-mono">
+                      <span className="text-slate-500">
+                        Consumed: {pec.consumedAmountXaf.toLocaleString()} XAF ({usedPct}%)
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        Remaining Ceiling: {remainingXaf.toLocaleString()} /{' '}
+                        {pec.ceilingAmountXaf.toLocaleString()} XAF
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-teal-600"
+                        style={{ width: `${usedPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Payer Conventions (Module 50 & 52 — Form 2.33) */}
+        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-teal-600" />
+              Negotiated Payer Conventions ({conventions.length})
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              CNPS, Mutuelles de Santé, Corporate Insurers &amp; CSU Universal Health Coverage
+            </p>
+          </div>
+          <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+            {conventions.map((conv) => (
+              <div key={conv.id} className="p-4 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-bold text-teal-700 dark:text-teal-400">
+                    {conv.conventionCode}
+                  </span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                    {conv.claimSubmissionChannel} · {conv.paymentTermsDays}d terms
+                  </span>
+                </div>
+                <div className="font-bold text-slate-900 dark:text-white">{conv.payerName}</div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>
+                    Default Co-Pay: <strong>{conv.defaultCoPayPct}%</strong> (Tariff Disc:{' '}
+                    {conv.negotiatedDiscountPct}%)
+                  </span>
+                  <span>
+                    Max: {(conv.annualCeilingPerBeneficiaryXaf / 1000).toLocaleString()}k XAF/yr
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Modal: Issue Letter of Guarantee (Prise en Charge) */}
+      {showPecModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Issue Letter of Guarantee (Prise en Charge — 2.33)
+              </h3>
+              <button
+                onClick={() => setShowPecModal(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleIssuePec} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold mb-1">Beneficiary Patient</label>
+                <select
+                  value={pecPatientId}
+                  onChange={(e) => setPecPatientId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                >
+                  {patientList.map((pat) => (
+                    <option key={pat.id} value={pat.id}>
+                      {pat.fullName} ({pat.clinicNumber})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Payer Convention</label>
+                <select
+                  value={pecConventionId}
+                  onChange={(e) => setPecConventionId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                >
+                  {conventions.map((conv) => (
+                    <option key={conv.id} value={conv.id}>
+                      {conv.payerName} ({conv.defaultCoPayPct}%)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Ceiling Amount (XAF)</label>
+                  <input
+                    type="number"
+                    required
+                    value={pecCeilingXaf}
+                    onChange={(e) => setPecCeilingXaf(Number(e.target.value) || 0)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Coverage (%)</label>
+                  <input
+                    type="number"
+                    min={10}
+                    max={100}
+                    required
+                    value={pecCoveragePct}
+                    onChange={(e) => setPecCoveragePct(Number(e.target.value) || 80)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Authorized Clinical Indication</label>
+                <input
+                  type="text"
+                  required
+                  value={pecDiagnosis}
+                  onChange={(e) => setPecDiagnosis(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPecModal(false)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold cursor-pointer"
+                >
+                  Authorize Prise en Charge
                 </button>
               </div>
             </form>

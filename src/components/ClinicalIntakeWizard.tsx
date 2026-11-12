@@ -78,6 +78,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   const [newPhone, setNewPhone] = useState('+237 677 ');
   const [newVillage, setNewVillage] = useState('Bonassama, Douala');
   const [newAllergies, setNewAllergies] = useState('');
+  const [newPreferredLanguage, setNewPreferredLanguage] = useState<'fr' | 'en' | 'pidgin' | 'fulfulde' | 'es'>('fr');
 
   const [vitals, setVitals] = useState<VitalSigns>({
     systolicBp: 120,
@@ -162,6 +163,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
       region: 'Littoral',
       healthDistrict: 'Bonassama',
       nationalHealthId: `CM-INS-2026-${Math.floor(100000 + Math.random() * 900000)}`,
+      preferredLanguage: newPreferredLanguage,
       knownAllergies: newAllergies
         ? newAllergies
             .split(',')
@@ -378,7 +380,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Telephone (Cameroon)
@@ -400,6 +402,22 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                       onChange={(e) => setNewVillage(e.target.value)}
                       className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                     />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Preferred Language (SMS/Voice)
+                    </label>
+                    <select
+                      value={newPreferredLanguage}
+                      onChange={(e) => setNewPreferredLanguage(e.target.value as any)}
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold"
+                    >
+                      <option value="fr">Français (FR)</option>
+                      <option value="en">English (EN)</option>
+                      <option value="pcm">Cameroon Pidgin</option>
+                      <option value="ff">Fulfulde</option>
+                      <option value="es">Español</option>
+                    </select>
                   </div>
                   <div>
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -433,8 +451,11 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                     {selectedPatient.fullName[0]}
                   </div>
                   <div>
-                    <div className="text-base font-bold text-slate-900 dark:text-white">
-                      {selectedPatient.fullName}
+                    <div className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <span>{selectedPatient.fullName}</span>
+                      <span className="px-2 py-0.5 rounded bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 text-[10px] font-mono uppercase">
+                        Lang: {(selectedPatient.preferredLanguage || 'fr').toUpperCase()}
+                      </span>
                     </div>
                     <div className="text-xs text-slate-600 dark:text-slate-400 font-mono mt-0.5">
                       {selectedPatient.clinicNumber} · INS:{' '}

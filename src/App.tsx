@@ -54,6 +54,7 @@ import { FacilityManagementHub } from './components/FacilityManagementHub.tsx';
 import { MobileAppSimulator } from './components/MobileAppSimulator.tsx';
 import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
 import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
+import { PlatformMultipliersHub } from './components/PlatformMultipliersHub.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 
@@ -383,9 +384,14 @@ export default function App() {
               />
             )}
 
-            {(currentTab === 'admin-hub' || currentTab === 'facility-settings' || currentTab === 'hr-management' || currentTab === 'pricing-ledger' || currentTab === 'rbac') && (
+            {(currentTab === 'admin-hub' ||
+              currentTab === 'facility-settings' ||
+              currentTab === 'hr-management' ||
+              currentTab === 'payroll' ||
+              currentTab === 'pricing-ledger' ||
+              currentTab === 'rbac') && (
               <FacilityManagementHub
-                key={`admin-hub-${dataVersion}-${language}`}
+                key={`admin-hub-${currentTab}-${dataVersion}-${language}`}
                 language={language}
                 onDataMutated={handleDataMutated}
                 initialTab={
@@ -393,12 +399,25 @@ export default function App() {
                     ? 'settings'
                     : currentTab === 'hr-management'
                     ? 'hr'
+                    : currentTab === 'payroll'
+                    ? 'payroll'
                     : currentTab === 'pricing-ledger'
                     ? 'pricing'
                     : currentTab === 'rbac'
                     ? 'rbac'
                     : 'settings'
                 }
+              />
+            )}
+
+            {(currentTab === 'platform-multipliers' ||
+              currentTab === 'form-builder' ||
+              currentTab === 'terminology' ||
+              currentTab === 'notifications') && (
+              <PlatformMultipliersHub
+                key={`multipliers-${currentTab}-${dataVersion}-${language}`}
+                language={language}
+                onDataMutated={handleDataMutated}
               />
             )}
 

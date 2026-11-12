@@ -38,20 +38,21 @@ import {
   EmployeeLifecycleStage,
   TariffPriceItem,
   AccountingJournalEntry,
+  PayrollSlipRecord,
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface FacilityManagementHubProps {
   language: Language;
   onDataMutated?: () => void;
-  initialTab?: 'settings' | 'onboarding' | 'hr' | 'pricing' | 'rbac';
+  initialTab?: 'settings' | 'onboarding' | 'hr' | 'payroll' | 'pricing' | 'rbac';
 }
 
 export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   initialTab = 'settings',
   onDataMutated,
 }) => {
-  const [activeTab, setActiveTab] = useState<'settings' | 'onboarding' | 'hr' | 'pricing' | 'rbac'>(
+  const [activeTab, setActiveTab] = useState<'settings' | 'onboarding' | 'hr' | 'payroll' | 'pricing' | 'rbac'>(
     initialTab
   );
 
@@ -67,6 +68,23 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   const [staffDepartmentFilter, setStaffDepartmentFilter] = useState<string>('all');
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<StaffEmployee | null>(null);
+
+  // Wave 1: Cameroon CNPS Payroll & Payslips (Module 71 & Form 2.35)
+  const [payrollSlips, setPayrollSlips] = useState<PayrollSlipRecord[]>(() =>
+    offlineDb.getPayrollSlips()
+  );
+  const [selectedPayslipForPrint, setSelectedPayslipForPrint] =
+    useState<PayrollSlipRecord | null>(null);
+  const [isGeneratePayslipOpen, setIsGeneratePayslipOpen] = useState(false);
+  const [newPayslipForm, setNewPayslipForm] = useState({
+    employeeId: 'STF-2026-001',
+    periodMonth: '2026-06',
+    cnpsMatricule: 'CNPS-309-88412-C',
+    baseSalaryXaf: 650000,
+    onCallAllowanceXaf: 120000,
+    hazardAllowanceXaf: 65000,
+    housingTransportAllowanceXaf: 85000,
+  });
 
   // Tariff & Accounting State
   const [tariffs, setTariffs] = useState<TariffPriceItem[]>(() => offlineDb.getTariffPricing());
@@ -163,6 +181,27 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
     if (onDataMutated) onDataMutated();
   };
 
+  const handleGeneratePayslip = (e: React.FormEvent) => {
+    e.preventDefault();
+    const staff =
+      staffList.find((s) => s.id === newPayslipForm.employeeId) || staffList[0];
+    if (!staff) return;
+
+    offlineDb.generateEmployeePayslip({
+      employeeId: staff.id,
+      periodMonth: newPayslipForm.periodMonth,
+      baseSalaryXaf: Number(newPayslipForm.baseSalaryXaf) || 350000,
+      onCallAllowanceXaf: Number(newPayslipForm.onCallAllowanceXaf) || 0,
+      clinicalRiskAllowanceXaf: Number(newPayslipForm.hazardAllowanceXaf) || 0,
+      transportHousingAllowanceXaf:
+        Number(newPayslipForm.housingTransportAllowanceXaf) || 0,
+      paymentMethod: 'Bank Transfer (Virement)',
+    });
+    setPayrollSlips(offlineDb.getPayrollSlips());
+    setIsGeneratePayslipOpen(false);
+    if (onDataMutated) onDataMutated();
+  };
+
   const handleCompleteOnboarding = () => {
     offlineDb.updateFacilityAccount({
       facilityName: onboardingForm.facilityName,
@@ -233,6 +272,16 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             }`}
           >
             <Users className="w-3.5 h-3.5" /> HR & Staff ({staffList.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('payroll')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+              activeTab === 'payroll'
+                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" /> CNPS Payroll & DIPE (#71)
           </button>
           <button
             onClick={() => setActiveTab('pricing')}
@@ -1488,6 +1537,450 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* TAB 6: WAVE 1 — CAMEROON CNPS PAYROLL, DIPE DECLARATIONS & OFFICIAL PAYSLIPS (MODULE 71 & FORM 2.35) */}
+      {activeTab === 'payroll' && (
+        <div className="space-y-6">
+          <div className="glass-white p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[10px] font-bold uppercase">
+                  Module 71 · Form 2.35 · Report 3.4
+                </span>
+                <span className="text-xs font-mono text-slate-500">
+                  CNPS PVID Cap: 750,000 XAF/month
+                </span>
+              </div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+                Cameroon Statutory Payroll, CNPS Social Security & DIPE Declarations
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Employee PVID (4.2%) · Employer CNPS (7.0% Family + 4.2% PVID + 1.75% AT/MP) · IRPP, CAC (10%), CFC (1%), RAV & TDL
+              </p>
+            </div>
+            <button
+              onClick={() => setIsGeneratePayslipOpen(!isGeneratePayslipOpen)}
+              className="px-4 py-2.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>
+                {isGeneratePayslipOpen
+                  ? 'Cancel Payslip Generation'
+                  : 'Generate Monthly Payslip (Bulletin de Paie)'}
+              </span>
+            </button>
+          </div>
+
+          {/* DIPE Statutory Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="glass-white p-4 rounded-xl">
+              <div className="text-[11px] font-bold uppercase text-slate-500">
+                Total Gross Payroll (Salaire Brut)
+              </div>
+              <div className="text-xl font-bold font-mono text-slate-900 dark:text-white mt-1">
+                {payrollSlips
+                  .reduce((s, p) => s + p.grossSalaryXaf, 0)
+                  .toLocaleString()}{' '}
+                XAF
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                {payrollSlips.length} issued bulletins de paie
+              </div>
+            </div>
+            <div className="glass-white p-4 rounded-xl">
+              <div className="text-[11px] font-bold uppercase text-slate-500">
+                CNPS Combined (Employee + Employer)
+              </div>
+              <div className="text-xl font-bold font-mono text-teal-700 dark:text-teal-400 mt-1">
+                {payrollSlips
+                  .reduce(
+                    (s, p) =>
+                      s + p.cnpsPvidEmployeeXaf + p.totalEmployerCnpsXaf,
+                    0
+                  )
+                  .toLocaleString()}{' '}
+                XAF
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                4.2% Employee PVID + 12.95% Employer CNPS
+              </div>
+            </div>
+            <div className="glass-white p-4 rounded-xl">
+              <div className="text-[11px] font-bold uppercase text-slate-500">
+                DGI Taxes (IRPP + CAC + CFC + RAV + TDL)
+              </div>
+              <div className="text-xl font-bold font-mono text-amber-700 dark:text-amber-400 mt-1">
+                {payrollSlips
+                  .reduce(
+                    (s, p) =>
+                      s +
+                      p.irppTaxXaf +
+                      p.cacSurtaxXaf +
+                      p.creditFoncierEmployeeXaf +
+                      p.ravTaxXaf +
+                      p.tdlTaxXaf,
+                    0
+                  )
+                  .toLocaleString()}{' '}
+                XAF
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                Monthly DIPE Electronic Declaration Ready
+              </div>
+            </div>
+            <div className="glass-white p-4 rounded-xl">
+              <div className="text-[11px] font-bold uppercase text-slate-500">
+                Net Payable to Staff (Net à Payer)
+              </div>
+              <div className="text-xl font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1">
+                {payrollSlips
+                  .reduce((s, p) => s + p.netPayableXaf, 0)
+                  .toLocaleString()}{' '}
+                XAF
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                Disbursed via Bank Wire & Mobile Money
+              </div>
+            </div>
+          </div>
+
+          {isGeneratePayslipOpen && (
+            <form
+              onSubmit={handleGeneratePayslip}
+              className="glass-white p-5 rounded-xl border-teal-300 dark:border-teal-800 space-y-4 text-xs"
+            >
+              <div className="font-bold text-sm text-slate-900 dark:text-white">
+                Compute & Issue Official Cameroon Payslip (Auto-Calculates CNPS & IRPP/CAC/CFC/RAV/TDL)
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Staff Member</label>
+                  <select
+                    value={newPayslipForm.employeeId}
+                    onChange={(e) =>
+                      setNewPayslipForm({
+                        ...newPayslipForm,
+                        employeeId: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg"
+                  >
+                    {staffList.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.fullName} ({s.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Payroll Period</label>
+                  <input
+                    type="month"
+                    value={newPayslipForm.periodMonth}
+                    onChange={(e) =>
+                      setNewPayslipForm({
+                        ...newPayslipForm,
+                        periodMonth: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">CNPS Matricule</label>
+                  <input
+                    type="text"
+                    value={newPayslipForm.cnpsMatricule}
+                    onChange={(e) =>
+                      setNewPayslipForm({
+                        ...newPayslipForm,
+                        cnpsMatricule: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Base Salary (XAF)</label>
+                  <input
+                    type="number"
+                    value={newPayslipForm.baseSalaryXaf}
+                    onChange={(e) =>
+                      setNewPayslipForm({
+                        ...newPayslipForm,
+                        baseSalaryXaf: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg font-mono"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">
+                    On-Call / Guard Duty Allowance (Prime de Garde XAF)
+                  </label>
+                  <input
+                    type="number"
+                    value={newPayslipForm.onCallAllowanceXaf}
+                    onChange={(e) =>
+                      setNewPayslipForm({
+                        ...newPayslipForm,
+                        onCallAllowanceXaf: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Clinical Hazard Allowance (Prime de Risque XAF)
+                  </label>
+                  <input
+                    type="number"
+                    value={newPayslipForm.hazardAllowanceXaf}
+                    onChange={(e) =>
+                      setNewPayslipForm({
+                        ...newPayslipForm,
+                        hazardAllowanceXaf: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">
+                    Housing & Transport (Logement / Transport XAF)
+                  </label>
+                  <input
+                    type="number"
+                    value={newPayslipForm.housingTransportAllowanceXaf}
+                    onChange={(e) =>
+                      setNewPayslipForm({
+                        ...newPayslipForm,
+                        housingTransportAllowanceXaf: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg font-mono"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-teal-800 hover:bg-teal-900 text-white font-bold cursor-pointer"
+                >
+                  Compute Statutory Deductions & Issue Payslip
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Payroll Slips Register Table */}
+          <div className="glass-white rounded-xl overflow-hidden">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
+                Monthly DIPE & Payslip Register (Bulletins de Paie)
+              </div>
+              <span className="text-xs font-mono text-slate-500">
+                DIPE Ref: {payrollSlips[0]?.payslipNumber || 'DIPE-CM-2026'}
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+                    <th className="py-3 px-4">Employee & CNPS</th>
+                    <th className="py-3 px-3">Period</th>
+                    <th className="py-3 px-3 text-right">Gross (Brut)</th>
+                    <th className="py-3 px-3 text-right">CNPS Emp (4.2%)</th>
+                    <th className="py-3 px-3 text-right">IRPP+CAC+CFC+RAV+TDL</th>
+                    <th className="py-3 px-3 text-right">CNPS Patronal (12.95%)</th>
+                    <th className="py-3 px-3 text-right">Net Payable</th>
+                    <th className="py-3 px-4 text-right">Bulletin</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {payrollSlips.map((slip) => {
+                    const taxes =
+                      slip.irppTaxXaf +
+                      slip.cacSurtaxXaf +
+                      slip.creditFoncierEmployeeXaf +
+                      slip.ravTaxXaf +
+                      slip.tdlTaxXaf;
+                    return (
+                      <tr
+                        key={slip.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                      >
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            {slip.employeeName}
+                          </div>
+                          <div className="text-[11px] text-slate-500 font-mono">
+                            {slip.cnpsMatricule} · {slip.role}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 font-mono">{slip.periodMonth}</td>
+                        <td className="py-3 px-3 text-right font-mono font-semibold">
+                          {slip.grossSalaryXaf.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-rose-600 dark:text-rose-400">
+                          -{slip.cnpsPvidEmployeeXaf.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-amber-700 dark:text-amber-400">
+                          -{taxes.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono text-slate-600 dark:text-slate-400">
+                          {slip.totalEmployerCnpsXaf.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                          {slip.netPayableXaf.toLocaleString()} XAF
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            onClick={() => setSelectedPayslipForPrint(slip)}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-teal-800 dark:text-teal-300 font-semibold border border-slate-200 dark:border-slate-700 cursor-pointer"
+                          >
+                            Bulletin de Paie
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Printable Official Payslip Modal (Form 2.35 — Bulletin de Paie) */}
+          {selectedPayslipForPrint && (
+            <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-w-2xl w-full p-6 space-y-4 shadow-xl text-xs">
+                <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                      République du Cameroun · Form 2.35 · Official Bulletin de Paie
+                    </div>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                      {facilityProfile.facilityName} — Bulletin de Paie ({selectedPayslipForPrint.periodMonth})
+                    </h3>
+                    <p className="text-[11px] text-slate-500 font-mono">
+                      Slip #: {selectedPayslipForPrint.payslipNumber} · CNPS Matricule: {selectedPayslipForPrint.cnpsMatricule}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setSelectedPayslipForPrint(null)}
+                    className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <div>
+                    <span className="text-slate-500 block">Salarié / Employee:</span>
+                    <strong className="text-slate-900 dark:text-white text-sm">
+                      {selectedPayslipForPrint.employeeName}
+                    </strong>
+                    <span className="block text-[11px] text-slate-500">
+                      {selectedPayslipForPrint.role} · {selectedPayslipForPrint.department}
+                    </span>
+                  </div>
+                  <div className="text-right font-mono">
+                    <span className="text-slate-500 block">Slip ID: {selectedPayslipForPrint.id}</span>
+                    <span className="text-emerald-700 dark:text-emerald-400 font-bold uppercase">
+                      Status: {selectedPayslipForPrint.status}
+                    </span>
+                  </div>
+                </div>
+
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 uppercase text-[10px]">
+                      <th className="py-2 text-left">Rubrique / Line Item</th>
+                      <th className="py-2 text-right">Gains (Earnings XAF)</th>
+                      <th className="py-2 text-right">Retenues Salarié (XAF)</th>
+                      <th className="py-2 text-right">Charges Patronales (XAF)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
+                    <tr>
+                      <td className="py-2 font-sans">Salaire de Base (Base Salary)</td>
+                      <td className="py-2 text-right">{selectedPayslipForPrint.baseSalaryXaf.toLocaleString()}</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right">—</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-sans">Prime de Garde (On-Call Allowance)</td>
+                      <td className="py-2 text-right">{selectedPayslipForPrint.onCallAllowanceXaf.toLocaleString()}</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right">—</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-sans">Prime de Risque Clinique (Hazard Allowance)</td>
+                      <td className="py-2 text-right">{selectedPayslipForPrint.clinicalRiskAllowanceXaf.toLocaleString()}</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right">—</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-sans">Indemnité Logement & Transport</td>
+                      <td className="py-2 text-right">{selectedPayslipForPrint.transportHousingAllowanceXaf.toLocaleString()}</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right">—</td>
+                    </tr>
+                    <tr className="bg-slate-50 dark:bg-slate-800/40 font-bold">
+                      <td className="py-2 font-sans">TOTAL BRUT (Gross Salary)</td>
+                      <td className="py-2 text-right">{selectedPayslipForPrint.grossSalaryXaf.toLocaleString()}</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right">—</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-sans">CNPS PVID Pension (4.2% Salarié / 4.2% Employeur, Plafond 750k)</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right text-rose-600">-{selectedPayslipForPrint.cnpsPvidEmployeeXaf.toLocaleString()}</td>
+                      <td className="py-2 text-right">{selectedPayslipForPrint.cnpsPvidEmployerXaf.toLocaleString()}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-sans">CNPS Prestations Familiales (7.0%) & Accidents du Travail (1.75%)</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right">
+                        {(selectedPayslipForPrint.cnpsFamilyAllowanceEmployerXaf + selectedPayslipForPrint.cnpsWorkInjuryEmployerXaf).toLocaleString()}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-sans">IRPP (Impôt sur le Revenu) + CAC (10% Centimes Additionnels)</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right text-rose-600">
+                        -{(selectedPayslipForPrint.irppTaxXaf + selectedPayslipForPrint.cacSurtaxXaf).toLocaleString()}
+                      </td>
+                      <td className="py-2 text-right">—</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-sans">Crédit Foncier (CFC 1%) + Redevance Audio-Visuelle (RAV) + TDL</td>
+                      <td className="py-2 text-right">—</td>
+                      <td className="py-2 text-right text-rose-600">
+                        -{(selectedPayslipForPrint.creditFoncierEmployeeXaf + selectedPayslipForPrint.ravTaxXaf + selectedPayslipForPrint.tdlTaxXaf).toLocaleString()}
+                      </td>
+                      <td className="py-2 text-right">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 flex items-center justify-between">
+                  <span className="font-bold text-emerald-900 dark:text-emerald-200 uppercase">
+                    NET À PAYER (Net Salary Disbursed)
+                  </span>
+                  <span className="text-lg font-bold font-mono text-emerald-800 dark:text-emerald-300">
+                    {selectedPayslipForPrint.netPayableXaf.toLocaleString()} FCFA (XAF)
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
