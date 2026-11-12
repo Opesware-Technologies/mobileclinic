@@ -5,9 +5,30 @@
  * Opes Health Systems
  */
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import http from 'node:http';
 import { AddressInfo } from 'node:net';
+
+vi.mock('../lib/firebase-admin.ts', () => {
+  const rejectedCollection = () => ({
+    doc: () => ({
+      get: () => Promise.reject(new Error('Firestore offline in unit test')),
+      set: () => Promise.reject(new Error('Firestore offline in unit test')),
+    }),
+    limit: () => ({
+      get: () => Promise.reject(new Error('Firestore offline in unit test')),
+    }),
+  });
+  return {
+    adminAuth: {
+      verifyIdToken: () => Promise.reject(new Error('Invalid test token')),
+    },
+    adminDb: {
+      collection: rejectedCollection,
+    },
+  };
+});
+
 import { createApp } from '../../server.ts';
 
 describe('Express Server API (/api/exports/*, /api/fhir/ingest, /api/admin/rotate-study-salt)', () => {

@@ -1,0 +1,84 @@
+name: CI — Build, ArchUnit, Testcontainers & Parity Verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-verify:
+    name: Backend (Java 21 LTS, Spring Boot 4.1.2, Modulith & Testcontainers)
+    runs-on: ubuntu-latest
+    services:
+      pubsub-emulator:
+        image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+        ports:
+          - 8085:8085
+        options: >-
+          --entrypoint="gcloud"
+        env:
+          CLOUDSDK_CORE_PROJECT: opes-ci-test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Start Cloud Pub/Sub Emulator in background
+        run: |
+          docker run -d --name opes-pubsub-emulator -p 8681:8681 \
+            gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators \
+            gcloud beta emulators pubsub start --project=opes-ci-test --host-port=0.0.0.0:8681
+
+      - name: Set up Temurin JDK 21 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Verify no machine-specific paths in .mvn
+        run: |
+          if [ -f ".mvn/jvm.config" ] && grep -q "/home/" .mvn/jvm.config; then
+            echo "ERROR: Machine-specific path detected in .mvn/jvm.config"
+            exit 1
+          fi
+
+      - name: Run Maven compile, ArchUnit, Spring Modulith & integration tests
+        env:
+          PUBSUB_EMULATOR_HOST: localhost:8681
+          SPRING_PROFILES_ACTIVE: test
+        run: mvn -B clean verify
+
+  frontend-and-parity-verify:
+    name: Frontend & Express Contract Parity (Node 22, TypeScript, Vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript strict typecheck
+        run: npx tsc --noEmit
+
+      - name: Run Vitest characterization & contract suite
+        env:
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:1
+        run: npx vitest run
+
+      - name: Verify production frontend bundle builds cleanly
+        run: npm run build
