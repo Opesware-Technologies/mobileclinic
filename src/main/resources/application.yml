@@ -1,0 +1,52 @@
+server:
+  port: ${JAVA_PORT:8080}
+  error:
+    include-message: always
+    include-binding-errors: always
+
+spring:
+  application:
+    name: opes-health-platform
+  datasource:
+    url: jdbc:h2:mem:opeshealthdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+opes:
+  platform:
+    version: "2.5.0"
+    country: "CM"
+    currency: "XAF"
+    hmac-master-secret: "${EXPORT_HMAC_MASTER_SECRET:OPES-SERVER-KMS-SECRET-2026}"
+    strict-firebase-auth: "${STRICT_FIREBASE_AUTH:false}"

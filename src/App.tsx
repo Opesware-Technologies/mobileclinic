@@ -55,6 +55,7 @@ import { MobileAppSimulator } from './components/MobileAppSimulator.tsx';
 import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
 import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
 import { PlatformMultipliersHub } from './components/PlatformMultipliersHub.tsx';
+import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 
@@ -407,6 +408,12 @@ export default function App() {
                     ? 'rbac'
                     : 'settings'
                 }
+              />
+            )}
+
+            {currentTab === 'acute-java-hub' && (
+              <HospitalAcuteCareAndJavaHub
+                key={`acute-java-${dataVersion}-${language}`}
               />
             )}
 

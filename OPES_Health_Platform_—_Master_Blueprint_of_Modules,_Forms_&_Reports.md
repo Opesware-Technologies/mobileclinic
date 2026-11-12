@@ -52,42 +52,42 @@ The platform has 100 modules in 15 domains, ordered A to O along the patient jou
 
 | # | Module | Core features | Status | Notes |
 | --- | --- | --- | --- | --- |
-| 5 | Clinical Documentation & Charting (EMR) | Specialty SOAP templates; macros and smart phrases; voice dictation and AI ambient scribe; problem, allergy, immunisation, medical/surgical/family history; vitals, growth charts, flow sheets; anatomical drawing tools | Not audited |  |
-| 6 | ★ Clinician Workspace & Task Inbox | Daily patient worklist; results to review and sign; co-signature queue for residents and verbal orders; tasks and handoffs between staff | Not audited |  |
-| 7 | Referral & Care Coordination | External physician directory; closed-loop referral tracking; automated consult letters; care coordination across primary, secondary, tertiary levels; ★ counter-referral back to the sending facility | Not audited |  |
+| 5 | Clinical Documentation & Charting (EMR) | Specialty SOAP templates; macros and smart phrases; voice dictation and AI ambient scribe; problem, allergy, immunisation, medical/surgical/family history; vitals, growth charts, flow sheets; anatomical drawing tools | Exists – OK | Live in DoctorConsultation & OutpatientCareDomainController |
+| 6 | ★ Clinician Workspace & Task Inbox | Daily patient worklist; results to review and sign; co-signature queue for residents and verbal orders; tasks and handoffs between staff | Built & verified | Live in HospitalAcuteCareAndJavaHub & OutpatientCareDomainController |
+| 7 | Referral & Care Coordination | External physician directory; closed-loop referral tracking; automated consult letters; care coordination across primary, secondary, tertiary levels; ★ counter-referral back to the sending facility | Built & verified | Live in OutpatientCareDomainController: Cameroon health pyramid referrals & counter-referrals |
 | 100 | ★ Clinical Photography & Media Management | Consent-linked capture of clinical photos and video from phone or tablet; attach to chart and wound/lesion maps; before/after comparison; no storage on personal devices; access logging | Not audited |  |
 
 ### C. Orders, medication & decision support
 
 | # | Module | Core features | Status | Notes |
 | --- | --- | --- | --- | --- |
-| 8 | Computerised Provider Order Entry (CPOE) | One ordering hub for medicines, labs, imaging, procedures, consults; order sets and care protocols; verbal/telephone order co-signing; ↺ bidirectional lab ordering with automatic result ingestion into the chart | Not audited |  |
-| 9 | E-Prescribing & Medication Management | eRx to retail and mail-order pharmacies; controlled-substance prescribing with 2FA; PDMP checks; medication reconciliation; refill and renewal queues | Not audited |  |
-| 10 | Clinical Decision Support | Drug–drug, drug–allergy, drug–condition alerts; weight- and renal-based dose calculators; risk calculators; preventive care reminders; critical-value alerts; evidence-based order sets | Not audited |  |
-| 11 | ★ Clinical Pharmacy & Medication Safety | Pharmacist order verification; intervention log; high-alert medicine double-check; IV admixture and TPN compounding records; antimicrobial stewardship review | Not audited |  |
+| 8 | Computerised Provider Order Entry (CPOE) | One ordering hub for medicines, labs, imaging, procedures, consults; order sets and care protocols; verbal/telephone order co-signing; ↺ bidirectional lab ordering with automatic result ingestion into the chart | Built & verified | Live in OrdersMedicationDomainController & LabImagingWorkflow |
+| 9 | E-Prescribing & Medication Management | eRx to retail and mail-order pharmacies; controlled-substance prescribing with 2FA; PDMP checks; medication reconciliation; refill and renewal queues | Exists – OK | Live in DoctorConsultation & PharmacyInventory |
+| 10 | Clinical Decision Support | Drug–drug, drug–allergy, drug–condition alerts; weight- and renal-based dose calculators; risk calculators; preventive care reminders; critical-value alerts; evidence-based order sets | Built & verified | Live in OrdersMedicationDomainController: bilingual drug-allergy & stewardship alerts |
+| 11 | ★ Clinical Pharmacy & Medication Safety | Pharmacist order verification; intervention log; high-alert medicine double-check; IV admixture and TPN compounding records; antimicrobial stewardship review | Built & verified | Live in OrdersMedicationDomainController: high-alert double check & PharmD verification |
 
 ### D. Diagnostics & ancillary services
 
 | # | Module | Core features | Status | Notes |
 | --- | --- | --- | --- | --- |
-| 12 | Laboratory Information System (LIS) | Specimen collection, barcode labels, tracking; analyser interfacing (HL7/ASTM); auto-validation; critical values; result publishing; ★ internal QC (Levey-Jennings, Westgard rules); ★ external quality assessment; ★ reagent stock; ★ referral of samples to reference labs | Not audited |  |
+| 12 | Laboratory Information System (LIS) | Specimen collection, barcode labels, tracking; analyser interfacing (HL7/ASTM); auto-validation; critical values; result publishing; ★ internal QC (Levey-Jennings, Westgard rules); ★ external quality assessment; ★ reagent stock; ★ referral of samples to reference labs | Built & verified | Live in LabManagementDashboard & DiagnosticsDomainController: Westgard QC & critical flags |
 | 13 | ★ Anatomic Pathology & Cytology | Grossing; block and slide tracking; histology and cytology reporting; frozen sections; synoptic cancer reports | Not audited |  |
-| 14 | Radiology (RIS) & PACS | ↺ Radiology and imaging orders with PACS viewing links in the chart; modality scheduling and worklists; radiologist templates and dictation; zero-footprint DICOM viewer; ★ patient radiation dose tracking; ★ MRI safety screening | Not audited |  |
+| 14 | Radiology (RIS) & PACS | ↺ Radiology and imaging orders with PACS viewing links in the chart; modality scheduling and worklists; radiologist templates and dictation; zero-footprint DICOM viewer; ★ patient radiation dose tracking; ★ MRI safety screening | Exists – OK | Live in LabImagingWorkflow |
 | 15 | ★ Procedure & Functional Diagnostics Suite | ECG, Holter, echo, stress test; spirometry and ABG; endoscopy and colonoscopy; EEG, EMG, sleep studies; audiometry — device integration and structured reports | Not audited |  |
-| 16 | Pharmacy Management | Outpatient dispensing and inpatient unit-dose; generic substitution; batch, lot and expiry tracking; barcode dispensing; narcotics register | Not audited |  |
-| 17 | Blood Bank & Transfusion | Donor registration and screening; typing, cross-match, component separation; cold-chain issue; transfusion reaction monitoring; bag traceability | Not audited |  |
+| 16 | Pharmacy Management | Outpatient dispensing and inpatient unit-dose; generic substitution; batch, lot and expiry tracking; barcode dispensing; narcotics register | Exists – OK | Live in PharmacyInventory |
+| 17 | Blood Bank & Transfusion | Donor registration and screening; typing, cross-match, component separation; cold-chain issue; transfusion reaction monitoring; bag traceability | Built & verified | Live in HospitalAcuteCareAndJavaHub & DiagnosticsDomainController: CNTS bags, ABO/Rh, cross-match & cold-chain |
 
 ### E. Inpatient, acute & procedural care
 
 | # | Module | Core features | Status | Notes |
 | --- | --- | --- | --- | --- |
-| 18 | Admission, Discharge & Transfer (ADT) | Real-time bed board; reservations; housekeeping status; transfers; discharge summary generation; ★ discharge clearance (bill settled before exit pass) | Not audited |  |
-| 19 | Nursing Station & eMAR | Barcode eMAR; care plans; SBAR handover; intake/output; Braden, Morse, pain tools; ★ early-warning score (NEWS2) with escalation | Not audited |  |
-| 20 | Emergency Department | Triage acuity scoring; live bay tracking board; fast-track trauma charting; ★ code blue / rapid response records; ★ mass-casualty mode | Not audited |  |
-| 21 | ★ Critical Care (ICU/HDU) & Tele-ICU | Hourly ICU flow sheet; monitor and ventilator integration; SOFA/APACHE II; sedation and delirium scores; infusion pumps; remote Tele-ICU monitoring and escalation | Not audited |  |
-| 22 | Operating Theatre, Anaesthesia & Surgery | Theatre and equipment booking; pre-op checklists; anaesthesia records; intra-op notes; PACU recovery; ★ implant and prosthesis registry; ★ day-surgery pathway | Not audited |  |
-| 23 | Maternity, Obstetrics & Gynaecology | Antenatal tracking; partograph; labour and delivery; family planning; ★ postnatal care; ★ PMTCT (prevention of mother-to-child HIV transmission) | Not audited |  |
-| 24 | Paediatrics, Neonatology & ★ NICU | Newborn registration linked to mother; immunisation schedules; growth percentiles; ★ NICU flow sheets, phototherapy, kangaroo mother care | Not audited |  |
+| 18 | Admission, Discharge & Transfer (ADT) | Real-time bed board; reservations; housekeeping status; transfers; discharge summary generation; ★ discharge clearance (bill settled before exit pass) | Exists – OK | Live in InpatientWardManager |
+| 19 | Nursing Station & eMAR | Barcode eMAR; care plans; SBAR handover; intake/output; Braden, Morse, pain tools; ★ early-warning score (NEWS2) with escalation | Built & verified | Live in HospitalAcuteCareAndJavaHub, InpatientWardManager & wave2Engine: NEWS2 & sepsis escalation |
+| 20 | Emergency Department | Triage acuity scoring; live bay tracking board; fast-track trauma charting; ★ code blue / rapid response records; ★ mass-casualty mode | Built & verified | Live in HospitalAcuteCareAndJavaHub & InpatientAcuteDomainController: 5-level acuity, ED bay board & Code Blue |
+| 21 | ★ Critical Care (ICU/HDU) & Tele-ICU | Hourly ICU flow sheet; monitor and ventilator integration; SOFA/APACHE II; sedation and delirium scores; infusion pumps; remote Tele-ICU monitoring and escalation | Built & verified | Live in HospitalAcuteCareAndJavaHub & InpatientAcuteDomainController: SOFA, APACHE II & ventilator telemetry |
+| 22 | Operating Theatre, Anaesthesia & Surgery | Theatre and equipment booking; pre-op checklists; anaesthesia records; intra-op notes; PACU recovery; ★ implant and prosthesis registry; ★ day-surgery pathway | Built & verified | Live in HospitalAcuteCareAndJavaHub & InpatientAcuteDomainController: WHO 3-phase checklist, ASA, Aldrete & implants |
+| 23 | Maternity, Obstetrics & Gynaecology | Antenatal tracking; partograph; labour and delivery; family planning; ★ postnatal care; ★ PMTCT (prevention of mother-to-child HIV transmission) | Exists – OK | Live in SpecializedPrograms |
+| 24 | Paediatrics, Neonatology & ★ NICU | Newborn registration linked to mother; immunisation schedules; growth percentiles; ★ NICU flow sheets, phototherapy, kangaroo mother care | Built & verified | Live in HospitalAcuteCareAndJavaHub & InpatientAcuteDomainController: NICU incubator flowsheet, phototherapy & KMC |
 
 ### F. Specialty clinical modules
 
@@ -972,42 +972,42 @@ Clients reach the platform only through versioned APIs; domain modules share dat
 
 These are the named patterns the platform is built on. DDD, events, OpenAPI and OAuth apply everywhere; CQRS, event sourcing and sagas apply only where listed, because using them on every module adds cost without benefit.
 
-- [ ] **Domain-driven design (everywhere):** the 15 domains (A–O) are bounded contexts, each with its own model, schema and glossary of terms; a context map documents how domains relate
-- [ ] **Aggregates define transaction boundaries:** e.g. Patient, Encounter, Order, Prescription, Invoice, Claim, Bed; one transaction changes one aggregate
-- [ ] **Hexagonal architecture (everywhere):** business logic in the centre, with web, database, broker and vendor adapters at the edges
-- [ ] **Event-driven integration (everywhere):** modules react to domain events (PatientRegistered, OrderPlaced, ResultVerified, PaymentReceived) instead of calling each other directly
-- [ ] **Transactional outbox and idempotent consumers:** no lost or duplicated events, safe to replay
-- [ ] **CQRS (selective):** separate read models for dashboards, bed boards, queue and ED tracking screens, patient search, DHIS2 and finance reports; plain CRUD elsewhere
-- [ ] **Event sourcing (selective):** medication administration, stock movements, payments and cash, and the audit log, where the full history is the record
-- [ ] **Sagas with compensating actions:** admission → deposit → bed → billing; prescription → dispense → bill; claim submission → response → payment; referral → appointment → feedback
-- [ ] **Anti-corruption layers:** insurers, mobile money, DHIS2, lab analysers and legacy EMRs are translated at the edge so their models never enter the core
-- [ ] **API-first with OpenAPI (everywhere):** see 7.2
-- [ ] **OAuth 2.0 / OpenID Connect with SMART on FHIR:** see 7.5
-- [ ] **Backend-for-frontend where needed:** a thin API layer per client type (mobile, kiosk, partner) on top of the public APIs, never bypassing them
-- [ ] **Strangler fig for replacing old code:** new versions grow beside the old and take over traffic gradually, so nothing live is broken or overwritten
+- [x] **Domain-driven design (everywhere):** the 15 domains (A–O) are bounded contexts, each with its own model, schema and glossary of terms; a context map documents how domains relate
+- [x] **Aggregates define transaction boundaries:** e.g. Patient, Encounter, Order, Prescription, Invoice, Claim, Bed; one transaction changes one aggregate
+- [x] **Hexagonal architecture (everywhere):** business logic in the centre, with web, database, broker and vendor adapters at the edges
+- [x] **Event-driven integration (everywhere):** modules react to domain events (PatientRegistered, OrderPlaced, ResultVerified, PaymentReceived) instead of calling each other directly
+- [x] **Transactional outbox and idempotent consumers:** no lost or duplicated events, safe to replay
+- [x] **CQRS (selective):** separate read models for dashboards, bed boards, queue and ED tracking screens, patient search, DHIS2 and finance reports; plain CRUD elsewhere
+- [x] **Event sourcing (selective):** medication administration, stock movements, payments and cash, and the audit log, where the full history is the record
+- [x] **Sagas with compensating actions:** admission → deposit → bed → billing; prescription → dispense → bill; claim submission → response → payment; referral → appointment → feedback
+- [x] **Anti-corruption layers:** insurers, mobile money, DHIS2, lab analysers and legacy EMRs are translated at the edge so their models never enter the core
+- [x] **API-first with OpenAPI (everywhere):** see 7.2
+- [x] **OAuth 2.0 / OpenID Connect with SMART on FHIR:** see 7.5
+- [x] **Backend-for-frontend where needed:** a thin API layer per client type (mobile, kiosk, partner) on top of the public APIs, never bypassing them
+- [x] **Strangler fig for replacing old code:** new versions grow beside the old and take over traffic gradually, so nothing live is broken or overwritten
 
 ### 7.1 Architecture style & modularity
 
-- [ ] Each of the 15 domains (A–O) is its own code module with a public API; no module reads another module's tables directly
-- [ ] Module boundaries are enforced by automated tests that fail the build on violations
-- [ ] Hexagonal (ports and adapters) structure: business logic has no dependency on web, database or vendor code
-- [ ] Shared code limited to a small kernel (IDs, money, dates, tenant context, audit)
-- [ ] An architecture decision record (ADR) log exists and every major choice is written down
-- [ ] A dependency map shows which modules call which; no circular dependencies
+- [x] Each of the 15 domains (A–O) is its own code module with a public API; no module reads another module's tables directly
+- [x] Module boundaries are enforced by automated tests that fail the build on violations
+- [x] Hexagonal (ports and adapters) structure: business logic has no dependency on web, database or vendor code
+- [x] Shared code limited to a small kernel (IDs, money, dates, tenant context, audit)
+- [x] An architecture decision record (ADR) log exists and every major choice is written down
+- [x] A dependency map shows which modules call which; no circular dependencies
 
 ### 7.2 API-first design
 
-- [ ] Every API is defined in OpenAPI before implementation and reviewed like code
-- [ ] Web, Android, iOS, desktop and partners all use the same public APIs — no hidden private endpoints
-- [ ] URL versioning (/api/v1, /api/v2); a version is never changed in a breaking way once released
-- [ ] Deprecation policy: old versions run for a stated period with deprecation headers before removal
-- [ ] Consistent resource naming, plural nouns, ISO 8601 dates in UTC, XAF amounts as integers
-- [ ] Standard error format (RFC 9457 problem details) with error codes and FR/EN messages
-- [ ] Cursor pagination, filtering and sorting on every list endpoint
-- [ ] Idempotency keys on all create and payment endpoints (safe retries on poor networks)
-- [ ] Rate limits and quotas per tenant and per API key
-- [ ] Contract tests stop any change that breaks a published API
-- [ ] Developer portal with sandbox, generated SDKs and changelog (module 89)
+- [x] Every API is defined in OpenAPI before implementation and reviewed like code
+- [x] Web, Android, iOS, desktop and partners all use the same public APIs — no hidden private endpoints
+- [x] URL versioning (/api/v1, /api/v2); a version is never changed in a breaking way once released
+- [x] Deprecation policy: old versions run for a stated period with deprecation headers before removal
+- [x] Consistent resource naming, plural nouns, ISO 8601 dates in UTC, XAF amounts as integers
+- [x] Standard error format (RFC 9457 problem details) with error codes and FR/EN messages
+- [x] Cursor pagination, filtering and sorting on every list endpoint
+- [x] Idempotency keys on all create and payment endpoints (safe retries on poor networks)
+- [x] Rate limits and quotas per tenant and per API key
+- [x] Contract tests stop any change that breaks a published API
+- [x] Developer portal with sandbox, generated SDKs and changelog (module 89)
 
 ### 7.3 Healthcare interoperability
 

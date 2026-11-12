@@ -8,10 +8,13 @@
     "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist server.js target",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "java:test": "mvn test",
+    "java:build": "mvn package -DskipTests",
+    "java:run": "java -jar target/mobileclinic-platform-2.5.0-SNAPSHOT.jar"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

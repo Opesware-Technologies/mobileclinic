@@ -101,6 +101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {
             section: 'System & Audit',
             items: [
+              { id: 'acute-java-hub', label: 'Acute Care & Java 15-Domain (#6,17,19-24)', icon: Activity },
               { id: 'platform-multipliers', label: 'Form Builder & Rules (#90-92)', icon: FileText },
               { id: 'payroll', label: 'CNPS Payroll & DIPE (#71)', icon: Wallet },
               { id: 'audsaas', label: 'SaaS Launch Auditor', icon: Compass },
@@ -115,6 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {
             section: 'Facility Administration',
             items: [
+              { id: 'acute-java-hub', label: 'Acute Care & Java 15-Domain (#6,17,19-24)', icon: Activity },
               { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
               { id: 'platform-admin', label: 'SaaS Platform Admin', icon: Globe2 },
               { id: 'admin-hub', label: 'Admin & Facility Hub', icon: Building2 },
