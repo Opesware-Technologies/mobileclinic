@@ -52,6 +52,8 @@ import { Sidebar } from './components/Sidebar.tsx';
 import { SaasProgressAuditor } from './components/SaasProgressAuditor.tsx';
 import { FacilityManagementHub } from './components/FacilityManagementHub.tsx';
 import { MobileAppSimulator } from './components/MobileAppSimulator.tsx';
+import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
+import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 
@@ -80,7 +82,9 @@ export default function App() {
 
   // Role-based navigation sync
   useEffect(() => {
-    if (role === 'admin' && (currentTab === 'triage' || currentTab === 'consult' || currentTab === 'followups')) {
+    if (role === 'saas_admin') {
+      setCurrentTab('platform-admin');
+    } else if (role === 'admin' && (currentTab === 'triage' || currentTab === 'consult' || currentTab === 'followups')) {
       setCurrentTab('facility');
     } else if (role === 'clinician' && currentTab === 'patient-portal') {
       setCurrentTab('triage');
@@ -404,6 +408,23 @@ export default function App() {
                 language={language}
                 onSelectPatientForConsult={handleSelectPatientForConsult}
                 onDataMutated={handleDataMutated}
+              />
+            )}
+
+            {currentTab === 'platform-admin' && (
+              <SaasPlatformAdmin
+                key={`platform-admin-${dataVersion}-${language}`}
+                language={language}
+                onSelectTab={setCurrentTab}
+                onDataMutated={handleDataMutated}
+              />
+            )}
+
+            {currentTab === 'pharmacy-data-engine' && (
+              <PharmacyDataEngineView
+                key={`pharmacy-engine-${dataVersion}-${language}`}
+                language={language}
+                onNavigateTab={setCurrentTab}
               />
             )}
           </>

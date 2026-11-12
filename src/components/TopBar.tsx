@@ -28,6 +28,9 @@ import {
   Layers,
   Building2,
   Smartphone,
+  Globe2,
+  Pill,
+  Coins,
 } from 'lucide-react';
 import { Language, AppRole, UserAccount } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
@@ -233,6 +236,39 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
             )}
 
+            {/* Dedicated SaaS Company Platform Admin Quick Trigger */}
+            <button
+              onClick={() => {
+                onSelectTab('platform-admin');
+                if (role !== 'saas_admin') {
+                  onRoleChange('saas_admin');
+                }
+              }}
+              title="SaaS Company Platform Super Admin: Manage all tenant hospitals and infrastructure"
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
+                currentTab === 'platform-admin' || role === 'saas_admin'
+                  ? 'bg-indigo-900 text-white border-indigo-700 shadow-xs'
+                  : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
+              }`}
+            >
+              <Globe2 className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="font-bold">Platform Admin</span>
+            </button>
+
+            {/* Dedicated Pharmacy Data Engine & Licensing Trigger */}
+            <button
+              onClick={() => onSelectTab('pharmacy-data-engine')}
+              title="Pharmacy Data Engine, HIPAA Safe Harbor De-identifier & Hospital Value-Exchange Licensing"
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
+                currentTab === 'pharmacy-data-engine'
+                  ? 'bg-teal-800 text-white border-teal-750 shadow-xs'
+                  : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/40'
+              }`}
+            >
+              <Pill className="w-3.5 h-3.5 text-teal-600" />
+              <span className="font-bold">Data Engine &amp; Licensing</span>
+            </button>
+
             {/* Quick Link to Admin & Facility Operations Hub */}
             {role !== 'patient' && (
               <button
@@ -420,13 +456,20 @@ export const TopBar: React.FC<TopBarProps> = ({
             {/* Role Switcher Menu (Compact select on mobile, segmented on md+) */}
             <select
               value={role}
-              onChange={(e) => onRoleChange(e.target.value as AppRole)}
+              onChange={(e) => {
+                const newRole = e.target.value as AppRole;
+                onRoleChange(newRole);
+                if (newRole === 'saas_admin') {
+                  onSelectTab('platform-admin');
+                }
+              }}
               aria-label="Switch Role"
               className="md:hidden px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200"
             >
               <option value="clinician">Clinician</option>
-              <option value="admin">Admin</option>
-              <option value="patient">Patient</option>
+              <option value="admin">Hospital Admin</option>
+              <option value="saas_admin">SaaS Platform Admin</option>
+              <option value="patient">Patient Portal</option>
             </select>
 
             <div className="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-semibold">
@@ -451,6 +494,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                 title="Switch to Hospital Admin Mode"
               >
                 Admin
+              </button>
+              <button
+                onClick={() => {
+                  onRoleChange('saas_admin');
+                  onSelectTab('platform-admin');
+                }}
+                className={`px-2 py-1 rounded-md transition cursor-pointer ${
+                  role === 'saas_admin'
+                    ? 'bg-indigo-700 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+                title="Switch to SaaS Platform Super Admin Mode"
+              >
+                SaaS Admin
               </button>
               <button
                 onClick={() => onRoleChange('patient')}

@@ -29,6 +29,9 @@ import {
   X,
   Building2,
   Smartphone,
+  Globe2,
+  Pill,
+  Coins,
 } from 'lucide-react';
 import { Language, AppRole } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
@@ -84,6 +87,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {
             section: 'Operations & Management',
             items: [
+              { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
+              { id: 'platform-admin', label: 'SaaS Platform Admin', icon: Globe2 },
               { id: 'admin-hub', label: 'Admin & Facility Hub', icon: Building2 },
               { id: 'scheduling', label: 'Resource Planner', icon: CalendarCheck },
               { id: 'insurance', label: 'Insurance Verify', icon: ShieldCheck },
@@ -108,6 +113,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {
             section: 'Facility Administration',
             items: [
+              { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
+              { id: 'platform-admin', label: 'SaaS Platform Admin', icon: Globe2 },
               { id: 'admin-hub', label: 'Admin & Facility Hub', icon: Building2 },
               { id: 'facility', label: 'Facility Command Center', icon: LayoutGrid },
               { id: 'mobile', label: 'Mobile Outreach App', icon: Smartphone },
@@ -125,6 +132,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'gateway', label: 'Interop Gateway', icon: Network },
               { id: 'system', label: 'System Settings', icon: Settings },
               { id: 'sync', label: 'Sync Manager', icon: ShieldCheck },
+            ],
+          },
+        ]
+      : role === 'saas_admin'
+      ? [
+          {
+            section: 'Platform Headquarters',
+            items: [
+              { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
+              { id: 'platform-admin', label: 'SaaS Platform HQ', icon: Globe2 },
+              { id: 'facility', label: 'Active Facility EMR', icon: LayoutGrid },
+              { id: 'admin-hub', label: 'Facility Admin & Tariffs', icon: Building2 },
+              { id: 'mobile', label: 'Mobile App Simulator', icon: Smartphone },
+              { id: 'audsaas', label: 'Launch & Tenant Auditor', icon: Compass },
+              { id: 'billing', label: 'MRR & Revenue Hub', icon: Wallet },
+              { id: 'gateway', label: 'Interop & API Gateway', icon: Network },
+              { id: 'system', label: 'Global Audit Logs', icon: Settings },
+              { id: 'sync', label: 'Central Sync Cluster', icon: ShieldCheck },
             ],
           },
         ]

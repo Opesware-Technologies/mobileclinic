@@ -5,7 +5,7 @@
  */
 
 export type Language = 'en' | 'fr' | 'es' | 'pidgin' | 'fulfulde';
-export type AppRole = 'clinician' | 'admin' | 'patient';
+export type AppRole = 'clinician' | 'admin' | 'patient' | 'saas_admin';
 
 export type AgeBracket = 'all' | 'pediatric' | 'adult' | 'geriatric';
 
@@ -310,7 +310,8 @@ export type AuditAction =
   | 'VERIFY_INSURANCE' | 'ENROLL_INSURANCE' | 'BOOK_RESOURCE' | 'CREATE_SHIFT'
   | 'CREATE_LAB_ORDER' | 'UPDATE_LAB_ORDER' | 'DELETE_LAB_ORDER'
   | 'CREATE_INVOICE' | 'RECORD_PAYMENT'
-  | 'UPDATE_FACILITY' | 'CREATE_STAFF' | 'UPDATE_STAFF' | 'DELETE_STAFF' | 'UPDATE_TARIFF' | 'UPDATE_RBAC';
+  | 'UPDATE_FACILITY' | 'CREATE_STAFF' | 'UPDATE_STAFF' | 'DELETE_STAFF' | 'UPDATE_TARIFF' | 'UPDATE_RBAC'
+  | 'CREATE_TENANT' | 'UPDATE_TENANT' | 'DELETE_TENANT' | 'IMPERSONATE_TENANT';
 
 export interface MpiPatientRecord {
   ins: string; // Cameroon National Health ID
@@ -755,4 +756,572 @@ export interface AccountingJournalEntry {
   recordedBy: string;
 }
 
+// --- SaaS Company Multi-Tenant Architecture ---
+export type TenantSubscriptionPlan = 
+  | 'Enterprise Health System'
+  | 'Regional Network Tier'
+  | 'District Hospital Tier'
+  | 'Standard Clinic Tier'
+  | 'Mobile Outreach Free';
+
+export type TenantSubscriptionStatus = 'active' | 'suspended' | 'pending' | 'trial' | 'past_due';
+
+export interface TenantHospital {
+  id: string;
+  name: string;
+  legalEntity: string;
+  code: string; // MINSANTE code
+  category: 'National Referral' | 'Regional Hospital' | 'District Hospital' | 'Sub-Divisional (CMA)' | 'Integrated Health Centre (CSI)' | 'Mobile Outreach Fleet' | 'Faith-Based Mission';
+  region: string;
+  district: string;
+  address: string;
+  directorName: string;
+  directorEmail: string;
+  directorPhone: string;
+  adminEmail?: string;
+  adminName?: string;
+  bedCapacity: number;
+  activeStaff: number;
+  monthlyPatients: number;
+  totalConsultationsCount?: number;
+  patientIntakeCount?: number;
+  totalRevenueCollectedXaf?: number;
+  subscriptionPlan: TenantSubscriptionPlan;
+  subscriptionStatus: TenantSubscriptionStatus;
+  monthlyFeeXaf: number;
+  currency: 'XAF';
+  billingCycle: 'monthly' | 'annual';
+  lastSyncTimestamp: string;
+  lastLoginTime?: string;
+  syncHealth: 'healthy' | 'degraded' | 'offline';
+  edgeStorageMb: number;
+  activeModules: string[];
+  createdAt: string;
+  schemaVersion?: string;
+  encryptionKeyId?: string;
+  notes?: string;
+}
+
+export interface PlatformGlobalAuditEntry {
+  id: string;
+  timestamp: string;
+  actorName: string;
+  actorRole: string;
+  actionType: 'FACILITY_PROVISIONED' | 'CONFIG_UPDATED' | 'ADMIN_LOGIN' | 'SUBSCRIPTION_CHANGE' | 'STATUS_TOGGLED' | 'CLINICAL_ACCESS' | 'SCHEMA_MIGRATION' | 'DISPENSATION_AUDIT';
+  facilityId?: string;
+  facilityName?: string;
+  details: string;
+  ipAddress?: string;
+  securityHash: string; // SHA-256 integrity hash simulation
+}
+
+// --- Pharmacy Data Engine & HIPAA De-identification ---
+export type DrugCategory = 
+  | 'antimalarial'
+  | 'antibiotic'
+  | 'antiretroviral'
+  | 'antihypertensive'
+  | 'antidiabetic'
+  | 'analgesic'
+  | 'maternal_health'
+  | 'respiratory'
+  | 'vaccine'
+  | 'anesthetic';
+
+export interface IngestedPharmacyRecord {
+  id: string;
+  dispensationNumber: string;
+  facilityId: string;
+  facilityName: string;
+  facilityCode: string;
+  facilityRegion: string;
+  // Identified Patient Demographics (Raw)
+  patientId: string;
+  patientName: string;
+  dateOfBirth: string; // ISO date YYYY-MM-DD
+  gender: 'male' | 'female' | 'other';
+  phone: string;
+  nationalHealthId: string;
+  clinicNumber: string;
+  village: string;
+  healthDistrict: string;
+  allergies: string[];
+  // Clinical Encounter & Prescriber Info
+  encounterId: string;
+  prescriberId: string;
+  prescriberName: string;
+  prescriberRole: 'doctor' | 'nurse' | 'pharmacist' | 'clinical_officer';
+  // Medication Details
+  medicationName: string;
+  genericName: string;
+  atcCode: string;
+  drugCategory: DrugCategory;
+  formulation: 'tablet' | 'syrup' | 'injection' | 'inhaler' | 'suspension' | 'cream';
+  dosage: string;
+  frequency: string;
+  durationDays: number;
+  quantityDispensed: number;
+  unit: string;
+  batchNumber: string;
+  expiryDate: string;
+  // Clinical Indication & Pharmacovigilance
+  indicationIcd10: string; // e.g. B50.9, J18.9, I10
+  indicationDescription: string;
+  adverseReactionObserved: boolean;
+  adverseReactionDetails?: string;
+  therapeuticOutcome?: 'recovered' | 'improving' | 'refractory' | 'ongoing';
+  // Financial & Dispensation Timestamps
+  dispensedAt: string; // ISO timestamp
+  unitCostXaf: number;
+  totalCostXaf: number;
+  paymentMethod: 'cash' | 'cnps_insurance' | 'momo' | 'free_national_program';
+}
+
+export interface DeidentifiedPharmacyRecord {
+  recordToken: string; // Deterministic SHA-256 hash token
+  facilityGeneralTier: string; // e.g. "Level 4 District Hospital"
+  facilityRegion: string; // Broad administrative region only
+  pseudonymPatientToken: string; // Salted cryptographic patient pseudonym
+  ageBand: string; // e.g. "30-34", "35-39", or "90+"
+  gender: 'male' | 'female' | 'other';
+  patientRegion: string; // State/Region level only, no village/district/street
+  pseudonymPrescriberToken: string;
+  prescriberSpecialty: string;
+  // Retained Pharmacological & Epidemiological Signals
+  medicationName: string;
+  genericName: string;
+  atcCode: string;
+  drugCategory: DrugCategory;
+  formulation: string;
+  dosage: string;
+  frequency: string;
+  durationDays: number;
+  quantityDispensed: number;
+  unit: string;
+  // Indication & Safety Monitoring
+  indicationIcd10: string;
+  indicationDescription: string;
+  adverseReactionObserved: boolean;
+  adverseReactionCategory?: string;
+  therapeuticOutcome?: string;
+  // Generalized Time & Financial Metrics
+  dispensationYear: number;
+  dispensationQuarter: string; // e.g. "2026-Q1"
+  relativeDayOffset: number; // anonymized day offset relative to cohort baseline
+  unitCostXaf: number;
+  totalCostXaf: number;
+  paymentMethod: string;
+  // Compliance Metadata
+  complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS' | 'AU_DATA_PROTECTION';
+  deidentifiedAt: string;
+}
+
+// --- Data Licensing & Value Exchange Marketplace ---
+export type LicensePurpose = 
+  | 'epidemiological_surveillance'
+  | 'pharmacovigilance_amr'
+  | 'academic_clinical_research'
+  | 'supply_chain_logistics'
+  | 'commercial_ai_training';
+
+export type LicenseComplianceStandard = 
+  | 'HIPAA_SAFE_HARBOR'
+  | 'AU_DATA_CONVENTION_MINSANTE'
+  | 'GDPR_HEALTH_COMPLIANT';
+
+export type CompensationModelType = 
+  | 'cash_xaf'
+  | 'medication_shipment'
+  | 'hospital_beds'
+  | 'diagnostic_equipment'
+  | 'hybrid_split';
+
+export interface CompensationDistributionPartner {
+  id: string;
+  name: string;
+  category: 'Pharmaceutical Distributor' | 'Medical Equipment Manufacturer' | 'Global Health Consortium';
+  country: string;
+  logoBadge: string;
+  catalogItemsCount: number;
+  deliveryLeadDays: number;
+  contactRepresentative: string;
+}
+
+export interface InKindCatalogProduct {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  name: string;
+  category: 'Medications' | 'Beds & Furniture' | 'Diagnostic Equipment';
+  sku: string;
+  unitValueXaf: number;
+  equivalentRecordVolume: number; // How many de-identified records needed to claim this unit
+  specifications: string;
+  inStock: boolean;
+}
+
+export interface InKindDeliveryOrder {
+  id: string;
+  agreementId: string;
+  facilityId: string;
+  facilityName: string;
+  productId: string;
+  productName: string;
+  partnerName: string;
+  quantity: number;
+  totalEquivalentValueXaf: number;
+  recordsDeducted: number;
+  orderedAt: string;
+  status: 'pending_dispatch' | 'in_transit' | 'delivered';
+  trackingNumber: string;
+  estimatedArrival: string;
+}
+
+export interface FacilityDataLicensingAgreement {
+  id: string;
+  facilityId: string;
+  facilityName: string;
+  facilityCode: string;
+  status: 'active' | 'pending_signature' | 'suspended';
+  // License Scope & Covenants
+  licenseType:
+    | 'Academic & Clinical Research License'
+    | 'Public Health & Epidemiological Surveillance License'
+    | 'Commercial Life Sciences & AI Training License'
+    | 'Enterprise Research & Public Health License'
+    | 'Academic Non-Profit Grant'
+    | 'Restricted Surveillance Only';
+  purposesAllowed: LicensePurpose[];
+  complianceStandard: LicenseComplianceStandard;
+  enforceSafeHarborDeidentification: boolean;
+  prohibitReidentificationClause: boolean;
+  // Compensation Configuration
+  compensationModel: CompensationModelType;
+  cashPerHundredRecordsXaf: number; // e.g. 500 XAF per 100 records
+  hybridCashPercentage?: number; // e.g. 50%
+  hybridInKindPercentage?: number; // e.g. 50%
+  preferredPartnerId?: string;
+  preferredPartnerName?: string;
+  preferredInKindCategory?: 'Medications' | 'Beds & Furniture' | 'Diagnostic Equipment';
+  // Accrued Balances & Statistics
+  totalRecordsContributed: number;
+  accruedCompensationBalanceXaf: number;
+  totalCashDisbursedXaf: number;
+  totalInKindClaimedValueXaf: number;
+  deliveries: InKindDeliveryOrder[];
+  // Legal Signing Metadata
+  signatoryDirectorName: string;
+  signatoryTitle: string;
+  signedDate: string;
+  legalContractHash: string; // Cryptographic SHA-256 seal of the DUA & BAA agreement
+}
+
+// --- Comprehensive Clinical De-identification Service Types ---
+export interface DeidentifiedPatient {
+  researchSubjectToken: string;
+  ageBand: string; // e.g. "30-34" or "90+"
+  gender: 'male' | 'female' | 'other';
+  region: string; // State/Administrative Region only
+  knownAllergies: string[];
+  chronicConditions: string[];
+  cohortRegistrationYear: number;
+  complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS';
+}
+
+export interface DeidentifiedClinicalEncounter {
+  researchEncounterToken: string;
+  researchSubjectToken: string;
+  encounterYear: number;
+  encounterQuarter: string; // e.g. "2026-Q1"
+  relativeStudyDayOffset: number;
+  clinicianSpecialtyToken: string;
+  scrubbedChiefComplaint: string;
+  scrubbedExaminationNotes: string;
+  primaryDiagnosisIcd10: string;
+  secondaryDiagnosisIcd10?: string;
+  vitals: VitalSigns;
+  prescriptions: Array<{
+    medicationName: string;
+    dosage: string;
+    frequency: string;
+    durationDays: number;
+    quantityDispensed: number;
+  }>;
+  labTestsConductedCount: number;
+  followUpRequired: boolean;
+  complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS';
+}
+
+export interface DeidentifiedTriageVitals {
+  researchTriageToken: string;
+  researchSubjectToken: string;
+  triageYear: number;
+  triageQuarter: string;
+  vitals: VitalSigns;
+  acuity: TriageAcuity;
+  scrubbedRecordedByToken: string;
+}
+
+export interface DeidentificationComplianceReport {
+  certificateId: string;
+  timestamp: string;
+  validatorName: string;
+  framework: 'HIPAA Privacy Rule 45 CFR § 164.514(b)(2) Safe Harbor';
+  totalEntitiesProcessed: number;
+  totalPiiFieldsScrubbed: number;
+  redactionBreakdown: {
+    namesScrubbed: number;
+    datesGeneralized: number;
+    phoneNumbersPurged: number;
+    nationalIdsPurged: number;
+    addressesPurged: number;
+    notesPiiRedacted: number;
+    agesOver89Clamped: number;
+  };
+  reidentificationRiskEstimate: '0.00% (Certified Safe Harbor)';
+  sha256CertificateHash: string;
+  status: 'COMPLIANT_ZERO_PHI';
+}
+
+// --- Specialized & Categorized Clinical Data Export Types ---
+export type ResearchExportCategory = 
+  | 'clinical_medicine_research'     // Longitudinal CDISC/OMOP records for biostatistics & academic trials
+  | 'ai_machine_learning_training'    // Supervised prompt-completion pairs (JSONL) & normalized feature tensors
+  | 'drug_betterment_pharmacology'    // WHO ATC 5-level chemical hierarchy, API efficacy & MedDRA ADR signals
+  | 'epidemiological_surveillance'    // Syndromic indicators, Epi-weeks & regional attack rate trends for MINSANTE/WHO
+  | 'health_economics_supply_chain';  // Velocity, stockout risk indices, unit cost in XAF & reimbursement channels
+
+export type ResearchExportFileFormat = 'json' | 'csv' | 'sql' | 'jsonl';
+
+// --- Automated De-identification & Scrubbing Parameters Configuration ---
+export interface AutomatedScrubbingParameters {
+  categoryName: string;
+  categoryKey: ResearchExportCategory;
+  granularityLevel: 'High Granularity (Individual Longitudinal Cohort)' | 'Anonymized Aggregation & Normalized Tensors' | 'Taxonomic & Pharmacovigilance Hierarchy';
+  ageGranularity: string;
+  temporalResolution: string;
+  clinicalMetricsEncoding: string;
+  diagnosticTaxonomy: string;
+  pharmacologicalEncoding: string;
+  entityMaskingStrategy: string;
+  partitioningScheme: string;
+  safeHarborStandard: string;
+  reidentificationRisk: string;
+  primaryExportFormats: string[];
+  scientificPurpose: string;
+}
+
+// 1. AI & Machine Learning Model Training Schema
+export interface AiTrainingRecord {
+  id: string;
+  split: 'train' | 'validation' | 'test';
+  instruction: string;
+  input: string;
+  output: string;
+  normalizedFeatures: {
+    ageNormalized: number; // 0.0 - 1.0 (clamped at 90+)
+    systolicBpNormalized: number;
+    diastolicBpNormalized: number;
+    heartRateNormalized: number;
+    temperatureNormalized: number;
+    spO2Normalized: number;
+    oneHotDrugClass: Record<string, number>;
+    targetIcd10Label: string;
+  };
+  tokenCountEstimate: number;
+  entityTags: string[];
+}
+
+// 2. Drug Betterment, Pharmacovigilance & Formulation R&D Schema
+export interface DrugBettermentRecord {
+  substanceId: string;
+  activePharmaceuticalIngredient: string;
+  atcHierarchy: {
+    level1_anatomical: string; // e.g. "J - ANTIINFECTIVES FOR SYSTEMIC USE"
+    level2_therapeutic: string; // e.g. "J01 - ANTIBACTERIALS FOR SYSTEMIC USE"
+    level3_pharmacological: string; // e.g. "J01C - BETA-LACTAM ANTIBACTERIALS, PENICILLINS"
+    level4_chemical: string; // e.g. "J01CR - COMBINATIONS OF PENICILLINS"
+    level5_substance: string; // e.g. "J01CR02 - AMOXICILLIN AND BETA-LACTAMASE INHIBITOR"
+  };
+  formulationBio: {
+    dosageForm: string;
+    standardStrength: string;
+    route: string;
+    bioavailabilityTier: string;
+    courseDurationDays: number;
+  };
+  safetyAndBettermentSignals: {
+    adverseEventReported: boolean;
+    adverseReactionCategory: string;
+    toxicitySeverityGrade: 'Grade 0 (None)' | 'Grade 1 (Mild)' | 'Grade 2 (Moderate)' | 'Grade 3 (Severe)' | 'Grade 4 (Life-threatening)';
+    suspectedDrugInteraction: string;
+    therapeuticResponseRate: string;
+    reformulationRecommendation: string;
+  };
+  clinicalContext: {
+    ageBand: string;
+    gender: string;
+    indicationIcd10: string;
+    totalPatientsObserved: number;
+  };
+}
+
+// 3. Medicine Research & Clinical Studies Schema (CDISC / Tidy Longitudinal)
+export interface ClinicalMedicineResearchRecord {
+  usubjid: string; // CDISC Unique Subject Identifier
+  studyVisitIndex: number;
+  studyDayOffset: number;
+  ageBand: string;
+  sexAtBirth: string;
+  cohortRegion: string;
+  vitalsObserved: {
+    systolicBpMmHg: number;
+    diastolicBpMmHg: number;
+    heartRateBpm: number;
+    temperatureCelsius: number;
+    spO2Percent: number;
+    bloodGlucoseMgDl: number;
+  };
+  primaryDiagnosisIcd10: string;
+  secondaryDiagnosisIcd10?: string;
+  medicationAtcCode: string;
+  medicationGeneric: string;
+  treatmentCourseDays: number;
+  clinicalOutcome: 'recovered' | 'improving' | 'refractory' | 'ongoing';
+  cdiscDomain: 'DM' | 'VS' | 'CM' | 'DS'; // Demographics, Vitals, Concomitant Meds, Disposition
+}
+
+// 4. Public Health & Epidemiological Surveillance Schema
+export interface EpidemiologicalSurveillanceRecord {
+  syndromeCluster: 'Acute Febrile / Malaria' | 'Acute Respiratory / SARI' | 'Watery Diarrheal / Cholera' | 'Cardiovascular / HTN';
+  epiWeek: number;
+  epiQuarter: string;
+  reportingRegion: string;
+  facilityGeneralTier: string;
+  ageStratification: string;
+  casesDetectedCount: number;
+  adverseEventsReportedCount: number;
+  firstLineAntibioticPrescriptionRate: number;
+  alertLevel: 'GREEN_NORMAL' | 'AMBER_WATCH' | 'RED_OUTBREAK_WARNING';
+  attackRatePerThousand: number;
+}
+
+// 5. Health Economics, Logistics & Supply Chain Optimization Schema
+export interface HealthEconomicsRecord {
+  medicationName: string;
+  drugCategory: DrugCategory;
+  atcCode: string;
+  dispensationsCount: number;
+  weeklyConsumptionVelocity: number;
+  averageUnitCostXaf: number;
+  totalExpenditureXaf: number;
+  stockoutRiskIndex: 'LOW_STABLE' | 'MODERATE_RESTOCK' | 'HIGH_CRITICAL';
+  bufferDaysRemaining: number;
+  paymentDistribution: {
+    cashPercent: number;
+    insurancePercent: number;
+    mobileMoneyPercent: number;
+    freeProgramPercent: number;
+  };
+}
+
+// --- Configurable Batch De-identification Pipelines & Custom PII Rules ---
+export type CustomPiiRuleType = 'regex' | 'keyword_list' | 'field_suppress' | 'hash_pseudonymize';
+
+export type CustomPiiRuleScope = 'free_text' | 'structured_fields' | 'all';
+
+export interface CustomPiiRule {
+  id: string;
+  name: string;
+  description?: string;
+  ruleType: CustomPiiRuleType;
+  pattern: string; // RegExp pattern string, comma-separated keywords, or field name
+  replacement: string; // Mask token e.g. '[EMPLOYER_REDACTED]'
+  scope: CustomPiiRuleScope;
+  caseSensitive: boolean;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export type DeidentificationAgeStrategy =
+  | 'safe_harbor_5yr_90plus'
+  | 'decade_10yr_90plus'
+  | 'broad_lifecycle_strata'
+  | 'suppress_age';
+
+export type DeidentificationTemporalStrategy =
+  | 'year_quarter_offset'
+  | 'year_only'
+  | 'epi_week'
+  | 'redact_all_dates';
+
+export type DeidentificationGeoStrategy =
+  | 'region_only'
+  | 'country_only'
+  | 'redact_all_geo';
+
+export interface DeidentificationPipelineConfig {
+  id: string;
+  name: string;
+  description: string;
+  presetOrigin: 'hipaa_safe_harbor' | 'strict_ai_corpus' | 'pharmacovigilance_regional' | 'custom';
+  pseudonymSalt: string;
+  pseudonymPrefix: string;
+  ageStrategy: DeidentificationAgeStrategy;
+  temporalStrategy: DeidentificationTemporalStrategy;
+  geoStrategy: DeidentificationGeoStrategy;
+  standardRules: {
+    scrubNames: boolean;
+    scrubPhones: boolean;
+    scrubEmails: boolean;
+    scrubDates: boolean;
+    scrubNationalIds: boolean;
+    scrubLocations: boolean;
+    clampOver89: boolean;
+  };
+  customRules: CustomPiiRule[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type BatchPipelineDatasetKey =
+  | 'patients'
+  | 'encounters'
+  | 'pharmacy_dispensations'
+  | 'triage_vitals';
+
+export interface BatchPipelineRuleHit {
+  ruleId: string;
+  ruleName: string;
+  ruleKind: 'standard' | 'custom';
+  matchCount: number;
+}
+
+export interface BatchPipelineBeforeAfterSample {
+  dataset: BatchPipelineDatasetKey;
+  recordId: string;
+  beforeSummary: Record<string, unknown>;
+  afterSummary: Record<string, unknown>;
+  rulesTriggered: string[];
+}
+
+export interface BatchPipelineExecutionResult {
+  executionId: string;
+  pipelineId: string;
+  pipelineName: string;
+  executedAt: string;
+  facilityScope: string;
+  datasetScopes: BatchPipelineDatasetKey[];
+  totalRecordsProcessed: number;
+  totalStandardPiiScrubbed: number;
+  totalCustomMatchesScrubbed: number;
+  totalFieldsSuppressedOrHashed: number;
+  ruleHits: BatchPipelineRuleHit[];
+  processedPatients: Array<Record<string, unknown>>;
+  processedEncounters: Array<Record<string, unknown>>;
+  processedPharmacy: Array<Record<string, unknown>>;
+  processedTriage: Array<Record<string, unknown>>;
+  beforeAfterSamples: BatchPipelineBeforeAfterSample[];
+  certificate: DeidentificationComplianceReport;
+}
 

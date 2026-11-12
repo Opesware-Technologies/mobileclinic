@@ -25,6 +25,7 @@ import {
   BadgeDollarSign,
   Sliders,
   Lock,
+  Globe2,
 } from 'lucide-react';
 import { Language, PublicHealthAlert } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
@@ -117,7 +118,18 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
           </div>
           <span className="text-[11px] text-slate-500 font-mono">MINSANTE Compliant</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <button
+            onClick={() => onSelectTab?.('platform-admin')}
+            className="p-3 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 text-left transition-colors cursor-pointer group"
+          >
+            <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 mb-1">
+              <Globe2 className="w-4 h-4" />
+              <span className="text-xs font-bold group-hover:underline">SaaS Platform HQ</span>
+            </div>
+            <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">Manage all 10 hospitals & cloud tenants</p>
+          </button>
+
           <button
             onClick={() => onSelectTab?.('facility-settings')}
             className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-teal-600 bg-slate-50/50 dark:bg-slate-800/40 text-left transition-colors cursor-pointer group"

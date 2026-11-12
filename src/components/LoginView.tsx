@@ -265,7 +265,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </div>
 
             {/* Role Tabs */}
-            <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => {
@@ -296,6 +296,23 @@ export const LoginView: React.FC<LoginViewProps> = ({
               >
                 <Building2 className="w-3.5 h-3.5" />
                 <span>Hospital Admin</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedRole('saas_admin');
+                  const saasUser = INITIAL_USERS.find((u) => u.role === 'saas_admin') || INITIAL_USERS[INITIAL_USERS.length - 1];
+                  handleSelectDemoUser(saasUser);
+                }}
+                className={`py-2 px-2 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                  selectedRole === 'saas_admin'
+                    ? 'bg-indigo-700 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                }`}
+              >
+                <Globe2 className="w-3.5 h-3.5" />
+                <span>SaaS Admin</span>
               </button>
 
               <button

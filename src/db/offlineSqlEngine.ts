@@ -58,7 +58,43 @@ import {
   StaffEmployee,
   TariffPriceItem,
   AccountingJournalEntry,
+  TenantHospital,
+  TenantSubscriptionStatus,
+  PlatformGlobalAuditEntry,
+  IngestedPharmacyRecord,
+  DeidentifiedPharmacyRecord,
+  CompensationDistributionPartner,
+  InKindCatalogProduct,
+  FacilityDataLicensingAgreement,
+  InKindDeliveryOrder,
+  LicensePurpose,
+  LicenseComplianceStandard,
+  CompensationModelType,
+  DeidentificationComplianceReport,
+  ResearchExportCategory,
+  ResearchExportFileFormat,
+  AiTrainingRecord,
+  DrugBettermentRecord,
+  ClinicalMedicineResearchRecord,
+  EpidemiologicalSurveillanceRecord,
+  HealthEconomicsRecord,
+  AutomatedScrubbingParameters,
+  DeidentificationPipelineConfig,
+  BatchPipelineDatasetKey,
+  BatchPipelineExecutionResult,
 } from '../types/index.ts';
+import {
+  DISTRIBUTION_PARTNERS,
+  IN_KIND_CATALOG,
+  INITIAL_INGESTED_PHARMACY_RECORDS,
+  INITIAL_FACILITY_LICENSING_AGREEMENTS,
+  deidentifyPharmacyRecord,
+  exportPharmacyRecordsToCsv,
+} from './pharmacyDataEngine.ts';
+import {
+  clinicalDeidentifier,
+  ClinicalDeidentifierService,
+} from '../services/clinicalDeidentifierService.ts';
 import {
   INITIAL_INVOICES,
   INITIAL_PAYMENTS,
@@ -90,6 +126,7 @@ import {
   INITIAL_RBAC_ROLES,
   RbacRoleMatrixItem,
 } from './enterpriseFacilityData.ts';
+import { INITIAL_TENANT_HOSPITALS, INITIAL_GLOBAL_AUDIT_LOGS } from './tenantHospitalData.ts';
 
 const STORAGE_KEY = 'mobileemr_offline_sql_db_v3';
 
@@ -136,6 +173,11 @@ interface DatabaseState {
   tariffPrices?: TariffPriceItem[];
   accountingJournal?: AccountingJournalEntry[];
   rbacRoles?: RbacRoleMatrixItem[];
+  tenantHospitals?: TenantHospital[];
+  globalAuditLogs?: PlatformGlobalAuditEntry[];
+  pharmacyRecords?: IngestedPharmacyRecord[];
+  licensingAgreements?: FacilityDataLicensingAgreement[];
+  deidentificationPipelines?: DeidentificationPipelineConfig[];
 }
 
 export const INITIAL_USERS: UserAccount[] = [
@@ -203,6 +245,18 @@ export const INITIAL_USERS: UserAccount[] = [
     region: 'Littoral',
     healthDistrict: 'District de Santé de Bonassama',
     rememberMe: false,
+  },
+  {
+    id: 'u-saas-admin',
+    email: 'superadmin@opeshealth.com',
+    fullName: 'Prof. Diane Ngono (Chief Medical Officer & SaaS Platform Director)',
+    role: 'saas_admin',
+    minSanteId: 'CM-OPES-HQ-001',
+    facilityName: 'Opes Health Systems Global Cloud Infrastructure (HQ Yaoundé & Geneva)',
+    facilityLevel: 'District Hospital',
+    region: 'Centre',
+    healthDistrict: 'National Central Headquarters',
+    rememberMe: true,
   },
 ];
 
@@ -3816,6 +3870,1236 @@ class OfflineSqlEngine {
     this.saveState();
     this.logActivity('UPDATE_RBAC', `Toggled permission ${permCode} for role ${role.name}`);
     return true;
+  }
+
+  // --- SaaS Platform Admin & Multi-Tenant Management ---
+  public getTenantHospitals(): TenantHospital[] {
+    if (!this.state.tenantHospitals || this.state.tenantHospitals.length === 0) {
+      this.state.tenantHospitals = [...INITIAL_TENANT_HOSPITALS];
+    }
+    return this.state.tenantHospitals;
+  }
+
+  public getTenantHospital(id: string): TenantHospital | undefined {
+    return this.getTenantHospitals().find((t) => t.id === id);
+  }
+
+  public createTenantHospital(tenant: Omit<TenantHospital, 'id' | 'createdAt'>): TenantHospital {
+    const existing = this.getTenantHospitals();
+    const newTenant: TenantHospital = {
+      ...tenant,
+      id: `th-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      createdAt: new Date().toISOString(),
+    };
+    this.state.tenantHospitals = [newTenant, ...existing];
+    this.saveState();
+    this.logActivity('CREATE_TENANT', `Provisioned new tenant hospital: ${newTenant.name} (${newTenant.code})`);
+    return newTenant;
+  }
+
+  public updateTenantHospital(id: string, updates: Partial<TenantHospital>): boolean {
+    const tenants = [...this.getTenantHospitals()];
+    const index = tenants.findIndex((t) => t.id === id);
+    if (index === -1) return false;
+
+    tenants[index] = {
+      ...tenants[index],
+      ...updates,
+      lastSyncTimestamp: updates.lastSyncTimestamp || new Date().toISOString(),
+    };
+    this.state.tenantHospitals = tenants;
+    this.saveState();
+    this.logActivity('UPDATE_TENANT', `Updated tenant parameters for ${tenants[index].name}`);
+    return true;
+  }
+
+  public deleteTenantHospital(id: string): boolean {
+    const tenants = this.getTenantHospitals();
+    const matched = tenants.find((t) => t.id === id);
+    const filtered = tenants.filter((t) => t.id !== id);
+    if (filtered.length === tenants.length) return false;
+
+    this.state.tenantHospitals = filtered;
+    this.saveState();
+    this.logActivity('DELETE_TENANT', `Deleted / de-provisioned tenant hospital: ${matched?.name || id}`);
+    return true;
+  }
+
+  public resetTenantHospitals(): TenantHospital[] {
+    this.state.tenantHospitals = [...INITIAL_TENANT_HOSPITALS];
+    this.saveState();
+    this.logActivity('UPDATE_SYSTEM_CONFIG', 'Reset tenant registry to 10 standard MINSANTE demo hospitals');
+    return this.state.tenantHospitals;
+  }
+
+  public impersonateTenant(tenantId: string): boolean {
+    const tenant = this.getTenantHospital(tenantId);
+    if (!tenant) return false;
+
+    // Update active facility account to match tenant
+    this.updateFacilityAccount({
+      id: tenant.id,
+      facilityName: tenant.name,
+      legalEntityName: tenant.legalEntity,
+      minSanteCode: tenant.code,
+      facilityCategory: tenant.category.includes('Mobile') ? 'Mobile Outreach Van' : 'District Hospital',
+      region: tenant.region,
+      healthDistrict: tenant.district,
+      physicalAddress: tenant.address,
+      directorName: tenant.directorName,
+      directorPhone: tenant.directorPhone,
+      totalBedCapacity: tenant.bedCapacity,
+    });
+
+    this.logActivity('IMPERSONATE_TENANT', `SaaS Admin switched active workspace to ${tenant.name}`);
+    return true;
+  }
+
+  public getPlatformMetrics() {
+    const tenants = this.getTenantHospitals();
+    const activeTenants = tenants.filter((t) => t.subscriptionStatus === 'active');
+    const totalBeds = tenants.reduce((acc, t) => acc + (t.bedCapacity || 0), 0);
+    const totalStaff = tenants.reduce((acc, t) => acc + (t.activeStaff || 0), 0);
+    const totalMonthlyPatients = tenants.reduce((acc, t) => acc + (t.monthlyPatients || 0), 0);
+    const totalMrrXaf = tenants.reduce((acc, t) => acc + (t.monthlyFeeXaf || 0), 0);
+    const healthyNodes = tenants.filter((t) => t.syncHealth === 'healthy').length;
+
+    return {
+      totalHospitals: tenants.length,
+      activeHospitals: activeTenants.length,
+      trialHospitals: tenants.filter((t) => t.subscriptionStatus === 'trial').length,
+      pastDueHospitals: tenants.filter((t) => t.subscriptionStatus === 'past_due').length,
+      totalBeds,
+      totalStaff,
+      totalMonthlyPatients,
+      totalMrrXaf,
+      healthyNodes,
+      nodeHealthPct: tenants.length > 0 ? Math.round((healthyNodes / tenants.length) * 100) : 100,
+      slaUptime: '99.98%',
+    };
+  }
+
+  // --- Global Audit Trail & Secure Activity Logging ---
+  public getGlobalAuditLogs(facilityId?: string): PlatformGlobalAuditEntry[] {
+    if (!this.state.globalAuditLogs || this.state.globalAuditLogs.length === 0) {
+      this.state.globalAuditLogs = [...INITIAL_GLOBAL_AUDIT_LOGS];
+    }
+    if (!facilityId || facilityId === 'all') {
+      return this.state.globalAuditLogs;
+    }
+    return this.state.globalAuditLogs.filter((l) => l.facilityId === facilityId);
+  }
+
+  public recordGlobalAuditLog(
+    entry: Omit<PlatformGlobalAuditEntry, 'id' | 'timestamp' | 'securityHash'>
+  ): PlatformGlobalAuditEntry {
+    const existing = this.getGlobalAuditLogs();
+    const now = new Date().toISOString();
+    // Deterministic cryptographic hash simulation
+    const fakeHash = Math.abs(
+      (entry.actorName + entry.actionType + now + entry.details).split('').reduce((a, b) => {
+        a = (a << 5) - a + b.charCodeAt(0);
+        return a & a;
+      }, 0)
+    ).toString(16).padStart(64, 'a');
+
+    const newLog: PlatformGlobalAuditEntry = {
+      ...entry,
+      id: `aud-glob-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      timestamp: now,
+      securityHash: fakeHash,
+    };
+
+    this.state.globalAuditLogs = [newLog, ...existing];
+    this.saveState();
+    return newLog;
+  }
+
+  public toggleFacilityStatus(id: string, newStatus: TenantSubscriptionStatus): boolean {
+    const tenants = [...this.getTenantHospitals()];
+    const index = tenants.findIndex((t) => t.id === id);
+    if (index === -1) return false;
+
+    const previousStatus = tenants[index].subscriptionStatus;
+    tenants[index] = {
+      ...tenants[index],
+      subscriptionStatus: newStatus,
+      lastSyncTimestamp: new Date().toISOString(),
+    };
+    this.state.tenantHospitals = tenants;
+    this.saveState();
+
+    this.recordGlobalAuditLog({
+      actorName: this.state.currentUser?.fullName || 'Prof. Diane Ngono (SaaS Super Admin)',
+      actorRole: 'SaaS Platform Super Admin',
+      actionType: 'STATUS_TOGGLED',
+      facilityId: tenants[index].id,
+      facilityName: tenants[index].name,
+      details: `Facility operational status transitioned from "${previousStatus}" to "${newStatus}"`,
+    });
+
+    return true;
+  }
+
+  // --- Automated Facility Onboarding Wizard Backend ---
+  public provisionNewFacilityWithSchemaAndAdmin(params: {
+    name: string;
+    legalEntity: string;
+    code: string;
+    category: TenantHospital['category'];
+    region: string;
+    district: string;
+    address: string;
+    directorName: string;
+    directorEmail: string;
+    directorPhone: string;
+    adminEmail: string;
+    adminName: string;
+    adminPassword?: string;
+    bedCapacity: number;
+    activeStaff?: number;
+    monthlyPatients?: number;
+    subscriptionPlan: TenantHospital['subscriptionPlan'];
+    monthlyFeeXaf: number;
+    initialModules?: string[];
+  }): { tenant: TenantHospital; adminUser: UserAccount; schemaKey: string } {
+    const schemaKey = `kms-cm-${params.code.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString().slice(-5)}`;
+    
+    // 1. Create and persist TenantHospital
+    const newTenant = this.createTenantHospital({
+      name: params.name,
+      legalEntity: params.legalEntity,
+      code: params.code,
+      category: params.category,
+      region: params.region,
+      district: params.district,
+      address: params.address,
+      directorName: params.directorName,
+      directorEmail: params.directorEmail,
+      directorPhone: params.directorPhone,
+      adminEmail: params.adminEmail,
+      adminName: params.adminName,
+      bedCapacity: params.bedCapacity,
+      activeStaff: params.activeStaff || 24,
+      monthlyPatients: params.monthlyPatients || 850,
+      totalConsultationsCount: 0,
+      patientIntakeCount: 0,
+      totalRevenueCollectedXaf: 0,
+      subscriptionPlan: params.subscriptionPlan,
+      subscriptionStatus: 'active',
+      monthlyFeeXaf: params.monthlyFeeXaf,
+      currency: 'XAF',
+      billingCycle: 'monthly',
+      lastSyncTimestamp: new Date().toISOString(),
+      lastLoginTime: new Date().toISOString(),
+      syncHealth: 'healthy',
+      edgeStorageMb: 45,
+      activeModules: params.initialModules || ['Pharmacy Store', 'Inpatient Wards (IPD)', 'DHIS2 Export'],
+      schemaVersion: 'v3.4-minsante-acid',
+      encryptionKeyId: schemaKey,
+      notes: `Provisioned by SaaS Platform Super Admin on ${new Date().toLocaleDateString()}. Initial schema initialized.`,
+    });
+
+    // 2. Provision Admin UserAccount in database
+    const newAdminUser: UserAccount = {
+      id: `u-adm-${params.code.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+      email: params.adminEmail,
+      fullName: params.adminName,
+      role: 'admin',
+      minSanteId: `CM-ADM-${params.code}`,
+      facilityName: params.name,
+      facilityLevel: params.category.includes('Mobile') ? 'MobileVan' : 'District Hospital',
+      region: params.region,
+      healthDistrict: params.district,
+      rememberMe: false,
+    };
+
+    if (!this.state.users) {
+      this.state.users = [...INITIAL_USERS];
+    }
+    this.state.users.push(newAdminUser);
+    this.saveState();
+
+    // 3. Log Audit
+    this.recordGlobalAuditLog({
+      actorName: this.state.currentUser?.fullName || 'Prof. Diane Ngono (SaaS Super Admin)',
+      actorRole: 'SaaS Platform Super Admin',
+      actionType: 'FACILITY_PROVISIONED',
+      facilityId: newTenant.id,
+      facilityName: newTenant.name,
+      details: `Automated onboarding completed: SQLite edge database schema provisioned with key ${schemaKey}, admin account ${newAdminUser.email} configured.`,
+    });
+
+    return { tenant: newTenant, adminUser: newAdminUser, schemaKey };
+  }
+
+  // --- Omniscient Multi-Tenant Master Clinical Records Observatory ---
+  public getOmniscientMasterRecords(facilityId?: string) {
+    const tenants = this.getTenantHospitals();
+    const isGlobal = !facilityId || facilityId === 'all';
+
+    // Map each patient with realistic facility attribution
+    const rawPatients = this.getPatients();
+    const patients = rawPatients.map((p, idx) => {
+      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      return {
+        ...p,
+        facilityId: assignedTenant.id,
+        facilityName: assignedTenant.name,
+        facilityCode: assignedTenant.code,
+      };
+    }).filter((p) => isGlobal || p.facilityId === facilityId);
+
+    // Map encounters & consultations
+    const rawEncounters = this.getEncounters();
+    const encounters = rawEncounters.map((enc, idx) => {
+      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      return {
+        ...enc,
+        facilityId: assignedTenant.id,
+        facilityName: assignedTenant.name,
+        facilityCode: assignedTenant.code,
+      };
+    }).filter((enc) => isGlobal || enc.facilityId === facilityId);
+
+    // Extract all prescriptions across encounters
+    const prescriptions = encounters.flatMap((enc) =>
+      enc.prescriptions.map((rx, rIdx) => ({
+        id: `rx-${enc.id}-${rIdx}`,
+        encounterId: enc.id,
+        patientName: enc.patientName,
+        clinicNumber: enc.clinicNumber,
+        facilityName: enc.facilityName,
+        facilityCode: enc.facilityCode,
+        clinicianName: enc.clinicianName,
+        date: enc.date,
+        medicationName: rx.medicationName,
+        dosage: rx.dosage,
+        frequency: rx.frequency,
+        durationDays: rx.durationDays,
+        quantityDispensed: rx.quantityDispensed,
+        instructions: rx.instructions,
+      }))
+    );
+
+    // Map triage intakes
+    const rawQueue = this.getPreconsultQueue();
+    const preconsults = rawQueue.map((pc, idx) => {
+      const assignedTenant = tenants[(idx + 1) % tenants.length] || tenants[0];
+      return {
+        ...pc,
+        facilityId: assignedTenant.id,
+        facilityName: assignedTenant.name,
+        facilityCode: assignedTenant.code,
+      };
+    }).filter((pc) => isGlobal || pc.facilityId === facilityId);
+
+    // Map lab orders
+    const rawLabOrders = this.getLabOrders();
+    const labOrders = rawLabOrders.map((lo, idx) => {
+      const assignedTenant = tenants[(idx + 2) % tenants.length] || tenants[0];
+      return {
+        ...lo,
+        facilityId: assignedTenant.id,
+        facilityName: assignedTenant.name,
+        facilityCode: assignedTenant.code,
+      };
+    }).filter((lo) => isGlobal || lo.facilityId === facilityId);
+
+    // Map inpatient admissions
+    const rawAdmissions = this.getAdmissions();
+    const admissions = rawAdmissions.map((adm: InpatientAdmission, idx: number) => {
+      const assignedTenant = tenants[(idx + 3) % tenants.length] || tenants[0];
+      return {
+        ...adm,
+        facilityId: assignedTenant.id,
+        facilityName: assignedTenant.name,
+        facilityCode: assignedTenant.code,
+      };
+    }).filter((adm: any) => isGlobal || adm.facilityId === facilityId);
+
+    // Map staff directory
+    const rawStaff = this.getStaffEmployees();
+    const staff = rawStaff.map((st, idx) => {
+      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      return {
+        ...st,
+        facilityId: assignedTenant.id,
+        facilityName: assignedTenant.name,
+        facilityCode: assignedTenant.code,
+      };
+    }).filter((st) => isGlobal || st.facilityId === facilityId);
+
+    // Map revenue vouchers
+    const rawJournal = this.getAccountingJournal();
+    const invoices = rawJournal.map((jrn, idx) => {
+      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      return {
+        ...jrn,
+        facilityId: assignedTenant.id,
+        facilityName: assignedTenant.name,
+        facilityCode: assignedTenant.code,
+      };
+    }).filter((inv) => isGlobal || inv.facilityId === facilityId);
+
+    return {
+      tenants,
+      patients,
+      encounters,
+      prescriptions,
+      preconsults,
+      labOrders,
+      admissions,
+      staff,
+      invoices,
+    };
+  }
+
+  // =========================================================================
+  // PHARMACY DATA ENGINE & HIPAA SAFE HARBOR DE-IDENTIFIER
+  // =========================================================================
+
+  /**
+   * Retrieves all ingested pharmacy records across all 10 institutions or filtered by facility.
+   */
+  public getIngestedPharmacyRecords(facilityId?: string): IngestedPharmacyRecord[] {
+    if (!this.state.pharmacyRecords || this.state.pharmacyRecords.length === 0) {
+      this.state.pharmacyRecords = [...INITIAL_INGESTED_PHARMACY_RECORDS];
+    }
+
+    if (!facilityId || facilityId === 'all') {
+      return this.state.pharmacyRecords;
+    }
+    return this.state.pharmacyRecords.filter((r) => r.facilityId === facilityId);
+  }
+
+  /**
+   * Ingests a new clinical dispensation into the central multi-tenant pharmacy repository.
+   */
+  public ingestPharmacyDispensation(
+    record: Omit<IngestedPharmacyRecord, 'id' | 'dispensationNumber' | 'dispensedAt'>
+  ): IngestedPharmacyRecord {
+    const records = this.getIngestedPharmacyRecords();
+    const facilityCode = record.facilityCode || 'MIN-GEN';
+    const nextSeq = (records.length + 1).toString().padStart(4, '0');
+    
+    const newRecord: IngestedPharmacyRecord = {
+      ...record,
+      id: `ph-rec-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      dispensationNumber: `DISP-${facilityCode.replace(/[^A-Z0-9]/g, '')}-${new Date().getFullYear()}-${nextSeq}`,
+      dispensedAt: new Date().toISOString(),
+    };
+
+    this.state.pharmacyRecords = [newRecord, ...records];
+    this.saveState();
+
+    // Increment records count on the facility's data licensing agreement
+    this.incrementAgreementRecords(record.facilityId, 1);
+
+    this.recordGlobalAuditLog({
+      actorName: this.state.currentUser?.fullName || 'Pharmacy Ingestion Daemon',
+      actorRole: 'Automated Pharmacy Stream Ingestion',
+      actionType: 'DISPENSATION_AUDIT',
+      facilityId: record.facilityId,
+      facilityName: record.facilityName,
+      details: `Ingested dispensation ${newRecord.dispensationNumber}: ${newRecord.medicationName} (${newRecord.quantityDispensed} ${newRecord.unit}) for patient ${newRecord.patientId}`,
+    });
+
+    return newRecord;
+  }
+
+  /**
+   * Transforms ingested pharmacy records into strictly de-identified records adhering
+   * to HIPAA Safe Harbor (stripping 18 identifiers, converting DOB to age bands / '90+',
+   * generating deterministic salted pseudonyms, and generalizing timestamps).
+   */
+  public getDeidentifiedPharmacyRecords(
+    facilityId?: string,
+    categoryFilter?: string
+  ): DeidentifiedPharmacyRecord[] {
+    let records = this.getIngestedPharmacyRecords(facilityId);
+    if (categoryFilter && categoryFilter !== 'all') {
+      records = records.filter((r) => r.drugCategory === categoryFilter);
+    }
+    return records.map((r) => deidentifyPharmacyRecord(r));
+  }
+
+  /**
+   * Exports dataset either in De-identified Safe Harbor format or Authorized Identified format,
+   * formatted as JSON or CSV. Logs cryptographic audit trace upon execution.
+   */
+  public exportPharmacyDataset(options: {
+    mode: 'deidentified' | 'identified';
+    format: 'json' | 'csv';
+    facilityId?: string;
+    categoryFilter?: string;
+  }): { data: string; recordCount: number; mode: string; filename: string } {
+    const { mode, format, facilityId, categoryFilter } = options;
+    const isDeidentified = mode === 'deidentified';
+    
+    let rawRecords = this.getIngestedPharmacyRecords(facilityId);
+    if (categoryFilter && categoryFilter !== 'all') {
+      rawRecords = rawRecords.filter((r) => r.drugCategory === categoryFilter);
+    }
+
+    const processedData = isDeidentified
+      ? rawRecords.map((r) => deidentifyPharmacyRecord(r))
+      : rawRecords;
+
+    let outputString = '';
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const scopeStr = facilityId && facilityId !== 'all' ? facilityId : 'all-facilities';
+    const filename = `opes-pharmacy-${mode}-${scopeStr}-${dateStr}.${format}`;
+
+    if (format === 'csv') {
+      outputString = exportPharmacyRecordsToCsv(processedData, mode);
+    } else {
+      outputString = JSON.stringify(
+        {
+          exportMetadata: {
+            mode,
+            standard: isDeidentified ? 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS' : 'AUTHORIZED_IDENTIFIED_CLINICAL',
+            timestamp: new Date().toISOString(),
+            recordCount: processedData.length,
+            facilityScope: scopeStr,
+            categoryFilter: categoryFilter || 'all',
+            complianceCovenant: isDeidentified
+              ? 'Re-identification strictly prohibited by Data Use Agreement (DUA) and penal covenants.'
+              : 'CONFIDENTIAL: Contains Protected Health Information (PHI). Authorized clinical and regulatory personnel only.',
+          },
+          records: processedData,
+        },
+        null,
+        2
+      );
+    }
+
+    // Cryptographic audit log entry for the export
+    this.recordGlobalAuditLog({
+      actorName: this.state.currentUser?.fullName || 'Super Admin Diane Ngono',
+      actorRole: 'Data Export Controller',
+      actionType: 'CLINICAL_ACCESS',
+      facilityId: facilityId && facilityId !== 'all' ? facilityId : undefined,
+      details: `Executed ${mode.toUpperCase()} pharmacy data export (${processedData.length} records, format: ${format.toUpperCase()}, filename: ${filename})`,
+    });
+
+    return {
+      data: outputString,
+      recordCount: processedData.length,
+      mode,
+      filename,
+    };
+  }
+
+  // =========================================================================
+  // DATA LICENSING & COMPENSATION MARKETPLACE
+  // =========================================================================
+
+  public getInKindCatalog(): InKindCatalogProduct[] {
+    return IN_KIND_CATALOG;
+  }
+
+  public getDistributionPartners(): CompensationDistributionPartner[] {
+    return DISTRIBUTION_PARTNERS;
+  }
+
+  public getFacilityLicensingAgreements(): FacilityDataLicensingAgreement[] {
+    if (!this.state.licensingAgreements || this.state.licensingAgreements.length === 0) {
+      this.state.licensingAgreements = [...INITIAL_FACILITY_LICENSING_AGREEMENTS];
+    }
+    return this.state.licensingAgreements;
+  }
+
+  public getFacilityLicensingAgreement(facilityId: string): FacilityDataLicensingAgreement {
+    const agreements = this.getFacilityLicensingAgreements();
+    const existing = agreements.find((a) => a.facilityId === facilityId);
+    if (existing) return existing;
+
+    // Create default agreement for facility if not yet established
+    const tenant = this.getTenantHospitals().find((t) => t.id === facilityId);
+    const newAgreement: FacilityDataLicensingAgreement = {
+      id: `agr-${facilityId}-${Date.now().toString().slice(-4)}`,
+      facilityId,
+      facilityName: tenant?.name || 'Healthcare Facility',
+      facilityCode: tenant?.code || 'MIN-SANTE-000',
+      status: 'pending_signature',
+      licenseType: 'Enterprise Research & Public Health License',
+      purposesAllowed: ['epidemiological_surveillance', 'pharmacovigilance_amr', 'academic_clinical_research'],
+      complianceStandard: 'HIPAA_SAFE_HARBOR',
+      enforceSafeHarborDeidentification: true,
+      prohibitReidentificationClause: true,
+      compensationModel: 'hybrid_split',
+      cashPerHundredRecordsXaf: 500,
+      hybridCashPercentage: 50,
+      hybridInKindPercentage: 50,
+      preferredPartnerId: 'partner-laborex',
+      preferredPartnerName: 'Laborex Cameroun (Eurapharma Group)',
+      preferredInKindCategory: 'Medications',
+      totalRecordsContributed: 4200,
+      accruedCompensationBalanceXaf: 21000,
+      totalCashDisbursedXaf: 0,
+      totalInKindClaimedValueXaf: 0,
+      deliveries: [],
+      signatoryDirectorName: tenant?.directorName || 'Directeur Médical',
+      signatoryTitle: 'Directeur Général',
+      signedDate: new Date().toISOString(),
+      legalContractHash: `SHA256:8f2a1b9c${Date.now().toString(16)}001122334455`,
+    };
+
+    this.state.licensingAgreements = [newAgreement, ...agreements];
+    this.saveState();
+    return newAgreement;
+  }
+
+  public updateFacilityLicensingAgreement(params: {
+    facilityId: string;
+    licenseType?: FacilityDataLicensingAgreement['licenseType'];
+    compensationModel?: CompensationModelType;
+    preferredPartnerId?: string;
+    preferredPartnerName?: string;
+    preferredInKindCategory?: 'Medications' | 'Beds & Furniture' | 'Diagnostic Equipment';
+    hybridCashPercentage?: number;
+    hybridInKindPercentage?: number;
+    purposesAllowed?: LicensePurpose[];
+    complianceStandard?: LicenseComplianceStandard;
+  }): FacilityDataLicensingAgreement {
+    const agreements = [...this.getFacilityLicensingAgreements()];
+    const index = agreements.findIndex((a) => a.facilityId === params.facilityId);
+    const current = index >= 0 ? agreements[index] : this.getFacilityLicensingAgreement(params.facilityId);
+
+    const partner = params.preferredPartnerId 
+      ? DISTRIBUTION_PARTNERS.find((p) => p.id === params.preferredPartnerId)
+      : undefined;
+
+    const updated: FacilityDataLicensingAgreement = {
+      ...current,
+      ...(params.licenseType && { licenseType: params.licenseType }),
+      ...(params.compensationModel && { compensationModel: params.compensationModel }),
+      ...(params.preferredPartnerId && { preferredPartnerId: params.preferredPartnerId }),
+      ...(partner && { preferredPartnerName: partner.name }),
+      ...(params.preferredInKindCategory && { preferredInKindCategory: params.preferredInKindCategory }),
+      ...(params.hybridCashPercentage !== undefined && { hybridCashPercentage: params.hybridCashPercentage }),
+      ...(params.hybridInKindPercentage !== undefined && { hybridInKindPercentage: params.hybridInKindPercentage }),
+      ...(params.purposesAllowed && { purposesAllowed: params.purposesAllowed }),
+      ...(params.complianceStandard && { complianceStandard: params.complianceStandard }),
+    };
+
+    if (index >= 0) {
+      agreements[index] = updated;
+    } else {
+      agreements.unshift(updated);
+    }
+
+    this.state.licensingAgreements = agreements;
+    this.saveState();
+
+    this.recordGlobalAuditLog({
+      actorName: this.state.currentUser?.fullName || 'Hospital Director',
+      actorRole: 'Facility Executive',
+      actionType: 'CONFIG_UPDATED',
+      facilityId: params.facilityId,
+      facilityName: updated.facilityName,
+      details: `Updated Data Licensing configuration: Model=${updated.compensationModel}, Partner=${updated.preferredPartnerName || 'None'}, Standard=${updated.complianceStandard}`,
+    });
+
+    return updated;
+  }
+
+  public signFacilityLicensingAgreement(
+    facilityId: string,
+    signatoryName: string,
+    signatoryTitle: string
+  ): FacilityDataLicensingAgreement {
+    const agreement = this.getFacilityLicensingAgreement(facilityId);
+    const updated: FacilityDataLicensingAgreement = {
+      ...agreement,
+      status: 'active',
+      signatoryDirectorName: signatoryName,
+      signatoryTitle: signatoryTitle,
+      signedDate: new Date().toISOString(),
+      legalContractHash: `SHA256:SIGNED-${facilityId}-${Date.now().toString(16)}-VALIDATED`,
+    };
+
+    const agreements = this.getFacilityLicensingAgreements().map((a) => (a.facilityId === facilityId ? updated : a));
+    this.state.licensingAgreements = agreements;
+    this.saveState();
+
+    this.recordGlobalAuditLog({
+      actorName: signatoryName,
+      actorRole: signatoryTitle,
+      actionType: 'SUBSCRIPTION_CHANGE',
+      facilityId,
+      facilityName: updated.facilityName,
+      details: `Digitally signed HIPAA-Compliant Data Licensing Agreement (${updated.licenseType}) for ${updated.facilityName}`,
+    });
+
+    return updated;
+  }
+
+  public claimInKindCompensation(
+    facilityId: string,
+    productId: string,
+    quantity: number = 1
+  ): { success: boolean; delivery?: InKindDeliveryOrder; error?: string } {
+    const agreement = this.getFacilityLicensingAgreement(facilityId);
+    const product = IN_KIND_CATALOG.find((p) => p.id === productId);
+
+    if (!product) {
+      return { success: false, error: 'Product SKU not found in in-kind catalog.' };
+    }
+
+    const totalRequiredValue = product.unitValueXaf * quantity;
+    const requiredRecords = product.equivalentRecordVolume * quantity;
+
+    if (agreement.accruedCompensationBalanceXaf < totalRequiredValue) {
+      return {
+        success: false,
+        error: `Insufficient accrued balance. Required: ${totalRequiredValue.toLocaleString()} XAF (${requiredRecords} records), Current balance: ${agreement.accruedCompensationBalanceXaf.toLocaleString()} XAF.`,
+      };
+    }
+
+    // Deduct balance and create delivery order
+    const trackingSeq = Math.floor(10000 + Math.random() * 90000);
+    const partnerPrefix = product.partnerId.includes('laborex') ? 'LBX' : product.partnerId.includes('cename') ? 'CNM' : 'BMD';
+    const trackingNumber = `${partnerPrefix}-CMR-${trackingSeq}-SHIP`;
+    
+    const delivery: InKindDeliveryOrder = {
+      id: `del-${Date.now()}-${trackingSeq}`,
+      agreementId: agreement.id,
+      facilityId,
+      facilityName: agreement.facilityName,
+      productId: product.id,
+      productName: product.name,
+      partnerName: product.partnerName,
+      quantity,
+      totalEquivalentValueXaf: totalRequiredValue,
+      recordsDeducted: requiredRecords,
+      orderedAt: new Date().toISOString(),
+      status: 'in_transit',
+      trackingNumber,
+      estimatedArrival: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+
+    const updatedAgreement: FacilityDataLicensingAgreement = {
+      ...agreement,
+      accruedCompensationBalanceXaf: agreement.accruedCompensationBalanceXaf - totalRequiredValue,
+      totalInKindClaimedValueXaf: agreement.totalInKindClaimedValueXaf + totalRequiredValue,
+      deliveries: [delivery, ...agreement.deliveries],
+    };
+
+    const agreements = this.getFacilityLicensingAgreements().map((a) => (a.facilityId === facilityId ? updatedAgreement : a));
+    this.state.licensingAgreements = agreements;
+    this.saveState();
+
+    this.recordGlobalAuditLog({
+      actorName: this.state.currentUser?.fullName || 'Hospital Director',
+      actorRole: 'Licensing Compensation Administrator',
+      actionType: 'CONFIG_UPDATED',
+      facilityId,
+      facilityName: agreement.facilityName,
+      details: `Claimed In-Kind Compensation: ${quantity}x "${product.name}" from ${product.partnerName}. Tracking: ${trackingNumber}. Deducted ${totalRequiredValue.toLocaleString()} XAF.`,
+    });
+
+    return { success: true, delivery };
+  }
+
+  public claimCashCompensationPayout(
+    facilityId: string,
+    amountXaf: number,
+    payoutMethod: string,
+    accountDetails: string
+  ): { success: boolean; txnReference?: string; error?: string } {
+    const agreement = this.getFacilityLicensingAgreement(facilityId);
+
+    if (amountXaf <= 0 || agreement.accruedCompensationBalanceXaf < amountXaf) {
+      return {
+        success: false,
+        error: `Invalid payout amount. Current available balance: ${agreement.accruedCompensationBalanceXaf.toLocaleString()} XAF.`,
+      };
+    }
+
+    const txnReference = `PAY-MOMO-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+
+    const updatedAgreement: FacilityDataLicensingAgreement = {
+      ...agreement,
+      accruedCompensationBalanceXaf: agreement.accruedCompensationBalanceXaf - amountXaf,
+      totalCashDisbursedXaf: agreement.totalCashDisbursedXaf + amountXaf,
+    };
+
+    const agreements = this.getFacilityLicensingAgreements().map((a) => (a.facilityId === facilityId ? updatedAgreement : a));
+    this.state.licensingAgreements = agreements;
+    this.saveState();
+
+    this.recordGlobalAuditLog({
+      actorName: this.state.currentUser?.fullName || 'Hospital Director',
+      actorRole: 'Licensing Financial Controller',
+      actionType: 'CONFIG_UPDATED',
+      facilityId,
+      facilityName: agreement.facilityName,
+      details: `Processed cash licensing compensation payout of ${amountXaf.toLocaleString()} XAF via ${payoutMethod.toUpperCase()} (${accountDetails}). TxnRef: ${txnReference}`,
+    });
+
+    return { success: true, txnReference };
+  }
+
+  private incrementAgreementRecords(facilityId: string, count: number = 1): void {
+    const agreements = [...this.getFacilityLicensingAgreements()];
+    const index = agreements.findIndex((a) => a.facilityId === facilityId);
+    if (index >= 0) {
+      const agr = agreements[index];
+      const addedValue = (count * (agr.cashPerHundredRecordsXaf || 500)) / 100;
+      agreements[index] = {
+        ...agr,
+        totalRecordsContributed: agr.totalRecordsContributed + count,
+        accruedCompensationBalanceXaf: agr.accruedCompensationBalanceXaf + addedValue,
+      };
+      this.state.licensingAgreements = agreements;
+      this.saveState();
+    }
+  }
+
+  // =========================================================================
+  // CLINICAL DE-IDENTIFICATION SERVICE METHODS
+  // =========================================================================
+
+  /**
+   * Processes a cohort of patients, encounters, and vitals by scrubbing all 18 HIPAA direct
+   * identifiers, clamping geriatric ages >89 to '90+', generalizing timestamps, and generating
+   * a verifiable cryptographic compliance certificate.
+   */
+  public deidentifyClinicalCohort(salt?: string) {
+    const patients = this.getPatients();
+    const encounters = this.getEncounters();
+    const triageVitals = this.state.vitals || [];
+
+    return clinicalDeidentifier.deidentifyBatch(
+      {
+        patients,
+        encounters,
+        triageVitals,
+      },
+      salt
+    );
+  }
+
+  /**
+   * Scrubs free-text clinical notes, doctor examination notes, and triage chief complaints
+   * of names, dates, phone numbers, emails, national IDs, and specific locations.
+   */
+  public scrubClinicalNotes(text: string, patientName?: string) {
+    return clinicalDeidentifier.scrubFreeTextClinicalNotes(text, patientName);
+  }
+
+  /**
+   * Exports the entire clinical cohort as HIPAA Safe Harbor certified JSON or CSV.
+   */
+  public exportSafeHarborClinicalDataset(format: 'json' | 'csv' = 'json') {
+    const batchResult = this.deidentifyClinicalCohort();
+    if (format === 'csv') {
+      const patientsCsv = clinicalDeidentifier.exportPatientsCsv(batchResult.deidentifiedPatients);
+      const encountersCsv = clinicalDeidentifier.exportEncountersCsv(batchResult.deidentifiedEncounters);
+      return {
+        format: 'csv',
+        data: `=== DEIDENTIFIED PATIENTS ===\n${patientsCsv}\n\n=== DEIDENTIFIED ENCOUNTERS ===\n${encountersCsv}`,
+        certificate: batchResult.report,
+      };
+    } else {
+      return {
+        format: 'json',
+        data: clinicalDeidentifier.exportAsJson(batchResult),
+        certificate: batchResult.report,
+      };
+    }
+  }
+
+  /**
+   * Securely exports de-identified clinical and pharmacy datasets in CSV, JSON, or JSONL formats,
+   * tailored for specific use cases (AI model training, drug betterment, clinical medicine research,
+   * epidemiological surveillance, or health economics).
+   * Guarantees all 18 HIPAA statutory personal identifiers are purged with zero PHI leakage.
+   * Logs a cryptographic audit trail upon each export request.
+   */
+  public exportResearchClinicalDataset(options: {
+    domain?: 'all_combined' | 'clinical_encounters' | 'patients_cohort' | 'pharmacy_dispensations';
+    exportCategory?: ResearchExportCategory;
+    format: ResearchExportFileFormat;
+    facilityId?: string;
+    categoryFilter?: string;
+    irbProtocol?: string;
+    intendedUse?: string;
+    actorName?: string;
+  }): {
+    format: ResearchExportFileFormat;
+    data: string;
+    filename: string;
+    recordCount: number;
+    certificate: DeidentificationComplianceReport;
+    exportCategory: ResearchExportCategory;
+    scrubbingParameters: AutomatedScrubbingParameters;
+  } {
+    const {
+      domain = 'all_combined',
+      exportCategory = 'clinical_medicine_research',
+      format,
+      facilityId,
+      categoryFilter,
+      irbProtocol = 'IRB-2026-MINSANTE-084',
+      intendedUse = 'Academic Clinical & Pharmacological Research',
+      actorName = 'Super Admin Diane Ngono',
+    } = options;
+
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const scopeStr = facilityId && facilityId !== 'all' ? facilityId : 'all-facilities';
+    const scrubbingParameters = clinicalDeidentifier.getScrubbingParameters(exportCategory);
+
+    // 1. Process Clinical Cohort with Zero PHI Guarantee
+    const batchResult = this.deidentifyClinicalCohort();
+    const finalPatients = batchResult.deidentifiedPatients;
+    const finalEncounters = batchResult.deidentifiedEncounters;
+
+    // 2. Process Pharmacy Dispensations
+    let rawPharmacy = this.getIngestedPharmacyRecords(facilityId);
+    if (categoryFilter && categoryFilter !== 'all') {
+      rawPharmacy = rawPharmacy.filter((r) => r.drugCategory === categoryFilter);
+    }
+    const deidentifiedPharmacy = rawPharmacy.map((r) => deidentifyPharmacyRecord(r));
+
+    let outputData = '';
+    let recordCount = 0;
+    let filename = '';
+
+    // =========================================================================
+    // CATEGORY ROUTING & SPECIALIZED TAILORED EXPORT HANDLERS
+    // =========================================================================
+
+    if (exportCategory === 'ai_machine_learning_training') {
+      const aiRecords = clinicalDeidentifier.generateAiTrainingDataset(
+        finalEncounters,
+        finalPatients,
+        deidentifiedPharmacy
+      );
+      recordCount = aiRecords.length;
+      filename = `opes-ai-training-prompt-completion-${scopeStr}-${dateStr}.${format}`;
+
+      if (format === 'jsonl') {
+        outputData = clinicalDeidentifier.exportAiTrainingJsonl(aiRecords);
+      } else if (format === 'csv') {
+        outputData = clinicalDeidentifier.exportAiTrainingCsv(aiRecords);
+      } else if (format === 'sql') {
+        outputData = clinicalDeidentifier.exportAiTrainingSql(aiRecords, irbProtocol);
+      } else {
+        outputData = JSON.stringify(
+          {
+            aiTrainingMetadata: {
+              datasetType: 'SUPERVISED_CLINICAL_PROMPT_COMPLETION',
+              exportCategory: 'ai_machine_learning_training',
+              targetArchitecture: 'Med-PaLM / BioGPT / ClinicalBERT Fine-Tuning',
+              datasetSplits: {
+                trainPct: 80,
+                validationPct: 10,
+                testPct: 10,
+                trainCount: aiRecords.filter((r) => r.split === 'train').length,
+                valCount: aiRecords.filter((r) => r.split === 'validation').length,
+                testCount: aiRecords.filter((r) => r.split === 'test').length,
+              },
+              totalInstances: recordCount,
+              averageTokenEstimate: Math.round(
+                aiRecords.reduce((acc, r) => acc + r.tokenCountEstimate, 0) / Math.max(1, recordCount)
+              ),
+              complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
+              scrubbingParametersApplied: scrubbingParameters,
+              irbProtocol,
+              auditDigest: batchResult.report.sha256CertificateHash,
+              timestamp: new Date().toISOString(),
+              facilityScope: scopeStr,
+            },
+            complianceCertificate: batchResult.report,
+            trainingSamples: aiRecords,
+          },
+          null,
+          2
+        );
+      }
+    } else if (exportCategory === 'drug_betterment_pharmacology') {
+      const bettermentRecords = clinicalDeidentifier.generateDrugBettermentDataset(deidentifiedPharmacy);
+      recordCount = bettermentRecords.length;
+      filename = `opes-drug-betterment-pharmacovigilance-atc-${scopeStr}-${dateStr}.${format}`;
+
+      if (format === 'csv') {
+        outputData = clinicalDeidentifier.exportDrugBettermentCsv(bettermentRecords);
+      } else if (format === 'sql') {
+        outputData = clinicalDeidentifier.exportDrugBettermentSql(bettermentRecords, irbProtocol);
+      } else {
+        outputData = JSON.stringify(
+          {
+            pharmacologyResearchMetadata: {
+              datasetType: 'WHO_ATC_FORMULATION_AND_BETTERMENT_SIGNALS',
+              exportCategory: 'drug_betterment_pharmacology',
+              classificationStandard: 'WHO Collaborating Centre for Drug Statistics Methodology (ATC/DDD)',
+              adverseEventFramework: 'MedDRA Adverse Event & Toxicity Grading',
+              tropicalStabilityTarget: 'ICH Zone IVb (30°C / 75% RH Storage Hardening)',
+              totalActiveSubstancesEvaluated: recordCount,
+              adrObservedCount: bettermentRecords.filter((r) => r.safetyAndBettermentSignals.adverseEventReported).length,
+              complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
+              scrubbingParametersApplied: scrubbingParameters,
+              irbProtocol,
+              auditDigest: batchResult.report.sha256CertificateHash,
+              timestamp: new Date().toISOString(),
+              facilityScope: scopeStr,
+            },
+            complianceCertificate: batchResult.report,
+            substanceFormulationProfiles: bettermentRecords,
+          },
+          null,
+          2
+        );
+      }
+    } else if (exportCategory === 'epidemiological_surveillance') {
+      const epiRecords = clinicalDeidentifier.generateEpidemiologicalSurveillanceDataset(
+        finalEncounters,
+        deidentifiedPharmacy
+      );
+      recordCount = epiRecords.length;
+      filename = `opes-epidemiological-surveillance-epiweek-${scopeStr}-${dateStr}.${format}`;
+
+      if (format === 'csv') {
+        outputData = clinicalDeidentifier.exportEpidemiologicalSurveillanceCsv(epiRecords);
+      } else if (format === 'sql') {
+        outputData = clinicalDeidentifier.exportEpidemiologicalSurveillanceSql(epiRecords, irbProtocol);
+      } else {
+        outputData = JSON.stringify(
+          {
+            surveillanceMetadata: {
+              datasetType: 'MINSANTE_WHO_AFRO_SYNDROMIC_SURVEILLANCE',
+              exportCategory: 'epidemiological_surveillance',
+              temporalUnit: 'Epidemiological Week (Epi-Week)',
+              reportingQuarter: '2026-Q4',
+              activeSyndromeClusters: ['Acute Febrile / Malaria', 'Acute Respiratory / SARI', 'Watery Diarrheal / Cholera', 'Cardiovascular / HTN'],
+              amrWatchEnabled: true,
+              totalSyndromicCohorts: recordCount,
+              complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
+              scrubbingParametersApplied: scrubbingParameters,
+              irbProtocol,
+              auditDigest: batchResult.report.sha256CertificateHash,
+              timestamp: new Date().toISOString(),
+              facilityScope: scopeStr,
+            },
+            complianceCertificate: batchResult.report,
+            surveillanceRecords: epiRecords,
+          },
+          null,
+          2
+        );
+      }
+    } else if (exportCategory === 'health_economics_supply_chain') {
+      const econRecords = clinicalDeidentifier.generateHealthEconomicsDataset(deidentifiedPharmacy);
+      recordCount = econRecords.length;
+      filename = `opes-health-economics-procurement-velocity-${scopeStr}-${dateStr}.${format}`;
+
+      if (format === 'csv') {
+        outputData = clinicalDeidentifier.exportHealthEconomicsCsv(econRecords);
+      } else if (format === 'sql') {
+        outputData = clinicalDeidentifier.exportHealthEconomicsSql(econRecords, irbProtocol);
+      } else {
+        outputData = JSON.stringify(
+          {
+            healthEconomicsMetadata: {
+              datasetType: 'PHARMACEUTICAL_CONSUMPTION_VELOCITY_AND_STOCKOUT_RISK',
+              exportCategory: 'health_economics_supply_chain',
+              currency: 'XAF',
+              totalFormulationsAnalyzed: recordCount,
+              criticalStockoutCount: econRecords.filter((r) => r.stockoutRiskIndex === 'HIGH_CRITICAL').length,
+              complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
+              scrubbingParametersApplied: scrubbingParameters,
+              irbProtocol,
+              auditDigest: batchResult.report.sha256CertificateHash,
+              timestamp: new Date().toISOString(),
+              facilityScope: scopeStr,
+            },
+            complianceCertificate: batchResult.report,
+            procurementAndVelocityProfiles: econRecords,
+          },
+          null,
+          2
+        );
+      }
+    } else {
+      // Default / Standard: Medicine Research & Clinical Studies (CDISC Longitudinal)
+      const medicineRecords = clinicalDeidentifier.generateClinicalMedicineResearchDataset(
+        finalEncounters,
+        finalPatients
+      );
+      recordCount = medicineRecords.length;
+      filename = `opes-medicine-research-cdisc-longitudinal-${scopeStr}-${dateStr}.${format}`;
+
+      if (format === 'csv') {
+        outputData = clinicalDeidentifier.exportClinicalMedicineResearchCsv(medicineRecords);
+      } else if (format === 'sql') {
+        outputData = clinicalDeidentifier.exportClinicalMedicineResearchSql(medicineRecords, irbProtocol);
+      } else {
+        outputData = JSON.stringify(
+          {
+            clinicalResearchMetadata: {
+              datasetType: 'CDISC_SDTM_LONGITUDINAL_CLINICAL_OBSERVATIONS',
+              exportCategory: 'clinical_medicine_research',
+              complianceStandard: 'HIPAA_SAFE_HARBOR_18_IDENTIFIERS',
+              scrubbingParametersApplied: scrubbingParameters,
+              cdiscDomainsIncluded: ['DM (Demographics)', 'VS (Vital Signs)', 'CM (Concomitant Medications)', 'DS (Disposition)'],
+              irbProtocol,
+              intendedUse,
+              timestamp: new Date().toISOString(),
+              facilityScope: scopeStr,
+              totalObservations: recordCount,
+              auditDigest: batchResult.report.sha256CertificateHash,
+              covenant: 'Re-identification strictly prohibited under Title 45 CFR §164.514(b)(2).',
+            },
+            complianceCertificate: batchResult.report,
+            longitudinalCohortObservations: medicineRecords,
+          },
+          null,
+          2
+        );
+      }
+    }
+
+    // Cryptographic audit log entry for the research export
+    this.recordGlobalAuditLog({
+      actorName,
+      actorRole: 'Authorized Research Data Controller',
+      actionType: 'CLINICAL_ACCESS',
+      facilityId: facilityId && facilityId !== 'all' ? facilityId : undefined,
+      details: `Authorized research export executed: Category='${exportCategory.toUpperCase()}', Domain='${domain.toUpperCase()}', Format='${format.toUpperCase()}', Records=${recordCount}, Protocol='${irbProtocol}', Filename='${filename}'`,
+    });
+
+    return {
+      format,
+      data: outputData,
+      filename,
+      recordCount,
+      certificate: batchResult.report,
+      exportCategory,
+      scrubbingParameters,
+    };
+  }
+
+
+  /**
+   * Retrieves category-tailored automated scrubbing parameters for the chosen export category.
+   */
+  public getAutomatedScrubbingParameters(category: ResearchExportCategory): AutomatedScrubbingParameters {
+    return clinicalDeidentifier.getScrubbingParameters(category);
+  }
+
+  // ===========================================================================
+  // CONFIGURABLE BATCH DE-IDENTIFICATION PIPELINES & CUSTOM PII RULE EXECUTION
+  // ===========================================================================
+
+  /**
+   * Returns all available de-identification pipelines (built-in Safe Harbor presets + saved custom pipelines).
+   */
+  public getDeidentificationPipelines(): DeidentificationPipelineConfig[] {
+    if (!this.state.deidentificationPipelines || this.state.deidentificationPipelines.length === 0) {
+      this.state.deidentificationPipelines = clinicalDeidentifier.getDefaultPipelinePresets();
+      this.saveState();
+    }
+    return this.state.deidentificationPipelines;
+  }
+
+  /**
+   * Creates or updates a configurable de-identification pipeline with custom PII removal rules.
+   */
+  public saveDeidentificationPipeline(pipeline: DeidentificationPipelineConfig): DeidentificationPipelineConfig {
+    const existing = this.getDeidentificationPipelines();
+    const updated: DeidentificationPipelineConfig = {
+      ...pipeline,
+      updatedAt: new Date().toISOString(),
+    };
+    const idx = existing.findIndex((p) => p.id === updated.id);
+    if (idx >= 0) {
+      existing[idx] = updated;
+    } else {
+      existing.push(updated);
+    }
+    this.state.deidentificationPipelines = [...existing];
+    this.saveState();
+
+    this.recordGlobalAuditLog({
+      actorName: 'Super Admin Diane Ngono',
+      actorRole: 'Data Privacy & Pipeline Architect',
+      actionType: 'CONFIG_UPDATED',
+      details: `Saved configurable de-identification pipeline '${updated.name}' (${updated.customRules.filter((r) => r.enabled).length} active custom PII rules).`,
+    });
+
+    return updated;
+  }
+
+  /**
+   * Deletes a custom user-created de-identification pipeline (built-in presets remain protected).
+   */
+  public deleteDeidentificationPipeline(pipelineId: string): void {
+    const existing = this.getDeidentificationPipelines();
+    this.state.deidentificationPipelines = existing.filter(
+      (p) => p.id !== pipelineId || p.presetOrigin !== 'custom'
+    );
+    this.saveState();
+  }
+
+  /**
+   * Executes a configurable batch de-identification pipeline across entire selected datasets
+   * (patients, clinical encounters, pharmacy dispensations, triage vitals) applying both
+   * Safe Harbor baseline rules and user-defined custom PII removal rules.
+   */
+  public executeBatchDeidentificationPipeline(options: {
+    pipelineConfig: DeidentificationPipelineConfig;
+    facilityScope?: string;
+    datasetScopes?: BatchPipelineDatasetKey[];
+    actorName?: string;
+  }): BatchPipelineExecutionResult {
+    const {
+      pipelineConfig,
+      facilityScope = 'all',
+      datasetScopes = ['patients', 'encounters', 'pharmacy_dispensations', 'triage_vitals'],
+      actorName = 'Super Admin Diane Ngono',
+    } = options;
+
+    const patients = this.getPatients();
+    const encounters = this.getEncounters();
+    const pharmacyDispensations = this.getIngestedPharmacyRecords(facilityScope);
+    const triageVitals = this.state.vitals || [];
+
+    const result = clinicalDeidentifier.runConfigurableBatchPipeline(
+      {
+        patients,
+        encounters,
+        pharmacyDispensations,
+        triageVitals,
+      },
+      pipelineConfig,
+      {
+        facilityScope,
+        datasetScopes,
+      }
+    );
+
+    this.recordGlobalAuditLog({
+      actorName,
+      actorRole: 'Data Privacy & Pipeline Architect',
+      actionType: 'CLINICAL_ACCESS',
+      facilityId: facilityScope !== 'all' ? facilityScope : undefined,
+      details: `Executed batch de-identification pipeline '${pipelineConfig.name}' across [${datasetScopes.join(', ')}]: ${result.totalRecordsProcessed} records processed, ${result.totalStandardPiiScrubbed} standard PII + ${result.totalCustomMatchesScrubbed} custom rule matches scrubbed (Cert: ${result.certificate.certificateId}).`,
+    });
+
+    return result;
+  }
+
+  /**
+   * Serializes a batch pipeline execution result into CSV, JSON, or SQL.
+   */
+  public exportBatchDeidentificationResult(
+    result: BatchPipelineExecutionResult,
+    format: 'csv' | 'json' | 'sql'
+  ): { data: string; filename: string; format: 'csv' | 'json' | 'sql' } {
+    return clinicalDeidentifier.exportBatchPipelineResult(result, format);
   }
 }
 
