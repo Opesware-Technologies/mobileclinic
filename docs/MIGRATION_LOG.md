@@ -7,3 +7,4 @@
 | 3 Messaging + storage adapters | agent/03-messaging-storage | draft | done; Pub/Sub + GCS adapters compiled, not integration-tested (no emulator/Docker) | see BLOCKERS |
 | 4 Terraform (write-only) | agent/04-terraform | draft | written, unvalidated | see BLOCKERS |
 | 5a Firestore patients facility isolation | agent/05a-firestore-rules | draft | done (text-level tests only) | see D8 |
+| 5b Remove hard-coded admin email | agent/05b-remove-admin-email | draft | done | owner must set saas_admin claim first (D9) |

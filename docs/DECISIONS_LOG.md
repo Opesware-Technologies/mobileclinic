@@ -16,3 +16,6 @@ opes.security.mode defaults to "disabled" (permit-all, legacy behaviour) so exis
 
 ## D8 Firestore patients facility isolation (5a)
 /patients now requires saas_admin custom claim OR admin whose /users/{uid}.facilityId equals the patient facilityId; facility cannot be re-parented. Server header auth is already off in production (isHeaderAuthAllowed in src/middleware/auth.ts, tested); client localStorage demo sessions NOT changed to avoid breaking the live app (log for review). Rules are deployed by the owner only; not deployed by agent. Rules unit tests are regex-text checks (no emulator); emulator tests belong in CI.
+
+## D9 Hard-coded admin email removed (5b)
+Replaced by saas_admin custom claim. OWNER MUST SET the saas_admin claim on their account (firebase admin SDK setCustomUserClaims) BEFORE deploying these rules, or they lose admin access. Alternative: add their uid to /admins.
