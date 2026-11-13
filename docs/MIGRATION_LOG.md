@@ -14,3 +14,4 @@
 | 9 Research + AI (partial) | agent/09-research-ai | draft | policy, pseudonyms, scrubber parity, AI audit/flag, tables done; REST export endpoints + GenAI adapter blocked | see BLOCKERS |
 | 10.0 Shared document store, generator, TS client, migration script | agent/10-domain-modules | draft | done, mvn verify green (DomainModulesTest) | D13 |
 | 10.1 patient_access | agent/10-01-patient_access | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
+| 10.2 outpatient_clinical | agent/10-02-outpatient_clinical | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
