@@ -19,3 +19,6 @@ opes.security.mode defaults to "disabled" (permit-all, legacy behaviour) so exis
 
 ## D9 Hard-coded admin email removed (5b)
 Replaced by saas_admin custom claim. OWNER MUST SET the saas_admin claim on their account (firebase admin SDK setCustomUserClaims) BEFORE deploying these rules, or they lose admin access. Alternative: add their uid to /admins.
+
+## D10 Sync (item 7)
+Default conflict policy is reject-on-version-mismatch for all entities (placeholder, per-entity rules need clinical owner). medication_order/medication_administration mismatches go to platform.sync_review_queue and never change the server record. Feature flag opes.sync.enabled=false by default; controller and service beans do not exist when off.

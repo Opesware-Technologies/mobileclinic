@@ -13,4 +13,11 @@ public class PlatformPersistenceConfig {
     TenantScopedTransactions tenantScopedTransactions(PlatformTransactionManager tm, JdbcTemplate jdbcTemplate) {
         return new RlsTenantScopedTransactions(tm, jdbcTemplate);
     }
+
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.sync.enabled", havingValue = "true")
+    com.opeshealth.platform.application.SyncService syncService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate) {
+        return new com.opeshealth.platform.application.SyncService(
+                tx, jdbcTemplate, com.opeshealth.platform.application.SyncService.DEFAULT_REVIEW_ENTITIES, 100);
+    }
 }

@@ -9,3 +9,4 @@
 | 5a Firestore patients facility isolation | agent/05a-firestore-rules | draft | done (text-level tests only) | see D8 |
 | 5b Remove hard-coded admin email | agent/05b-remove-admin-email | draft | done | owner must set saas_admin claim first (D9) |
 | 6 Characterization tests | agent/06-characterization | draft | done (14 new tests; server.ts covered by existing serverApi.test.ts 12 tests) | quirks in CLINICAL_REVIEW_TODO |
+| 7 Sync protocol (AWAITING APPROVAL) + /api/v1/sync behind flag | agent/07-sync | draft | done, flag default off, 6 tests on real PG | design needs approval |
