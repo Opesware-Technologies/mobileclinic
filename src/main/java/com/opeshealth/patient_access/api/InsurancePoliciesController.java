@@ -5,7 +5,6 @@ import com.opeshealth.patient_access.application.InsuranceService;
 import com.opeshealth.patient_access.application.PatientAccessException;
 import com.opeshealth.patient_access.application.PatientAccessException.Kind;
 import com.opeshealth.platform.application.TenantFeatureFlags;
-import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,8 +21,9 @@ public class InsurancePoliciesController extends PatientAccessApi {
     }
 
     @GetMapping
-    public List<PolicyView> listForPatient(@RequestParam String patientId) {
-        return service.listForPatient(gate(), patientId).stream().map(PatientAccessDtos::view).toList();
+    public PolicyPage listForPatient(@RequestParam String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+        var page = service.listForPatient(gate(), patientId, cursor, bounded(limit));
+        return new PolicyPage(page.items().stream().map(PatientAccessDtos::view).toList(), page.nextCursor());
     }
 
     @GetMapping("/{id}")
@@ -45,7 +45,8 @@ public class InsurancePoliciesController extends PatientAccessApi {
     }
 
     @GetMapping("/{id}/verifications")
-    public List<VerificationView> verifications(@PathVariable String id) {
-        return service.verifications(gate(), id).stream().map(PatientAccessDtos::view).toList();
+    public VerificationPage verifications(@PathVariable String id, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+        var page = service.verifications(gate(), id, cursor, bounded(limit));
+        return new VerificationPage(page.items().stream().map(PatientAccessDtos::view).toList(), page.nextCursor());
     }
 }

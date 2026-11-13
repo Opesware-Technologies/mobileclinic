@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.opeshealth.patient_access.api.InsurancePoliciesController;
+import com.opeshealth.patient_access.api.NumberingController;
 import com.opeshealth.patient_access.api.PatientAccessProblemAdvice;
 import com.opeshealth.patient_access.api.PatientsController;
 import com.opeshealth.patient_access.application.IdempotencyStore;
@@ -69,7 +70,7 @@ class PatientAccessApiTest {
         var patientRepo = new JdbcPatientRepository(app);
         var patients = new PatientService(tx, patientRepo, events, com.opeshealth.patient_access.application.ClinicNumberFormat.legacy(Clock.systemUTC()), Clock.systemUTC(), idem);
         var insurance = new InsuranceService(tx, new JdbcInsuranceRepository(app), patientRepo, InsurerEligibilityPort.unconfigured(), events, Clock.systemUTC(), idem);
-        mvc = MockMvcBuilders.standaloneSetup(new PatientsController(patients, flags), new InsurancePoliciesController(insurance, flags))
+        mvc = MockMvcBuilders.standaloneSetup(new PatientsController(patients, flags), new NumberingController(patients, flags), new InsurancePoliciesController(insurance, flags))
                 .setControllerAdvice(new PatientAccessProblemAdvice()).build();
     }
 
@@ -155,14 +156,14 @@ class PatientAccessApiTest {
     @Test
     void numberingAndClinicNumberEditingAreAdminOnly() throws Exception {
         as("ten_api", "admin", "*");
-        mvc.perform(get("/api/v1/patient-access/patients/numbering")).andExpect(jsonPath("$.prefix").value("MC"));
-        mvc.perform(put("/api/v1/patient-access/patients/numbering").contentType(MediaType.APPLICATION_JSON).content("{\"facilityId\":\"fac_num_api\",\"prefix\":\"HDB\"}"))
+        mvc.perform(get("/api/v1/patient-access/numbering/default")).andExpect(jsonPath("$.prefix").value("MC"));
+        mvc.perform(put("/api/v1/patient-access/numbering/fac_num_api").contentType(MediaType.APPLICATION_JSON).content("{\"prefix\":\"HDB\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.prefix").value("HDB"));
         JsonNode p = body(send("/api/v1/patient-access/patients", PATIENT.replace("fac_api", "fac_num_api"), "k-num"));
         assertThat(p.get("clinicNumber").asString()).startsWith("HDB-");
         String id = p.get("id").asString();
         as("ten_api", "clinician", "*");
-        mvc.perform(put("/api/v1/patient-access/patients/numbering").contentType(MediaType.APPLICATION_JSON).content("{\"prefix\":\"XX\"}")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/patient-access/numbering/default").contentType(MediaType.APPLICATION_JSON).content("{\"prefix\":\"XX\"}")).andExpect(status().isForbidden());
         mvc.perform(put("/api/v1/patient-access/patients/" + id + "/clinic-number").header("If-Match", 1).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"clinicNumber\":\"HDB-2026-0900\",\"reason\":\"card\"}")).andExpect(status().isForbidden());
         as("ten_api", "admin", "*");
@@ -190,7 +191,14 @@ class PatientAccessApiTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("verified")).andExpect(jsonPath("$.isOfflineOverride").value(true))
                 .andExpect(jsonPath("$.verifiedBy").value("user-clinician"));
         mvc.perform(get("/api/v1/patient-access/insurance-policies/" + id)).andExpect(jsonPath("$.status").value("active"));
-        assertThat(body(mvc.perform(get("/api/v1/patient-access/insurance-policies/" + id + "/verifications"))).size()).isEqualTo(2);
-        assertThat(body(mvc.perform(get("/api/v1/patient-access/insurance-policies").param("patientId", pid))).size()).isEqualTo(1);
+        assertThat(body(mvc.perform(get("/api/v1/patient-access/insurance-policies/" + id + "/verifications"))).get("items").size()).isEqualTo(2);
+        JsonNode page1 = body(mvc.perform(get("/api/v1/patient-access/insurance-policies/" + id + "/verifications").param("limit", "1")));
+        assertThat(page1.get("items").size()).isEqualTo(1);
+        assertThat(page1.get("nextCursor").asString()).isNotBlank();
+        JsonNode page2 = body(mvc.perform(get("/api/v1/patient-access/insurance-policies/" + id + "/verifications").param("limit", "1").param("cursor", page1.get("nextCursor").asString())));
+        assertThat(page2.get("items").size()).isEqualTo(1);
+        assertThat(page2.get("items").get(0).get("id").asString()).isNotEqualTo(page1.get("items").get(0).get("id").asString());
+        assertThat(page2.get("nextCursor").isNull()).isTrue();
+        assertThat(body(mvc.perform(get("/api/v1/patient-access/insurance-policies").param("patientId", pid))).get("items").size()).isEqualTo(1);
     }
 }

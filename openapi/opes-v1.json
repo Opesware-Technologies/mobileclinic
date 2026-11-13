@@ -4956,7 +4956,7 @@
         "summary": "registerPatient"
       }
     },
-    "/api/v1/patient-access/patients/numbering": {
+    "/api/v1/patient-access/numbering/{id}": {
       "get": {
         "tags": [
           "patient_access"
@@ -4965,11 +4965,13 @@
         "x-opes-product": "patient-health-id",
         "parameters": [
           {
-            "name": "facilityId",
-            "in": "query",
+            "name": "id",
+            "in": "path",
+            "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Facility id, or 'default' for the tenant default"
           }
         ],
         "responses": {
@@ -4996,6 +4998,17 @@
         "operationId": "updatePatientNumbering",
         "x-opes-product": "patient-health-id",
         "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facility id, or 'default' for the tenant default"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -5235,18 +5248,21 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
           }
         ],
         "responses": {
           "200": {
-            "description": "Policies of the patient",
+            "description": "Page of the patient's policies",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/InsurancePolicy"
-                  }
+                  "$ref": "#/components/schemas/InsurancePolicyPage"
                 }
               }
             }
@@ -5404,18 +5420,21 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
           }
         ],
         "responses": {
           "200": {
-            "description": "Newest first",
+            "description": "Page, newest first",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/InsuranceVerification"
-                  }
+                  "$ref": "#/components/schemas/InsuranceVerificationPage"
                 }
               }
             }
@@ -7725,13 +7744,6 @@
           "prefix"
         ],
         "properties": {
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null or '' = tenant default"
-          },
           "prefix": {
             "type": "string",
             "pattern": "^[A-Z0-9]{1,10}$"
@@ -7895,6 +7907,46 @@
               "null"
             ],
             "description": "Manual paper-certificate verification; a non-blank reason is mandatory. Omit to ask the insurer."
+          }
+        }
+      },
+      "InsurancePolicyPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsurancePolicy"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "InsuranceVerificationPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsuranceVerification"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

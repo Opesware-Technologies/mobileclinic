@@ -86,6 +86,18 @@ public class InsuranceService {
         return tx.execute(ctx, () -> { patient(ctx, patientId); return repo.policiesOfPatient(ctx.tenantId(), patientId); });
     }
 
+    public Paged<InsurancePolicy> listForPatient(TenantContext ctx, String patientId, String cursor, int limit) {
+        requireRole(ctx, PatientService.READ_ROLES);
+        int l = Math.max(1, Math.min(limit, 200));
+        return tx.execute(ctx, () -> { patient(ctx, patientId); return repo.policiesOfPatient(ctx.tenantId(), patientId, cursor, l); });
+    }
+
+    public Paged<InsuranceVerification> verifications(TenantContext ctx, String policyId, String cursor, int limit) {
+        requireRole(ctx, PatientService.READ_ROLES);
+        int l = Math.max(1, Math.min(limit, 200));
+        return tx.execute(ctx, () -> { policy(ctx, policyId); return repo.verificationsOfPolicy(ctx.tenantId(), policyId, cursor, l); });
+    }
+
     public List<InsuranceVerification> verifications(TenantContext ctx, String policyId) {
         requireRole(ctx, PatientService.READ_ROLES);
         return tx.execute(ctx, () -> { policy(ctx, policyId); return repo.verificationsOfPolicy(ctx.tenantId(), policyId); });

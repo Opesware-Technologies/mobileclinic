@@ -3,6 +3,7 @@ package com.opeshealth.patient_access;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.opeshealth.patient_access.api.InsurancePoliciesController;
+import com.opeshealth.patient_access.api.NumberingController;
 import com.opeshealth.patient_access.api.PatientsController;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -26,7 +27,7 @@ class PatientAccessContractTest {
 
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {PatientsController.class, InsurancePoliciesController.class}) {
+        for (Class<?> c : new Class<?>[] {PatientsController.class, NumberingController.class, InsurancePoliciesController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 add(routes, "GET", base, m.getAnnotation(GetMapping.class) == null ? null : m.getAnnotation(GetMapping.class).value());
@@ -47,7 +48,8 @@ class PatientAccessContractTest {
         JsonNode spec = JsonMapper.builder().build().readTree(Files.readString(Path.of("openapi/opes-v1.json")));
         Set<String> declared = new TreeSet<>();
         for (var e : spec.get("paths").properties()) {
-            if (!e.getKey().startsWith("/api/v1/patient-access/patients") && !e.getKey().startsWith("/api/v1/patient-access/insurance-policies")) continue;
+            if (!e.getKey().startsWith("/api/v1/patient-access/patients") && !e.getKey().startsWith("/api/v1/patient-access/insurance-policies")
+                    && !e.getKey().startsWith("/api/v1/patient-access/numbering")) continue;
             for (var op : e.getValue().properties()) {
                 declared.add(op.getKey().toUpperCase() + " " + e.getKey());
                 assertThat(op.getValue().path("x-opes-product").asString("")).as(op.getValue().path("operationId").asString() + " must belong to an API product").isNotBlank();

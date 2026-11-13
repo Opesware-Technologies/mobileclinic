@@ -30,7 +30,11 @@ public final class PatientAccessDtos {
 
     public record NumberingView(String prefix, long start) {}
 
-    public record NumberingRequest(String facilityId, String prefix, Long start) {}
+    public record NumberingRequest(String prefix, Long start) {}
+
+    public record PolicyPage(List<PolicyView> items, String nextCursor) {}
+
+    public record VerificationPage(List<VerificationView> items, String nextCursor) {}
 
     public record PolicyInput(String patientId, String provider, String policyNumber, String groupNumber, String expiryDate, String coverageLevel, String status) {}
 

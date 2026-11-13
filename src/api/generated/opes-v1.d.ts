@@ -1098,7 +1098,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patient-access/patients/numbering": {
+    "/api/v1/patient-access/numbering/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1969,8 +1969,6 @@ export interface components {
             start: number;
         };
         NumberingRequest: {
-            /** @description null or '' = tenant default */
-            facilityId?: string | null;
             prefix: string;
             /**
              * Format: int64
@@ -2013,6 +2011,14 @@ export interface components {
         VerifyRequest: {
             /** @description Manual paper-certificate verification; a non-blank reason is mandatory. Omit to ask the insurer. */
             offlineOverrideReason?: string | null;
+        };
+        InsurancePolicyPage: {
+            items: components["schemas"]["InsurancePolicy"][];
+            nextCursor?: string | null;
+        };
+        InsuranceVerificationPage: {
+            items: components["schemas"]["InsuranceVerification"][];
+            nextCursor?: string | null;
         };
         InsuranceVerification: {
             id: string;
@@ -5251,11 +5257,12 @@ export interface operations {
     };
     getPatientNumbering: {
         parameters: {
-            query?: {
-                facilityId?: string;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Facility id, or 'default' for the tenant default */
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -5276,7 +5283,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description Facility id, or 'default' for the tenant default */
+                id: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -5414,6 +5424,8 @@ export interface operations {
         parameters: {
             query: {
                 patientId: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;
@@ -5421,13 +5433,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Policies of the patient */
+            /** @description Page of the patient's policies */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InsurancePolicy"][];
+                    "application/json": components["schemas"]["InsurancePolicyPage"];
                 };
             };
             default: components["responses"]["Problem"];
@@ -5516,7 +5528,10 @@ export interface operations {
     };
     listInsuranceVerifications: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
             header?: never;
             path: {
                 id: string;
@@ -5525,13 +5540,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Newest first */
+            /** @description Page, newest first */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InsuranceVerification"][];
+                    "application/json": components["schemas"]["InsuranceVerificationPage"];
                 };
             };
             default: components["responses"]["Problem"];

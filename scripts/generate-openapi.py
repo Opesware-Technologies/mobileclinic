@@ -72,7 +72,7 @@ def typed_patient_access(paths, schemas):
     schemas["ClinicNumberRequest"] = {"type": "object", "required": ["clinicNumber", "reason"], "properties": {
         "clinicNumber": s_("string", maxLength=40, description="Must start with the facility prefix followed by '-'; unique per facility"), "reason": s_("string", minLength=1)}}
     schemas["Numbering"] = {"type": "object", "required": ["prefix", "start"], "properties": {"prefix": s_("string", pattern="^[A-Z0-9]{1,10}$"), "start": s_("integer", format="int64", minimum=0)}}
-    schemas["NumberingRequest"] = {"type": "object", "required": ["prefix"], "properties": {"facilityId": nul("string", description="null or '' = tenant default"), "prefix": s_("string", pattern="^[A-Z0-9]{1,10}$"),
+    schemas["NumberingRequest"] = {"type": "object", "required": ["prefix"], "properties": {"prefix": s_("string", pattern="^[A-Z0-9]{1,10}$"),
                                                                                           "start": nul("integer", format="int64", description="Only changeable before the first number of that facility is issued")}}
     providers = ["CNPS", "AXA Mansard", "Orange Assurance", "MTN Save", "Allianz", "NSIA", "Chanas"]
     pol_props = {"patientId": s_("string"), "provider": s_("string", enum=providers), "policyNumber": s_("string", minLength=1), "groupNumber": nul("string"),
@@ -82,6 +82,8 @@ def typed_patient_access(paths, schemas):
     schemas["InsurancePolicy"] = {"type": "object", "required": ["id", "patientId", "provider", "policyNumber", "expiryDate", "coverageLevel", "status", "version"],
                                   "properties": {"id": s_("string"), "facilityId": nul("string"), "lastVerifiedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), **pol_props}}
     schemas["VerifyRequest"] = {"type": "object", "properties": {"offlineOverrideReason": nul("string", description="Manual paper-certificate verification; a non-blank reason is mandatory. Omit to ask the insurer.")}}
+    schemas["InsurancePolicyPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("InsurancePolicy")}, "nextCursor": nul("string")}}
+    schemas["InsuranceVerificationPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("InsuranceVerification")}, "nextCursor": nul("string")}}
     schemas["InsuranceVerification"] = {"type": "object", "required": ["id", "policyId", "timestamp", "status", "message", "verifiedBy", "isOfflineOverride"], "properties": {
         "id": s_("string"), "policyId": s_("string"), "timestamp": s_("string", format="date-time"), "status": s_("string", enum=["verified", "denied", "error"]),
         "message": s_("string"), "verifiedBy": s_("string", description="Authenticated actor, never client-supplied"), "isOfflineOverride": s_("boolean")}}
@@ -99,10 +101,11 @@ def typed_patient_access(paths, schemas):
             "responses": {**jok("200", "Page", ref("PatientPage")), **err}},
         "post": {"tags": tag, "operationId": "registerPatient", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("PatientInput"),
                  "responses": {**jok("201", "Registered", ref("Patient")), "400": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
-    paths[base + "/numbering"] = {
-        "get": {"tags": tag, "operationId": "getPatientNumbering", "x-opes-product": prod, "parameters": [{"name": "facilityId", "in": "query", "schema": s_("string")}],
-                "responses": {**jok("200", "Numbering", ref("Numbering")), **err}},
-        "put": {"tags": tag, "operationId": "updatePatientNumbering", "x-opes-product": prod, "description": "Admin only.", "requestBody": jbody("NumberingRequest"),
+    nb = "/api/v1/patient-access/numbering/{id}"
+    nid = {"name": "id", "in": "path", "required": True, "schema": s_("string"), "description": "Facility id, or 'default' for the tenant default"}
+    paths[nb] = {
+        "get": {"tags": tag, "operationId": "getPatientNumbering", "x-opes-product": prod, "parameters": [nid], "responses": {**jok("200", "Numbering", ref("Numbering")), **err}},
+        "put": {"tags": tag, "operationId": "updatePatientNumbering", "x-opes-product": prod, "description": "Admin only.", "parameters": [nid], "requestBody": jbody("NumberingRequest"),
                 "responses": {**jok("200", "Updated", ref("Numbering")), "403": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/{id}"] = {
         "get": {"tags": tag, "operationId": "getPatient", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Patient")), "404": {"$ref": "#/components/responses/Problem"}, **err}},
@@ -116,8 +119,8 @@ def typed_patient_access(paths, schemas):
     ip = "/api/v1/patient-access/insurance-policies"
     iprod = "billing-claims"
     paths[ip] = {
-        "get": {"tags": tag, "operationId": "listInsurancePolicies", "x-opes-product": iprod, "parameters": [{"name": "patientId", "in": "query", "required": True, "schema": s_("string")}],
-                "responses": {**jok("200", "Policies of the patient", {"type": "array", "items": ref("InsurancePolicy")}), **err}},
+        "get": {"tags": tag, "operationId": "listInsurancePolicies", "x-opes-product": iprod, "parameters": [{"name": "patientId", "in": "query", "required": True, "schema": s_("string")}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {**jok("200", "Page of the patient's policies", ref("InsurancePolicyPage")), **err}},
         "post": {"tags": tag, "operationId": "enrollInsurancePolicy", "x-opes-product": iprod, "parameters": [idp], "requestBody": jbody("InsurancePolicyInput"),
                  "responses": {**jok("201", "Enrolled", ref("InsurancePolicy")), "400": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[ip + "/{id}"] = {"get": {"tags": tag, "operationId": "getInsurancePolicy", "x-opes-product": iprod, "parameters": [pid],
@@ -126,8 +129,8 @@ def typed_patient_access(paths, schemas):
                                            "description": "Without an insurer integration the result is 'error' (never an invented success); manual override needs a reason.",
                                            "parameters": [pid], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("VerifyRequest")}}},
                                            "responses": {**jok("200", "Verification recorded", ref("InsuranceVerification")), "400": {"$ref": "#/components/responses/Problem"}, **err}}}
-    paths[ip + "/{id}/verifications"] = {"get": {"tags": tag, "operationId": "listInsuranceVerifications", "x-opes-product": iprod, "parameters": [pid],
-                                                 "responses": {**jok("200", "Newest first", {"type": "array", "items": ref("InsuranceVerification")}), **err}}}
+    paths[ip + "/{id}/verifications"] = {"get": {"tags": tag, "operationId": "listInsuranceVerifications", "x-opes-product": iprod, "parameters": [pid, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                                                 "responses": {**jok("200", "Page, newest first", ref("InsuranceVerificationPage")), **err}}}
 
 
 def build():

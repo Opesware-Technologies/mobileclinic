@@ -62,17 +62,4 @@ public class PatientsController extends PatientAccessApi {
     public PatientView changeClinicNumber(@PathVariable String id, @RequestHeader("If-Match") long ifMatch, @RequestBody ClinicNumberRequest in) {
         return PatientAccessDtos.view(service.changeClinicNumber(gate(), id, ifMatch, in.clinicNumber(), in.reason()));
     }
-
-    @GetMapping("/numbering")
-    public NumberingView numbering(@RequestParam(required = false) String facilityId) {
-        var n = service.getNumbering(gate(), facilityId);
-        return new NumberingView(n.prefix(), n.start());
-    }
-
-    /** Admin only. */
-    @PutMapping("/numbering")
-    public NumberingView updateNumbering(@RequestBody NumberingRequest in) {
-        var n = service.updateNumbering(gate(), in.facilityId(), in.prefix(), in.start());
-        return new NumberingView(n.prefix(), n.start());
-    }
 }
