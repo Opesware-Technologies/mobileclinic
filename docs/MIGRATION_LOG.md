@@ -26,3 +26,7 @@
 | 10.11 workforce | agent/10-11-workforce | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.12 governance | agent/10-12-governance | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.13 analytics_ai | agent/10-13-analytics_ai | draft | REST endpoints for scrub-requests and ai-decisions; flag-gated; verify green | GenAI HTTP client adapter needed |
+
+| Task 0 / 6a | firestore + auth | agent/task0-6a-patients-facility-isolation | [#26](https://github.com/exerateanalytical/mobileclinic/pull/26) | closed (subsumed by #29) | supersedes Firestore part of #6 | ALLOW_HEADER_AUTH hardening not in main |
+| Task 0 / 7a | firestore | agent/task0-7a-remove-admin-email | [#27](https://github.com/exerateanalytical/mobileclinic/pull/27) | closed (subsumed by #29) | supersedes #7 | saas_admin claim must be set BEFORE deploying rules |
+| Pass 2 | docs/inventory | agent/pass2-functional-inventory | (this PR) | draft | - | see D16 limits |
