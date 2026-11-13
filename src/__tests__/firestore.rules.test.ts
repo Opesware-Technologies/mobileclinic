@@ -84,4 +84,9 @@ describe('Firestore Security Rules — Dirty Dozen Adversarial Matrix', () => {
     expect(paths).toContain('/fhirDeadLetters/{dlqId}');
     expect(paths).toContain('/exportJobs/{jobId}');
   });
+
+  it('13. Contains no hard-coded admin email; admin is the /admins registry or saas_admin claim', () => {
+    expect(rulesText).not.toMatch(/@[a-z0-9-]+\.(com|org|net|cm)/i);
+    expect(rulesText).toMatch(/request\.auth\.token\.saas_admin == true/);
+  });
 });
