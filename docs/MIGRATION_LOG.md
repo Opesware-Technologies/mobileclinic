@@ -24,3 +24,4 @@
 | 10.9 patient_engagement | agent/10-09-patient_engagement | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.10 hospital_operations | agent/10-10-hospital_operations | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.11 workforce | agent/10-11-workforce | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
+| 10.12 governance | agent/10-12-governance | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
