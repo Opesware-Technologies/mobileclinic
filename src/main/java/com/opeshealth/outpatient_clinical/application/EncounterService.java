@@ -1,0 +1,124 @@
+package com.opeshealth.outpatient_clinical.application;
+
+import com.opeshealth.outpatient_clinical.application.OutpatientException.Kind;
+import com.opeshealth.outpatient_clinical.application.OutpatientRepository.Page;
+import com.opeshealth.outpatient_clinical.domain.ClinicalValidationException;
+import com.opeshealth.outpatient_clinical.domain.Encounter;
+import com.opeshealth.outpatient_clinical.domain.Encounter.ClinicianRole;
+import com.opeshealth.outpatient_clinical.domain.FollowUp;
+import com.opeshealth.outpatient_clinical.domain.VitalSigns;
+import com.opeshealth.patient_access.application.PatientSummary;
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.domain.TenantContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Records a clinical encounter (checklist 5; BR-006). In ONE transaction: the encounter with its prescriptions and lab tests, the follow-up when
+ * one is requested, and closing the patient's waiting visits. Stock deduction is NOT done here: the module publishes
+ * {@code outpatient_clinical.encounter.recorded} (with the prescribed items) through the outbox and orders_medication consumes it (module boundary).
+ *
+ * <p>Deliberate differences from TypeScript (D31): waiting visits are marked completed instead of deleted (history kept); a requested follow-up without
+ * a date is rejected instead of silently dropped; the clinician is the authenticated actor and the role must match a doctor/nurse token role when present.
+ */
+public class EncounterService {
+    public record EncounterInput(String patientId, String preconsultId, String clinicianName, ClinicianRole clinicianRole, String chiefComplaint, String examinationNotes,
+                                 String primaryDiagnosis, String secondaryDiagnosis, VitalSigns vitals, List<Encounter.LabTest> labTests, List<Encounter.PrescribedItem> prescriptions,
+                                 boolean followUpRequired, LocalDate followUpDate, String followUpReason, String encounterNotes) {}
+
+    public record Recorded(Encounter encounter, FollowUp followUp, int closedVisits) {}
+
+    private final TenantScopedTransactions tx;
+    private final OutpatientRepository repo;
+    private final PatientDirectory patients;
+    private final OutpatientEvents events;
+    private final IdempotencyKeys idempotency;
+    private final Clock clock;
+
+    public EncounterService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory patients, OutpatientEvents events, IdempotencyKeys idempotency, Clock clock) {
+        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock;
+    }
+
+    public Recorded record(TenantContext ctx, EncounterInput in, String idempotencyKey) {
+        requireRole(ctx, TriageService.CLINICAL_WRITE_ROLES);
+        if (in.clinicianRole() != null) {
+            if (ctx.hasRole("doctor") && in.clinicianRole() != ClinicianRole.DOCTOR || ctx.hasRole("nurse") && in.clinicianRole() != ClinicianRole.NURSE) {
+                throw new OutpatientException(Kind.INVALID, "clinicianRole does not match the authenticated role");
+            }
+        }
+        return tx.execute(ctx, () -> {
+            String hash = null;
+            if (idempotencyKey != null && idempotency != null) {
+                hash = IdempotencyKeys.sha256("encounter|" + in);
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) throw new OutpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    Encounter e = repo.findEncounter(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    return new Recorded(e, null, 0);
+                }
+            }
+            PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            if (in.preconsultId() != null) {
+                var pre = repo.findPreconsult(ctx.tenantId(), in.preconsultId()).orElseThrow(() -> new OutpatientException(Kind.INVALID, "unknown preconsultId"));
+                if (!pre.patientId().equals(pt.id())) throw new OutpatientException(Kind.INVALID, "the triage visit belongs to another patient");
+            }
+            Instant now = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            Encounter e;
+            try {
+                e = new Encounter(UUID.randomUUID().toString(), pt.facilityId(), pt.id(), pt.fullName(), pt.clinicNumber(), in.preconsultId(), ctx.actorId(), in.clinicianName(), in.clinicianRole(),
+                        LocalDate.now(clock), in.chiefComplaint(), in.examinationNotes(), in.primaryDiagnosis(), blank(in.secondaryDiagnosis()), in.vitals(), in.labTests(), in.prescriptions(),
+                        in.followUpRequired(), in.followUpDate(), blank(in.followUpReason()), blank(in.encounterNotes()), now);
+            } catch (ClinicalValidationException ex) {
+                throw new OutpatientException(Kind.INVALID, ex.getMessage());
+            }
+            repo.insertEncounter(ctx.tenantId(), e);
+            int closed = repo.closeWaitingPreconsults(ctx.tenantId(), pt.id(), e.id());
+            FollowUp fu = null;
+            if (e.followUpRequired()) {
+                fu = new FollowUp(UUID.randomUUID().toString(), pt.facilityId(), pt.id(), pt.fullName(), pt.phone(), e.id(), FollowUp.Origin.ENCOUNTER, e.followUpDate(),
+                        e.followUpReason() == null ? "Routine clinical follow-up" : e.followUpReason(), e.clinicianName(), FollowUp.Status.PENDING, null,
+                        List.of(new FollowUp.Note("Scheduled during encounter", ctx.actorId(), now)), 1);
+                repo.insertFollowUp(ctx.tenantId(), fu, ctx.actorId());
+                events.publish(ctx, pt.facilityId(), fu.id(), "follow_up", "outpatient_clinical.follow_up.created", "{\"followUpId\":\"" + fu.id() + "\",\"encounterId\":\"" + e.id() + "\"}");
+            }
+            StringBuilder items = new StringBuilder();
+            for (Encounter.PrescribedItem rx : e.prescriptions()) {
+                if (items.length() > 0) items.append(',');
+                items.append("{\"medicationId\":\"").append(rx.medicationId()).append("\",\"quantity\":").append(rx.quantityDispensed()).append('}');
+            }
+            events.publish(ctx, pt.facilityId(), e.id(), "encounter", "outpatient_clinical.encounter.recorded",
+                    "{\"encounterId\":\"" + e.id() + "\",\"patientId\":\"" + pt.id() + "\",\"prescriptions\":[" + items + "]}");
+            if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, e.id());
+            return new Recorded(e, fu, closed);
+        });
+    }
+
+    public Encounter get(TenantContext ctx, String id) {
+        requireRole(ctx, TriageService.READ_ROLES);
+        return tx.execute(ctx, () -> {
+            Encounter e = repo.findEncounter(ctx.tenantId(), id).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "encounter not found"));
+            if (!ctx.canAccessFacility(e.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            return e;
+        });
+    }
+
+    public Page<Encounter> listForPatient(TenantContext ctx, String patientId, String cursor, int limit) {
+        requireRole(ctx, TriageService.READ_ROLES);
+        int l = Math.max(1, Math.min(limit, 200));
+        return tx.execute(ctx, () -> {
+            patients.find(ctx, patientId).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            return repo.encountersOfPatient(ctx.tenantId(), patientId, ctx.allowedFacilityIds(), cursor, l);
+        });
+    }
+
+    private static void requireRole(TenantContext ctx, Set<String> allowed) {
+        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new OutpatientException(Kind.FORBIDDEN, "role not permitted");
+    }
+
+    private static String blank(String s) { return s == null || s.isBlank() ? null : s; }
+}

@@ -189,6 +189,18 @@ public class PatientService {
         }).get();
     }
 
+    /**
+     * Cross-module API: a summary of an (unarchived) patient the caller may see. Runs in the caller's transaction when there is one
+     * (outpatient_clinical records snapshot name and clinic number from it). Role and facility are enforced like every other read.
+     */
+    public java.util.Optional<PatientSummary> summary(TenantContext ctx, String patientId) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> repo.find(ctx.tenantId(), patientId, false).map(p -> {
+            requireFacility(ctx, p.facilityId());
+            return new PatientSummary(p.id(), p.facilityId(), p.clinicNumber(), p.fullName(), p.ageYears(), p.gender().db(), p.phone());
+        }));
+    }
+
     public PatientRepository.Numbering getNumbering(TenantContext ctx, String facilityId) {
         requireRole(ctx, READ_ROLES);
         return tx.execute(ctx, () -> repo.findNumbering(ctx.tenantId(), facilityId)

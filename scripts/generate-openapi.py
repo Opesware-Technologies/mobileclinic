@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups")}
 
 
 def pascal(s):
@@ -148,6 +148,92 @@ def typed_patient_access(paths, schemas):
                                                  "responses": {**jok("200", "Page, newest first", ref("InsuranceVerificationPage")), **err}}}
 
 
+def typed_outpatient_clinical(paths, schemas):
+    """Typed outpatient_clinical contract (Pass 3A-2b). Flag api.outpatient_clinical (default OFF). CLINICAL-RISK: triage/decision support await clinical sign-off."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    num = nul("number", minimum=0)
+    vit_props = {k: num for k in ["systolicBp", "diastolicBp", "heartRate", "respiratoryRate", "temperatureC", "spO2Percent", "bloodGlucoseMgDl", "weightKg"]}
+    schemas["Vitals"] = {"type": "object", "description": "null = not recorded; values must be non-negative", "properties": vit_props}
+    acuity = s_("string", enum=["emergency", "urgent", "routine"])
+    schemas["TriageRequest"] = {"type": "object", "required": ["patientId", "reasonForVisit", "durationValue", "durationUnit", "tookPriorMedication", "painScore"], "properties": {
+        "patientId": s_("string"), "reasonForVisit": s_("string", minLength=1), "symptoms": arr(s_("string", minLength=1)), "symptomNotes": nul("string"), "durationValue": s_("integer", minimum=0),
+        "durationUnit": s_("string", enum=["hours", "days", "weeks", "months"]), "tookPriorMedication": s_("boolean"), "priorMedicationDetails": nul("string"),
+        "painScore": s_("integer", minimum=0, maximum=10), "vitals": {"oneOf": [ref("Vitals"), {"type": "null"}], "description": "Acuity is computed by the server; it is never accepted from the client"}}}
+    schemas["TriageScore"] = {"type": "object", "required": ["score", "acuity", "label", "triggers", "rationale", "recommendedAction"], "properties": {
+        "score": s_("integer"), "acuity": acuity, "label": s_("string"), "triggers": arr(s_("string")), "rationale": s_("string"), "recommendedAction": s_("string")}}
+    schemas["ClinicalAlert"] = {"type": "object", "required": ["type", "severity", "title", "message", "recommendation", "triggeredBy"], "properties": {
+        "type": s_("string", enum=["sepsis", "dehydration", "hypoxia", "hyperglycemia", "hypertension"]), "severity": s_("string", enum=["warning", "critical"]), "title": s_("string"),
+        "message": s_("string"), "recommendation": s_("string"), "triggeredBy": arr(s_("string"))}}
+    schemas["Preconsult"] = {"type": "object", "required": ["id", "patientId", "patientName", "clinicNumber", "reasonForVisit", "symptoms", "triageAcuity", "status", "createdAt"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "clinicNumber": s_("string"), "reasonForVisit": s_("string"), "symptoms": arr(s_("string")),
+        "symptomNotes": nul("string"), "durationValue": s_("integer"), "durationUnit": s_("string", enum=["hours", "days", "weeks", "months"]), "tookPriorMedication": s_("boolean"),
+        "priorMedicationDetails": nul("string"), "painScore": s_("integer"), "triageAcuity": acuity, "status": s_("string", enum=["waiting", "completed"]), "createdAt": s_("string", format="date-time")}}
+    schemas["TriageVitals"] = {"type": ["object", "null"], "properties": {"id": s_("string"), "recordedBy": s_("string"), "recordedAt": s_("string", format="date-time"), "acuity": acuity, "vitals": ref("Vitals")}}
+    schemas["TriageOutcome"] = {"type": "object", "required": ["preconsult", "score", "alerts"], "properties": {"preconsult": ref("Preconsult"), "vitals": ref("TriageVitals"), "score": ref("TriageScore"), "alerts": arr(ref("ClinicalAlert"))}}
+    schemas["QueueEntry"] = {"type": "object", "required": ["preconsult"], "properties": {"preconsult": ref("Preconsult"), "latestVitals": ref("TriageVitals")}}
+    schemas["QueuePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("QueueEntry")), "nextCursor": nul("string")}}
+    schemas["AlertRequest"] = {"type": "object", "required": ["vitals"], "properties": {"vitals": ref("Vitals"), "age": nul("integer", description="Defaults to 30 as in the TypeScript app")}}
+    schemas["AlertList"] = {"type": "object", "required": ["alerts"], "properties": {"alerts": arr(ref("ClinicalAlert"))}}
+    rx = {"type": "object", "required": ["medicationId", "medicationName", "dosage", "frequency", "durationDays", "quantityDispensed", "instructions"], "properties": {
+        "medicationId": s_("string", pattern="^[A-Za-z0-9_-]{1,120}$"), "medicationName": s_("string", minLength=1), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer", minimum=0),
+        "quantityDispensed": s_("integer", minimum=0), "instructions": s_("string")}}
+    lab = {"type": "object", "required": ["testName", "result", "conductedAt"], "properties": {"testName": s_("string", minLength=1), "result": s_("string"), "conductedAt": s_("string", format="date-time"), "notes": nul("string")}}
+    schemas["PrescribedItem"] = rx
+    schemas["LabTest"] = lab
+    enc_common = {"patientId": s_("string"), "preconsultId": nul("string"), "clinicianName": s_("string", minLength=1), "clinicianRole": s_("string", enum=["doctor", "nurse"]), "chiefComplaint": s_("string", minLength=1),
+                  "examinationNotes": s_("string"), "primaryDiagnosis": s_("string", minLength=1), "secondaryDiagnosis": nul("string"), "vitals": {"oneOf": [ref("Vitals"), {"type": "null"}]},
+                  "labTests": arr(ref("LabTest")), "prescriptions": arr(ref("PrescribedItem")), "followUpRequired": s_("boolean"), "followUpDate": nul("string", format="date", description="Required when followUpRequired"),
+                  "followUpReason": nul("string"), "encounterNotes": nul("string")}
+    schemas["EncounterRequest"] = {"type": "object", "required": ["patientId", "clinicianName", "clinicianRole", "chiefComplaint", "examinationNotes", "primaryDiagnosis", "followUpRequired"], "properties": enc_common}
+    schemas["Encounter"] = {"type": "object", "required": ["id", "patientId", "patientName", "clinicNumber", "date", "createdAt"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientName": s_("string"), "clinicNumber": s_("string"), "date": s_("string", format="date"), "createdAt": s_("string", format="date-time"), **enc_common}}
+    schemas["EncounterPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("Encounter")), "nextCursor": nul("string")}}
+    fu_status = s_("string", enum=["pending", "contacted", "resolved", "requires_visit"])
+    schemas["FollowUpNote"] = {"type": "object", "properties": {"text": s_("string"), "notedBy": s_("string"), "notedAt": s_("string", format="date-time")}}
+    schemas["FollowUp"] = {"type": "object", "required": ["id", "patientId", "patientName", "patientPhone", "origin", "dueDate", "reason", "assignedStaff", "status", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "patientPhone": s_("string"), "encounterId": nul("string", description="null for bulk campaigns"),
+        "origin": s_("string", enum=["encounter", "bulk"]), "dueDate": s_("string", format="date"), "reason": s_("string"), "assignedStaff": s_("string"), "status": fu_status,
+        "lastContactedAt": nul("string", format="date-time"), "notes": arr(ref("FollowUpNote")), "version": s_("integer", format="int64")}}
+    schemas["FollowUpPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("FollowUp")), "nextCursor": nul("string")}}
+    schemas["EncounterRecorded"] = {"type": "object", "required": ["encounter", "closedVisits"], "properties": {"encounter": ref("Encounter"), "followUp": {"oneOf": [ref("FollowUp"), {"type": "null"}]},
+                                                                                               "closedVisits": s_("integer", description="Waiting triage visits of the patient completed by this encounter")}}
+    schemas["FollowUpStatusRequest"] = {"type": "object", "required": ["status"], "properties": {"status": fu_status, "note": nul("string")}}
+    schemas["FollowUpBulkRequest"] = {"type": "object", "required": ["patientIds", "dueDate", "reason", "assignedStaff"], "properties": {
+        "patientIds": {"type": "array", "maxItems": 500, "items": s_("string")}, "dueDate": s_("string", format="date"), "reason": s_("string", minLength=1), "assignedStaff": s_("string", minLength=1),
+        "groupName": nul("string"), "note": nul("string")}}
+    schemas["FollowUpBulkResult"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("FollowUp"))}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["outpatient_clinical"], "clinical-records"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/outpatient-clinical"
+    paths[base + "/preconsults"] = {
+        "get": {"tags": tag, "operationId": "listWaitingPreconsults", "x-opes-product": prod, "description": "Waiting triage queue, newest first, with each visit's latest vitals.",
+                "parameters": [{"name": "q", "in": "query", "schema": s_("string"), "description": "Case-insensitive substring over patient name, clinic number, patient id, id, reason, symptoms"}] + cl,
+                "responses": {**jok("200", "Page", ref("QueuePage")), **err}},
+        "post": {"tags": tag, "operationId": "recordTriage", "x-opes-product": prod, "description": "CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.", "parameters": [idp],
+                 "requestBody": jbody("TriageRequest"), "responses": {**jok("201", "Recorded", ref("TriageOutcome")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/decision-support/alerts"] = {"post": {"tags": tag, "operationId": "evaluateClinicalAlerts", "x-opes-product": prod, "description": "CLINICAL-RISK. Stateless; nothing is stored.",
+        "requestBody": jbody("AlertRequest"), "responses": {**jok("200", "Alerts raised by the vitals", ref("AlertList")), **bad, **err}}}
+    paths[base + "/encounters"] = {
+        "get": {"tags": tag, "operationId": "listPatientEncounters", "x-opes-product": prod, "parameters": [{"name": "patientId", "in": "query", "required": True, "schema": s_("string")}] + cl,
+                "responses": {**jok("200", "Newest first", ref("EncounterPage")), **err}},
+        "post": {"tags": tag, "operationId": "recordEncounter", "x-opes-product": prod, "description": "CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).",
+                 "parameters": [idp], "requestBody": jbody("EncounterRequest"), "responses": {**jok("201", "Recorded", ref("EncounterRecorded")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/encounters/{id}"] = {"get": {"tags": tag, "operationId": "getEncounter", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Encounter")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/follow-ups"] = {"get": {"tags": tag, "operationId": "listFollowUps", "x-opes-product": prod,
+        "parameters": [{"name": "status", "in": "query", "schema": fu_status}] + cl, "responses": {**jok("200", "Page", ref("FollowUpPage")), **err}}}
+    paths[base + "/follow-ups/{id}"] = {"get": {"tags": tag, "operationId": "getFollowUp", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("FollowUp")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/follow-ups/{id}/status"] = {"post": {"tags": tag, "operationId": "updateFollowUpStatus", "x-opes-product": prod, "description": "Any status may follow any other; every update stamps last contact.",
+        "parameters": [pid], "requestBody": jbody("FollowUpStatusRequest"), "responses": {**jok("200", "Updated", ref("FollowUp")), **bad, **err}}}
+    paths[base + "/follow-ups/bulk"] = {"post": {"tags": tag, "operationId": "bulkAssignFollowUps", "x-opes-product": prod, "description": "One pending follow-up per known patient; unknown ids are skipped; max 500.",
+        "requestBody": jbody("FollowUpBulkRequest"), "responses": {**jok("200", "Created follow-ups", ref("FollowUpBulkResult")), **bad, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -219,6 +305,7 @@ def build():
                                   "412": {"$ref": "#/components/responses/Problem"}, **err},
                 }
     typed_patient_access(paths, schemas)
+    typed_outpatient_clinical(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -291,6 +378,9 @@ def build():
             ("patient_access.patient.registered", "patient"), ("patient_access.patient.updated", "patient"), ("patient_access.patient.archived", "patient"),
             ("patient_access.patient.clinic_number_changed", "patient"), ("patient_access.migration.completed", "migration"), ("patient_access.numbering.updated", "numbering"),
             ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy")]]
+    events["modules"]["outpatient_clinical"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
+        ("outpatient_clinical.preconsult.recorded", "preconsult"), ("outpatient_clinical.encounter.recorded", "encounter"), ("outpatient_clinical.follow_up.created", "follow_up"),
+        ("outpatient_clinical.follow_up.status_changed", "follow_up")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

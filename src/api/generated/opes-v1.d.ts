@@ -40,114 +40,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/outpatient-clinical/encounters": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listEncounters */
-        get: operations["listEncounters"];
-        put?: never;
-        /** createEncounter */
-        post: operations["createEncounter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/encounters/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getEncounter */
-        get: operations["getEncounter"];
-        /** updateEncounter */
-        put: operations["updateEncounter"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/preconsults": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPreconsults */
-        get: operations["listPreconsults"];
-        put?: never;
-        /** createPreconsult */
-        post: operations["createPreconsult"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/preconsults/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPreconsult */
-        get: operations["getPreconsult"];
-        /** updatePreconsult */
-        put: operations["updatePreconsult"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/follow-ups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listFollowUps */
-        get: operations["listFollowUps"];
-        put?: never;
-        /** createFollowUp */
-        post: operations["createFollowUp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/follow-ups/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getFollowUp */
-        get: operations["getFollowUp"];
-        /** updateFollowUp */
-        put: operations["updateFollowUp"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/orders-medication/medication-orders": {
         parameters: {
             query?: never;
@@ -1269,6 +1161,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/preconsults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listWaitingPreconsults
+         * @description Waiting triage queue, newest first, with each visit's latest vitals.
+         */
+        get: operations["listWaitingPreconsults"];
+        put?: never;
+        /**
+         * recordTriage
+         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.
+         */
+        post: operations["recordTriage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/decision-support/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * evaluateClinicalAlerts
+         * @description CLINICAL-RISK. Stateless; nothing is stored.
+         */
+        post: operations["evaluateClinicalAlerts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/encounters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPatientEncounters */
+        get: operations["listPatientEncounters"];
+        put?: never;
+        /**
+         * recordEncounter
+         * @description CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).
+         */
+        post: operations["recordEncounter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/encounters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getEncounter */
+        get: operations["getEncounter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listFollowUps */
+        get: operations["listFollowUps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getFollowUp */
+        get: operations["getFollowUp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * updateFollowUpStatus
+         * @description Any status may follow any other; every update stamps last contact.
+         */
+        post: operations["updateFollowUpStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * bulkAssignFollowUps
+         * @description One pending follow-up per known patient; unknown ids are skipped; max 500.
+         */
+        post: operations["bulkAssignFollowUps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -1336,66 +1384,6 @@ export interface components {
         };
         AppointmentPage: {
             items: components["schemas"]["Appointment"][];
-            nextCursor?: string | null;
-        };
-        Encounter: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        EncounterPage: {
-            items: components["schemas"]["Encounter"][];
-            nextCursor?: string | null;
-        };
-        Preconsult: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PreconsultPage: {
-            items: components["schemas"]["Preconsult"][];
-            nextCursor?: string | null;
-        };
-        FollowUp: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        FollowUpPage: {
-            items: components["schemas"]["FollowUp"][];
             nextCursor?: string | null;
         };
         MedicationOrder: {
@@ -2095,6 +2083,230 @@ export interface components {
             /** @description True when every entity's counts add up and source and target checksums match */
             reconciled: boolean;
         };
+        /** @description null = not recorded; values must be non-negative */
+        Vitals: {
+            systolicBp?: number | null;
+            diastolicBp?: number | null;
+            heartRate?: number | null;
+            respiratoryRate?: number | null;
+            temperatureC?: number | null;
+            spO2Percent?: number | null;
+            bloodGlucoseMgDl?: number | null;
+            weightKg?: number | null;
+        };
+        TriageRequest: {
+            patientId: string;
+            reasonForVisit: string;
+            symptoms?: string[];
+            symptomNotes?: string | null;
+            durationValue: number;
+            /** @enum {string} */
+            durationUnit: "hours" | "days" | "weeks" | "months";
+            tookPriorMedication: boolean;
+            priorMedicationDetails?: string | null;
+            painScore: number;
+            /** @description Acuity is computed by the server; it is never accepted from the client */
+            vitals?: components["schemas"]["Vitals"] | null;
+        };
+        TriageScore: {
+            score: number;
+            /** @enum {string} */
+            acuity: "emergency" | "urgent" | "routine";
+            label: string;
+            triggers: string[];
+            rationale: string;
+            recommendedAction: string;
+        };
+        ClinicalAlert: {
+            /** @enum {string} */
+            type: "sepsis" | "dehydration" | "hypoxia" | "hyperglycemia" | "hypertension";
+            /** @enum {string} */
+            severity: "warning" | "critical";
+            title: string;
+            message: string;
+            recommendation: string;
+            triggeredBy: string[];
+        };
+        Preconsult: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            patientName: string;
+            clinicNumber: string;
+            reasonForVisit: string;
+            symptoms: string[];
+            symptomNotes?: string | null;
+            durationValue?: number;
+            /** @enum {string} */
+            durationUnit?: "hours" | "days" | "weeks" | "months";
+            tookPriorMedication?: boolean;
+            priorMedicationDetails?: string | null;
+            painScore?: number;
+            /** @enum {string} */
+            triageAcuity: "emergency" | "urgent" | "routine";
+            /** @enum {string} */
+            status: "waiting" | "completed";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TriageVitals: {
+            id?: string;
+            recordedBy?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            /** @enum {string} */
+            acuity?: "emergency" | "urgent" | "routine";
+            vitals?: components["schemas"]["Vitals"];
+        } | null;
+        TriageOutcome: {
+            preconsult: components["schemas"]["Preconsult"];
+            vitals?: components["schemas"]["TriageVitals"];
+            score: components["schemas"]["TriageScore"];
+            alerts: components["schemas"]["ClinicalAlert"][];
+        };
+        QueueEntry: {
+            preconsult: components["schemas"]["Preconsult"];
+            latestVitals?: components["schemas"]["TriageVitals"];
+        };
+        QueuePage: {
+            items: components["schemas"]["QueueEntry"][];
+            nextCursor?: string | null;
+        };
+        AlertRequest: {
+            vitals: components["schemas"]["Vitals"];
+            /** @description Defaults to 30 as in the TypeScript app */
+            age?: number | null;
+        };
+        AlertList: {
+            alerts: components["schemas"]["ClinicalAlert"][];
+        };
+        PrescribedItem: {
+            medicationId: string;
+            medicationName: string;
+            dosage: string;
+            frequency: string;
+            durationDays: number;
+            quantityDispensed: number;
+            instructions: string;
+        };
+        LabTest: {
+            testName: string;
+            result: string;
+            /** Format: date-time */
+            conductedAt: string;
+            notes?: string | null;
+        };
+        EncounterRequest: {
+            patientId: string;
+            preconsultId?: string | null;
+            clinicianName: string;
+            /** @enum {string} */
+            clinicianRole: "doctor" | "nurse";
+            chiefComplaint: string;
+            examinationNotes: string;
+            primaryDiagnosis: string;
+            secondaryDiagnosis?: string | null;
+            vitals?: components["schemas"]["Vitals"] | null;
+            labTests?: components["schemas"]["LabTest"][];
+            prescriptions?: components["schemas"]["PrescribedItem"][];
+            followUpRequired: boolean;
+            /**
+             * Format: date
+             * @description Required when followUpRequired
+             */
+            followUpDate?: string | null;
+            followUpReason?: string | null;
+            encounterNotes?: string | null;
+        };
+        Encounter: {
+            id: string;
+            facilityId?: string | null;
+            patientName: string;
+            clinicNumber: string;
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            createdAt: string;
+            patientId: string;
+            preconsultId?: string | null;
+            clinicianName?: string;
+            /** @enum {string} */
+            clinicianRole?: "doctor" | "nurse";
+            chiefComplaint?: string;
+            examinationNotes?: string;
+            primaryDiagnosis?: string;
+            secondaryDiagnosis?: string | null;
+            vitals?: components["schemas"]["Vitals"] | null;
+            labTests?: components["schemas"]["LabTest"][];
+            prescriptions?: components["schemas"]["PrescribedItem"][];
+            followUpRequired?: boolean;
+            /**
+             * Format: date
+             * @description Required when followUpRequired
+             */
+            followUpDate?: string | null;
+            followUpReason?: string | null;
+            encounterNotes?: string | null;
+        };
+        EncounterPage: {
+            items: components["schemas"]["Encounter"][];
+            nextCursor?: string | null;
+        };
+        FollowUpNote: {
+            text?: string;
+            notedBy?: string;
+            /** Format: date-time */
+            notedAt?: string;
+        };
+        FollowUp: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            patientName: string;
+            patientPhone: string;
+            /** @description null for bulk campaigns */
+            encounterId?: string | null;
+            /** @enum {string} */
+            origin: "encounter" | "bulk";
+            /** Format: date */
+            dueDate: string;
+            reason: string;
+            assignedStaff: string;
+            /** @enum {string} */
+            status: "pending" | "contacted" | "resolved" | "requires_visit";
+            /** Format: date-time */
+            lastContactedAt?: string | null;
+            notes?: components["schemas"]["FollowUpNote"][];
+            /** Format: int64 */
+            version: number;
+        };
+        FollowUpPage: {
+            items: components["schemas"]["FollowUp"][];
+            nextCursor?: string | null;
+        };
+        EncounterRecorded: {
+            encounter: components["schemas"]["Encounter"];
+            followUp?: components["schemas"]["FollowUp"] | null;
+            /** @description Waiting triage visits of the patient completed by this encounter */
+            closedVisits: number;
+        };
+        FollowUpStatusRequest: {
+            /** @enum {string} */
+            status: "pending" | "contacted" | "resolved" | "requires_visit";
+            note?: string | null;
+        };
+        FollowUpBulkRequest: {
+            patientIds: string[];
+            /** Format: date */
+            dueDate: string;
+            reason: string;
+            assignedStaff: string;
+            groupName?: string | null;
+            note?: string | null;
+        };
+        FollowUpBulkResult: {
+            items: components["schemas"]["FollowUp"][];
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -2241,330 +2453,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Appointment"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listEncounters: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EncounterPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createEncounter: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Encounter"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Encounter"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getEncounter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Encounter"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateEncounter: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Encounter"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Encounter"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPreconsults: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreconsultPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPreconsult: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Preconsult"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Preconsult"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPreconsult: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Preconsult"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePreconsult: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Preconsult"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Preconsult"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listFollowUps: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FollowUpPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createFollowUp: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FollowUp"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FollowUp"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getFollowUp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FollowUp"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateFollowUp: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FollowUp"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FollowUp"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -5638,6 +5526,270 @@ export interface operations {
                     "application/json": components["schemas"]["InsuranceVerificationPage"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listWaitingPreconsults: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive substring over patient name, clinic number, patient id, id, reason, symptoms */
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuePage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordTriage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    evaluateClinicalAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertRequest"];
+            };
+        };
+        responses: {
+            /** @description Alerts raised by the vitals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatientEncounters: {
+        parameters: {
+            query: {
+                patientId: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordEncounter: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncounterRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterRecorded"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEncounter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Encounter"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listFollowUps: {
+        parameters: {
+            query?: {
+                status?: "pending" | "contacted" | "resolved" | "requires_visit";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateFollowUpStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    bulkAssignFollowUps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description Created follow-ups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpBulkResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

@@ -229,504 +229,6 @@
         "summary": "updateAppointment"
       }
     },
-    "/api/v1/outpatient-clinical/encounters": {
-      "get": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "listEncounters",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EncounterPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listEncounters"
-      },
-      "post": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "createEncounter",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Encounter"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Encounter"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createEncounter"
-      }
-    },
-    "/api/v1/outpatient-clinical/encounters/{id}": {
-      "get": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "getEncounter",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Encounter"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getEncounter"
-      },
-      "put": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "updateEncounter",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Encounter"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Encounter"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateEncounter"
-      }
-    },
-    "/api/v1/outpatient-clinical/preconsults": {
-      "get": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "listPreconsults",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PreconsultPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listPreconsults"
-      },
-      "post": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "createPreconsult",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Preconsult"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Preconsult"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createPreconsult"
-      }
-    },
-    "/api/v1/outpatient-clinical/preconsults/{id}": {
-      "get": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "getPreconsult",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Preconsult"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getPreconsult"
-      },
-      "put": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "updatePreconsult",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Preconsult"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Preconsult"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updatePreconsult"
-      }
-    },
-    "/api/v1/outpatient-clinical/follow-ups": {
-      "get": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "listFollowUps",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FollowUpPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listFollowUps"
-      },
-      "post": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "createFollowUp",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FollowUp"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FollowUp"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createFollowUp"
-      }
-    },
-    "/api/v1/outpatient-clinical/follow-ups/{id}": {
-      "get": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "getFollowUp",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FollowUp"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getFollowUp"
-      },
-      "put": {
-        "tags": [
-          "outpatient_clinical"
-        ],
-        "operationId": "updateFollowUp",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FollowUp"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FollowUp"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateFollowUp"
-      }
-    },
     "/api/v1/orders-medication/medication-orders": {
       "get": {
         "tags": [
@@ -5485,6 +4987,434 @@
         "summary": "listInsuranceVerifications"
       }
     },
+    "/api/v1/outpatient-clinical/preconsults": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listWaitingPreconsults",
+        "x-opes-product": "clinical-records",
+        "description": "Waiting triage queue, newest first, with each visit's latest vitals.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substring over patient name, clinic number, patient id, id, reason, symptoms"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listWaitingPreconsults"
+      },
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "recordTriage",
+        "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordTriage"
+      }
+    },
+    "/api/v1/outpatient-clinical/decision-support/alerts": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "evaluateClinicalAlerts",
+        "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK. Stateless; nothing is stored.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Alerts raised by the vitals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "evaluateClinicalAlerts"
+      }
+    },
+    "/api/v1/outpatient-clinical/encounters": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listPatientEncounters",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncounterPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientEncounters"
+      },
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "recordEncounter",
+        "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncounterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncounterRecorded"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordEncounter"
+      }
+    },
+    "/api/v1/outpatient-clinical/encounters/{id}": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "getEncounter",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Encounter"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEncounter"
+      }
+    },
+    "/api/v1/outpatient-clinical/follow-ups": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listFollowUps",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "contacted",
+                "resolved",
+                "requires_visit"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listFollowUps"
+      }
+    },
+    "/api/v1/outpatient-clinical/follow-ups/{id}": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "getFollowUp",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUp"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getFollowUp"
+      }
+    },
+    "/api/v1/outpatient-clinical/follow-ups/{id}/status": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "updateFollowUpStatus",
+        "x-opes-product": "clinical-records",
+        "description": "Any status may follow any other; every update stamps last contact.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUp"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateFollowUpStatus"
+      }
+    },
+    "/api/v1/outpatient-clinical/follow-ups/bulk": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "bulkAssignFollowUps",
+        "x-opes-product": "clinical-records",
+        "description": "One pending follow-up per known patient; unknown ids are skipped; max 500.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpBulkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created follow-ups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpBulkResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "bulkAssignFollowUps"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -5692,186 +5622,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Appointment"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "Encounter": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "EncounterPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Encounter"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "Preconsult": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "PreconsultPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Preconsult"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "FollowUp": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "FollowUpPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FollowUp"
             }
           },
           "nextCursor": {
@@ -8169,6 +7919,960 @@
           "reconciled": {
             "type": "boolean",
             "description": "True when every entity's counts add up and source and target checksums match"
+          }
+        }
+      },
+      "Vitals": {
+        "type": "object",
+        "description": "null = not recorded; values must be non-negative",
+        "properties": {
+          "systolicBp": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "diastolicBp": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "heartRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "respiratoryRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "temperatureC": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "spO2Percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "bloodGlucoseMgDl": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "weightKg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      },
+      "TriageRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "reasonForVisit",
+          "durationValue",
+          "durationUnit",
+          "tookPriorMedication",
+          "painScore"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "reasonForVisit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "symptomNotes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationValue": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "durationUnit": {
+            "type": "string",
+            "enum": [
+              "hours",
+              "days",
+              "weeks",
+              "months"
+            ]
+          },
+          "tookPriorMedication": {
+            "type": "boolean"
+          },
+          "priorMedicationDetails": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "painScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "vitals": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Vitals"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Acuity is computed by the server; it is never accepted from the client"
+          }
+        }
+      },
+      "TriageScore": {
+        "type": "object",
+        "required": [
+          "score",
+          "acuity",
+          "label",
+          "triggers",
+          "rationale",
+          "recommendedAction"
+        ],
+        "properties": {
+          "score": {
+            "type": "integer"
+          },
+          "acuity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "routine"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "triggers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "recommendedAction": {
+            "type": "string"
+          }
+        }
+      },
+      "ClinicalAlert": {
+        "type": "object",
+        "required": [
+          "type",
+          "severity",
+          "title",
+          "message",
+          "recommendation",
+          "triggeredBy"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "sepsis",
+              "dehydration",
+              "hypoxia",
+              "hyperglycemia",
+              "hypertension"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "critical"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string"
+          },
+          "triggeredBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Preconsult": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "patientName",
+          "clinicNumber",
+          "reasonForVisit",
+          "symptoms",
+          "triageAcuity",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "clinicNumber": {
+            "type": "string"
+          },
+          "reasonForVisit": {
+            "type": "string"
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "symptomNotes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationValue": {
+            "type": "integer"
+          },
+          "durationUnit": {
+            "type": "string",
+            "enum": [
+              "hours",
+              "days",
+              "weeks",
+              "months"
+            ]
+          },
+          "tookPriorMedication": {
+            "type": "boolean"
+          },
+          "priorMedicationDetails": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "painScore": {
+            "type": "integer"
+          },
+          "triageAcuity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "routine"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "completed"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TriageVitals": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acuity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "routine"
+            ]
+          },
+          "vitals": {
+            "$ref": "#/components/schemas/Vitals"
+          }
+        }
+      },
+      "TriageOutcome": {
+        "type": "object",
+        "required": [
+          "preconsult",
+          "score",
+          "alerts"
+        ],
+        "properties": {
+          "preconsult": {
+            "$ref": "#/components/schemas/Preconsult"
+          },
+          "vitals": {
+            "$ref": "#/components/schemas/TriageVitals"
+          },
+          "score": {
+            "$ref": "#/components/schemas/TriageScore"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalAlert"
+            }
+          }
+        }
+      },
+      "QueueEntry": {
+        "type": "object",
+        "required": [
+          "preconsult"
+        ],
+        "properties": {
+          "preconsult": {
+            "$ref": "#/components/schemas/Preconsult"
+          },
+          "latestVitals": {
+            "$ref": "#/components/schemas/TriageVitals"
+          }
+        }
+      },
+      "QueuePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AlertRequest": {
+        "type": "object",
+        "required": [
+          "vitals"
+        ],
+        "properties": {
+          "vitals": {
+            "$ref": "#/components/schemas/Vitals"
+          },
+          "age": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Defaults to 30 as in the TypeScript app"
+          }
+        }
+      },
+      "AlertList": {
+        "type": "object",
+        "required": [
+          "alerts"
+        ],
+        "properties": {
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalAlert"
+            }
+          }
+        }
+      },
+      "PrescribedItem": {
+        "type": "object",
+        "required": [
+          "medicationId",
+          "medicationName",
+          "dosage",
+          "frequency",
+          "durationDays",
+          "quantityDispensed",
+          "instructions"
+        ],
+        "properties": {
+          "medicationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,120}$"
+          },
+          "medicationName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "durationDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quantityDispensed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "instructions": {
+            "type": "string"
+          }
+        }
+      },
+      "LabTest": {
+        "type": "object",
+        "required": [
+          "testName",
+          "result",
+          "conductedAt"
+        ],
+        "properties": {
+          "testName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "type": "string"
+          },
+          "conductedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EncounterRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "clinicianName",
+          "clinicianRole",
+          "chiefComplaint",
+          "examinationNotes",
+          "primaryDiagnosis",
+          "followUpRequired"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "preconsultId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clinicianName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "clinicianRole": {
+            "type": "string",
+            "enum": [
+              "doctor",
+              "nurse"
+            ]
+          },
+          "chiefComplaint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "examinationNotes": {
+            "type": "string"
+          },
+          "primaryDiagnosis": {
+            "type": "string",
+            "minLength": 1
+          },
+          "secondaryDiagnosis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vitals": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Vitals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "labTests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabTest"
+            }
+          },
+          "prescriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescribedItem"
+            }
+          },
+          "followUpRequired": {
+            "type": "boolean"
+          },
+          "followUpDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Required when followUpRequired"
+          },
+          "followUpReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "encounterNotes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Encounter": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "patientName",
+          "clinicNumber",
+          "date",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "clinicNumber": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "preconsultId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clinicianName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "clinicianRole": {
+            "type": "string",
+            "enum": [
+              "doctor",
+              "nurse"
+            ]
+          },
+          "chiefComplaint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "examinationNotes": {
+            "type": "string"
+          },
+          "primaryDiagnosis": {
+            "type": "string",
+            "minLength": 1
+          },
+          "secondaryDiagnosis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vitals": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Vitals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "labTests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabTest"
+            }
+          },
+          "prescriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescribedItem"
+            }
+          },
+          "followUpRequired": {
+            "type": "boolean"
+          },
+          "followUpDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Required when followUpRequired"
+          },
+          "followUpReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "encounterNotes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EncounterPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Encounter"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FollowUpNote": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "notedBy": {
+            "type": "string"
+          },
+          "notedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FollowUp": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "patientName",
+          "patientPhone",
+          "origin",
+          "dueDate",
+          "reason",
+          "assignedStaff",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "patientPhone": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null for bulk campaigns"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "encounter",
+              "bulk"
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "assignedStaff": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "contacted",
+              "resolved",
+              "requires_visit"
+            ]
+          },
+          "lastContactedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowUpNote"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FollowUpPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowUp"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EncounterRecorded": {
+        "type": "object",
+        "required": [
+          "encounter",
+          "closedVisits"
+        ],
+        "properties": {
+          "encounter": {
+            "$ref": "#/components/schemas/Encounter"
+          },
+          "followUp": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FollowUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closedVisits": {
+            "type": "integer",
+            "description": "Waiting triage visits of the patient completed by this encounter"
+          }
+        }
+      },
+      "FollowUpStatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "contacted",
+              "resolved",
+              "requires_visit"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FollowUpBulkRequest": {
+        "type": "object",
+        "required": [
+          "patientIds",
+          "dueDate",
+          "reason",
+          "assignedStaff"
+        ],
+        "properties": {
+          "patientIds": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            }
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assignedStaff": {
+            "type": "string",
+            "minLength": 1
+          },
+          "groupName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FollowUpBulkResult": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowUp"
+            }
           }
         }
       },

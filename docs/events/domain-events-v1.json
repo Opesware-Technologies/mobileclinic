@@ -66,33 +66,23 @@
     ],
     "outpatient_clinical": [
       {
-        "eventType": "outpatient_clinical.encounter.created",
-        "aggregateType": "encounter",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "outpatient_clinical.encounter.updated",
-        "aggregateType": "encounter",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "outpatient_clinical.preconsult.created",
+        "eventType": "outpatient_clinical.preconsult.recorded",
         "aggregateType": "preconsult",
         "schemaVersion": 1
       },
       {
-        "eventType": "outpatient_clinical.preconsult.updated",
-        "aggregateType": "preconsult",
+        "eventType": "outpatient_clinical.encounter.recorded",
+        "aggregateType": "encounter",
         "schemaVersion": 1
       },
       {
-        "eventType": "outpatient_clinical.follow-up.created",
-        "aggregateType": "follow-up",
+        "eventType": "outpatient_clinical.follow_up.created",
+        "aggregateType": "follow_up",
         "schemaVersion": 1
       },
       {
-        "eventType": "outpatient_clinical.follow-up.updated",
-        "aggregateType": "follow-up",
+        "eventType": "outpatient_clinical.follow_up.status_changed",
+        "aggregateType": "follow_up",
         "schemaVersion": 1
       }
     ],
