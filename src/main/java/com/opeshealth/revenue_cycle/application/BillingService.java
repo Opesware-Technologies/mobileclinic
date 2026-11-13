@@ -35,9 +35,15 @@ public class BillingService {
     private final Clock clock;
     private final long invoiceStart;
     private final long paymentStart;
+    private final CashRepository cash;
 
     public BillingService(TenantScopedTransactions tx, RevenueRepository repo, PatientDirectory patients, RevenueEvents events, IdempotencyKeys idempotency, Clock clock, long invoiceStart, long paymentStart) {
-        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock; this.invoiceStart = invoiceStart; this.paymentStart = paymentStart;
+        this(tx, repo, patients, events, idempotency, clock, invoiceStart, paymentStart, null);
+    }
+
+    /** With a cash repository, a payment is attributed to the recording cashier's open shift and tallied there (D40). */
+    public BillingService(TenantScopedTransactions tx, RevenueRepository repo, PatientDirectory patients, RevenueEvents events, IdempotencyKeys idempotency, Clock clock, long invoiceStart, long paymentStart, CashRepository cash) {
+        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock; this.invoiceStart = invoiceStart; this.paymentStart = paymentStart; this.cash = cash;
     }
 
     public Invoice createInvoice(TenantContext ctx, InvoiceInput in, String idempotencyKey) {
@@ -97,8 +103,15 @@ public class BillingService {
                 throw new RevenueException(Kind.INVALID, "this payment reference was already recorded");
             }
             long seq = repo.nextSequence(ctx.tenantId(), before.facilityId(), "payment", year, paymentStart);
-            Payment p = valid(() -> new Payment(UUID.randomUUID().toString(), before.facilityId(), "PAY-" + year + "-" + String.format("%03d", seq), before.id(), in.amount(), in.method(), blankToNull(in.provider()), ref, now, ctx.actorId()));
+            var shift = cash == null ? java.util.Optional.<com.opeshealth.revenue_cycle.domain.Cash.Shift>empty() : cash.findOpenShiftOf(ctx.tenantId(), ctx.actorId(), true);
+            Payment p = valid(() -> new Payment(UUID.randomUUID().toString(), before.facilityId(), "PAY-" + year + "-" + String.format("%03d", seq), before.id(), in.amount(), in.method(), blankToNull(in.provider()), ref, now, ctx.actorId(),
+                    shift.map(com.opeshealth.revenue_cycle.domain.Cash.Shift::id).orElse(null)));
             repo.insertPayment(ctx.tenantId(), p);
+            if (shift.isPresent()) {
+                var s = shift.get();
+                var tallied = valid(() -> s.withPayment(com.opeshealth.revenue_cycle.domain.Cash.TenderKind.of(in.method(), p.provider()), p.amount()));
+                if (!cash.saveShift(ctx.tenantId(), s, tallied)) throw new RevenueException(Kind.VERSION_CONFLICT, "cashier shift changed concurrently");
+            }
             if (!repo.saveInvoice(ctx.tenantId(), before, after)) throw new RevenueException(Kind.VERSION_CONFLICT, "invoice changed concurrently");
             events.publish(ctx, p.facilityId(), p.id(), "payment", "revenue_cycle.payment.recorded", "{\"paymentId\":\"" + p.id() + "\",\"invoiceId\":\"" + before.id() + "\",\"amount\":" + p.amount() + ",\"invoiceStatus\":\"" + after.status().db() + "\"}");
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());

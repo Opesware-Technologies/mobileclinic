@@ -437,7 +437,8 @@ def typed_revenue_cycle(paths, schemas):
     schemas["PaymentRequest"] = {"type": "object", "required": ["amount", "method"], "properties": {"amount": {**xaf(), "minimum": 1, "description": "Whole XAF; cannot exceed the balance due"}, "method": s_("string", enum=meth), "provider": nul("string", description="MTN, Orange, AXA, CNPS..."),
         "reference": nul("string", description="Required for non-cash; unique per method and provider")}}
     schemas["Payment"] = {"type": "object", "required": ["id", "paymentNumber", "invoiceId", "amount", "method", "paidAt"], "properties": {"id": s_("string"), "facilityId": nul("string"), "paymentNumber": s_("string", description="PAY-YYYY-NNN; first number configurable (TypeScript seeded 101)"),
-        "invoiceId": s_("string"), "amount": xaf(), "method": s_("string", enum=meth), "provider": nul("string"), "reference": s_("string"), "paidAt": s_("string", format="date-time")}}
+        "invoiceId": s_("string"), "amount": xaf(), "method": s_("string", enum=meth), "provider": nul("string"), "reference": s_("string"), "paidAt": s_("string", format="date-time"),
+        "shiftId": nul("string", description="The recording cashier's open shift, if any (cash/MTN/Orange/insurance totals accrue there)")}}
     page("PaymentPage", "Payment")
     err = {"default": {"$ref": "#/components/responses/Problem"}}
     bad = {"400": {"$ref": "#/components/responses/Problem"}}
@@ -510,6 +511,70 @@ def typed_programs_and_alerts(paths, schemas):
     crud("/api/v1/public-health/public-health-alerts", ["public_health"], "public-health-surveillance", "PublicHealthAlert", "PublicHealthAlerts", "PublicHealthAlertRequest", "PublicHealthAlert", "PublicHealthAlertPage",
          [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}, {"name": "severity", "in": "query", "schema": s_("string", enum=sev)}, {"name": "region", "in": "query", "schema": s_("string")}],
          "Admin only (placeholder). Published once; the published date is set by the server.")
+
+
+def typed_cash(paths, schemas):
+    """Typed payer conventions, letters of guarantee (PEC) and cashier shifts (Pass 3C-3). Same flag as billing (api.revenue_cycle, default OFF). CLINICAL-RISK flag: billing. Whole XAF."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    pt = ["national_social_security", "private_insurer", "mutuelle_de_sante", "csu_uhc", "ngo_sponsor"]
+    ch = ["API_REST", "EDI_837", "PAPER_BORDEREAU", "PORTAL"]
+    cs = ["active", "pending", "suspended", "expired"]
+    pct = lambda: s_("integer", minimum=0, maximum=100)
+    schemas["PayerConventionRequest"] = {"type": "object", "required": ["payerName", "payerType", "negotiatedDiscountPct", "defaultCoPayPct", "annualCeilingPerBeneficiaryXaf", "claimSubmissionChannel", "paymentTermsDays", "validFrom", "validUntil"], "properties": {
+        "payerName": s_("string", minLength=1), "payerType": s_("string", enum=pt), "negotiatedDiscountPct": pct(), "defaultCoPayPct": pct(), "annualCeilingPerBeneficiaryXaf": xaf(), "claimSubmissionChannel": s_("string", enum=ch),
+        "paymentTermsDays": s_("integer", minimum=0), "validFrom": s_("string", format="date"), "validUntil": s_("string", format="date"), "status": s_("string", enum=cs, default="active"), "contactPerson": nul("string"), "contactPhone": nul("string")}}
+    schemas["PayerConvention"] = {"type": "object", "required": ["id", "conventionCode", "payerName", "payerType", "status", "version"], "properties": {"id": s_("string"), "conventionCode": s_("string", description="CONV-CMR-YYYY-NN, tenant-wide from 1"),
+        "payerName": s_("string"), "payerType": s_("string", enum=pt), "negotiatedDiscountPct": pct(), "defaultCoPayPct": pct(), "annualCeilingPerBeneficiaryXaf": xaf(), "claimSubmissionChannel": s_("string", enum=ch),
+        "paymentTermsDays": s_("integer"), "validFrom": s_("string", format="date"), "validUntil": s_("string", format="date"), "status": s_("string", enum=cs), "contactPerson": nul("string"), "contactPhone": nul("string"), "version": s_("integer", format="int64")}}
+    page("PayerConventionPage", "PayerConvention")
+    svc = ["consultation", "laboratory", "pharmacy", "inpatient_bed", "procedure", "imaging"]
+    ls = ["active", "exhausted", "expired", "revoked"]
+    schemas["LetterOfGuaranteeRequest"] = {"type": "object", "required": ["patientId", "conventionId", "coveragePct", "ceilingAmountXaf", "coveredServices", "issuedAt", "expiresAt"], "properties": {"patientId": s_("string"), "conventionId": s_("string"),
+        "coveragePct": pct(), "ceilingAmountXaf": xaf(), "coveredServices": {**arr(s_("string", enum=svc)), "minItems": 1}, "issuedAt": s_("string", format="date"), "expiresAt": s_("string", format="date"), "diagnosisCode": nul("string"), "notes": nul("string")}}
+    schemas["LetterOfGuarantee"] = {"type": "object", "required": ["id", "pecNumber", "patientId", "conventionId", "coveragePct", "ceilingAmountXaf", "consumedAmountXaf", "remainingAmountXaf", "status", "version"], "properties": {"id": s_("string"),
+        "facilityId": nul("string"), "pecNumber": s_("string", description="PEC-CM-YYYY-NNNN, tenant-wide, first number 8841 (TypeScript seed)"), "patientId": s_("string"), "patientName": s_("string"), "conventionId": s_("string"), "payerName": s_("string"),
+        "coveragePct": pct(), "ceilingAmountXaf": xaf(), "consumedAmountXaf": xaf(), "remainingAmountXaf": xaf(), "coveredServices": arr(s_("string", enum=svc)), "issuedAt": s_("string", format="date"), "expiresAt": s_("string", format="date"),
+        "diagnosisCode": nul("string"), "status": s_("string", enum=ls), "notes": nul("string"), "version": s_("integer", format="int64")}}
+    page("LetterOfGuaranteePage", "LetterOfGuarantee")
+    schemas["PecConsumeRequest"] = {"type": "object", "required": ["amountXaf"], "properties": {"amountXaf": {**xaf(), "minimum": 1, "description": "Cannot exceed the remaining ceiling"}, "reference": nul("string")}}
+    ss = ["open", "closed_balanced", "closed_variance"]
+    schemas["CashierShiftRequest"] = {"type": "object", "required": ["deskName", "openingFloatXaf"], "properties": {"facilityId": nul("string"), "cashierName": nul("string", description="Defaults to the authenticated actor"), "deskName": s_("string", minLength=1),
+        "openingFloatXaf": xaf(), "notes": nul("string")}}
+    schemas["CashierShift"] = {"type": "object", "required": ["id", "shiftCode", "status", "openingFloatXaf", "cashCollectedXaf", "expectedClosingCashXaf", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"),
+        "shiftCode": s_("string", description="CSH-YYYYMMDD-NN per facility and day"), "cashierName": s_("string"), "deskName": s_("string"), "openedAt": s_("string", format="date-time"), "closedAt": nul("string", format="date-time"), "status": s_("string", enum=ss),
+        "openingFloatXaf": xaf(), "cashCollectedXaf": xaf(), "mtnMomoCollectedXaf": xaf(), "orangeMoneyCollectedXaf": xaf(), "insurancePecVouchersXaf": xaf(), "refundsDisbursedXaf": xaf(description="No refund workflow exists yet; always 0"),
+        "expectedClosingCashXaf": xaf(description="opening float + cash collected - refunds"), "countedPhysicalCashXaf": nul("integer", format="int64"), "varianceXaf": nul("integer", format="int64", description="counted - expected"), "supervisorSignOff": nul("string"),
+        "notes": nul("string"), "version": s_("integer", format="int64")}}
+    page("CashierShiftPage", "CashierShift")
+    schemas["CloseCashierShiftRequest"] = {"type": "object", "required": ["countedPhysicalCashXaf", "supervisorSignOff"], "properties": {"countedPhysicalCashXaf": xaf(), "supervisorSignOff": s_("string", minLength=1), "notes": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["revenue_cycle"], "billing-payments"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/revenue-cycle"
+    def crud(path, single, plural, req, item, pg, filters, desc):
+        paths[base + path] = {
+            "get": {"tags": tag, "operationId": "list" + plural, "x-opes-product": prod, "parameters": filters + cl, "responses": {**jok("200", "Page", ref(pg)), **bad, **err}},
+            "post": {"tags": tag, "operationId": single[0], "x-opes-product": prod, "description": desc, "parameters": [idp], "requestBody": jbody(req), "responses": {**jok("201", "Created", ref(item)), **bad, **forb, **nf, **err}}}
+        paths[base + path + "/{id}"] = {"get": {"tags": tag, "operationId": "get" + single[1], "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref(item)), **nf, **err}}}
+    crud("/payer-conventions", ("registerPayerConvention", "PayerConvention"), "PayerConventions", "PayerConventionRequest", "PayerConvention", "PayerConventionPage", [{"name": "status", "in": "query", "schema": s_("string", enum=cs)}],
+         "CLINICAL-RISK (billing). Admin only (placeholder). Registered once; the code is assigned by the server.")
+    crud("/letters-of-guarantee", ("issueLetterOfGuarantee", "LetterOfGuarantee"), "LettersOfGuarantee", "LetterOfGuaranteeRequest", "LetterOfGuarantee", "LetterOfGuaranteePage",
+         [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=ls)}], "CLINICAL-RISK (billing). Admin only (placeholder). Starts active with nothing consumed.")
+    paths[base + "/letters-of-guarantee/{id}/consumptions"] = {"post": {"tags": tag, "operationId": "consumeLetterOfGuarantee", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Only an active, unexpired letter; the amount cannot exceed the remaining ceiling (TypeScript silently clamped it); reaching the ceiling exhausts the letter.",
+        "parameters": [pid], "requestBody": jbody("PecConsumeRequest"), "responses": {**jok("200", "Consumed", ref("LetterOfGuarantee")), **bad, **forb, **nf, **err}}}
+    crud("/cashier-shifts", ("openCashierShift", "CashierShift"), "CashierShifts", "CashierShiftRequest", "CashierShift", "CashierShiftPage", [{"name": "status", "in": "query", "schema": s_("string", enum=ss)}],
+         "CLINICAL-RISK (billing). Opens the calling cashier's shift (one open shift per cashier); their payments accrue to it.")
+    paths[base + "/cashier-shifts/{id}/close"] = {"post": {"tags": tag, "operationId": "closeCashierShift", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.",
+        "parameters": [pid], "requestBody": jbody("CloseCashierShiftRequest"), "responses": {**jok("200", "Closed", ref("CashierShift")), **bad, **forb, **nf, **err}}}
 
 
 def build():
@@ -588,6 +653,7 @@ def build():
     typed_diagnostics(paths, schemas)
     typed_inpatient_acute(paths, schemas)
     typed_revenue_cycle(paths, schemas)
+    typed_cash(paths, schemas)
     typed_programs_and_alerts(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
@@ -671,7 +737,7 @@ def build():
         ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
         ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
-    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment")]]
+    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]

@@ -1,3 +1,5 @@
+# SESSION UPDATE (3C-3): conventions, letters of guarantee and cashier shifts typed on `agent/3c-03-pec-cashier` (D40), stacked on payroll parity #45. Next: patient_engagement (templates, SMS, messages), governance/forms/terminology, payslip persistence, hospital_operations, research, analytics; outpatient data migration.
+
 # SESSION UPDATE (3C-2): specialties + public_health typed on `agent/3c-02-specialties` (D38), stacked on revenue_cycle #43. Next: patient_engagement, hospital_operations, workforce, governance, research_ctms, analytics_ai; outpatient data migration.
 
 # SESSION UPDATE (revenue cycle 3C-1): invoices + payments typed on `agent/3c-01-revenue-cycle` (D37), stacked on outpatient sync #42. Next: specialties/public_health, patient_engagement, hospital_operations, workforce, governance, research, analytics; outpatient data migration.

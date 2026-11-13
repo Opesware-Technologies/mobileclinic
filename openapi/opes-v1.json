@@ -5499,6 +5499,542 @@
         "summary": "getPayment"
       }
     },
+    "/api/v1/revenue-cycle/payer-conventions": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listPayerConventions",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "pending",
+                "suspended",
+                "expired"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerConventionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPayerConventions"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "registerPayerConvention",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing). Admin only (placeholder). Registered once; the code is assigned by the server.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayerConventionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerConvention"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "registerPayerConvention"
+      }
+    },
+    "/api/v1/revenue-cycle/payer-conventions/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getPayerConvention",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayerConvention"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPayerConvention"
+      }
+    },
+    "/api/v1/revenue-cycle/letters-of-guarantee": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listLettersOfGuarantee",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "exhausted",
+                "expired",
+                "revoked"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterOfGuaranteePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLettersOfGuarantee"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "issueLetterOfGuarantee",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing). Admin only (placeholder). Starts active with nothing consumed.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LetterOfGuaranteeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterOfGuarantee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issueLetterOfGuarantee"
+      }
+    },
+    "/api/v1/revenue-cycle/letters-of-guarantee/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getLetterOfGuarantee",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterOfGuarantee"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getLetterOfGuarantee"
+      }
+    },
+    "/api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "consumeLetterOfGuarantee",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing). Only an active, unexpired letter; the amount cannot exceed the remaining ceiling (TypeScript silently clamped it); reaching the ceiling exhausts the letter.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PecConsumeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Consumed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterOfGuarantee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "consumeLetterOfGuarantee"
+      }
+    },
+    "/api/v1/revenue-cycle/cashier-shifts": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listCashierShifts",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed_balanced",
+                "closed_variance"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShiftPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCashierShifts"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "openCashierShift",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing). Opens the calling cashier's shift (one open shift per cashier); their payments accrue to it.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashierShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "openCashierShift"
+      }
+    },
+    "/api/v1/revenue-cycle/cashier-shifts/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getCashierShift",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShift"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCashierShift"
+      }
+    },
+    "/api/v1/revenue-cycle/cashier-shifts/{id}/close": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "closeCashierShift",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCashierShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "closeCashierShift"
+      }
+    },
     "/api/v1/specialties/pregnancy-records": {
       "get": {
         "tags": [
@@ -10463,6 +10999,13 @@
           "paidAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "shiftId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The recording cashier's open shift, if any (cash/MTN/Orange/insurance totals accrue there)"
           }
         }
       },
@@ -10479,6 +11022,635 @@
             }
           },
           "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PayerConventionRequest": {
+        "type": "object",
+        "required": [
+          "payerName",
+          "payerType",
+          "negotiatedDiscountPct",
+          "defaultCoPayPct",
+          "annualCeilingPerBeneficiaryXaf",
+          "claimSubmissionChannel",
+          "paymentTermsDays",
+          "validFrom",
+          "validUntil"
+        ],
+        "properties": {
+          "payerName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "payerType": {
+            "type": "string",
+            "enum": [
+              "national_social_security",
+              "private_insurer",
+              "mutuelle_de_sante",
+              "csu_uhc",
+              "ngo_sponsor"
+            ]
+          },
+          "negotiatedDiscountPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "defaultCoPayPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "annualCeilingPerBeneficiaryXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "claimSubmissionChannel": {
+            "type": "string",
+            "enum": [
+              "API_REST",
+              "EDI_837",
+              "PAPER_BORDEREAU",
+              "PORTAL"
+            ]
+          },
+          "paymentTermsDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "pending",
+              "suspended",
+              "expired"
+            ],
+            "default": "active"
+          },
+          "contactPerson": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contactPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PayerConvention": {
+        "type": "object",
+        "required": [
+          "id",
+          "conventionCode",
+          "payerName",
+          "payerType",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conventionCode": {
+            "type": "string",
+            "description": "CONV-CMR-YYYY-NN, tenant-wide from 1"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "payerType": {
+            "type": "string",
+            "enum": [
+              "national_social_security",
+              "private_insurer",
+              "mutuelle_de_sante",
+              "csu_uhc",
+              "ngo_sponsor"
+            ]
+          },
+          "negotiatedDiscountPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "defaultCoPayPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "annualCeilingPerBeneficiaryXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "claimSubmissionChannel": {
+            "type": "string",
+            "enum": [
+              "API_REST",
+              "EDI_837",
+              "PAPER_BORDEREAU",
+              "PORTAL"
+            ]
+          },
+          "paymentTermsDays": {
+            "type": "integer"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "pending",
+              "suspended",
+              "expired"
+            ]
+          },
+          "contactPerson": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contactPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PayerConventionPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayerConvention"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LetterOfGuaranteeRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "conventionId",
+          "coveragePct",
+          "ceilingAmountXaf",
+          "coveredServices",
+          "issuedAt",
+          "expiresAt"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "conventionId": {
+            "type": "string"
+          },
+          "coveragePct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "ceilingAmountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "coveredServices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "consultation",
+                "laboratory",
+                "pharmacy",
+                "inpatient_bed",
+                "procedure",
+                "imaging"
+              ]
+            },
+            "minItems": 1
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "diagnosisCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LetterOfGuarantee": {
+        "type": "object",
+        "required": [
+          "id",
+          "pecNumber",
+          "patientId",
+          "conventionId",
+          "coveragePct",
+          "ceilingAmountXaf",
+          "consumedAmountXaf",
+          "remainingAmountXaf",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pecNumber": {
+            "type": "string",
+            "description": "PEC-CM-YYYY-NNNN, tenant-wide, first number 8841 (TypeScript seed)"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "conventionId": {
+            "type": "string"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "coveragePct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "ceilingAmountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "consumedAmountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "remainingAmountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "coveredServices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "consultation",
+                "laboratory",
+                "pharmacy",
+                "inpatient_bed",
+                "procedure",
+                "imaging"
+              ]
+            }
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "diagnosisCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "exhausted",
+              "expired",
+              "revoked"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LetterOfGuaranteePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LetterOfGuarantee"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PecConsumeRequest": {
+        "type": "object",
+        "required": [
+          "amountXaf"
+        ],
+        "properties": {
+          "amountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Cannot exceed the remaining ceiling"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CashierShiftRequest": {
+        "type": "object",
+        "required": [
+          "deskName",
+          "openingFloatXaf"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cashierName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Defaults to the authenticated actor"
+          },
+          "deskName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "openingFloatXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CashierShift": {
+        "type": "object",
+        "required": [
+          "id",
+          "shiftCode",
+          "status",
+          "openingFloatXaf",
+          "cashCollectedXaf",
+          "expectedClosingCashXaf",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shiftCode": {
+            "type": "string",
+            "description": "CSH-YYYYMMDD-NN per facility and day"
+          },
+          "cashierName": {
+            "type": "string"
+          },
+          "deskName": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed_balanced",
+              "closed_variance"
+            ]
+          },
+          "openingFloatXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "cashCollectedXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "mtnMomoCollectedXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "orangeMoneyCollectedXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "insurancePecVouchersXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "refundsDisbursedXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "No refund workflow exists yet; always 0"
+          },
+          "expectedClosingCashXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "opening float + cash collected - refunds"
+          },
+          "countedPhysicalCashXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "varianceXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "counted - expected"
+          },
+          "supervisorSignOff": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CashierShiftPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashierShift"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CloseCashierShiftRequest": {
+        "type": "object",
+        "required": [
+          "countedPhysicalCashXaf",
+          "supervisorSignOff"
+        ],
+        "properties": {
+          "countedPhysicalCashXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "supervisorSignOff": {
+            "type": "string",
+            "minLength": 1
+          },
+          "notes": {
             "type": [
               "string",
               "null"

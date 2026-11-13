@@ -19,7 +19,7 @@ public final class RevenueDtos {
 
     public record PaymentRequest(long amount, String method, String provider, String reference) {}
 
-    public record PaymentView(String id, String facilityId, String paymentNumber, String invoiceId, long amount, String method, String provider, String reference, String paidAt) {}
+    public record PaymentView(String id, String facilityId, String paymentNumber, String invoiceId, long amount, String method, String provider, String reference, String paidAt, String shiftId) {}
 
     public record PaymentPage(List<PaymentView> items, String nextCursor) {}
 
@@ -30,6 +30,42 @@ public final class RevenueDtos {
     }
 
     public static PaymentView view(Payment p) {
-        return new PaymentView(p.id(), p.facilityId(), p.paymentNumber(), p.invoiceId(), p.amount(), p.method().db(), p.provider(), p.reference(), p.paidAt().toString());
+        return new PaymentView(p.id(), p.facilityId(), p.paymentNumber(), p.invoiceId(), p.amount(), p.method().db(), p.provider(), p.reference(), p.paidAt().toString(), p.shiftId());
+    }
+
+    // ---- conventions, letters of guarantee, cashier shifts (D40)
+    public record ConventionRequest(String payerName, String payerType, int negotiatedDiscountPct, int defaultCoPayPct, long annualCeilingPerBeneficiaryXaf, String claimSubmissionChannel, int paymentTermsDays,
+                                    String validFrom, String validUntil, String status, String contactPerson, String contactPhone) {}
+    public record ConventionView(String id, String conventionCode, String payerName, String payerType, int negotiatedDiscountPct, int defaultCoPayPct, long annualCeilingPerBeneficiaryXaf, String claimSubmissionChannel,
+                                 int paymentTermsDays, String validFrom, String validUntil, String status, String contactPerson, String contactPhone, long version) {}
+    public record ConventionPage(List<ConventionView> items, String nextCursor) {}
+
+    public record LetterRequest(String patientId, String conventionId, int coveragePct, long ceilingAmountXaf, List<String> coveredServices, String issuedAt, String expiresAt, String diagnosisCode, String notes) {}
+    public record ConsumeRequest(long amountXaf, String reference) {}
+    public record LetterView(String id, String facilityId, String pecNumber, String patientId, String patientName, String conventionId, String payerName, int coveragePct, long ceilingAmountXaf, long consumedAmountXaf,
+                             long remainingAmountXaf, List<String> coveredServices, String issuedAt, String expiresAt, String diagnosisCode, String status, String notes, long version) {}
+    public record LetterPage(List<LetterView> items, String nextCursor) {}
+
+    public record ShiftRequest(String facilityId, String cashierName, String deskName, long openingFloatXaf, String notes) {}
+    public record CloseShiftRequest(long countedPhysicalCashXaf, String supervisorSignOff, String notes) {}
+    public record ShiftView(String id, String facilityId, String shiftCode, String cashierName, String deskName, String openedAt, String closedAt, String status, long openingFloatXaf, long cashCollectedXaf,
+                            long mtnMomoCollectedXaf, long orangeMoneyCollectedXaf, long insurancePecVouchersXaf, long refundsDisbursedXaf, long expectedClosingCashXaf, Long countedPhysicalCashXaf, Long varianceXaf,
+                            String supervisorSignOff, String notes, long version) {}
+    public record ShiftPage(List<ShiftView> items, String nextCursor) {}
+
+    public static ConventionView view(com.opeshealth.revenue_cycle.domain.Cash.Convention c) {
+        return new ConventionView(c.id(), c.code(), c.payerName(), c.payerType().db(), c.negotiatedDiscountPct(), c.defaultCoPayPct(), c.annualCeilingPerBeneficiaryXaf(), c.channel().db(), c.paymentTermsDays(),
+                c.validFrom().toString(), c.validUntil().toString(), c.status().db(), c.contactPerson(), c.contactPhone(), c.version());
+    }
+
+    public static LetterView view(com.opeshealth.revenue_cycle.domain.Cash.Letter l) {
+        return new LetterView(l.id(), l.facilityId(), l.pecNumber(), l.patientId(), l.patientName(), l.conventionId(), l.payerName(), l.coveragePct(), l.ceilingAmountXaf(), l.consumedAmountXaf(), l.remainingXaf(),
+                l.coveredServices().stream().map(com.opeshealth.revenue_cycle.domain.Cash.Service::db).toList(), l.issuedAt().toString(), l.expiresAt().toString(), l.diagnosisCode(), l.status().db(), l.notes(), l.version());
+    }
+
+    public static ShiftView view(com.opeshealth.revenue_cycle.domain.Cash.Shift s) {
+        return new ShiftView(s.id(), s.facilityId(), s.shiftCode(), s.cashierName(), s.deskName(), s.openedAt().toString(), s.closedAt() == null ? null : s.closedAt().toString(), s.status().db(), s.openingFloatXaf(),
+                s.cashCollectedXaf(), s.mtnMomoCollectedXaf(), s.orangeMoneyCollectedXaf(), s.insurancePecVouchersXaf(), s.refundsDisbursedXaf(), s.expectedClosingCashXaf(), s.countedPhysicalCashXaf(), s.varianceXaf(),
+                s.supervisorSignOff(), s.notes(), s.version());
     }
 }

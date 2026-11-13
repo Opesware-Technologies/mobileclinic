@@ -2,7 +2,10 @@ package com.opeshealth.revenue_cycle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.opeshealth.revenue_cycle.api.CashierShiftsController;
 import com.opeshealth.revenue_cycle.api.InvoicesController;
+import com.opeshealth.revenue_cycle.api.LettersOfGuaranteeController;
+import com.opeshealth.revenue_cycle.api.PayerConventionsController;
 import com.opeshealth.revenue_cycle.api.PaymentsController;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -20,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RevenueContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {InvoicesController.class, PaymentsController.class}) {
+        for (Class<?> c : new Class<?>[] {InvoicesController.class, PaymentsController.class, PayerConventionsController.class, LettersOfGuaranteeController.class, CashierShiftsController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -44,8 +47,8 @@ class RevenueContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(7);
-        for (String create : new String[] {"/api/v1/revenue-cycle/invoices", "/api/v1/revenue-cycle/invoices/{id}/payments"}) {
+        assertThat(declared).hasSize(18);
+        for (String create : new String[] {"/api/v1/revenue-cycle/invoices", "/api/v1/revenue-cycle/invoices/{id}/payments", "/api/v1/revenue-cycle/payer-conventions", "/api/v1/revenue-cycle/letters-of-guarantee", "/api/v1/revenue-cycle/cashier-shifts"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
     }

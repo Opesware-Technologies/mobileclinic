@@ -82,7 +82,7 @@ public final class Billing {
         }
     }
 
-    public record Payment(String id, String facilityId, String paymentNumber, String invoiceId, long amount, Method method, String provider, String reference, Instant paidAt, String recordedByActor) {
+    public record Payment(String id, String facilityId, String paymentNumber, String invoiceId, long amount, Method method, String provider, String reference, Instant paidAt, String recordedByActor, String shiftId) {
         public Payment {
             if (amount <= 0) throw new BillingValidationException("payment amount must be positive");
             if (method == null) throw new BillingValidationException("payment method is required");

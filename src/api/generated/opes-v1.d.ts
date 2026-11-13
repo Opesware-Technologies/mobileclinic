@@ -1475,6 +1475,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/payer-conventions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPayerConventions */
+        get: operations["listPayerConventions"];
+        put?: never;
+        /**
+         * registerPayerConvention
+         * @description CLINICAL-RISK (billing). Admin only (placeholder). Registered once; the code is assigned by the server.
+         */
+        post: operations["registerPayerConvention"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payer-conventions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPayerConvention */
+        get: operations["getPayerConvention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/letters-of-guarantee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listLettersOfGuarantee */
+        get: operations["listLettersOfGuarantee"];
+        put?: never;
+        /**
+         * issueLetterOfGuarantee
+         * @description CLINICAL-RISK (billing). Admin only (placeholder). Starts active with nothing consumed.
+         */
+        post: operations["issueLetterOfGuarantee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/letters-of-guarantee/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getLetterOfGuarantee */
+        get: operations["getLetterOfGuarantee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * consumeLetterOfGuarantee
+         * @description CLINICAL-RISK (billing). Only an active, unexpired letter; the amount cannot exceed the remaining ceiling (TypeScript silently clamped it); reaching the ceiling exhausts the letter.
+         */
+        post: operations["consumeLetterOfGuarantee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/cashier-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listCashierShifts */
+        get: operations["listCashierShifts"];
+        put?: never;
+        /**
+         * openCashierShift
+         * @description CLINICAL-RISK (billing). Opens the calling cashier's shift (one open shift per cashier); their payments accrue to it.
+         */
+        post: operations["openCashierShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/cashier-shifts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getCashierShift */
+        get: operations["getCashierShift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/cashier-shifts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * closeCashierShift
+         * @description CLINICAL-RISK (billing). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.
+         */
+        post: operations["closeCashierShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/pregnancy-records": {
         parameters: {
             query?: never;
@@ -2829,10 +2983,221 @@ export interface components {
             reference?: string;
             /** Format: date-time */
             paidAt: string;
+            /** @description The recording cashier's open shift, if any (cash/MTN/Orange/insurance totals accrue there) */
+            shiftId?: string | null;
         };
         PaymentPage: {
             items: components["schemas"]["Payment"][];
             nextCursor?: string | null;
+        };
+        PayerConventionRequest: {
+            payerName: string;
+            /** @enum {string} */
+            payerType: "national_social_security" | "private_insurer" | "mutuelle_de_sante" | "csu_uhc" | "ngo_sponsor";
+            negotiatedDiscountPct: number;
+            defaultCoPayPct: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            annualCeilingPerBeneficiaryXaf: number;
+            /** @enum {string} */
+            claimSubmissionChannel: "API_REST" | "EDI_837" | "PAPER_BORDEREAU" | "PORTAL";
+            paymentTermsDays: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "pending" | "suspended" | "expired";
+            contactPerson?: string | null;
+            contactPhone?: string | null;
+        };
+        PayerConvention: {
+            id: string;
+            /** @description CONV-CMR-YYYY-NN, tenant-wide from 1 */
+            conventionCode: string;
+            payerName: string;
+            /** @enum {string} */
+            payerType: "national_social_security" | "private_insurer" | "mutuelle_de_sante" | "csu_uhc" | "ngo_sponsor";
+            negotiatedDiscountPct?: number;
+            defaultCoPayPct?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            annualCeilingPerBeneficiaryXaf?: number;
+            /** @enum {string} */
+            claimSubmissionChannel?: "API_REST" | "EDI_837" | "PAPER_BORDEREAU" | "PORTAL";
+            paymentTermsDays?: number;
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validUntil?: string;
+            /** @enum {string} */
+            status: "active" | "pending" | "suspended" | "expired";
+            contactPerson?: string | null;
+            contactPhone?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PayerConventionPage: {
+            items: components["schemas"]["PayerConvention"][];
+            nextCursor?: string | null;
+        };
+        LetterOfGuaranteeRequest: {
+            patientId: string;
+            conventionId: string;
+            coveragePct: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            ceilingAmountXaf: number;
+            coveredServices: ("consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure" | "imaging")[];
+            /** Format: date */
+            issuedAt: string;
+            /** Format: date */
+            expiresAt: string;
+            diagnosisCode?: string | null;
+            notes?: string | null;
+        };
+        LetterOfGuarantee: {
+            id: string;
+            facilityId?: string | null;
+            /** @description PEC-CM-YYYY-NNNN, tenant-wide, first number 8841 (TypeScript seed) */
+            pecNumber: string;
+            patientId: string;
+            patientName?: string;
+            conventionId: string;
+            payerName?: string;
+            coveragePct: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            ceilingAmountXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            consumedAmountXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            remainingAmountXaf: number;
+            coveredServices?: ("consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure" | "imaging")[];
+            /** Format: date */
+            issuedAt?: string;
+            /** Format: date */
+            expiresAt?: string;
+            diagnosisCode?: string | null;
+            /** @enum {string} */
+            status: "active" | "exhausted" | "expired" | "revoked";
+            notes?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        LetterOfGuaranteePage: {
+            items: components["schemas"]["LetterOfGuarantee"][];
+            nextCursor?: string | null;
+        };
+        PecConsumeRequest: {
+            /**
+             * Format: int64
+             * @description Cannot exceed the remaining ceiling
+             */
+            amountXaf: number;
+            reference?: string | null;
+        };
+        CashierShiftRequest: {
+            facilityId?: string | null;
+            /** @description Defaults to the authenticated actor */
+            cashierName?: string | null;
+            deskName: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            openingFloatXaf: number;
+            notes?: string | null;
+        };
+        CashierShift: {
+            id: string;
+            facilityId?: string | null;
+            /** @description CSH-YYYYMMDD-NN per facility and day */
+            shiftCode: string;
+            cashierName?: string;
+            deskName?: string;
+            /** Format: date-time */
+            openedAt?: string;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** @enum {string} */
+            status: "open" | "closed_balanced" | "closed_variance";
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            openingFloatXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            cashCollectedXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            mtnMomoCollectedXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            orangeMoneyCollectedXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            insurancePecVouchersXaf?: number;
+            /**
+             * Format: int64
+             * @description No refund workflow exists yet; always 0
+             */
+            refundsDisbursedXaf?: number;
+            /**
+             * Format: int64
+             * @description opening float + cash collected - refunds
+             */
+            expectedClosingCashXaf: number;
+            /** Format: int64 */
+            countedPhysicalCashXaf?: number | null;
+            /**
+             * Format: int64
+             * @description counted - expected
+             */
+            varianceXaf?: number | null;
+            supervisorSignOff?: string | null;
+            notes?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        CashierShiftPage: {
+            items: components["schemas"]["CashierShift"][];
+            nextCursor?: string | null;
+        };
+        CloseCashierShiftRequest: {
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            countedPhysicalCashXaf: number;
+            supervisorSignOff: string;
+            notes?: string | null;
         };
         PregnancyRequest: {
             patientId: string;
@@ -6318,6 +6683,312 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayerConventions: {
+        parameters: {
+            query?: {
+                status?: "active" | "pending" | "suspended" | "expired";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayerConventionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerPayerConvention: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayerConventionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayerConvention"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayerConvention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayerConvention"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLettersOfGuarantee: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "active" | "exhausted" | "expired" | "revoked";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOfGuaranteePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    issueLetterOfGuarantee: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterOfGuaranteeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOfGuarantee"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLetterOfGuarantee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOfGuarantee"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    consumeLetterOfGuarantee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PecConsumeRequest"];
+            };
+        };
+        responses: {
+            /** @description Consumed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOfGuarantee"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCashierShifts: {
+        parameters: {
+            query?: {
+                status?: "open" | "closed_balanced" | "closed_variance";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShiftPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    openCashierShift: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCashierShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    closeCashierShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseCashierShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description Closed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

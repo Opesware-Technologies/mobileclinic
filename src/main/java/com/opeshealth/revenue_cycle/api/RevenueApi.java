@@ -30,4 +30,9 @@ abstract class RevenueApi {
         if (v == null) return null;
         try { return f.apply(v); } catch (IllegalArgumentException e) { throw new RevenueException(Kind.INVALID, "invalid " + what); }
     }
+
+    static java.time.LocalDate date(String v, String what) {
+        if (v == null) return null;
+        try { return java.time.LocalDate.parse(v); } catch (java.time.format.DateTimeParseException e) { throw new RevenueException(Kind.INVALID, "invalid " + what); }
+    }
 }

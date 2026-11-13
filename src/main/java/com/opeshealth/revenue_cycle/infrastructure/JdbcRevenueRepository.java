@@ -100,17 +100,17 @@ public class JdbcRevenueRepository implements RevenueRepository {
         return new Page<>(rows, next);
     }
 
-    private static final String PAY = "id, facility_id, payment_number, invoice_id, amount, method, provider, reference, paid_at, recorded_by_actor";
+    private static final String PAY = "id, facility_id, payment_number, invoice_id, amount, method, provider, reference, paid_at, recorded_by_actor, shift_id";
 
     private static Payment pay(ResultSet rs, int n) throws SQLException {
         return new Payment(rs.getString("id"), rs.getString("facility_id"), rs.getString("payment_number"), rs.getString("invoice_id"), rs.getLong("amount"), Method.fromDb(rs.getString("method")),
-                rs.getString("provider"), rs.getString("reference"), rs.getTimestamp("paid_at").toInstant(), rs.getString("recorded_by_actor"));
+                rs.getString("provider"), rs.getString("reference"), rs.getTimestamp("paid_at").toInstant(), rs.getString("recorded_by_actor"), rs.getString("shift_id"));
     }
 
     @Override
     public void insertPayment(String t, Payment p) {
-        jdbc.update("insert into revenue_cycle.payment (tenant_id, id, facility_id, payment_number, invoice_id, amount, method, provider, reference, paid_at, recorded_by_actor) values (?,?,?,?,?,?,?,?,?,?,?)",
-                t, p.id(), p.facilityId(), p.paymentNumber(), p.invoiceId(), p.amount(), p.method().db(), p.provider(), p.reference(), ts(p.paidAt()), p.recordedByActor());
+        jdbc.update("insert into revenue_cycle.payment (tenant_id, id, facility_id, payment_number, invoice_id, amount, method, provider, reference, paid_at, recorded_by_actor, shift_id) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, p.id(), p.facilityId(), p.paymentNumber(), p.invoiceId(), p.amount(), p.method().db(), p.provider(), p.reference(), ts(p.paidAt()), p.recordedByActor(), p.shiftId());
     }
 
     @Override

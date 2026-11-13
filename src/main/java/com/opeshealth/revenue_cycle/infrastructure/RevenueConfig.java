@@ -27,9 +27,17 @@ public class RevenueConfig {
     @Bean(name = "revenuePatientDirectory") PatientDirectory revenuePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
     /** Invoice/payment numbering starts are configurable placeholders (TypeScript seeded 81 / 101); see D37. */
+    @Bean com.opeshealth.revenue_cycle.application.CashRepository cashRepository(JdbcTemplate jdbc) { return new JdbcCashRepository(jdbc); }
+
     @Bean
     BillingService billingService(TenantScopedTransactions tx, RevenueRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,
-                                  @Value("${opes.revenue.invoice-start:81}") long invoiceStart, @Value("${opes.revenue.payment-start:101}") long paymentStart) {
-        return new BillingService(tx, repo, dir, events, idem, clock, invoiceStart, paymentStart);
+                                  @Value("${opes.revenue.invoice-start:81}") long invoiceStart, @Value("${opes.revenue.payment-start:101}") long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash) {
+        return new BillingService(tx, repo, dir, events, idem, clock, invoiceStart, paymentStart, cash);
+    }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.CashService cashService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.CashRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir,
+                                                                      RevenueEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.CashService(tx, repo, dir, events, idem, clock);
     }
 }

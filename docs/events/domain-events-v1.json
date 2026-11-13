@@ -233,6 +233,31 @@
         "eventType": "revenue_cycle.payment.recorded",
         "aggregateType": "payment",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.convention.registered",
+        "aggregateType": "payer_convention",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.pec.issued",
+        "aggregateType": "letter_of_guarantee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.pec.consumed",
+        "aggregateType": "letter_of_guarantee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.shift.opened",
+        "aggregateType": "cashier_shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.shift.closed",
+        "aggregateType": "cashier_shift",
+        "schemaVersion": 1
       }
     ],
     "hospital_operations": [
