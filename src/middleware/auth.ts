@@ -34,12 +34,13 @@ const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
 
 /**
  * In production (or when STRICT_FIREBASE_AUTH=true), unverified header fallbacks
- * (x-opes-actor-*) are strictly rejected unless ALLOW_HEADER_AUTH=true is explicitly set.
+ * (x-opes-actor-*) are rejected. ALLOW_HEADER_AUTH=true only applies outside production (demo/training).
  */
 export function isHeaderAuthAllowed(): boolean {
   if (process.env.STRICT_FIREBASE_AUTH === 'true') return false;
-  if (process.env.ALLOW_HEADER_AUTH === 'true') return true;
+  // Production never accepts unverified headers, even if ALLOW_HEADER_AUTH is set.
   if (process.env.NODE_ENV === 'production') return false;
+  if (process.env.ALLOW_HEADER_AUTH === 'true') return true;
   return true;
 }
 
