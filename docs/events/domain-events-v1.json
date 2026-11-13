@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "envelope": {
+    "eventId": "uuid",
+    "tenantId": "string",
+    "facilityId": "string|null",
+    "eventType": "string",
+    "schemaVersion": "int",
+    "occurredAt": "date-time",
+    "aggregateType": "string",
+    "aggregateId": "string",
+    "payload": "object"
+  },
+  "modules": {
+    "patient_access": [
+      {
+        "eventType": "patient_access.patient.created",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.patient.updated",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.appointment.created",
+        "aggregateType": "appointment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.appointment.updated",
+        "aggregateType": "appointment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.insurance-policy.created",
+        "aggregateType": "insurance-policy",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.insurance-policy.updated",
+        "aggregateType": "insurance-policy",
+        "schemaVersion": 1
+      }
+    ],
+    "outpatient_clinical": [
+      {
+        "eventType": "outpatient_clinical.encounter.created",
+        "aggregateType": "encounter",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.encounter.updated",
+        "aggregateType": "encounter",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.preconsult.created",
+        "aggregateType": "preconsult",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.preconsult.updated",
+        "aggregateType": "preconsult",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.follow-up.created",
+        "aggregateType": "follow-up",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.follow-up.updated",
+        "aggregateType": "follow-up",
+        "schemaVersion": 1
+      }
+    ],
+    "orders_medication": [
+      {
+        "eventType": "orders_medication.medication-order.created",
+        "aggregateType": "medication-order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.medication-order.updated",
+        "aggregateType": "medication-order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.prescription.created",
+        "aggregateType": "prescription",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.prescription.updated",
+        "aggregateType": "prescription",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.dispensation.created",
+        "aggregateType": "dispensation",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.dispensation.updated",
+        "aggregateType": "dispensation",
+        "schemaVersion": 1
+      }
+    ],
+    "diagnostics": [
+      {
+        "eventType": "diagnostics.lab-order.created",
+        "aggregateType": "lab-order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab-order.updated",
+        "aggregateType": "lab-order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.radiology-study.created",
+        "aggregateType": "radiology-study",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.radiology-study.updated",
+        "aggregateType": "radiology-study",
+        "schemaVersion": 1
+      }
+    ],
+    "inpatient_acute": [
+      {
+        "eventType": "inpatient_acute.admission.created",
+        "aggregateType": "admission",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.admission.updated",
+        "aggregateType": "admission",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.bed.created",
+        "aggregateType": "bed",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.bed.updated",
+        "aggregateType": "bed",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.nursing-note.created",
+        "aggregateType": "nursing-note",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.nursing-note.updated",
+        "aggregateType": "nursing-note",
+        "schemaVersion": 1
+      }
+    ],
+    "specialties": [
+      {
+        "eventType": "specialties.pregnancy-record.created",
+        "aggregateType": "pregnancy-record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "specialties.pregnancy-record.updated",
+        "aggregateType": "pregnancy-record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "specialties.hiv-program-record.created",
+        "aggregateType": "hiv-program-record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "specialties.hiv-program-record.updated",
+        "aggregateType": "hiv-program-record",
+        "schemaVersion": 1
+      }
+    ],
+    "public_health": [
+      {
+        "eventType": "public_health.public-health-alert.created",
+        "aggregateType": "public-health-alert",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "public_health.public-health-alert.updated",
+        "aggregateType": "public-health-alert",
+        "schemaVersion": 1
+      }
+    ],
+    "patient_engagement": [
+      {
+        "eventType": "patient_engagement.message.created",
+        "aggregateType": "message",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.message.updated",
+        "aggregateType": "message",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.sms-log.created",
+        "aggregateType": "sms-log",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.sms-log.updated",
+        "aggregateType": "sms-log",
+        "schemaVersion": 1
+      }
+    ],
+    "revenue_cycle": [
+      {
+        "eventType": "revenue_cycle.invoice.created",
+        "aggregateType": "invoice",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.invoice.updated",
+        "aggregateType": "invoice",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.payment.created",
+        "aggregateType": "payment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.payment.updated",
+        "aggregateType": "payment",
+        "schemaVersion": 1
+      }
+    ],
+    "hospital_operations": [
+      {
+        "eventType": "hospital_operations.resource.created",
+        "aggregateType": "resource",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.resource.updated",
+        "aggregateType": "resource",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.booking.created",
+        "aggregateType": "booking",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.booking.updated",
+        "aggregateType": "booking",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.inventory-item.created",
+        "aggregateType": "inventory-item",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.inventory-item.updated",
+        "aggregateType": "inventory-item",
+        "schemaVersion": 1
+      }
+    ],
+    "workforce": [
+      {
+        "eventType": "workforce.staff-shift.created",
+        "aggregateType": "staff-shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.staff-shift.updated",
+        "aggregateType": "staff-shift",
+        "schemaVersion": 1
+      }
+    ],
+    "governance": [
+      {
+        "eventType": "governance.audit-log-entry.recorded",
+        "aggregateType": "audit-log-entry",
+        "schemaVersion": 1
+      }
+    ],
+    "research_ctms": [
+      {
+        "eventType": "research_ctms.export-job.created",
+        "aggregateType": "export-job",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.export-job.updated",
+        "aggregateType": "export-job",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.pipeline.created",
+        "aggregateType": "pipeline",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.pipeline.updated",
+        "aggregateType": "pipeline",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.licensing-agreement.created",
+        "aggregateType": "licensing-agreement",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.licensing-agreement.updated",
+        "aggregateType": "licensing-agreement",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.scrubbing-log.created",
+        "aggregateType": "scrubbing-log",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.scrubbing-log.updated",
+        "aggregateType": "scrubbing-log",
+        "schemaVersion": 1
+      }
+    ],
+    "analytics_ai": [
+      {
+        "eventType": "analytics_ai.ner-scrub-request.created",
+        "aggregateType": "ner-scrub-request",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "analytics_ai.ner-scrub-request.updated",
+        "aggregateType": "ner-scrub-request",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "analytics_ai.ai-decision.recorded",
+        "aggregateType": "ai-decision",
+        "schemaVersion": 1
+      }
+    ],
+    "platform": [
+      {
+        "eventType": "platform.sync.review_queued",
+        "aggregateType": "sync_review",
+        "schemaVersion": 1
+      }
+    ]
+  }
+}

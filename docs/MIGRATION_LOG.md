@@ -10,3 +10,4 @@
 | 5b Remove hard-coded admin email | agent/05b-remove-admin-email | draft | done | owner must set saas_admin claim first (D9) |
 | 6 Characterization tests | agent/06-characterization | draft | done (14 new tests; server.ts covered by existing serverApi.test.ts 12 tests) | quirks in CLINICAL_REVIEW_TODO |
 | 7 Sync protocol (AWAITING APPROVAL) + /api/v1/sync behind flag | agent/07-sync | draft | done, flag default off, 6 tests on real PG | design needs approval |
+| 8 OpenAPI 3.1 + events (15 modules) + generated TS client | agent/08-openapi | draft | done; redocly lint 0 errors/51 warnings; 4 contract tests | field schemas minimal placeholders |
