@@ -27,3 +27,8 @@ All module resources currently store free-form JSON (data). Required before enab
 - Plan names, quotas, rate limits, SLA numbers, response-time targets and prices (sandbox free; paid tiers) - configurable, none hard-coded.
 - Minimum deprecation notice period (placeholder in `ApiVersionPolicy`), partner terms and data-processing agreement text, certification test content.
 - Consent model for partner access to patient data (what a patient/tenant consents to, withdrawal rules) - needs privacy/legal review before any partner receives production access.
+
+## Pass 3A-2a clinical rules ported (CLINICAL-RISK; exact parity, NOT clinically validated)
+- BR-001 triage, BR-002 decision support, BR-003 NEWS2 now exist in Java with 7,700 golden vectors proving identical behaviour to the TypeScript app. Identical behaviour is not clinical validation: the thresholds, weights and recommendation texts need sign-off by the clinical owner.
+- Quirks preserved deliberately and awaiting a decision: (1) value 0 is treated as "not recorded"; (2) emergency override relies on English wording of triggers (breaks if texts are translated); (3) triage ignores age (no paediatric ranges) while decision support uses age; (4) NEWS2 lacks the specification's "any single parameter = 3" escalation; (5) CDS recommendations contain treatment advice text; (6) the hypertensive-crisis message has a lower-case "risk" mid-sentence (kept byte-for-byte).
+- Any change must update the TypeScript rules, regenerate the golden vectors (`UPDATE_GOLDEN=1`) and the Java port together; the golden test fails otherwise.
