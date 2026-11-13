@@ -3,6 +3,7 @@ package com.opeshealth.patient_access;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.opeshealth.patient_access.api.InsurancePoliciesController;
+import com.opeshealth.patient_access.api.MigrationController;
 import com.opeshealth.patient_access.api.NumberingController;
 import com.opeshealth.patient_access.api.PatientsController;
 import java.lang.reflect.Method;
@@ -27,7 +28,7 @@ class PatientAccessContractTest {
 
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {PatientsController.class, NumberingController.class, InsurancePoliciesController.class}) {
+        for (Class<?> c : new Class<?>[] {PatientsController.class, NumberingController.class, MigrationController.class, InsurancePoliciesController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 add(routes, "GET", base, m.getAnnotation(GetMapping.class) == null ? null : m.getAnnotation(GetMapping.class).value());
@@ -49,7 +50,7 @@ class PatientAccessContractTest {
         Set<String> declared = new TreeSet<>();
         for (var e : spec.get("paths").properties()) {
             if (!e.getKey().startsWith("/api/v1/patient-access/patients") && !e.getKey().startsWith("/api/v1/patient-access/insurance-policies")
-                    && !e.getKey().startsWith("/api/v1/patient-access/numbering")) continue;
+                    && !e.getKey().startsWith("/api/v1/patient-access/numbering") && !e.getKey().startsWith("/api/v1/patient-access/migrations")) continue;
             for (var op : e.getValue().properties()) {
                 declared.add(op.getKey().toUpperCase() + " " + e.getKey());
                 assertThat(op.getValue().path("x-opes-product").asString("")).as(op.getValue().path("operationId").asString() + " must belong to an API product").isNotBlank();
@@ -57,7 +58,7 @@ class PatientAccessContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(13);   // 8 patient + 5 insurance operations
+        assertThat(declared).hasSize(14);   // 6 patient + 2 numbering + 1 migration + 5 insurance operations
     }
 
     @Test

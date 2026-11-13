@@ -45,6 +45,12 @@ public class PatientAccessConfig {
         return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.verification(insurance, mapper);
     }
 
+    @Bean
+    com.opeshealth.patient_access.application.MigrationService migrationService(TenantScopedTransactions tx, PatientRepository patients, InsuranceRepository insurance,
+                                                                                PatientService.Events events, Clock clock) {
+        return new com.opeshealth.patient_access.application.MigrationService(tx, patients, insurance, events, clock);
+    }
+
     @Bean @ConditionalOnMissingBean(InsurerEligibilityPort.class)
     InsurerEligibilityPort insurerEligibilityPort() { return InsurerEligibilityPort.unconfigured(); }
 

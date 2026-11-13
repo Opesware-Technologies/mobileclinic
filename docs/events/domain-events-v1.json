@@ -44,6 +44,11 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "patient_access.migration.completed",
+        "aggregateType": "migration",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "patient_access.numbering.updated",
         "aggregateType": "numbering",
         "schemaVersion": 1

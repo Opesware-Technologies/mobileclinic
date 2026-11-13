@@ -116,6 +116,21 @@ def typed_patient_access(paths, schemas):
     paths[base + "/{id}/clinic-number"] = {"put": {"tags": tag, "operationId": "changePatientClinicNumber", "x-opes-product": prod, "description": "Admin only; audited with reason.",
                                                    "parameters": [pid, ifm], "requestBody": jbody("ClinicNumberRequest"),
                                                    "responses": {**jok("200", "Updated", ref("Patient")), "403": {"$ref": "#/components/responses/Problem"}, "412": {"$ref": "#/components/responses/Problem"}, **err}}}
+    schemas["MigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+        "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing"),
+        "data": {"type": "object", "description": "The browser export (offlineDb.exportJson()); only patients, policies and verificationLogs are read, other keys are ignored", "additionalProperties": True,
+                 "properties": {"patients": {"type": "array", "maxItems": 10000, "items": {"type": "object"}}, "policies": {"type": "array", "maxItems": 10000, "items": {"type": "object"}},
+                                "verificationLogs": {"type": "array", "maxItems": 10000, "items": {"type": "object"}}}}}}
+    schemas["MigrationEntityReport"] = {"type": "object", "required": ["entity", "source", "imported", "skippedExisting", "rejected", "sourceChecksum", "targetChecksum", "checksumMatch"], "properties": {
+        "entity": s_("string", enum=["patients", "policies", "verificationLogs"]), "source": s_("integer"), "imported": s_("integer"), "skippedExisting": s_("integer"), "rejected": s_("integer"),
+        "rejections": {"type": "array", "items": {"type": "object", "properties": {"id": nul("string"), "reason": s_("string")}}, "description": "First 200"},
+        "sourceChecksum": s_("string", description="Order-independent SHA-256 over the accepted source records"), "targetChecksum": s_("string", description="Same checksum recomputed from the database"), "checksumMatch": s_("boolean")}}
+    schemas["MigrationReport"] = {"type": "object", "required": ["runId", "dryRun", "facilityId", "entities", "reconciled"], "properties": {
+        "runId": s_("string"), "dryRun": s_("boolean"), "facilityId": s_("string"), "entities": {"type": "array", "items": ref("MigrationEntityReport")},
+        "reconciled": s_("boolean", description="True when every entity's counts add up and source and target checksums match")}}
+    paths["/api/v1/patient-access/migrations"] = {"post": {"tags": tag, "operationId": "runPatientAccessMigration", "x-opes-product": prod,
+        "description": "Admin only. Idempotent: existing ids are skipped, never overwritten; legacy clinic numbers and registration times are preserved. Each run is audited.",
+        "requestBody": jbody("MigrationRequest"), "responses": {**jok("200", "Reconciliation report", ref("MigrationReport")), "403": {"$ref": "#/components/responses/Problem"}, **err}}}
     ip = "/api/v1/patient-access/insurance-policies"
     iprod = "billing-claims"
     paths[ip] = {
@@ -274,7 +289,7 @@ def build():
     events["modules"]["patient_access"] += [
         {"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
             ("patient_access.patient.registered", "patient"), ("patient_access.patient.updated", "patient"), ("patient_access.patient.archived", "patient"),
-            ("patient_access.patient.clinic_number_changed", "patient"), ("patient_access.numbering.updated", "numbering"),
+            ("patient_access.patient.clinic_number_changed", "patient"), ("patient_access.migration.completed", "migration"), ("patient_access.numbering.updated", "numbering"),
             ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events

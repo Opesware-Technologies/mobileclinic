@@ -1177,6 +1177,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runPatientAccessMigration
+         * @description Admin only. Idempotent: existing ids are skipped, never overwritten; legacy clinic numbers and registration times are preserved. Each run is audited.
+         */
+        post: operations["runPatientAccessMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-access/insurance-policies": {
         parameters: {
             query?: never;
@@ -2031,6 +2051,49 @@ export interface components {
             /** @description Authenticated actor, never client-supplied */
             verifiedBy: string;
             isOfflineOverride: boolean;
+        };
+        MigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The browser export (offlineDb.exportJson()); only patients, policies and verificationLogs are read, other keys are ignored */
+            data: {
+                patients?: Record<string, never>[];
+                policies?: Record<string, never>[];
+                verificationLogs?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        MigrationEntityReport: {
+            /** @enum {string} */
+            entity: "patients" | "policies" | "verificationLogs";
+            source: number;
+            imported: number;
+            skippedExisting: number;
+            rejected: number;
+            /** @description First 200 */
+            rejections?: {
+                id?: string | null;
+                reason?: string;
+            }[];
+            /** @description Order-independent SHA-256 over the accepted source records */
+            sourceChecksum: string;
+            /** @description Same checksum recomputed from the database */
+            targetChecksum: string;
+            checksumMatch: boolean;
+        };
+        MigrationReport: {
+            runId: string;
+            dryRun: boolean;
+            facilityId: string;
+            entities: components["schemas"]["MigrationEntityReport"][];
+            /** @description True when every entity's counts add up and source and target checksums match */
+            reconciled: boolean;
         };
         SyncChange: {
             opId: string;
@@ -5417,6 +5480,32 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runPatientAccessMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MigrationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

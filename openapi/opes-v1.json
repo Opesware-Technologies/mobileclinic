@@ -5233,6 +5233,45 @@
         "summary": "changePatientClinicNumber"
       }
     },
+    "/api/v1/patient-access/migrations": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "runPatientAccessMigration",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only. Idempotent: existing ids are skipped, never overwritten; legacy clinic numbers and registration times are preserved. Each run is audited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runPatientAccessMigration"
+      }
+    },
     "/api/v1/patient-access/insurance-policies": {
       "get": {
         "tags": [
@@ -7989,6 +8028,147 @@
           },
           "isOfflineOverride": {
             "type": "boolean"
+          }
+        }
+      },
+      "MigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing"
+          },
+          "data": {
+            "type": "object",
+            "description": "The browser export (offlineDb.exportJson()); only patients, policies and verificationLogs are read, other keys are ignored",
+            "additionalProperties": true,
+            "properties": {
+              "patients": {
+                "type": "array",
+                "maxItems": 10000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "policies": {
+                "type": "array",
+                "maxItems": 10000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "verificationLogs": {
+                "type": "array",
+                "maxItems": 10000,
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "MigrationEntityReport": {
+        "type": "object",
+        "required": [
+          "entity",
+          "source",
+          "imported",
+          "skippedExisting",
+          "rejected",
+          "sourceChecksum",
+          "targetChecksum",
+          "checksumMatch"
+        ],
+        "properties": {
+          "entity": {
+            "type": "string",
+            "enum": [
+              "patients",
+              "policies",
+              "verificationLogs"
+            ]
+          },
+          "source": {
+            "type": "integer"
+          },
+          "imported": {
+            "type": "integer"
+          },
+          "skippedExisting": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "First 200"
+          },
+          "sourceChecksum": {
+            "type": "string",
+            "description": "Order-independent SHA-256 over the accepted source records"
+          },
+          "targetChecksum": {
+            "type": "string",
+            "description": "Same checksum recomputed from the database"
+          },
+          "checksumMatch": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MigrationReport": {
+        "type": "object",
+        "required": [
+          "runId",
+          "dryRun",
+          "facilityId",
+          "entities",
+          "reconciled"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MigrationEntityReport"
+            }
+          },
+          "reconciled": {
+            "type": "boolean",
+            "description": "True when every entity's counts add up and source and target checksums match"
           }
         }
       },

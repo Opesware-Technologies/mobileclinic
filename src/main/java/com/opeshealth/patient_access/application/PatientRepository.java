@@ -32,6 +32,13 @@ public interface PatientRepository {
 
     boolean isArchived(String tenantId, String id);
 
+    /** Raises the next value of a counter to at least {@code minNext} (never lowers it); creates it when absent. */
+    void ensureCounterAtLeast(String tenantId, String facilityId, String counterName, long minNext);
+
+    boolean clinicNumberTaken(String tenantId, String facilityId, String clinicNumber);
+
+    void saveMigrationRun(String tenantId, String runId, String facilityId, String actor, boolean dryRun, String reportJson);
+
     /** @return false when the version did not match (optimistic lock). */
     boolean update(String tenantId, Patient p, long expectedVersion);
 

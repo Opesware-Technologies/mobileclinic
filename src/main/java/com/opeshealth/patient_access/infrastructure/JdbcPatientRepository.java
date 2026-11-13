@@ -90,6 +90,26 @@ public class JdbcPatientRepository implements PatientRepository {
     }
 
     @Override
+    public void ensureCounterAtLeast(String tenantId, String facilityId, String counterName, long minNext) {
+        jdbc.update("insert into patient_access.facility_counter (tenant_id, facility_id, counter_name, next_value) values (?, ?, ?, ?) "
+                + "on conflict (tenant_id, facility_id, counter_name) do update set next_value = greatest(patient_access.facility_counter.next_value, excluded.next_value)",
+                tenantId, facilityId == null ? "" : facilityId, counterName, minNext);
+    }
+
+    @Override
+    public boolean clinicNumberTaken(String tenantId, String facilityId, String clinicNumber) {
+        Integer n = jdbc.queryForObject("select count(*) from patient_access.patient where tenant_id = ? and coalesce(facility_id,'') = ? and clinic_number = ?",
+                Integer.class, tenantId, facilityId == null ? "" : facilityId, clinicNumber);
+        return n != null && n > 0;
+    }
+
+    @Override
+    public void saveMigrationRun(String tenantId, String runId, String facilityId, String actor, boolean dryRun, String reportJson) {
+        jdbc.update("insert into patient_access.migration_run (tenant_id, id, facility_id, actor, dry_run, report) values (?,?,?,?,?,?::jsonb)",
+                tenantId, runId, facilityId, actor, dryRun, reportJson);
+    }
+
+    @Override
     public boolean isArchived(String tenantId, String id) {
         Boolean b = jdbc.queryForObject("select coalesce(bool_or(archived_at is not null), false) from patient_access.patient where tenant_id = ? and id = ?", Boolean.class, tenantId, id);
         return Boolean.TRUE.equals(b);

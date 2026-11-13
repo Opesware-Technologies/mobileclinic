@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.opeshealth.patient_access.api.InsurancePoliciesController;
+import com.opeshealth.patient_access.api.MigrationController;
 import com.opeshealth.patient_access.api.NumberingController;
 import com.opeshealth.patient_access.api.PatientAccessProblemAdvice;
 import com.opeshealth.patient_access.api.PatientsController;
@@ -70,7 +71,8 @@ class PatientAccessApiTest {
         var patientRepo = new JdbcPatientRepository(app);
         var patients = new PatientService(tx, patientRepo, events, com.opeshealth.patient_access.application.ClinicNumberFormat.legacy(Clock.systemUTC()), Clock.systemUTC(), idem);
         var insurance = new InsuranceService(tx, new JdbcInsuranceRepository(app), patientRepo, InsurerEligibilityPort.unconfigured(), events, Clock.systemUTC(), idem);
-        mvc = MockMvcBuilders.standaloneSetup(new PatientsController(patients, flags), new NumberingController(patients, flags), new InsurancePoliciesController(insurance, flags))
+        mvc = MockMvcBuilders.standaloneSetup(new PatientsController(patients, flags), new NumberingController(patients, flags), new InsurancePoliciesController(insurance, flags),
+                new MigrationController(new com.opeshealth.patient_access.application.MigrationService(tx, patientRepo, new JdbcInsuranceRepository(app), events, Clock.systemUTC()), flags))
                 .setControllerAdvice(new PatientAccessProblemAdvice()).build();
     }
 
@@ -200,5 +202,21 @@ class PatientAccessApiTest {
         assertThat(page2.get("items").get(0).get("id").asString()).isNotEqualTo(page1.get("items").get(0).get("id").asString());
         assertThat(page2.get("nextCursor").isNull()).isTrue();
         assertThat(body(mvc.perform(get("/api/v1/patient-access/insurance-policies").param("patientId", pid))).get("items").size()).isEqualTo(1);
+    }
+
+    @Test
+    void adminCanMigrateABrowserExportOverHttpAndOthersCannot() throws Exception {
+        String req = """
+                {"facilityId":"fac_http_mig","dryRun":false,"data":{"patients":[{"id":"hm-1","clinicNumber":"MC-2026-0201","fullName":"Http Migrated","age":50,"gender":"male","phone":"+237600000077","village":"V","knownAllergies":[],"chronicConditions":[],"registeredAt":"2026-01-02T03:04:05.000Z"}],
+                 "policies":[],"verificationLogs":[],"inventory":[{"id":"ignored"}],"currentUser":{"id":"u-1"}}}""";
+        as("ten_api", "clinician", "*");
+        mvc.perform(post("/api/v1/patient-access/migrations").contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isForbidden());
+        as("ten_api", "admin", "*");
+        JsonNode r = body(mvc.perform(post("/api/v1/patient-access/migrations").contentType(MediaType.APPLICATION_JSON).content(req)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reconciled").value(true)).andExpect(jsonPath("$.entities[0].imported").value(1)));
+        assertThat(r.get("entities").get(0).get("checksumMatch").asBoolean()).isTrue();
+        mvc.perform(get("/api/v1/patient-access/patients/hm-1")).andExpect(jsonPath("$.clinicNumber").value("MC-2026-0201")).andExpect(jsonPath("$.registeredAt").value("2026-01-02T03:04:05Z"));
+        mvc.perform(post("/api/v1/patient-access/migrations").contentType(MediaType.APPLICATION_JSON).content(req.replace("\"dryRun\":false", "\"dryRun\":true")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.dryRun").value(true)).andExpect(jsonPath("$.entities[0].skippedExisting").value(1));
     }
 }
