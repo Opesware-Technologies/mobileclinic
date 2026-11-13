@@ -22,3 +22,4 @@
 | 10.7 specialties | agent/10-07-specialties | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.8 public_health | agent/10-08-public_health | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.9 patient_engagement | agent/10-09-patient_engagement | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
+| 10.10 hospital_operations | agent/10-10-hospital_operations | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
