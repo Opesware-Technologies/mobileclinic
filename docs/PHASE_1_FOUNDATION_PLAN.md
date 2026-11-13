@@ -4,6 +4,7 @@
 - **Java Runtime:** **Java 21 LTS** (`Temurin-21.0.13+9`). Configured via `JAVA_HOME` locally and `actions/setup-java@v4` in GitHub Actions (zero machine-specific paths in the repository; `.mvn/` is ignored in `.gitignore`).
 - **Spring Boot Version:** **`4.1.2`** (released October 23, 2026; free Open-Source Support through **July 31, 2027**, commercial support through **July 31, 2028**).
   - *Why not 3.3.x / 3.4.x / 3.5.x?* Spring Boot `3.3.x` left OSS support on June 30, 2025; `3.4.x` on December 31, 2025; and `3.5.x` on June 30, 2026 (final OSS patch `3.5.16`).
+  - *Forward Upgrade Plan (`4.2.x`):* Stay on Spring Boot `4.1.2` now. Upgrade to the `4.2.x` line only **after `4.2.1` is released**, delivered as its own dedicated, isolated Pull Request.
 - **Spring Modulith Version:** **`2.1.2`** (aligned with Spring Boot `4.1.x` / Spring Framework `7.0`).
 - **Official Verification Links:**
   - [Spring Boot 4.1.2 Release Announcement (spring.io)](https://spring.io/blog/2026/10/23/spring-boot-4-1-2-available-now/)

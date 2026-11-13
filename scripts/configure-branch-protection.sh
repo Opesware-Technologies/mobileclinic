@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # OPES Health Platform — GitHub Branch Protection & Environment Gate Setup
-# Enforces PR review by @exerateanalytical, required CI status checks, linear
-# history, and manual approval on the `production` deployment environment.
+# Enforces PR review by CODEOWNERS (@exerateanalytical), enforce_admins: true,
+# required CI status checks (backend-verify, frontend-and-parity-verify),
+# linear history, no force pushes, no deletions, and manual approval on the
+# `production` deployment environment.
 # ==============================================================================
 set -euo pipefail
 
 REPO="${1:-exerateanalytical/mobileclinic}"
 BRANCH="main"
 
-echo "Applying branch protection rules to ${REPO}:${BRANCH}..."
+echo "Applying strict branch protection rules to ${REPO}:${BRANCH}..."
 
 gh api \
   --method PUT \
@@ -20,11 +22,11 @@ gh api \
   "required_status_checks": {
     "strict": true,
     "contexts": [
-      "Backend (Java 21 LTS, Spring Boot 4.1.2, Modulith & Testcontainers)",
-      "Frontend & Express Contract Parity (Node 22, TypeScript, Vitest)"
+      "backend-verify",
+      "frontend-and-parity-verify"
     ]
   },
-  "enforce_admins": false,
+  "enforce_admins": true,
   "required_pull_request_reviews": {
     "dismiss_stale_reviews": true,
     "require_code_owner_reviews": true,
@@ -50,7 +52,7 @@ gh api \
   --input - << EOF
 {
   "wait_timer": 0,
-  "prevent_self_review": false,
+  "prevent_self_review": true,
   "reviewers": [
     {
       "type": "User",
