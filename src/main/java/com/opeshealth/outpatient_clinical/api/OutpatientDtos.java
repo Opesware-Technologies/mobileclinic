@@ -84,7 +84,7 @@ public final class OutpatientDtos {
         }
     }
 
-    static TriageService.TriageInput triage(TriageRequest r) {
+    public static TriageService.TriageInput triage(TriageRequest r) {
         if (r.durationValue() == null || r.durationUnit() == null || r.painScore() == null || r.tookPriorMedication() == null) {
             throw new OutpatientException(Kind.INVALID, "durationValue, durationUnit, painScore and tookPriorMedication are required");
         }
@@ -96,7 +96,7 @@ public final class OutpatientDtos {
         }
     }
 
-    static EncounterService.EncounterInput encounter(EncounterRequest r) {
+    public static EncounterService.EncounterInput encounter(EncounterRequest r) {
         try {
             if (r.clinicianRole() == null) throw new OutpatientException(Kind.INVALID, "clinicianRole is required");
             List<Encounter.LabTest> labs = r.labTests() == null ? List.of() : r.labTests().stream()

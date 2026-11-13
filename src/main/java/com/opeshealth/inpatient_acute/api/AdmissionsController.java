@@ -4,6 +4,7 @@ import com.opeshealth.inpatient_acute.api.InpatientDtos.*;
 import com.opeshealth.inpatient_acute.application.InpatientService;
 import com.opeshealth.inpatient_acute.domain.Inpatient.AdmissionStatus;
 import com.opeshealth.platform.application.TenantFeatureFlags;
+import org.springframework.http.HttpStatus;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,6 +32,7 @@ public class AdmissionsController extends InpatientApi {
     public AdmissionView get(@PathVariable String id) { return InpatientDtos.view(service.getAdmission(gate(), id)); }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public AdmissionView admit(@RequestBody AdmissionRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
         requireKey(key);
@@ -47,6 +49,7 @@ public class AdmissionsController extends InpatientApi {
     }
 
     @PostMapping("/{id}/nursing-notes")
+    @ResponseStatus(HttpStatus.CREATED)
     public NursingNoteView addNote(@PathVariable String id, @RequestBody NursingNoteRequest in) {
         var ctx = gate();
         String vitals = in.vitals() == null ? null : mapper.writeValueAsString(in.vitals());

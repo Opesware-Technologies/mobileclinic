@@ -95,14 +95,14 @@ class InpatientApiTest {
     void wardBedAdmissionNoteDischargeOverHttp() throws Exception {
         as("ten_ia", "admin", "*");
         Patient p = patients.register(TenantContextHolder.require(), "fac_ia", new Patient(null, null, null, null, "Http Inpatient", 40, Patient.Gender.MALE, "+237600000070", "V", null, null, null, null, List.of(), List.of(), null, null, 0));
-        String ward = body(send(B + "/wards", "{\"facilityId\":\"fac_ia\",\"name\":\"General\",\"category\":\"general\",\"capacity\":2}", null).andExpect(status().isOk())).get("id").asString();
-        String bed = body(send(B + "/wards/" + ward + "/beds", "{\"label\":\"BED-01\"}", null).andExpect(status().isOk())).get("id").asString();
+        String ward = body(send(B + "/wards", "{\"facilityId\":\"fac_ia\",\"name\":\"General\",\"category\":\"general\",\"capacity\":2}", null).andExpect(status().isCreated())).get("id").asString();
+        String bed = body(send(B + "/wards/" + ward + "/beds", "{\"label\":\"BED-01\"}", null).andExpect(status().isCreated())).get("id").asString();
         as("ten_ia", "clinician", "*");
         send(B + "/admissions", "{\"patientId\":\"" + p.id() + "\",\"bedId\":\"" + bed + "\",\"provisionalDiagnosis\":\"Malaria\"}", null).andExpect(status().isBadRequest());
-        JsonNode adm = body(send(B + "/admissions", "{\"patientId\":\"" + p.id() + "\",\"bedId\":\"" + bed + "\",\"provisionalDiagnosis\":\"Malaria\"}", "a1").andExpect(status().isOk()));
+        JsonNode adm = body(send(B + "/admissions", "{\"patientId\":\"" + p.id() + "\",\"bedId\":\"" + bed + "\",\"provisionalDiagnosis\":\"Malaria\"}", "a1").andExpect(status().isCreated()));
         String id = adm.get("id").asString();
         assertThat(adm.get("status").asString()).isEqualTo("admitted");
-        JsonNode note = body(send(B + "/admissions/" + id + "/nursing-notes", "{\"vitals\":{\"heartRate\":90},\"observation\":\"stable\",\"interventions\":\"fluids\"}", null).andExpect(status().isOk()));
+        JsonNode note = body(send(B + "/admissions/" + id + "/nursing-notes", "{\"vitals\":{\"heartRate\":90},\"observation\":\"stable\",\"interventions\":\"fluids\"}", null).andExpect(status().isCreated()));
         assertThat(note.get("vitals").get("heartRate").asInt()).isEqualTo(90);
         JsonNode notes = body(mvc.perform(get(B + "/admissions/" + id + "/nursing-notes")).andExpect(status().isOk()));
         assertThat(notes.get("items")).hasSize(1);

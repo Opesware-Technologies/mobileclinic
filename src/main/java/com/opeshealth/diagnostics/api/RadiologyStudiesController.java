@@ -4,6 +4,7 @@ import com.opeshealth.diagnostics.api.DiagnosticsDtos.*;
 import com.opeshealth.diagnostics.application.RadiologyService;
 import com.opeshealth.diagnostics.domain.RadiologyStudy;
 import com.opeshealth.platform.application.TenantFeatureFlags;
+import org.springframework.http.HttpStatus;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +30,7 @@ public class RadiologyStudiesController extends DiagnosticsApi {
     public RadiologyView get(@PathVariable String id) { return DiagnosticsDtos.view(service.get(gate(), id)); }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public RadiologyView order(@RequestBody RadiologyRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
         requireKey(key);

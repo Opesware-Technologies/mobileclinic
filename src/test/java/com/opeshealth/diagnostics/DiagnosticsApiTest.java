@@ -110,7 +110,7 @@ class DiagnosticsApiTest {
     void labLifecycleOverHttp() throws Exception {
         String pid = patientId();
         as("ten_da", "clinician", "*");
-        JsonNode o = body(send(B + "/lab-orders", lab(pid), "h1").andExpect(status().isOk()));
+        JsonNode o = body(send(B + "/lab-orders", lab(pid), "h1").andExpect(status().isCreated()));
         assertThat(o.get("accessionNumber").asString()).startsWith("ACC-");
         assertThat(o.get("status").asString()).isEqualTo("pending");
         String id = o.get("id").asString();
@@ -149,7 +149,7 @@ class DiagnosticsApiTest {
     void radiologyOverHttp() throws Exception {
         String pid = patientId();
         as("ten_da", "clinician", "*");
-        JsonNode s = body(send(B + "/radiology-studies", "{\"patientId\":\"" + pid + "\",\"studyType\":\"xray\",\"bodyPart\":\"chest\"}", "r1").andExpect(status().isOk()));
+        JsonNode s = body(send(B + "/radiology-studies", "{\"patientId\":\"" + pid + "\",\"studyType\":\"xray\",\"bodyPart\":\"chest\"}", "r1").andExpect(status().isCreated()));
         assertThat(s.get("studyNumber").asString()).startsWith("RAD-");
         JsonNode done = body(send(B + "/radiology-studies/" + s.get("id").asString() + "/complete", "{\"findings\":\"clear\",\"interpretation\":\"normal\"}", null).andExpect(status().isOk()));
         assertThat(done.get("status").asString()).isEqualTo("completed");

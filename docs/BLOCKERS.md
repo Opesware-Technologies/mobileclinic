@@ -8,3 +8,6 @@
 - Pass 3A-1b: no insurer eligibility integrations exist (needs per-insurer API contracts/credentials); default port returns ERROR. Manual paper-certificate override is the only way to verify until adapters are built.
 - Specs (2026-11-13): HAPI FHIR, Redis, OpenSearch, Micrometer/OpenTelemetry are in the stack spec but not yet in the build; Pass 7 (API as a product) needs owner inputs listed in docs/specs/GAP_ANALYSIS_AND_PLAN.md section D (legal terms/DPA, SLA numbers, plan prices/quotas, insurer/partner API contracts).
 - Pass 3A-3a: `DispenseConsumer.drain` (stock deduction from encounter events) and the outbox relay both need a tenant enumeration source (a platform-owned role/query listing tenants) before they can be scheduled; until then deduction only runs when invoked explicitly (tests).
+
+## Hardening: patient lookup inside sync batches (2026-11-13)
+patient_access `PatientService.summary` opens its own transaction; an exception from it inside a sync batch would mark the batch rollback-only. Fix: expose a non-transactional `summaryJoined` on patient_access's application API and use it from the joined sync services. Low risk (requires a facility mismatch between change and patient), not a release blocker while api flags stay OFF.

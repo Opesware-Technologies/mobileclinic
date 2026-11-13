@@ -4,6 +4,7 @@ import com.opeshealth.inpatient_acute.api.InpatientDtos.*;
 import com.opeshealth.inpatient_acute.application.InpatientService;
 import com.opeshealth.inpatient_acute.domain.Inpatient.WardCategory;
 import com.opeshealth.platform.application.TenantFeatureFlags;
+import org.springframework.http.HttpStatus;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,11 +26,13 @@ public class WardsController extends InpatientApi {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public WardView create(@RequestBody WardRequest in) {
         var ctx = gate();
         return InpatientDtos.view(service.createWard(ctx, in.facilityId(), in.name(), parse(in.category(), WardCategory::fromDb, "category"), in.capacity()));
     }
 
     @PostMapping("/{id}/beds")
+    @ResponseStatus(HttpStatus.CREATED)
     public BedView addBed(@PathVariable String id, @RequestBody BedRequest in) { return InpatientDtos.view(service.addBed(gate(), id, in.label())); }
 }

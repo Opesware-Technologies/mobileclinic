@@ -97,7 +97,7 @@ Typed tables (V5100; JSON scaffold untouched): `lab_order`, insert-only `lab_res
 - **Preserved from TypeScript**: collected/received stamp their time the first time only and move the order to in_progress; processing moves to in_progress; other specimen statuses only set the status; transitions are otherwise not restricted; the result flag is supplied by the technician (never computed from the range); a critical flag is only an audit mention there.
 - **Differences (each a defect there)**: (1) accession/study numbers come from an atomic DB counter (TS used array length + 1, which collides under concurrency); first numbers 81 / 41 are configurable (`opes.diagnostics.accession-start`, `study-start`); (2) completed or cancelled orders are final (TS allowed re-recording and re-cancelling); (3) cancel reason has its own field (TS overwrote the interpretation); (4) results/notes are insert-only; the authenticated actor is recorded as verifier; (5) a critical result publishes `diagnostics.lab_result.critical` (consumer for notification not built).
 - Roles (placeholders, need confirmation): order = clinician; specimen/results/cancel/complete = clinician|admin; read = admin|clinician|saas_admin. No lab technician role exists yet.
-- Known API detail: create endpoints return 200 although OpenAPI says 201 (same as outpatient); to be corrected for all modules in one PR.
+- Create endpoints return 201 as declared in OpenAPI.
 Reverse: leave the flag OFF; drop V5100 tables in a contract PR.
 
 ## D35 Inpatient acute: wards, beds, admissions, nursing notes (2026-11-13, Pass 3B-2)
@@ -108,3 +108,9 @@ Typed tables (V6100; JSON scaffold untouched): `ward`, `bed`, `admission`, inser
 - Roles are placeholders: configure = admin; admit/discharge/notes/clean = clinician|admin; read = admin|clinician|saas_admin (no nurse role exists yet).
 - Prescriptions: kept embedded in encounters (as in TypeScript); a standalone prescription aggregate would be new design and is deferred pending a clinical spec.
 Reverse: leave the flag OFF; drop V6100 tables in a contract PR.
+
+## D36 Outpatient offline sync + creates return 201 (2026-11-13, Pass 3A-2c)
+Sync handlers for `preconsult` (triage), `encounter` and `follow_up` (docs/SYNC_PROTOCOL.md). Payloads = the REST request bodies. Preconsults and encounters are create-only: recordId becomes the idempotency key (`sync:<entity>:<recordId>`), DELETE is rejected (clinical records are never deleted), server-owned fields (ids, actor, acuity, timestamps) are ignored; follow-ups sync status changes only. Handlers use the same services built with `CallerTransaction`, which runs in the sync batch's transaction WITHOUT a nested TransactionTemplate, so a business rejection does not mark the batch rollback-only (same failure mode as D28). Rejections surface as REJECTED results; the rest of the batch still applies (tested).
+- Known limit: patient lookup goes through patient_access `summary`, which opens its own transaction; a FACILITY_FORBIDDEN raised there (patient in a facility the actor cannot access while the change's facility is allowed) would roll the batch back. SyncService checks the change's facility first, so this needs a mismatched payload; tracked in BLOCKERS as a hardening item.
+- Also fixed: create endpoints of diagnostics and inpatient_acute now return 201 as declared in OpenAPI.
+Reverse: remove the three handler beans; the REST path is unaffected.

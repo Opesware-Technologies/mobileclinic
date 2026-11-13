@@ -5,6 +5,7 @@ import com.opeshealth.diagnostics.application.LabService;
 import com.opeshealth.diagnostics.domain.LabOrder;
 import com.opeshealth.platform.application.TenantFeatureFlags;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,6 +31,7 @@ public class LabOrdersController extends DiagnosticsApi {
     public LabOrderView get(@PathVariable String id) { return DiagnosticsDtos.view(service.get(gate(), id)); }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public LabOrderView order(@RequestBody LabOrderRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
         requireKey(key);
