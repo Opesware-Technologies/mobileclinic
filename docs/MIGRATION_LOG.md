@@ -4,3 +4,4 @@
 |---|---|---|---|---|
 | 1 Platform kernel + RLS | agent/01-platform-kernel | draft | done, mvn verify green (27 tests) | none |
 | 2 Security (Keycloak RS, step-up MFA, prod guard, realm config) | agent/02-security | draft | done, mvn verify green | none |
+| 3 Messaging + storage adapters | agent/03-messaging-storage | draft | done; Pub/Sub + GCS adapters compiled, not integration-tested (no emulator/Docker) | see BLOCKERS |

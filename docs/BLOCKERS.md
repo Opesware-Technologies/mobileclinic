@@ -1,0 +1,2 @@
+- Item 3: Pub/Sub emulator and GCS adapters have no integration tests (no Docker / emulator binary on VM). Port + relay tested with fakes on real PG; run emulator tests in CI.
+- Item 3: no scheduler iterating tenants yet (outbox is RLS-scoped per tenant); decide tenant enumeration source (needs a platform-owned role) before enabling relay.

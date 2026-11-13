@@ -1,6 +1,4 @@
 # Overnight report (in progress)
-
-Completed: item 1 (platform kernel, RLS isolation tests).
-Decisions: see DECISIONS_LOG.md. Blockers: BLOCKERS.md.
-Review: security-sensitive RLS migrations V1000/V1001.
-Next: item 2 (security / Keycloak).
+Done: items 1 (PR #2), 2 (PR #3), 3 (branch agent/03-messaging-storage).
+Review order: PRs in stacked order. Security-sensitive: RLS migrations, security config.
+Blockers: docs/BLOCKERS.md. Decisions: docs/DECISIONS_LOG.md.
