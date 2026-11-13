@@ -10,3 +10,6 @@ Every decision taken on the owner's behalf. Safest reversible option is chosen w
 | D4 | 2026-11-12 | 01 | New code lives in `com.opeshealth.<module>`; the legacy `com.opeshealth.mobileclinic` scaffold stays untouched and is retired module by module. The application class moves to `com.opeshealth` so both are scanned. | Keeps the legacy 7 tests green; additive only. |
 | D5 | 2026-11-12 | 01 | Flyway versions are block-allocated per module (platform 1000-1999, patient_access 2000-2999, ...), one folder per module under `db/migration/<module>`. The legacy root `V1__init_15_domains_schema.sql` is not on the Flyway location list. | No version clashes; legacy file kept for reference. |
 | D6 | 2026-11-12 | 01 | Demo sandbox tenant is seeded only from `db/demo/platform` (separate Flyway location, enabled only in the `demo` profile). | Production never receives demo data. |
+
+## D7 Security mode flag
+opes.security.mode defaults to "disabled" (permit-all, legacy behaviour) so existing tests/React flows keep working; "keycloak" enables JWT resource server + TenantContextFilter. Step-up secret has no default (min 32 bytes); header auth fails startup unless environment is demo/test/local. Realm export has REPLACE_ME redirect URIs; conditional-OTP flow for staff to be configured in Keycloak (see realm _notes).
