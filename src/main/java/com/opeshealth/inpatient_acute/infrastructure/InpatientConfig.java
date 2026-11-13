@@ -1,0 +1,32 @@
+package com.opeshealth.inpatient_acute.infrastructure;
+
+import com.opeshealth.inpatient_acute.application.InpatientEvents;
+import com.opeshealth.inpatient_acute.application.InpatientRepository;
+import com.opeshealth.inpatient_acute.application.InpatientService;
+import com.opeshealth.inpatient_acute.application.PatientDirectory;
+import com.opeshealth.patient_access.application.PatientService;
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import java.time.Clock;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@Configuration
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class InpatientConfig {
+    @Bean @ConditionalOnMissingBean Clock inpatientClock() { return Clock.systemUTC(); }
+    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys inpatientIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean InpatientRepository inpatientRepository(JdbcTemplate jdbc) { return new JdbcInpatientRepository(jdbc); }
+    @Bean InpatientEvents inpatientEvents(JdbcTemplate jdbc) { return new OutboxInpatientEvents(jdbc); }
+    @Bean(name = "inpatientPatientDirectory") PatientDirectory inpatientPatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
+
+    @Bean
+    InpatientService inpatientService(TenantScopedTransactions tx, InpatientRepository repo, @Qualifier("inpatientPatientDirectory") PatientDirectory dir, InpatientEvents events, IdempotencyKeys idem, Clock clock) {
+        return new InpatientService(tx, repo, dir, events, idem, clock);
+    }
+}

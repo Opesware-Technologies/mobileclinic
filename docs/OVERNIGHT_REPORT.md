@@ -1,3 +1,5 @@
+# SESSION UPDATE (inpatient 3B-2): wards/beds/admissions/nursing notes typed on `agent/3b-02-inpatient` (D35), stacked on diagnostics #40. Standalone prescriptions deferred (embedded in encounters in TS). Next: outpatient sync/migration, revenue_cycle (BR-010/015/016), specialties.
+
 # SESSION UPDATE (diagnostics 3B-1): lab orders + radiology typed on `agent/3b-01-diagnostics` (D34). Next: typed prescriptions/medication orders, BR-009 pediatric calculator, outpatient sync/migration, then inpatient_acute.
 
 # SESSION UPDATE (2026-11-13): new owner specs received

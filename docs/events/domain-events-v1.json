@@ -172,33 +172,13 @@
     ],
     "inpatient_acute": [
       {
-        "eventType": "inpatient_acute.admission.created",
+        "eventType": "inpatient_acute.admission.admitted",
         "aggregateType": "admission",
         "schemaVersion": 1
       },
       {
-        "eventType": "inpatient_acute.admission.updated",
+        "eventType": "inpatient_acute.admission.discharged",
         "aggregateType": "admission",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "inpatient_acute.bed.created",
-        "aggregateType": "bed",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "inpatient_acute.bed.updated",
-        "aggregateType": "bed",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "inpatient_acute.nursing-note.created",
-        "aggregateType": "nursing-note",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "inpatient_acute.nursing-note.updated",
-        "aggregateType": "nursing-note",
         "schemaVersion": 1
       }
     ],

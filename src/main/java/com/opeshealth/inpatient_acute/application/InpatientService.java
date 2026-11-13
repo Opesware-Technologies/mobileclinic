@@ -1,0 +1,178 @@
+package com.opeshealth.inpatient_acute.application;
+
+import com.opeshealth.inpatient_acute.application.InpatientException.Kind;
+import com.opeshealth.inpatient_acute.application.InpatientRepository.Page;
+import com.opeshealth.inpatient_acute.domain.Inpatient.*;
+import com.opeshealth.patient_access.application.PatientSummary;
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.domain.TenantContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Set;
+import java.util.UUID;
+
+/** Wards, beds, admissions and nursing notes. Roles are placeholders (D35): configure wards/beds = admin; admit/discharge/notes/clean = clinician|admin; read = admin|clinician|saas_admin. */
+public class InpatientService {
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
+    public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
+    public static final Set<String> CONFIG_ROLES = Set.of("admin");
+
+    public record AdmitInput(String patientId, String bedId, String wardId, String provisionalDiagnosis, String admittedBy) {}
+    public record NoteInput(String admissionId, String nurseName, String vitalsJson, String observation, String interventions) {}
+
+    private final TenantScopedTransactions tx;
+    private final InpatientRepository repo;
+    private final PatientDirectory patients;
+    private final InpatientEvents events;
+    private final IdempotencyKeys idempotency;
+    private final Clock clock;
+
+    public InpatientService(TenantScopedTransactions tx, InpatientRepository repo, PatientDirectory patients, InpatientEvents events, IdempotencyKeys idempotency, Clock clock) {
+        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock;
+    }
+
+    // ---- configuration ----------------------------------------------------------------------------------------------------
+    public Ward createWard(TenantContext ctx, String facilityId, String name, WardCategory category, int capacity) {
+        requireRole(ctx, CONFIG_ROLES);
+        requireFacility(ctx, facilityId);
+        return tx.execute(ctx, () -> {
+            Ward w = valid(() -> new Ward(UUID.randomUUID().toString(), facilityId, name, category, capacity, 1));
+            repo.insertWard(ctx.tenantId(), w);
+            return w;
+        });
+    }
+
+    public Bed addBed(TenantContext ctx, String wardId, String label) {
+        requireRole(ctx, CONFIG_ROLES);
+        return tx.execute(ctx, () -> {
+            Ward w = repo.findWard(ctx.tenantId(), wardId).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "ward not found"));
+            requireFacility(ctx, w.facilityId());
+            Bed b = valid(() -> new Bed(UUID.randomUUID().toString(), w.facilityId(), w.id(), label, BedStatus.AVAILABLE, null, 1));
+            repo.insertBed(ctx.tenantId(), b);
+            return b;
+        });
+    }
+
+    public Page<Ward> wards(TenantContext ctx, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> repo.wards(ctx.tenantId(), ctx.allowedFacilityIds(), cursor, bounded(limit)));
+    }
+
+    public Page<Bed> beds(TenantContext ctx, String wardId, BedStatus status, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> repo.beds(ctx.tenantId(), wardId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+    }
+
+    // ---- admissions -------------------------------------------------------------------------------------------------------
+    public Admission admit(TenantContext ctx, AdmitInput in, String idempotencyKey) {
+        requireRole(ctx, WORK_ROLES);
+        return tx.execute(ctx, () -> {
+            String hash = null;
+            if (idempotencyKey != null && idempotency != null) {
+                hash = IdempotencyKeys.sha256("admission|" + in);
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) throw new InpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    return repo.findAdmission(ctx.tenantId(), prior.get().resultId(), false).orElseThrow();
+                }
+            }
+            PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "patient not found"));
+            Bed bed = repo.findBed(ctx.tenantId(), in.bedId(), true).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "bed not found"));
+            requireFacility(ctx, bed.facilityId());
+            if (in.wardId() != null && !in.wardId().equals(bed.wardId())) throw new InpatientException(Kind.INVALID, "bed does not belong to the given ward");
+            String id = UUID.randomUUID().toString();
+            Bed taken = valid(() -> bed.occupiedBy(id));
+            Admission a = valid(() -> new Admission(id, bed.facilityId(), pt.id(), pt.fullName(), bed.wardId(), bed.id(), now(), blank(in.admittedBy()) ? ctx.actorId() : in.admittedBy(), ctx.actorId(),
+                    in.provisionalDiagnosis(), AdmissionStatus.ADMITTED, null, null, null, 1));
+            repo.insertAdmission(ctx.tenantId(), a);
+            if (!repo.saveBed(ctx.tenantId(), bed, taken)) throw new InpatientException(Kind.VERSION_CONFLICT, "bed changed concurrently");
+            events.publish(ctx, a.facilityId(), id, "admission", "inpatient_acute.admission.admitted", "{\"admissionId\":\"" + id + "\",\"patientId\":\"" + pt.id() + "\",\"bedId\":\"" + bed.id() + "\"}");
+            if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, id);
+            return a;
+        });
+    }
+
+    public Admission discharge(TenantContext ctx, String admissionId, String summary) {
+        requireRole(ctx, WORK_ROLES);
+        return tx.execute(ctx, () -> {
+            Admission before = loadAdmission(ctx, admissionId, true);
+            Admission after = valid(() -> before.discharged(summary, ctx.actorId(), now()));
+            if (!repo.saveAdmission(ctx.tenantId(), before, after)) throw new InpatientException(Kind.VERSION_CONFLICT, "version mismatch");
+            repo.findBed(ctx.tenantId(), before.bedId(), true).ifPresent(b -> {
+                if (admissionId.equals(b.currentAdmissionId())) repo.saveBed(ctx.tenantId(), b, b.released());
+            });
+            events.publish(ctx, after.facilityId(), admissionId, "admission", "inpatient_acute.admission.discharged", "{\"admissionId\":\"" + admissionId + "\",\"patientId\":\"" + after.patientId() + "\"}");
+            return loadAdmission(ctx, admissionId, false);
+        });
+    }
+
+    public Bed markBedClean(TenantContext ctx, String bedId) {
+        requireRole(ctx, WORK_ROLES);
+        return tx.execute(ctx, () -> {
+            Bed before = repo.findBed(ctx.tenantId(), bedId, true).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "bed not found"));
+            requireFacility(ctx, before.facilityId());
+            Bed after = valid(before::cleaned);
+            if (!repo.saveBed(ctx.tenantId(), before, after)) throw new InpatientException(Kind.VERSION_CONFLICT, "version mismatch");
+            return repo.findBed(ctx.tenantId(), bedId, false).orElseThrow();
+        });
+    }
+
+    public Admission getAdmission(TenantContext ctx, String id) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> loadAdmission(ctx, id, false));
+    }
+
+    public Page<Admission> admissions(TenantContext ctx, String patientId, AdmissionStatus status, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> repo.admissions(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+    }
+
+    // ---- nursing notes ----------------------------------------------------------------------------------------------------
+    public NursingNote addNote(TenantContext ctx, NoteInput in) {
+        requireRole(ctx, WORK_ROLES);
+        return tx.execute(ctx, () -> {
+            Admission a = loadAdmission(ctx, in.admissionId(), false);
+            NursingNote n = valid(() -> new NursingNote(UUID.randomUUID().toString(), a.facilityId(), a.id(), blank(in.nurseName()) ? ctx.actorId() : in.nurseName(), ctx.actorId(), in.vitalsJson(),
+                    in.observation(), in.interventions(), now()));
+            repo.insertNote(ctx.tenantId(), n);
+            return n;
+        });
+    }
+
+    public Page<NursingNote> notes(TenantContext ctx, String admissionId, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> {
+            loadAdmission(ctx, admissionId, false);
+            return repo.notes(ctx.tenantId(), admissionId, cursor, bounded(limit));
+        });
+    }
+
+    // ---- helpers ----------------------------------------------------------------------------------------------------------
+    private Admission loadAdmission(TenantContext ctx, String id, boolean forUpdate) {
+        Admission a = repo.findAdmission(ctx.tenantId(), id, forUpdate).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "admission not found"));
+        requireFacility(ctx, a.facilityId());
+        return a;
+    }
+
+    private static <T> T valid(java.util.function.Supplier<T> s) {
+        try {
+            return s.get();
+        } catch (InpatientValidationException e) {
+            throw new InpatientException(Kind.INVALID, e.getMessage());
+        }
+    }
+
+    private static boolean blank(String s) { return s == null || s.isBlank(); }
+    private static int bounded(int l) { return Math.max(1, Math.min(l, 200)); }
+    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+
+    private static void requireFacility(TenantContext ctx, String facilityId) {
+        if (!ctx.canAccessFacility(facilityId)) throw new InpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+    }
+
+    private static void requireRole(TenantContext ctx, Set<String> allowed) {
+        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new InpatientException(Kind.FORBIDDEN, "role not permitted");
+    }
+}

@@ -54,3 +54,6 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 3B-1 diagnostics ported (CLINICAL-RISK; NOT clinically validated)
 - Lab workflow and results are ported as in TypeScript (D34). Needs clinical sign-off: who may order/record/verify (a lab technician role and a separate verifier step are NOT invented here), whether results can be amended (currently final), critical-value notification (event only, no recipient or escalation rules), and reference ranges (technician-entered text; no automatic flagging because TypeScript had none).
 - Accession/study numbering formats (ACC-YYYY-NNN, RAD-YYYY-NNN) and start numbers are configurable placeholders.
+
+## Pass 3B-2 inpatient ported (CLINICAL-RISK; NOT clinically validated)
+- Admission/discharge/bed flow ported (D35). Needs clinical/ops sign-off: who may admit/discharge (a nurse/ward-clerk role does not exist), whether a patient may hold two active admissions, transfers between wards, bed reservation, ward capacity limits, required discharge-summary content, and NEWS2 escalation on nursing-round vitals (the NEWS2 calculator exists in `inpatient_acute.domain.News2` but is not wired to notes because TypeScript did not do so).

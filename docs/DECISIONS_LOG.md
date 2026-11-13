@@ -99,3 +99,12 @@ Typed tables (V5100; JSON scaffold untouched): `lab_order`, insert-only `lab_res
 - Roles (placeholders, need confirmation): order = clinician; specimen/results/cancel/complete = clinician|admin; read = admin|clinician|saas_admin. No lab technician role exists yet.
 - Known API detail: create endpoints return 200 although OpenAPI says 201 (same as outpatient); to be corrected for all modules in one PR.
 Reverse: leave the flag OFF; drop V5100 tables in a contract PR.
+
+## D35 Inpatient acute: wards, beds, admissions, nursing notes (2026-11-13, Pass 3B-2)
+Typed tables (V6100; JSON scaffold untouched): `ward`, `bed`, `admission`, insert-only `nursing_note`; RLS enabled+forced. Ports `admitPatient`, `dischargePatient`, `markBedClean`, `addNursingNote` (offlineSqlEngine.ts:3382-3490). REST `/api/v1/inpatient-acute/{wards,beds,admissions}` (flag `api.inpatient_acute`, default OFF, product `inpatient-ward-management`); generated JSON controllers for admissions/beds/nursing-notes replaced (nursing notes are now nested under an admission).
+- **Preserved**: admit marks the bed occupied and links the admission; discharge stamps time + summary and moves the bed to cleaning; mark-clean returns it to available; notes carry optional vitals, observation, interventions.
+- **Differences (each a defect there)**: (1) only an AVAILABLE bed can be taken, enforced by a partial unique index (one active admission per bed) plus a bed CHECK (occupied <=> has admission); (2) discharge requires a summary and an admitted patient; (3) an occupied bed cannot be marked clean; (4) ward given with the admission must match the bed's; (5) notes insert-only with the actor recorded; (6) admitting identity is the authenticated actor.
+- **Not ported (no TypeScript logic existed)**: transfers (status exists, no workflow), bed reservation, one-active-admission-per-patient, NEWS2 on notes, ward capacity enforcement. Wards/beds had only seed data in TS; admin-only create endpoints are new configuration, not clinical rules.
+- Roles are placeholders: configure = admin; admit/discharge/notes/clean = clinician|admin; read = admin|clinician|saas_admin (no nurse role exists yet).
+- Prescriptions: kept embedded in encounters (as in TypeScript); a standalone prescription aggregate would be new design and is deferred pending a clinical spec.
+Reverse: leave the flag OFF; drop V6100 tables in a contract PR.

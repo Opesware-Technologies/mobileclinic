@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes")}
 
 
 def pascal(s):
@@ -355,6 +355,66 @@ def typed_diagnostics(paths, schemas):
         "parameters": [pid], "requestBody": jbody("RadiologyCompleteRequest"), "responses": {**jok("200", "Completed", ref("RadiologyStudy")), **bad, **forb, **nf, **err}}}
 
 
+def typed_inpatient_acute(paths, schemas):
+    """Typed wards/beds/admissions/nursing notes (Pass 3B-2). Flag api.inpatient_acute (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    wc = ["general", "pediatric", "maternity", "surgical", "icu"]
+    bs = ["available", "occupied", "reserved", "cleaning"]
+    ast = ["admitted", "discharged", "transferred"]
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    schemas["WardRequest"] = {"type": "object", "required": ["facilityId", "name", "category", "capacity"], "properties": {"facilityId": s_("string"), "name": s_("string", minLength=1), "category": s_("string", enum=wc), "capacity": s_("integer", minimum=0)}}
+    schemas["Ward"] = {"type": "object", "required": ["id", "name", "category", "capacity", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "name": s_("string"), "category": s_("string", enum=wc), "capacity": s_("integer"), "version": s_("integer", format="int64")}}
+    page("WardPage", "Ward")
+    schemas["BedRequest"] = {"type": "object", "required": ["label"], "properties": {"label": s_("string", minLength=1)}}
+    schemas["Bed"] = {"type": "object", "required": ["id", "wardId", "label", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "wardId": s_("string"), "label": s_("string"), "status": s_("string", enum=bs),
+        "currentAdmissionId": nul("string"), "version": s_("integer", format="int64")}}
+    page("BedPage", "Bed")
+    schemas["AdmissionRequest"] = {"type": "object", "required": ["patientId", "bedId", "provisionalDiagnosis"], "properties": {"patientId": s_("string"), "bedId": s_("string"), "wardId": nul("string", description="Optional; must match the bed's ward"),
+        "provisionalDiagnosis": s_("string", minLength=1), "admittedBy": nul("string")}}
+    schemas["DischargeRequest"] = {"type": "object", "required": ["summary"], "properties": {"summary": s_("string", minLength=1)}}
+    schemas["Admission"] = {"type": "object", "required": ["id", "patientId", "wardId", "bedId", "status", "provisionalDiagnosis", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"),
+        "wardId": s_("string"), "bedId": s_("string"), "admittedAt": s_("string", format="date-time"), "admittedBy": s_("string"), "provisionalDiagnosis": s_("string"), "status": s_("string", enum=ast),
+        "dischargedAt": nul("string", format="date-time"), "summary": nul("string"), "version": s_("integer", format="int64")}}
+    page("AdmissionPage", "Admission")
+    schemas["NursingNoteRequest"] = {"type": "object", "required": ["observation"], "properties": {"nurseName": nul("string"), "vitals": {"type": ["object", "null"], "additionalProperties": True, "description": "Vital signs as entered (same shape as the encounter vitals)"},
+        "observation": s_("string", minLength=1), "interventions": nul("string")}}
+    schemas["NursingNote"] = {"type": "object", "required": ["id", "admissionId", "observation", "notedAt"], "properties": {"id": s_("string"), "admissionId": s_("string"), "nurseName": s_("string"), "vitals": {"type": ["object", "null"], "additionalProperties": True},
+        "observation": s_("string"), "interventions": s_("string"), "notedAt": s_("string", format="date-time")}}
+    page("NursingNotePage", "NursingNote")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["inpatient_acute"], "inpatient-ward-management"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/inpatient-acute"
+    paths[base + "/wards"] = {
+        "get": {"tags": tag, "operationId": "listWards", "x-opes-product": prod, "parameters": cl, "responses": {**jok("200", "Page", ref("WardPage")), **err}},
+        "post": {"tags": tag, "operationId": "createWard", "x-opes-product": prod, "description": "Admin only (configuration).", "requestBody": jbody("WardRequest"), "responses": {**jok("201", "Created", ref("Ward")), **bad, **forb, **err}}}
+    paths[base + "/wards/{id}/beds"] = {"post": {"tags": tag, "operationId": "addBed", "x-opes-product": prod, "description": "Admin only. Bed labels are unique per ward.", "parameters": [pid], "requestBody": jbody("BedRequest"),
+        "responses": {**jok("201", "Created", ref("Bed")), **bad, **forb, **nf, **err}}}
+    paths[base + "/beds"] = {"get": {"tags": tag, "operationId": "listBeds", "x-opes-product": prod, "parameters": [{"name": "wardId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=bs)}] + cl,
+        "responses": {**jok("200", "Page", ref("BedPage")), **bad, **err}}}
+    paths[base + "/beds/{id}/clean"] = {"post": {"tags": tag, "operationId": "markBedClean", "x-opes-product": prod, "description": "Sanitised -> available. An occupied bed is rejected (TypeScript allowed it, orphaning the admission).",
+        "parameters": [pid], "responses": {**jok("200", "Bed", ref("Bed")), **bad, **forb, **nf, **err}}}
+    paths[base + "/admissions"] = {
+        "get": {"tags": tag, "operationId": "listAdmissions", "x-opes-product": prod, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=ast)}] + cl,
+                "responses": {**jok("200", "Page", ref("AdmissionPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "admitPatient", "x-opes-product": prod, "description": "CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database).", "parameters": [idp],
+                 "requestBody": jbody("AdmissionRequest"), "responses": {**jok("201", "Admitted", ref("Admission")), **bad, **forb, **nf, **err}}}
+    paths[base + "/admissions/{id}"] = {"get": {"tags": tag, "operationId": "getAdmission", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Admission")), **nf, **err}}}
+    paths[base + "/admissions/{id}/discharge"] = {"post": {"tags": tag, "operationId": "dischargePatient", "x-opes-product": prod, "description": "CLINICAL-RISK. Summary required; the bed moves to cleaning.", "parameters": [pid],
+        "requestBody": jbody("DischargeRequest"), "responses": {**jok("200", "Discharged", ref("Admission")), **bad, **forb, **nf, **err}}}
+    paths[base + "/admissions/{id}/nursing-notes"] = {
+        "get": {"tags": tag, "operationId": "listNursingNotes", "x-opes-product": prod, "parameters": [pid] + cl, "responses": {**jok("200", "Page", ref("NursingNotePage")), **nf, **err}},
+        "post": {"tags": tag, "operationId": "addNursingNote", "x-opes-product": prod, "description": "Append-only bedside round.", "parameters": [pid], "requestBody": jbody("NursingNoteRequest"),
+                 "responses": {**jok("201", "Recorded", ref("NursingNote")), **bad, **forb, **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -429,6 +489,7 @@ def build():
     typed_outpatient_clinical(paths, schemas)
     typed_orders_medication(paths, schemas)
     typed_diagnostics(paths, schemas)
+    typed_inpatient_acute(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -510,6 +571,7 @@ def build():
         ("diagnostics.lab_order.ordered", "lab_order"), ("diagnostics.lab_order.specimen_updated", "lab_order"), ("diagnostics.lab_result.recorded", "lab_order"),
         ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
         ("diagnostics.radiology_study.completed", "radiology_study")]]
+    events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 
