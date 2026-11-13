@@ -38,3 +38,9 @@ All module resources currently store free-form JSON (data). Required before enab
 - Decide: should an encounter be amendable (addenda/corrections)? TypeScript had no edit; Java records are immutable.
 - Decide: who may record triage/encounters (currently role `clinician` only) and who may update follow-ups (clinician|admin); doctor vs nurse permissions do not exist in TypeScript navigation.
 - Prescriptions are stored as written (no allergy, interaction or max-dose check exists anywhere yet; see BR-006/007/008).
+
+## Pass 3A-3a pharmacy stock (CLINICAL-RISK / inventory control)
+- Decide FEFO policy: TypeScript only sorted by expiry for display. Options: keep display-only (current), warn at dispense, or enforce earliest-expiry-first. Dispensing from an expired lot is currently flagged on the ledger and never blocked.
+- Who resolves shortfalls and what counts as an acceptable resolution (currently any admin|clinician with a mandatory note).
+- Reorder threshold semantics kept as TypeScript (`on hand <= minThreshold` is low stock).
+- No allergy, interaction, duplicate-therapy or max-dose check exists in the platform yet (BR-006/007/008); prescriptions are stored as written.

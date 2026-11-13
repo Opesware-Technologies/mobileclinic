@@ -5415,6 +5415,352 @@
         "summary": "bulkAssignFollowUps"
       }
     },
+    "/api/v1/orders-medication/stock-lots": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listStockLots",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substring over name, generic name and batch"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "antibiotic",
+                "analgesic",
+                "antimalarial",
+                "antidiabetic",
+                "antihypertensive",
+                "respiratory",
+                "supplies"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "fefo"
+              ],
+              "default": "name"
+            }
+          },
+          {
+            "name": "lowOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLotPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStockLots"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "receiveStock",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockReceiveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lot after the receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "receiveStock"
+      }
+    },
+    "/api/v1/orders-medication/stock-lots/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockLot",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLot"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockLot"
+      }
+    },
+    "/api/v1/orders-medication/stock-lots/{id}/movements": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listStockMovements",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Append-only ledger, newest first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMovementPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStockMovements"
+      }
+    },
+    "/api/v1/orders-medication/stock-summaries/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockSummary",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockSummary"
+      }
+    },
+    "/api/v1/orders-medication/stock-shortfalls": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listStockShortfalls",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Quantities the system could not deduct (insufficient stock, unknown or other-facility lot).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "resolved"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockShortfallPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStockShortfalls"
+      }
+    },
+    "/api/v1/orders-medication/stock-shortfalls/{id}/resolve": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "resolveStockShortfall",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockShortfallResolveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockShortfall"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "resolveStockShortfall"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -8873,6 +9219,395 @@
             "items": {
               "$ref": "#/components/schemas/FollowUp"
             }
+          }
+        }
+      },
+      "StockReceiveRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "name",
+          "category",
+          "form",
+          "quantity",
+          "minThreshold",
+          "batchNumber",
+          "expiryDate"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "genericName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "antibiotic",
+              "analgesic",
+              "antimalarial",
+              "antidiabetic",
+              "antihypertensive",
+              "respiratory",
+              "supplies"
+            ]
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "syrup",
+              "injection",
+              "cream",
+              "solution",
+              "kit"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minThreshold": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "batchNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "description": "An existing batch must keep its expiry; a different expiry needs a new batch number"
+          }
+        }
+      },
+      "StockLot": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "form",
+          "batchNumber",
+          "expiryDate",
+          "stockQuantity",
+          "lowStock",
+          "expired",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "genericName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "antibiotic",
+              "analgesic",
+              "antimalarial",
+              "antidiabetic",
+              "antihypertensive",
+              "respiratory",
+              "supplies"
+            ]
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "syrup",
+              "injection",
+              "cream",
+              "solution",
+              "kit"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "minThreshold": {
+            "type": "integer"
+          },
+          "batchNumber": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "stockQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Projection of the ledger; never negative"
+          },
+          "lowStock": {
+            "type": "boolean",
+            "description": "stockQuantity <= minThreshold"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StockLotPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockLot"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StockSummary": {
+        "type": "object",
+        "required": [
+          "lots",
+          "totalUnits",
+          "lowStockLots"
+        ],
+        "properties": {
+          "lots": {
+            "type": "integer"
+          },
+          "totalUnits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lowStockLots": {
+            "type": "integer"
+          }
+        }
+      },
+      "StockMovement": {
+        "type": "object",
+        "required": [
+          "id",
+          "lotId",
+          "kind",
+          "quantity",
+          "balanceAfter",
+          "actor",
+          "occurredAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "receipt",
+              "dispense"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Receipts positive, dispenses negative"
+          },
+          "balanceAfter": {
+            "type": "integer"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiredLot": {
+            "type": "boolean",
+            "description": "Dispensed from a lot past its expiry (flagged, never blocked)"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StockMovementPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockMovement"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StockShortfall": {
+        "type": "object",
+        "required": [
+          "id",
+          "medicationRef",
+          "reference",
+          "requested",
+          "deducted",
+          "missing",
+          "reason",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "medicationRef": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Encounter id"
+          },
+          "requested": {
+            "type": "integer"
+          },
+          "deducted": {
+            "type": "integer"
+          },
+          "missing": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved"
+            ]
+          },
+          "resolution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StockShortfallPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockShortfall"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StockShortfallResolveRequest": {
+        "type": "object",
+        "required": [
+          "resolution"
+        ],
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
           }
         }
       },

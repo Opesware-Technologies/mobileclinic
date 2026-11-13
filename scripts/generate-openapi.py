@@ -234,6 +234,59 @@ def typed_outpatient_clinical(paths, schemas):
         "requestBody": jbody("FollowUpBulkRequest"), "responses": {**jok("200", "Created follow-ups", ref("FollowUpBulkResult")), **bad, **err}}}
 
 
+def typed_orders_medication(paths, schemas):
+    """Typed pharmacy stock contract (Pass 3A-3a). Flag api.orders_medication (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    cats = ["antibiotic", "analgesic", "antimalarial", "antidiabetic", "antihypertensive", "respiratory", "supplies"]
+    forms = ["tablet", "syrup", "injection", "cream", "solution", "kit"]
+    schemas["StockReceiveRequest"] = {"type": "object", "required": ["facilityId", "name", "category", "form", "quantity", "minThreshold", "batchNumber", "expiryDate"], "properties": {
+        "facilityId": s_("string"), "name": s_("string", minLength=1), "genericName": nul("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": nul("string"),
+        "quantity": s_("integer", minimum=1), "minThreshold": s_("integer", minimum=0), "batchNumber": s_("string", minLength=1),
+        "expiryDate": s_("string", format="date", description="An existing batch must keep its expiry; a different expiry needs a new batch number")}}
+    schemas["StockLot"] = {"type": "object", "required": ["id", "name", "category", "form", "batchNumber", "expiryDate", "stockQuantity", "lowStock", "expired", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "name": s_("string"), "genericName": s_("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": s_("string"),
+        "minThreshold": s_("integer"), "batchNumber": s_("string"), "expiryDate": s_("string", format="date"), "stockQuantity": s_("integer", minimum=0, description="Projection of the ledger; never negative"),
+        "lowStock": s_("boolean", description="stockQuantity <= minThreshold"), "expired": s_("boolean"), "version": s_("integer", format="int64")}}
+    schemas["StockLotPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockLot")), "nextCursor": nul("string")}}
+    schemas["StockSummary"] = {"type": "object", "required": ["lots", "totalUnits", "lowStockLots"], "properties": {"lots": s_("integer"), "totalUnits": s_("integer", format="int64"), "lowStockLots": s_("integer")}}
+    schemas["StockMovement"] = {"type": "object", "required": ["id", "lotId", "kind", "quantity", "balanceAfter", "actor", "occurredAt"], "properties": {
+        "id": s_("integer", format="int64"), "lotId": s_("string"), "kind": s_("string", enum=["receipt", "dispense"]), "quantity": s_("integer", description="Receipts positive, dispenses negative"),
+        "balanceAfter": s_("integer"), "reference": nul("string"), "reason": nul("string"), "expiredLot": s_("boolean", description="Dispensed from a lot past its expiry (flagged, never blocked)"),
+        "actor": s_("string"), "occurredAt": s_("string", format="date-time")}}
+    schemas["StockMovementPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockMovement")), "nextCursor": nul("string")}}
+    schemas["StockShortfall"] = {"type": "object", "required": ["id", "medicationRef", "reference", "requested", "deducted", "missing", "reason", "status", "createdAt"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "lotId": nul("string"), "medicationRef": s_("string"), "reference": s_("string", description="Encounter id"), "requested": s_("integer"),
+        "deducted": s_("integer"), "missing": s_("integer"), "reason": s_("string"), "status": s_("string", enum=["open", "resolved"]), "resolution": nul("string"), "resolvedBy": nul("string"),
+        "resolvedAt": nul("string", format="date-time"), "createdAt": s_("string", format="date-time")}}
+    schemas["StockShortfallPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockShortfall")), "nextCursor": nul("string")}}
+    schemas["StockShortfallResolveRequest"] = {"type": "object", "required": ["resolution"], "properties": {"resolution": s_("string", minLength=1, maxLength=500)}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["orders_medication"], "e-prescribing-pharmacy"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/orders-medication"
+    paths[base + "/stock-lots"] = {
+        "get": {"tags": tag, "operationId": "listStockLots", "x-opes-product": prod, "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).",
+                "parameters": [{"name": "q", "in": "query", "schema": s_("string"), "description": "Case-insensitive substring over name, generic name and batch"}, {"name": "category", "in": "query", "schema": s_("string", enum=cats)},
+                               {"name": "sort", "in": "query", "schema": s_("string", enum=["name", "fefo"], default="name")}, {"name": "lowOnly", "in": "query", "schema": s_("boolean", default=False)}] + cl,
+                "responses": {**jok("200", "Page", ref("StockLotPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "receiveStock", "x-opes-product": prod, "description": "Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.", "parameters": [idp],
+                 "requestBody": jbody("StockReceiveRequest"), "responses": {**jok("201", "Lot after the receipt", ref("StockLot")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/stock-lots/{id}"] = {"get": {"tags": tag, "operationId": "getStockLot", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StockLot")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/stock-lots/{id}/movements"] = {"get": {"tags": tag, "operationId": "listStockMovements", "x-opes-product": prod, "description": "Append-only ledger, newest first.", "parameters": [pid] + cl,
+                                                         "responses": {**jok("200", "Page", ref("StockMovementPage")), **err}}}
+    paths[base + "/stock-summaries/{id}"] = {"get": {"tags": tag, "operationId": "getStockSummary", "x-opes-product": prod, "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", enum=["current"])}],
+                                                    "responses": {**jok("200", "Totals", ref("StockSummary")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/stock-shortfalls"] = {"get": {"tags": tag, "operationId": "listStockShortfalls", "x-opes-product": prod, "description": "Quantities the system could not deduct (insufficient stock, unknown or other-facility lot).",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["open", "resolved"])}] + cl, "responses": {**jok("200", "Page", ref("StockShortfallPage")), **bad, **err}}}
+    paths[base + "/stock-shortfalls/{id}/resolve"] = {"post": {"tags": tag, "operationId": "resolveStockShortfall", "x-opes-product": prod, "parameters": [pid], "requestBody": jbody("StockShortfallResolveRequest"),
+        "responses": {**jok("200", "Resolved", ref("StockShortfall")), **bad, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -306,6 +359,7 @@ def build():
                 }
     typed_patient_access(paths, schemas)
     typed_outpatient_clinical(paths, schemas)
+    typed_orders_medication(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -381,6 +435,8 @@ def build():
     events["modules"]["outpatient_clinical"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
         ("outpatient_clinical.preconsult.recorded", "preconsult"), ("outpatient_clinical.encounter.recorded", "encounter"), ("outpatient_clinical.follow_up.created", "follow_up"),
         ("outpatient_clinical.follow_up.status_changed", "follow_up")]]
+    events["modules"]["orders_medication"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
+        ("orders_medication.stock.received", "stock_lot"), ("orders_medication.stock.shortfall_recorded", "stock_shortfall"), ("orders_medication.stock.shortfall_resolved", "stock_shortfall")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

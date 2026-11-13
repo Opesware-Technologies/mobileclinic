@@ -116,6 +116,21 @@
         "eventType": "orders_medication.dispensation.updated",
         "aggregateType": "dispensation",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.stock.received",
+        "aggregateType": "stock_lot",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.stock.shortfall_recorded",
+        "aggregateType": "stock_shortfall",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.stock.shortfall_resolved",
+        "aggregateType": "stock_shortfall",
+        "schemaVersion": 1
       }
     ],
     "diagnostics": [

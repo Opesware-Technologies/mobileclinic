@@ -7,3 +7,4 @@
 - Pass 3A (env): Maven Central rate limiting (HTTP 429) in the sandbox; worked around with `-U -Dmaven.artifact.threads=1` + retries (D23). Not a code issue.
 - Pass 3A-1b: no insurer eligibility integrations exist (needs per-insurer API contracts/credentials); default port returns ERROR. Manual paper-certificate override is the only way to verify until adapters are built.
 - Specs (2026-11-13): HAPI FHIR, Redis, OpenSearch, Micrometer/OpenTelemetry are in the stack spec but not yet in the build; Pass 7 (API as a product) needs owner inputs listed in docs/specs/GAP_ANALYSIS_AND_PLAN.md section D (legal terms/DPA, SLA numbers, plan prices/quotas, insurer/partner API contracts).
+- Pass 3A-3a: `DispenseConsumer.drain` (stock deduction from encounter events) and the outbox relay both need a tenant enumeration source (a platform-owned role/query listing tenants) before they can be scheduled; until then deduction only runs when invoked explicitly (tests).

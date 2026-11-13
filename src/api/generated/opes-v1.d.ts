@@ -1317,6 +1317,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders-medication/stock-lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStockLots
+         * @description Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).
+         */
+        get: operations["listStockLots"];
+        put?: never;
+        /**
+         * receiveStock
+         * @description Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.
+         */
+        post: operations["receiveStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-lots/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStockLot */
+        get: operations["getStockLot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-lots/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStockMovements
+         * @description Append-only ledger, newest first.
+         */
+        get: operations["listStockMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-summaries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStockSummary */
+        get: operations["getStockSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-shortfalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStockShortfalls
+         * @description Quantities the system could not deduct (insufficient stock, unknown or other-facility lot).
+         */
+        get: operations["listStockShortfalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-shortfalls/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** resolveStockShortfall */
+        post: operations["resolveStockShortfall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -2306,6 +2421,104 @@ export interface components {
         };
         FollowUpBulkResult: {
             items: components["schemas"]["FollowUp"][];
+        };
+        StockReceiveRequest: {
+            facilityId: string;
+            name: string;
+            genericName?: string | null;
+            /** @enum {string} */
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            /** @enum {string} */
+            form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
+            unit?: string | null;
+            quantity: number;
+            minThreshold: number;
+            batchNumber: string;
+            /**
+             * Format: date
+             * @description An existing batch must keep its expiry; a different expiry needs a new batch number
+             */
+            expiryDate: string;
+        };
+        StockLot: {
+            id: string;
+            facilityId?: string | null;
+            name: string;
+            genericName?: string;
+            /** @enum {string} */
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            /** @enum {string} */
+            form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
+            unit?: string;
+            minThreshold?: number;
+            batchNumber: string;
+            /** Format: date */
+            expiryDate: string;
+            /** @description Projection of the ledger; never negative */
+            stockQuantity: number;
+            /** @description stockQuantity <= minThreshold */
+            lowStock: boolean;
+            expired: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        StockLotPage: {
+            items: components["schemas"]["StockLot"][];
+            nextCursor?: string | null;
+        };
+        StockSummary: {
+            lots: number;
+            /** Format: int64 */
+            totalUnits: number;
+            lowStockLots: number;
+        };
+        StockMovement: {
+            /** Format: int64 */
+            id: number;
+            lotId: string;
+            /** @enum {string} */
+            kind: "receipt" | "dispense";
+            /** @description Receipts positive, dispenses negative */
+            quantity: number;
+            balanceAfter: number;
+            reference?: string | null;
+            reason?: string | null;
+            /** @description Dispensed from a lot past its expiry (flagged, never blocked) */
+            expiredLot?: boolean;
+            actor: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        StockMovementPage: {
+            items: components["schemas"]["StockMovement"][];
+            nextCursor?: string | null;
+        };
+        StockShortfall: {
+            id: string;
+            facilityId?: string | null;
+            lotId?: string | null;
+            medicationRef: string;
+            /** @description Encounter id */
+            reference: string;
+            requested: number;
+            deducted: number;
+            missing: number;
+            reason: string;
+            /** @enum {string} */
+            status: "open" | "resolved";
+            resolution?: string | null;
+            resolvedBy?: string | null;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StockShortfallPage: {
+            items: components["schemas"]["StockShortfall"][];
+            nextCursor?: string | null;
+        };
+        StockShortfallResolveRequest: {
+            resolution: string;
         };
         SyncChange: {
             opId: string;
@@ -5787,6 +6000,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FollowUpBulkResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStockLots: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive substring over name, generic name and batch */
+                q?: string;
+                category?: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+                sort?: "name" | "fefo";
+                lowOnly?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLotPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    receiveStock: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockReceiveRequest"];
+            };
+        };
+        responses: {
+            /** @description Lot after the receipt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLot"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockLot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLot"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStockMovements: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: "current";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSummary"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStockShortfalls: {
+        parameters: {
+            query?: {
+                status?: "open" | "resolved";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockShortfallPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resolveStockShortfall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockShortfallResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Resolved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockShortfall"];
                 };
             };
             400: components["responses"]["Problem"];
