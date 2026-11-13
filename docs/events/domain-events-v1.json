@@ -14,16 +14,6 @@
   "modules": {
     "patient_access": [
       {
-        "eventType": "patient_access.patient.created",
-        "aggregateType": "patient",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "patient_access.patient.updated",
-        "aggregateType": "patient",
-        "schemaVersion": 1
-      },
-      {
         "eventType": "patient_access.appointment.created",
         "aggregateType": "appointment",
         "schemaVersion": 1
@@ -34,13 +24,38 @@
         "schemaVersion": 1
       },
       {
-        "eventType": "patient_access.insurance-policy.created",
-        "aggregateType": "insurance-policy",
+        "eventType": "patient_access.patient.registered",
+        "aggregateType": "patient",
         "schemaVersion": 1
       },
       {
-        "eventType": "patient_access.insurance-policy.updated",
-        "aggregateType": "insurance-policy",
+        "eventType": "patient_access.patient.updated",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.patient.archived",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.patient.clinic_number_changed",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.numbering.updated",
+        "aggregateType": "numbering",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.insurance_policy.enrolled",
+        "aggregateType": "insurance_policy",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.insurance_policy.verified",
+        "aggregateType": "insurance_policy",
         "schemaVersion": 1
       }
     ],

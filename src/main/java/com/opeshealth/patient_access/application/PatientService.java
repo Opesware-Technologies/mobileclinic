@@ -33,7 +33,15 @@ public class PatientService {
     private final ClinicNumberFormat numbers;
     private final Clock clock;
 
+    private final IdempotencyStore idempotency;
+
     public PatientService(TenantScopedTransactions tx, PatientRepository repo, Events events, ClinicNumberFormat numbers, Clock clock) {
+        this(tx, repo, events, numbers, clock, null);
+    }
+
+    public PatientService(TenantScopedTransactions tx, PatientRepository repo, Events events, ClinicNumberFormat numbers, Clock clock,
+                          IdempotencyStore idempotency) {
+        this.idempotency = idempotency;
         this.tx = tx;
         this.repo = repo;
         this.events = events;
@@ -43,9 +51,25 @@ public class PatientService {
 
     /** Registers a patient. {@code draft} carries everything except id, clinic number, version and registeredAt. */
     public Patient register(TenantContext ctx, String facilityId, Patient draft) {
+        return register(ctx, facilityId, draft, null);
+    }
+
+    /** Same, with an Idempotency-Key: a retry with the same key and body returns the original patient; the same key with a different body is a conflict. */
+    public Patient register(TenantContext ctx, String facilityId, Patient draft, String idempotencyKey) {
         requireRole(ctx, WRITE_ROLES);
         requireFacility(ctx, facilityId);
         return tx.execute(ctx, () -> {
+            String hash = null;
+            if (idempotencyKey != null && idempotency != null) {
+                hash = IdempotencyStore.sha256(facilityId + "|" + draft);
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) {
+                        throw new PatientAccessException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    }
+                    return load(ctx, prior.get().resultId(), true);
+                }
+            }
             PatientRepository.Numbering cfg = repo.findNumbering(ctx.tenantId(), facilityId)
                     .orElse(new PatientRepository.Numbering(numbers.prefix(), numbers.start()));
             long n = repo.nextCounter(ctx.tenantId(), facilityId, COUNTER, cfg.start());
@@ -55,6 +79,7 @@ public class PatientService {
                     draft.chronicConditions(), draft.preferredLanguage(), Instant.now(clock), 1);
             repo.insert(ctx.tenantId(), p, ctx.actorId());
             events.publish(ctx, facilityId, p.id(), "patient_access.patient.registered", "{\"patientId\":\"" + p.id() + "\"}");
+            if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return p;
         });
     }
@@ -110,6 +135,12 @@ public class PatientService {
                     "{\"patientId\":\"" + id + "\",\"old\":\"" + cur.clinicNumber() + "\",\"new\":\"" + n + "\"}");
             return repo.find(ctx.tenantId(), id, false).orElseThrow();
         });
+    }
+
+    public PatientRepository.Numbering getNumbering(TenantContext ctx, String facilityId) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> repo.findNumbering(ctx.tenantId(), facilityId)
+                .orElse(new PatientRepository.Numbering(numbers.prefix(), numbers.start())));
     }
 
     public Patient get(TenantContext ctx, String id) {

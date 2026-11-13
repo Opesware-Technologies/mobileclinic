@@ -24,6 +24,8 @@ MODULES = {
 # Resources whose creation/payment endpoints require Idempotency-Key
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
+# Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies")}
 
 
 def pascal(s):
@@ -34,11 +36,107 @@ def singular(s):
     return s[:-3] + "y" if s.endswith("ies") else s[:-1] if s.endswith("s") else s
 
 
+def ref(n):
+    return {"$ref": f"#/components/schemas/{n}"}
+
+
+def jbody(n):
+    return {"required": True, "content": {"application/json": {"schema": ref(n)}}}
+
+
+def jok(code, desc, schema):
+    return {code: {"description": desc, "content": {"application/json": {"schema": schema}}}}
+
+
+def typed_patient_access(paths, schemas):
+    """Typed patient_access contract (Pass 3A-1c). Source of truth for PatientAccessDtos; flag api.patient_access (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    coords = {"type": "object", "required": ["lat", "lng"], "properties": {"lat": s_("number", minimum=-90, maximum=90), "lng": s_("number", minimum=-180, maximum=180)}}
+    pat_props = {
+        "facilityId": nul("string", description="Registering site; null = organisation-wide"),
+        "nationalHealthId": nul("string", description="Cameroon INS (MINSANTE)"),
+        "fullName": s_("string", minLength=1), "age": s_("integer", minimum=0, maximum=150),
+        "gender": s_("string", enum=["male", "female", "other"]), "phone": s_("string", minLength=1), "village": s_("string", minLength=1),
+        "region": nul("string"), "healthDistrict": nul("string"), "coordinates": {"oneOf": [coords, {"type": "null"}]},
+        "emergencyContact": nul("string"), "knownAllergies": {"type": "array", "items": s_("string", minLength=1)},
+        "chronicConditions": {"type": "array", "items": s_("string", minLength=1)},
+        "preferredLanguage": {"type": ["string", "null"], "enum": ["en", "fr", "es", "pidgin", "fulfulde", None]},
+    }
+    schemas["PatientInput"] = {"type": "object", "required": ["facilityId", "fullName", "age", "gender", "phone", "village"], "properties": pat_props}
+    schemas["Patient"] = {"type": "object", "required": ["id", "clinicNumber", "fullName", "age", "gender", "phone", "village", "registeredAt", "version"],
+                          "properties": {"id": s_("string"), "clinicNumber": s_("string", description="Starts with the facility prefix (default MC); admin-editable"),
+                                         "registeredAt": s_("string", format="date-time"), "version": s_("integer", format="int64"), **{k: v for k, v in pat_props.items()}}}
+    schemas["PatientPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("Patient")}, "nextCursor": nul("string")}}
+    schemas["ArchiveRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["ClinicNumberRequest"] = {"type": "object", "required": ["clinicNumber", "reason"], "properties": {
+        "clinicNumber": s_("string", maxLength=40, description="Must start with the facility prefix followed by '-'; unique per facility"), "reason": s_("string", minLength=1)}}
+    schemas["Numbering"] = {"type": "object", "required": ["prefix", "start"], "properties": {"prefix": s_("string", pattern="^[A-Z0-9]{1,10}$"), "start": s_("integer", format="int64", minimum=0)}}
+    schemas["NumberingRequest"] = {"type": "object", "required": ["prefix"], "properties": {"facilityId": nul("string", description="null or '' = tenant default"), "prefix": s_("string", pattern="^[A-Z0-9]{1,10}$"),
+                                                                                          "start": nul("integer", format="int64", description="Only changeable before the first number of that facility is issued")}}
+    providers = ["CNPS", "AXA Mansard", "Orange Assurance", "MTN Save", "Allianz", "NSIA", "Chanas"]
+    pol_props = {"patientId": s_("string"), "provider": s_("string", enum=providers), "policyNumber": s_("string", minLength=1), "groupNumber": nul("string"),
+                 "expiryDate": s_("string", format="date"), "coverageLevel": s_("string", enum=["Standard", "Premium", "VIP"]),
+                 "status": s_("string", enum=["active", "expired", "suspended", "pending_verification"])}
+    schemas["InsurancePolicyInput"] = {"type": "object", "required": ["patientId", "provider", "policyNumber", "expiryDate", "coverageLevel", "status"], "properties": pol_props}
+    schemas["InsurancePolicy"] = {"type": "object", "required": ["id", "patientId", "provider", "policyNumber", "expiryDate", "coverageLevel", "status", "version"],
+                                  "properties": {"id": s_("string"), "facilityId": nul("string"), "lastVerifiedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), **pol_props}}
+    schemas["VerifyRequest"] = {"type": "object", "properties": {"offlineOverrideReason": nul("string", description="Manual paper-certificate verification; a non-blank reason is mandatory. Omit to ask the insurer.")}}
+    schemas["InsuranceVerification"] = {"type": "object", "required": ["id", "policyId", "timestamp", "status", "message", "verifiedBy", "isOfflineOverride"], "properties": {
+        "id": s_("string"), "policyId": s_("string"), "timestamp": s_("string", format="date-time"), "status": s_("string", enum=["verified", "denied", "error"]),
+        "message": s_("string"), "verifiedBy": s_("string", description="Authenticated actor, never client-supplied"), "isOfflineOverride": s_("boolean")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["patient_access"], "patient-health-id"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    base = "/api/v1/patient-access/patients"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listPatients", "x-opes-product": prod, "parameters": [
+            {"name": "q", "in": "query", "schema": s_("string"), "description": "Case-insensitive substring over name, clinic number, national id, id, village, district, phone"},
+            {"name": "ageBracket", "in": "query", "schema": s_("string", enum=["all", "pediatric", "adult", "geriatric"]), "description": "pediatric <15, adult 15-64, geriatric >=65"},
+            {"name": "includeArchived", "in": "query", "schema": s_("boolean", default=False)}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+            "responses": {**jok("200", "Page", ref("PatientPage")), **err}},
+        "post": {"tags": tag, "operationId": "registerPatient", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("PatientInput"),
+                 "responses": {**jok("201", "Registered", ref("Patient")), "400": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/numbering"] = {
+        "get": {"tags": tag, "operationId": "getPatientNumbering", "x-opes-product": prod, "parameters": [{"name": "facilityId", "in": "query", "schema": s_("string")}],
+                "responses": {**jok("200", "Numbering", ref("Numbering")), **err}},
+        "put": {"tags": tag, "operationId": "updatePatientNumbering", "x-opes-product": prod, "description": "Admin only.", "requestBody": jbody("NumberingRequest"),
+                "responses": {**jok("200", "Updated", ref("Numbering")), "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/{id}"] = {
+        "get": {"tags": tag, "operationId": "getPatient", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Patient")), "404": {"$ref": "#/components/responses/Problem"}, **err}},
+        "put": {"tags": tag, "operationId": "updatePatient", "x-opes-product": prod, "parameters": [pid, ifm], "requestBody": jbody("PatientInput"),
+                "responses": {**jok("200", "Updated", ref("Patient")), "412": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/{id}/archive"] = {"post": {"tags": tag, "operationId": "archivePatient", "x-opes-product": prod, "description": "Replaces hard delete; the record is kept.",
+                                              "parameters": [pid], "requestBody": jbody("ArchiveRequest"), "responses": {"204": {"description": "Archived"}, **err}}}
+    paths[base + "/{id}/clinic-number"] = {"put": {"tags": tag, "operationId": "changePatientClinicNumber", "x-opes-product": prod, "description": "Admin only; audited with reason.",
+                                                   "parameters": [pid, ifm], "requestBody": jbody("ClinicNumberRequest"),
+                                                   "responses": {**jok("200", "Updated", ref("Patient")), "403": {"$ref": "#/components/responses/Problem"}, "412": {"$ref": "#/components/responses/Problem"}, **err}}}
+    ip = "/api/v1/patient-access/insurance-policies"
+    iprod = "billing-claims"
+    paths[ip] = {
+        "get": {"tags": tag, "operationId": "listInsurancePolicies", "x-opes-product": iprod, "parameters": [{"name": "patientId", "in": "query", "required": True, "schema": s_("string")}],
+                "responses": {**jok("200", "Policies of the patient", {"type": "array", "items": ref("InsurancePolicy")}), **err}},
+        "post": {"tags": tag, "operationId": "enrollInsurancePolicy", "x-opes-product": iprod, "parameters": [idp], "requestBody": jbody("InsurancePolicyInput"),
+                 "responses": {**jok("201", "Enrolled", ref("InsurancePolicy")), "400": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[ip + "/{id}"] = {"get": {"tags": tag, "operationId": "getInsurancePolicy", "x-opes-product": iprod, "parameters": [pid],
+                                   "responses": {**jok("200", "OK", ref("InsurancePolicy")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[ip + "/{id}/verify"] = {"post": {"tags": tag, "operationId": "verifyInsurancePolicy", "x-opes-product": iprod,
+                                           "description": "Without an insurer integration the result is 'error' (never an invented success); manual override needs a reason.",
+                                           "parameters": [pid], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("VerifyRequest")}}},
+                                           "responses": {**jok("200", "Verification recorded", ref("InsuranceVerification")), "400": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[ip + "/{id}/verifications"] = {"get": {"tags": tag, "operationId": "listInsuranceVerifications", "x-opes-product": iprod, "parameters": [pid],
+                                                 "responses": {**jok("200", "Newest first", {"type": "array", "items": ref("InsuranceVerification")}), **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
         tags.append({"name": mod})
         for res in resources:
+            if (mod, res) in TYPED:
+                continue
             name = pascal(singular(res))
             schemas[name] = {
                 "type": "object",
@@ -102,6 +200,7 @@ def build():
                                   "409": {"$ref": "#/components/responses/Problem"},
                                   "412": {"$ref": "#/components/responses/Problem"}, **err},
                 }
+    typed_patient_access(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -163,10 +262,17 @@ def build():
     for mod, resources in MODULES.items():
         evs = []
         for res in resources:
+            if (mod, res) in TYPED:
+                continue
             agg = singular(res)
             for verb in (["created", "updated"] if res not in READ_ONLY else ["recorded"]):
                 evs.append({"eventType": f"{mod}.{agg}.{verb}", "aggregateType": agg, "schemaVersion": 1})
         events["modules"][mod] = evs
+    events["modules"]["patient_access"] += [
+        {"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
+            ("patient_access.patient.registered", "patient"), ("patient_access.patient.updated", "patient"), ("patient_access.patient.archived", "patient"),
+            ("patient_access.patient.clinic_number_changed", "patient"), ("patient_access.numbering.updated", "numbering"),
+            ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

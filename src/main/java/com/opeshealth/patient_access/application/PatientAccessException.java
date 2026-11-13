@@ -1,7 +1,7 @@
 package com.opeshealth.patient_access.application;
 
 public class PatientAccessException extends RuntimeException {
-    public enum Kind { NOT_FOUND, VERSION_CONFLICT, FORBIDDEN, FACILITY_FORBIDDEN, INVALID }
+    public enum Kind { NOT_FOUND, VERSION_CONFLICT, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT }
 
     private final Kind kind;
 

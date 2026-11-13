@@ -4,42 +4,6 @@
  */
 
 export interface paths {
-    "/api/v1/patient-access/patients": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPatients */
-        get: operations["listPatients"];
-        put?: never;
-        /** createPatient */
-        post: operations["createPatient"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-access/patients/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPatient */
-        get: operations["getPatient"];
-        /** updatePatient */
-        put: operations["updatePatient"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/patient-access/appointments": {
         parameters: {
             query?: never;
@@ -69,42 +33,6 @@ export interface paths {
         get: operations["getAppointment"];
         /** updateAppointment */
         put: operations["updateAppointment"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-access/insurance-policies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listInsurancePolicies */
-        get: operations["listInsurancePolicies"];
-        put?: never;
-        /** createInsurancePolicy */
-        post: operations["createInsurancePolicy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-access/insurance-policies/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getInsurancePolicy */
-        get: operations["getInsurancePolicy"];
-        /** updateInsurancePolicy */
-        put: operations["updateInsurancePolicy"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1152,6 +1080,175 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPatients */
+        get: operations["listPatients"];
+        put?: never;
+        /** registerPatient */
+        post: operations["registerPatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/numbering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPatientNumbering */
+        get: operations["getPatientNumbering"];
+        /**
+         * updatePatientNumbering
+         * @description Admin only.
+         */
+        put: operations["updatePatientNumbering"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPatient */
+        get: operations["getPatient"];
+        /** updatePatient */
+        put: operations["updatePatient"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * archivePatient
+         * @description Replaces hard delete; the record is kept.
+         */
+        post: operations["archivePatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/clinic-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * changePatientClinicNumber
+         * @description Admin only; audited with reason.
+         */
+        put: operations["changePatientClinicNumber"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/insurance-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listInsurancePolicies */
+        get: operations["listInsurancePolicies"];
+        put?: never;
+        /** enrollInsurancePolicy */
+        post: operations["enrollInsurancePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/insurance-policies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getInsurancePolicy */
+        get: operations["getInsurancePolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/insurance-policies/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * verifyInsurancePolicy
+         * @description Without an insurer integration the result is 'error' (never an invented success); manual override needs a reason.
+         */
+        post: operations["verifyInsurancePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/insurance-policies/{id}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listInsuranceVerifications */
+        get: operations["listInsuranceVerifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -1201,26 +1298,6 @@ export interface components {
             detail?: string;
             instance?: string;
         };
-        Patient: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PatientPage: {
-            items: components["schemas"]["Patient"][];
-            nextCursor?: string | null;
-        };
         Appointment: {
             id: string;
             tenantId: string;
@@ -1239,26 +1316,6 @@ export interface components {
         };
         AppointmentPage: {
             items: components["schemas"]["Appointment"][];
-            nextCursor?: string | null;
-        };
-        InsurancePolicy: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        InsurancePolicyPage: {
-            items: components["schemas"]["InsurancePolicy"][];
             nextCursor?: string | null;
         };
         Encounter: {
@@ -1841,6 +1898,134 @@ export interface components {
             items: components["schemas"]["AiDecision"][];
             nextCursor?: string | null;
         };
+        PatientInput: {
+            /** @description Registering site; null = organisation-wide */
+            facilityId: string | null;
+            /** @description Cameroon INS (MINSANTE) */
+            nationalHealthId?: string | null;
+            fullName: string;
+            age: number;
+            /** @enum {string} */
+            gender: "male" | "female" | "other";
+            phone: string;
+            village: string;
+            region?: string | null;
+            healthDistrict?: string | null;
+            coordinates?: {
+                lat: number;
+                lng: number;
+            } | null;
+            emergencyContact?: string | null;
+            knownAllergies?: string[];
+            chronicConditions?: string[];
+            /** @enum {string|null} */
+            preferredLanguage?: "en" | "fr" | "es" | "pidgin" | "fulfulde" | null;
+        };
+        Patient: {
+            id: string;
+            /** @description Starts with the facility prefix (default MC); admin-editable */
+            clinicNumber: string;
+            /** Format: date-time */
+            registeredAt: string;
+            /** Format: int64 */
+            version: number;
+            /** @description Registering site; null = organisation-wide */
+            facilityId?: string | null;
+            /** @description Cameroon INS (MINSANTE) */
+            nationalHealthId?: string | null;
+            fullName: string;
+            age: number;
+            /** @enum {string} */
+            gender: "male" | "female" | "other";
+            phone: string;
+            village: string;
+            region?: string | null;
+            healthDistrict?: string | null;
+            coordinates?: {
+                lat: number;
+                lng: number;
+            } | null;
+            emergencyContact?: string | null;
+            knownAllergies?: string[];
+            chronicConditions?: string[];
+            /** @enum {string|null} */
+            preferredLanguage?: "en" | "fr" | "es" | "pidgin" | "fulfulde" | null;
+        };
+        PatientPage: {
+            items: components["schemas"]["Patient"][];
+            nextCursor?: string | null;
+        };
+        ArchiveRequest: {
+            reason: string;
+        };
+        ClinicNumberRequest: {
+            /** @description Must start with the facility prefix followed by '-'; unique per facility */
+            clinicNumber: string;
+            reason: string;
+        };
+        Numbering: {
+            prefix: string;
+            /** Format: int64 */
+            start: number;
+        };
+        NumberingRequest: {
+            /** @description null or '' = tenant default */
+            facilityId?: string | null;
+            prefix: string;
+            /**
+             * Format: int64
+             * @description Only changeable before the first number of that facility is issued
+             */
+            start?: number | null;
+        };
+        InsurancePolicyInput: {
+            patientId: string;
+            /** @enum {string} */
+            provider: "CNPS" | "AXA Mansard" | "Orange Assurance" | "MTN Save" | "Allianz" | "NSIA" | "Chanas";
+            policyNumber: string;
+            groupNumber?: string | null;
+            /** Format: date */
+            expiryDate: string;
+            /** @enum {string} */
+            coverageLevel: "Standard" | "Premium" | "VIP";
+            /** @enum {string} */
+            status: "active" | "expired" | "suspended" | "pending_verification";
+        };
+        InsurancePolicy: {
+            id: string;
+            facilityId?: string | null;
+            /** Format: date-time */
+            lastVerifiedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+            patientId: string;
+            /** @enum {string} */
+            provider: "CNPS" | "AXA Mansard" | "Orange Assurance" | "MTN Save" | "Allianz" | "NSIA" | "Chanas";
+            policyNumber: string;
+            groupNumber?: string | null;
+            /** Format: date */
+            expiryDate: string;
+            /** @enum {string} */
+            coverageLevel: "Standard" | "Premium" | "VIP";
+            /** @enum {string} */
+            status: "active" | "expired" | "suspended" | "pending_verification";
+        };
+        VerifyRequest: {
+            /** @description Manual paper-certificate verification; a non-blank reason is mandatory. Omit to ask the insurer. */
+            offlineOverrideReason?: string | null;
+        };
+        InsuranceVerification: {
+            id: string;
+            policyId: string;
+            /** Format: date-time */
+            timestamp: string;
+            /** @enum {string} */
+            status: "verified" | "denied" | "error";
+            message: string;
+            /** @description Authenticated actor, never client-supplied */
+            verifiedBy: string;
+            isOfflineOverride: boolean;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -1886,114 +2071,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listPatients: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PatientPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPatient: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patient"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Patient"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPatient: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Patient"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePatient: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patient"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Patient"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
     listAppointments: {
         parameters: {
             query?: {
@@ -2095,114 +2172,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Appointment"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listInsurancePolicies: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsurancePolicyPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createInsurancePolicy: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsurancePolicy"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsurancePolicy"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getInsurancePolicy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsurancePolicy"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateInsurancePolicy: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsurancePolicy"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsurancePolicy"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -5219,6 +5188,352 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatients: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive substring over name, clinic number, national id, id, village, district, phone */
+                q?: string;
+                /** @description pediatric <15, adult 15-64, geriatric >=65 */
+                ageBracket?: "all" | "pediatric" | "adult" | "geriatric";
+                includeArchived?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerPatient: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientInput"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPatientNumbering: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numbering */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Numbering"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePatientNumbering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NumberingRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Numbering"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePatient: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
+                };
+            };
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    archivePatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveRequest"];
+            };
+        };
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    changePatientClinicNumber: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicNumberRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInsurancePolicies: {
+        parameters: {
+            query: {
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Policies of the patient */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsurancePolicy"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    enrollInsurancePolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsurancePolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Enrolled */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsurancePolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInsurancePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsurancePolicy"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyInsurancePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Verification recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceVerification"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInsuranceVerifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceVerification"][];
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };

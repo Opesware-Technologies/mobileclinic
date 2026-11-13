@@ -22,3 +22,8 @@ All module resources currently store free-form JSON (data). Required before enab
 - Policy status vs `expiryDate`: TypeScript never expires a policy automatically. Decide whether an expired policy must stop counting as active (affects payer split in revenue_cycle).
 - Who may use the manual paper-certificate override (currently admin|clinician, reason mandatory, audited with actor).
 - Provider list is fixed (7 insurers, DB CHECK); decide whether tenants configure their own insurer list.
+
+## API-as-a-product placeholders (owner/legal; nothing invented)
+- Plan names, quotas, rate limits, SLA numbers, response-time targets and prices (sandbox free; paid tiers) - configurable, none hard-coded.
+- Minimum deprecation notice period (placeholder in `ApiVersionPolicy`), partner terms and data-processing agreement text, certification test content.
+- Consent model for partner access to patient data (what a patient/tenant consents to, withdrawal rules) - needs privacy/legal review before any partner receives production access.

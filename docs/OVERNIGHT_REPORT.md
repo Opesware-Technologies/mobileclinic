@@ -1,3 +1,8 @@
+# SESSION UPDATE (2026-11-13): new owner specs received
+- Two specs are now stored verbatim in `docs/specs/` (Java/Spring Boot stack; API as a product) with a gap analysis and a new **Pass 7 (API as a product)** plan: `docs/specs/GAP_ANALYSIS_AND_PLAN.md`. One deviation awaits owner confirmation: JDBC adapters behind ports instead of Spring Data JPA (D26).
+- patient_access: 3A-1a (#31), 3A-1b (#32), 3A-1c (REST + OpenAPI + client + contract test, this branch). Next: sync handlers, data migration, frontend flag (3A-1d), then outpatient_clinical.
+
+---
 # SESSION STATE (updated 2026-11-13, Pass 3A started)
 
 - **Current pass:** Pass 3 group 3A. Done: 3A-1a (patient aggregate, branch `agent/3a-01-patient-access`). Next: 3A-1b policies + verification logs, 3A-1c REST/OpenAPI/TS client/sync/data migration/flag, then outpatient_clinical, orders_medication.

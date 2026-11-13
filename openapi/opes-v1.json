@@ -63,172 +63,6 @@
     }
   ],
   "paths": {
-    "/api/v1/patient-access/patients": {
-      "get": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "listPatients",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PatientPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listPatients"
-      },
-      "post": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "createPatient",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Patient"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Patient"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createPatient"
-      }
-    },
-    "/api/v1/patient-access/patients/{id}": {
-      "get": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "getPatient",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Patient"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getPatient"
-      },
-      "put": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "updatePatient",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Patient"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Patient"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updatePatient"
-      }
-    },
     "/api/v1/patient-access/appointments": {
       "get": {
         "tags": [
@@ -393,172 +227,6 @@
           }
         },
         "summary": "updateAppointment"
-      }
-    },
-    "/api/v1/patient-access/insurance-policies": {
-      "get": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "listInsurancePolicies",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InsurancePolicyPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listInsurancePolicies"
-      },
-      "post": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "createInsurancePolicy",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InsurancePolicy"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InsurancePolicy"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createInsurancePolicy"
-      }
-    },
-    "/api/v1/patient-access/insurance-policies/{id}": {
-      "get": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "getInsurancePolicy",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InsurancePolicy"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getInsurancePolicy"
-      },
-      "put": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "updateInsurancePolicy",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InsurancePolicy"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InsurancePolicy"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateInsurancePolicy"
       }
     },
     "/api/v1/outpatient-clinical/encounters": {
@@ -5181,6 +4849,584 @@
         "summary": "getAiDecision"
       }
     },
+    "/api/v1/patient-access/patients": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listPatients",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substring over name, clinic number, national id, id, village, district, phone"
+          },
+          {
+            "name": "ageBracket",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "pediatric",
+                "adult",
+                "geriatric"
+              ]
+            },
+            "description": "pediatric <15, adult 15-64, geriatric >=65"
+          },
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatients"
+      },
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "registerPatient",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "registerPatient"
+      }
+    },
+    "/api/v1/patient-access/patients/numbering": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getPatientNumbering",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Numbering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Numbering"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPatientNumbering"
+      },
+      "put": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "updatePatientNumbering",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumberingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Numbering"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updatePatientNumbering"
+      }
+    },
+    "/api/v1/patient-access/patients/{id}": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getPatient",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPatient"
+      },
+      "put": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "updatePatient",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updatePatient"
+      }
+    },
+    "/api/v1/patient-access/patients/{id}/archive": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "archivePatient",
+        "x-opes-product": "patient-health-id",
+        "description": "Replaces hard delete; the record is kept.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Archived"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "archivePatient"
+      }
+    },
+    "/api/v1/patient-access/patients/{id}/clinic-number": {
+      "put": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "changePatientClinicNumber",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only; audited with reason.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicNumberRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "changePatientClinicNumber"
+      }
+    },
+    "/api/v1/patient-access/insurance-policies": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listInsurancePolicies",
+        "x-opes-product": "billing-claims",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Policies of the patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InsurancePolicy"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listInsurancePolicies"
+      },
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "enrollInsurancePolicy",
+        "x-opes-product": "billing-claims",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InsurancePolicyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Enrolled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsurancePolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "enrollInsurancePolicy"
+      }
+    },
+    "/api/v1/patient-access/insurance-policies/{id}": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getInsurancePolicy",
+        "x-opes-product": "billing-claims",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsurancePolicy"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getInsurancePolicy"
+      }
+    },
+    "/api/v1/patient-access/insurance-policies/{id}/verify": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "verifyInsurancePolicy",
+        "x-opes-product": "billing-claims",
+        "description": "Without an insurer integration the result is 'error' (never an invented success); manual override needs a reason.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsuranceVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "verifyInsurancePolicy"
+      }
+    },
+    "/api/v1/patient-access/insurance-policies/{id}/verifications": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listInsuranceVerifications",
+        "x-opes-product": "billing-claims",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InsuranceVerification"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listInsuranceVerifications"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -5338,66 +5584,6 @@
           }
         }
       },
-      "Patient": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "PatientPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Patient"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
       "Appointment": {
         "type": "object",
         "required": [
@@ -5448,66 +5634,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Appointment"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "InsurancePolicy": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "InsurancePolicyPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InsurancePolicy"
             }
           },
           "nextCursor": {
@@ -7255,6 +7381,562 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "PatientInput": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "fullName",
+          "age",
+          "gender",
+          "phone",
+          "village"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Registering site; null = organisation-wide"
+          },
+          "nationalHealthId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cameroon INS (MINSANTE)"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "other"
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1
+          },
+          "village": {
+            "type": "string",
+            "minLength": 1
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "healthDistrict": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coordinates": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "lat",
+                  "lng"
+                ],
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "emergencyContact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "knownAllergies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "chronicConditions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "preferredLanguage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "en",
+              "fr",
+              "es",
+              "pidgin",
+              "fulfulde",
+              null
+            ]
+          }
+        }
+      },
+      "Patient": {
+        "type": "object",
+        "required": [
+          "id",
+          "clinicNumber",
+          "fullName",
+          "age",
+          "gender",
+          "phone",
+          "village",
+          "registeredAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clinicNumber": {
+            "type": "string",
+            "description": "Starts with the facility prefix (default MC); admin-editable"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Registering site; null = organisation-wide"
+          },
+          "nationalHealthId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cameroon INS (MINSANTE)"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "other"
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1
+          },
+          "village": {
+            "type": "string",
+            "minLength": 1
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "healthDistrict": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coordinates": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "lat",
+                  "lng"
+                ],
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "emergencyContact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "knownAllergies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "chronicConditions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "preferredLanguage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "en",
+              "fr",
+              "es",
+              "pidgin",
+              "fulfulde",
+              null
+            ]
+          }
+        }
+      },
+      "PatientPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Patient"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ArchiveRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "ClinicNumberRequest": {
+        "type": "object",
+        "required": [
+          "clinicNumber",
+          "reason"
+        ],
+        "properties": {
+          "clinicNumber": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Must start with the facility prefix followed by '-'; unique per facility"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "Numbering": {
+        "type": "object",
+        "required": [
+          "prefix",
+          "start"
+        ],
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,10}$"
+          },
+          "start": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "NumberingRequest": {
+        "type": "object",
+        "required": [
+          "prefix"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null or '' = tenant default"
+          },
+          "prefix": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,10}$"
+          },
+          "start": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Only changeable before the first number of that facility is issued"
+          }
+        }
+      },
+      "InsurancePolicyInput": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "provider",
+          "policyNumber",
+          "expiryDate",
+          "coverageLevel",
+          "status"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "CNPS",
+              "AXA Mansard",
+              "Orange Assurance",
+              "MTN Save",
+              "Allianz",
+              "NSIA",
+              "Chanas"
+            ]
+          },
+          "policyNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "groupNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "coverageLevel": {
+            "type": "string",
+            "enum": [
+              "Standard",
+              "Premium",
+              "VIP"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "suspended",
+              "pending_verification"
+            ]
+          }
+        }
+      },
+      "InsurancePolicy": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "provider",
+          "policyNumber",
+          "expiryDate",
+          "coverageLevel",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastVerifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "CNPS",
+              "AXA Mansard",
+              "Orange Assurance",
+              "MTN Save",
+              "Allianz",
+              "NSIA",
+              "Chanas"
+            ]
+          },
+          "policyNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "groupNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "coverageLevel": {
+            "type": "string",
+            "enum": [
+              "Standard",
+              "Premium",
+              "VIP"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "suspended",
+              "pending_verification"
+            ]
+          }
+        }
+      },
+      "VerifyRequest": {
+        "type": "object",
+        "properties": {
+          "offlineOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Manual paper-certificate verification; a non-blank reason is mandatory. Omit to ask the insurer."
+          }
+        }
+      },
+      "InsuranceVerification": {
+        "type": "object",
+        "required": [
+          "id",
+          "policyId",
+          "timestamp",
+          "status",
+          "message",
+          "verifiedBy",
+          "isOfflineOverride"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "policyId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "denied",
+              "error"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "verifiedBy": {
+            "type": "string",
+            "description": "Authenticated actor, never client-supplied"
+          },
+          "isOfflineOverride": {
+            "type": "boolean"
           }
         }
       },

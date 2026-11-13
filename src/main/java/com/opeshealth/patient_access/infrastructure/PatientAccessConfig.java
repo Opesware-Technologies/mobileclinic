@@ -1,0 +1,43 @@
+package com.opeshealth.patient_access.infrastructure;
+
+import com.opeshealth.patient_access.application.ClinicNumberFormat;
+import com.opeshealth.patient_access.application.IdempotencyStore;
+import com.opeshealth.patient_access.application.InsuranceRepository;
+import com.opeshealth.patient_access.application.InsuranceService;
+import com.opeshealth.patient_access.application.InsurerEligibilityPort;
+import com.opeshealth.patient_access.application.PatientRepository;
+import com.opeshealth.patient_access.application.PatientService;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import java.time.Clock;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** Wires the patient_access services when the v1 API is enabled. The default insurer port never invents a verification. */
+@Configuration
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class PatientAccessConfig {
+
+    @Bean @ConditionalOnMissingBean Clock clock() { return Clock.systemUTC(); }
+    @Bean PatientRepository patientRepository(JdbcTemplate jdbc) { return new JdbcPatientRepository(jdbc); }
+    @Bean InsuranceRepository insuranceRepository(JdbcTemplate jdbc) { return new JdbcInsuranceRepository(jdbc); }
+    @Bean IdempotencyStore patientAccessIdempotency(JdbcTemplate jdbc) { return new JdbcIdempotencyStore(jdbc); }
+    @Bean PatientService.Events patientEvents(JdbcTemplate jdbc) { return new OutboxPatientEvents(jdbc); }
+
+    @Bean
+    PatientService patientService(TenantScopedTransactions tx, PatientRepository repo, PatientService.Events events, Clock clock, IdempotencyStore idem) {
+        return new PatientService(tx, repo, events, ClinicNumberFormat.legacy(clock), clock, idem);
+    }
+
+    @Bean @ConditionalOnMissingBean(InsurerEligibilityPort.class)
+    InsurerEligibilityPort insurerEligibilityPort() { return InsurerEligibilityPort.unconfigured(); }
+
+    @Bean
+    InsuranceService insuranceService(TenantScopedTransactions tx, InsuranceRepository repo, PatientRepository patients, InsurerEligibilityPort port,
+                                      PatientService.Events events, Clock clock, IdempotencyStore idem) {
+        return new InsuranceService(tx, repo, patients, port, events, clock, idem);
+    }
+}

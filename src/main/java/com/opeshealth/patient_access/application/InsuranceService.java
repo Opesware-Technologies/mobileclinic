@@ -31,15 +31,37 @@ public class InsuranceService {
     private final InsurerEligibilityPort eligibility;
     private final PatientService.Events events;
     private final Clock clock;
+    private final IdempotencyStore idempotency;
 
     public InsuranceService(TenantScopedTransactions tx, InsuranceRepository repo, PatientRepository patients,
                             InsurerEligibilityPort eligibility, PatientService.Events events, Clock clock) {
+        this(tx, repo, patients, eligibility, events, clock, null);
+    }
+
+    public InsuranceService(TenantScopedTransactions tx, InsuranceRepository repo, PatientRepository patients,
+                            InsurerEligibilityPort eligibility, PatientService.Events events, Clock clock, IdempotencyStore idempotency) {
+        this.idempotency = idempotency;
         this.tx = tx; this.repo = repo; this.patients = patients; this.eligibility = eligibility; this.events = events; this.clock = clock;
     }
 
     public InsurancePolicy enroll(TenantContext ctx, String patientId, InsurancePolicy draft) {
+        return enroll(ctx, patientId, draft, null);
+    }
+
+    public InsurancePolicy enroll(TenantContext ctx, String patientId, InsurancePolicy draft, String idempotencyKey) {
         requireRole(ctx, PatientService.WRITE_ROLES);
         return tx.execute(ctx, () -> {
+            String hash = null;
+            if (idempotencyKey != null && idempotency != null) {
+                hash = IdempotencyStore.sha256(patientId + "|" + draft);
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) {
+                        throw new PatientAccessException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    }
+                    return policy(ctx, prior.get().resultId());
+                }
+            }
             Patient pt = patient(ctx, patientId);
             InsurancePolicy p = new InsurancePolicy(UUID.randomUUID().toString(), pt.facilityId(), patientId, draft.provider(), draft.policyNumber(),
                     draft.groupNumber(), draft.expiryDate(), draft.coverageLevel(), draft.status(), null, 1);
@@ -49,6 +71,7 @@ public class InsuranceService {
                 throw new PatientAccessException(Kind.INVALID, "this patient already has that policy");
             }
             events.publish(ctx, pt.facilityId(), p.id(), "patient_access.insurance_policy.enrolled", "{\"policyId\":\"" + p.id() + "\"}");
+            if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return p;
         });
     }
