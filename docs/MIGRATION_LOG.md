@@ -25,3 +25,4 @@
 | 10.10 hospital_operations | agent/10-10-hospital_operations | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.11 workforce | agent/10-11-workforce | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.12 governance | agent/10-12-governance | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
+| 10.13 analytics_ai | agent/10-13-analytics_ai | draft | REST endpoints for scrub-requests and ai-decisions; flag-gated; verify green | GenAI HTTP client adapter needed |
