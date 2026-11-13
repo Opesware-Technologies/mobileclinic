@@ -43,7 +43,7 @@ class RlsTenantIsolationTest {
         pg = EmbeddedPostgres.builder().start();
         ownerDs = pg.getPostgresDatabase();
         Flyway.configure().dataSource(ownerDs)
-                .locations("classpath:db/migration/platform", "classpath:db/demo/platform")
+                .locations("classpath:db/migration/platform", "classpath:db/migration/analytics_ai", "classpath:db/migration/research_ctms", "classpath:db/demo/platform")
                 .load().migrate();
         try (Connection c = ownerDs.getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE app_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");

@@ -20,4 +20,9 @@ public class PlatformPersistenceConfig {
         return new com.opeshealth.platform.application.SyncService(
                 tx, jdbcTemplate, com.opeshealth.platform.application.SyncService.DEFAULT_REVIEW_ENTITIES, 100);
     }
+
+    @Bean
+    com.opeshealth.platform.application.TenantFeatureFlags tenantFeatureFlags(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate) {
+        return new JdbcTenantFeatureFlags(tx, jdbcTemplate);
+    }
 }
