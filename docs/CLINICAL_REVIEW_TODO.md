@@ -64,3 +64,7 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 3C-2 specialties / public health (CLINICAL-RISK; confidential; NOT clinically validated)
 - Only enrolment exists, exactly as in TypeScript. Needs clinical owner specification before more is added: antenatal visit schedule and risk scoring, EDD/gestational-age calculation, ART regimen catalogue and eligibility, viral-load/CD4 monitoring and flags, status transition rules (lost to follow-up, transfer, death), duplicate-enrolment policy.
 - HIV confidentiality: confirm who may read (currently admin|clinician), audit-of-access requirements, consent, and whether pregnancy and HIV data must be segregated further. Public-health advisories: who may publish (currently admin) and ministry-feed integration.
+
+## Pass 3E-1 payroll rule ported (FINANCE/LEGAL-RISK; NOT validated)
+- Exact parity with TypeScript is proven; correctness against Cameroon statute is NOT. The TypeScript itself says "simplified". A payroll/tax specialist must confirm every figure before the payroll flag is enabled: CNPS ceiling 750,000 and rates (employee PVID 4.2%; employer family 7%, PVID 4.2%, work injury 1.75%), the 30% abatement and 41,667 deduction, IRPP brackets (166,667 / 250,000 / 416,667 with 10/15/25/35%), CAC 10%, CFC 1%, RAV 750/1,950/4,550 and TDL 750/1,500 thresholds, and rounding.
+- Decisions needed before payslips are persisted: who approves a slip, the status lifecycle (approved vs paid), the source of the CNPS matricule, DIPE declaration handling, and payslip numbering.
