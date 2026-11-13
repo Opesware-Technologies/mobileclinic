@@ -1,2 +1,3 @@
 - Item 3: Pub/Sub emulator and GCS adapters have no integration tests (no Docker / emulator binary on VM). Port + relay tested with fakes on real PG; run emulator tests in CI.
 - Item 3: no scheduler iterating tenants yet (outbox is RLS-scoped per tenant); decide tenant enumeration source (needs a platform-owned role) before enabling relay.
+- Item 4: terraform/tofu binary not available on VM, so files are NOT validated (terraform validate/plan to run by owner/CI). Cloud Run VPC/private-IP connectivity for Cloud SQL (ipv4_enabled=false needs private network config) is left to owner once region is chosen.
