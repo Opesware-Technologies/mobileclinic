@@ -170,12 +170,12 @@ public class JdbcPatientRepository implements PatientRepository {
 
     private Patient map(ResultSet rs, String tenantId) throws SQLException {
         String id = rs.getString("id");
-        Double lat = (Double) rs.getObject("latitude");
-        Double lng = (Double) rs.getObject("longitude");
+        java.math.BigDecimal lat = rs.getBigDecimal("latitude");      // numeric(9,6) -> BigDecimal (never cast to Double)
+        java.math.BigDecimal lng = rs.getBigDecimal("longitude");
         return new Patient(id, rs.getString("facility_id"), rs.getString("clinic_number"), rs.getString("national_health_id"),
                 rs.getString("full_name"), rs.getInt("age_years"), Patient.Gender.fromDb(rs.getString("gender")), rs.getString("phone"),
                 rs.getString("village"), rs.getString("region"), rs.getString("health_district"),
-                lat == null ? null : new Coordinates(lat, lng), rs.getString("emergency_contact"),
+                lat == null || lng == null ? null : new Coordinates(lat.doubleValue(), lng.doubleValue()), rs.getString("emergency_contact"),
                 jdbc.queryForList("select allergy from patient_access.patient_allergy where tenant_id=? and patient_id=? order by position", String.class, tenantId, id),
                 jdbc.queryForList("select condition from patient_access.patient_chronic_condition where tenant_id=? and patient_id=? order by position", String.class, tenantId, id),
                 Patient.Language.fromDb(rs.getString("preferred_language")), rs.getTimestamp("registered_at").toInstant(), rs.getLong("version"));

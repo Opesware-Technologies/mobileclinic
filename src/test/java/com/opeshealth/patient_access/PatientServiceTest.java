@@ -83,6 +83,23 @@ class PatientServiceTest {
                 null, null, List.of("penicillin"), List.of("asthma"), Patient.Language.FR, null, 0);
     }
 
+    @Test
+    void coordinatesAndOptionalFieldsRoundTrip() {
+        TenantContext c = ctx("ten_a", "clinician", "*");
+        Patient p = svc.register(c, "fac_geo", new Patient(null, null, null, "INS-1", "Geo Patient", 40, Gender.OTHER, "+237600000002", "Village G", "Littoral",
+                "District G", new Patient.Coordinates(4.051234, 9.767891), "+237611111111", List.of("latex", "peanuts"), List.of("hypertension", "diabetes"),
+                Patient.Language.PIDGIN, null, 0));
+        Patient got = svc.get(c, p.id());
+        assertThat(got.coordinates()).isEqualTo(new Patient.Coordinates(4.051234, 9.767891));
+        assertThat(got.region()).isEqualTo("Littoral");
+        assertThat(got.emergencyContact()).isEqualTo("+237611111111");
+        assertThat(got.gender()).isEqualTo(Gender.OTHER);
+        assertThat(got.preferredLanguage()).isEqualTo(Patient.Language.PIDGIN);
+        assertThat(got.knownAllergies()).containsExactly("latex", "peanuts");            // order preserved
+        assertThat(got.chronicConditions()).containsExactly("hypertension", "diabetes");
+        assertThat(svc.get(c, svc.register(c, "fac_geo", draft("No Geo", 20)).id()).coordinates()).isNull();
+    }
+
     // ---- BR-004: clinic number ------------------------------------------------------------------------------------
 
     @Test
