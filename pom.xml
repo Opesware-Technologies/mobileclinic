@@ -23,6 +23,7 @@
         <spring-modulith.version>2.1.2</spring-modulith.version>
         <springdoc.version>3.2.0</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
+        <zonky-embedded-postgres.version>2.2.2</zonky-embedded-postgres.version>
         <jib-maven-plugin.version>3.5.2</jib-maven-plugin.version>
         <gcp.image.registry>europe-west1-docker.pkg.dev/opes-project-placeholder/opes-platform/opes-backend</gcp.image.registry>
     </properties>
@@ -82,7 +83,11 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Flyway Database Migrations -->
+        <!-- Flyway Database Migrations (Spring Boot 4 modular starter) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
@@ -114,6 +119,13 @@
         <dependency>
             <groupId>org.springframework.modulith</groupId>
             <artifactId>spring-modulith-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Real PostgreSQL binaries without Docker, for RLS isolation tests (DECISIONS_LOG D3) -->
+        <dependency>
+            <groupId>io.zonky.test</groupId>
+            <artifactId>embedded-postgres</artifactId>
+            <version>${zonky-embedded-postgres.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
