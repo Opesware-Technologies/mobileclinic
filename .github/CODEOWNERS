@@ -1,0 +1,7 @@
+# OPES Health Platform — Mandatory Code Review Ownership
+# Every pull request targeting main requires explicit review and approval from @exerateanalytical.
+* @exerateanalytical
+/.github/ @exerateanalytical
+/infra/terraform/ @exerateanalytical
+/src/main/resources/db/migration/ @exerateanalytical
+/firestore.rules @exerateanalytical

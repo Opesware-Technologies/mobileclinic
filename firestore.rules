@@ -25,7 +25,25 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
-        (request.auth.token.email == 'jiencestonmorningstar@gmail.com' && request.auth.token.email_verified == true)
+        request.auth.token.saas_admin == true
+      );
+    }
+
+    function isSaasAdmin() {
+      return isSignedIn() && request.auth.token.saas_admin == true;
+    }
+
+    // Facility isolation: a facility admin only reaches patients of the facility on their own /users profile.
+    function userFacilityId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.facilityId;
+    }
+
+    function canAccessFacility(facilityId) {
+      return isSaasAdmin() || (
+        isAdmin()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['facilityId'])
+        && userFacilityId() == facilityId
       );
     }
 
@@ -108,12 +126,14 @@ service cloud.firestore {
 
     // Protected Raw PHI: Patient records (strictly Admin/Server only from client SDK)
     match /patients/{patientId} {
-      allow get: if isAdmin() && isValidId(patientId);
-      allow list: if isAdmin();
-      allow create: if isAdmin() && isValidId(patientId) && isValidPatientPhi(incoming()) && incoming().updatedAt == request.time;
-      allow update: if isAdmin() && isValidId(patientId) && isValidPatientPhi(incoming())
-        && incoming().id == existing().id && incoming().updatedAt == request.time;
-      allow delete: if isAdmin() && isValidId(patientId);
+      allow get: if isValidId(patientId) && canAccessFacility(resource.data.facilityId);
+      allow list: if canAccessFacility(resource.data.facilityId);
+      allow create: if isValidId(patientId) && isValidPatientPhi(incoming()) && incoming().updatedAt == request.time
+        && canAccessFacility(incoming().facilityId);
+      allow update: if isValidId(patientId) && isValidPatientPhi(incoming())
+        && incoming().id == existing().id && incoming().updatedAt == request.time
+        && canAccessFacility(existing().facilityId) && incoming().facilityId == existing().facilityId;
+      allow delete: if isValidId(patientId) && canAccessFacility(existing().facilityId);
     }
 
     // Protected Raw PHI: Pharmacy dispensations (strictly Admin/Server only from client SDK)
