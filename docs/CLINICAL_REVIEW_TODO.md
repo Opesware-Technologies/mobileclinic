@@ -17,3 +17,8 @@ All module resources currently store free-form JSON (data). Required before enab
 - Role sets for reading/writing patients (D22).
 - Archive reason policy / retention period for archived patients (D20).
 - Duplicate-patient detection and merge (checklist 1) are NOT implemented yet (did not exist in TypeScript).
+
+## Pass 3A-1b insurance (BILLING-adjacent; confirm with finance owner)
+- Policy status vs `expiryDate`: TypeScript never expires a policy automatically. Decide whether an expired policy must stop counting as active (affects payer split in revenue_cycle).
+- Who may use the manual paper-certificate override (currently admin|clinician, reason mandatory, audited with actor).
+- Provider list is fixed (7 insurers, DB CHECK); decide whether tenants configure their own insurer list.

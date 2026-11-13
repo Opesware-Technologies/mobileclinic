@@ -1,0 +1,118 @@
+package com.opeshealth.patient_access.application;
+
+import com.opeshealth.patient_access.application.PatientAccessException.Kind;
+import com.opeshealth.patient_access.domain.InsurancePolicy;
+import com.opeshealth.patient_access.domain.InsurancePolicy.Status;
+import com.opeshealth.patient_access.domain.InsuranceVerification;
+import com.opeshealth.patient_access.domain.InsuranceVerification.Result;
+import com.opeshealth.patient_access.domain.Patient;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.domain.TenantContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
+
+/**
+ * Insurance policies and their verification log. Same authorisation model as {@link PatientService} (role + facility, tenant by RLS).
+ * Behaviour ported from offlineSqlEngine createInsurancePolicy (E:3158) / verifyInsurancePolicy (E:3174) with these deliberate changes:
+ * the verifier is the authenticated actor (not client-supplied), the random "verification" is replaced by {@link InsurerEligibilityPort}
+ * (ERROR when no insurer is configured), and an offline override requires a reason.
+ */
+public class InsuranceService {
+    /** Message text kept from the TypeScript engine for manual overrides. */
+    public static final String OVERRIDE_MESSAGE = "Manual override: Verified via paper certificate";
+
+    private final TenantScopedTransactions tx;
+    private final InsuranceRepository repo;
+    private final PatientRepository patients;
+    private final InsurerEligibilityPort eligibility;
+    private final PatientService.Events events;
+    private final Clock clock;
+
+    public InsuranceService(TenantScopedTransactions tx, InsuranceRepository repo, PatientRepository patients,
+                            InsurerEligibilityPort eligibility, PatientService.Events events, Clock clock) {
+        this.tx = tx; this.repo = repo; this.patients = patients; this.eligibility = eligibility; this.events = events; this.clock = clock;
+    }
+
+    public InsurancePolicy enroll(TenantContext ctx, String patientId, InsurancePolicy draft) {
+        requireRole(ctx, PatientService.WRITE_ROLES);
+        return tx.execute(ctx, () -> {
+            Patient pt = patient(ctx, patientId);
+            InsurancePolicy p = new InsurancePolicy(UUID.randomUUID().toString(), pt.facilityId(), patientId, draft.provider(), draft.policyNumber(),
+                    draft.groupNumber(), draft.expiryDate(), draft.coverageLevel(), draft.status(), null, 1);
+            try {
+                repo.insertPolicy(ctx.tenantId(), p);
+            } catch (DuplicateKeyException e) {
+                throw new PatientAccessException(Kind.INVALID, "this patient already has that policy");
+            }
+            events.publish(ctx, pt.facilityId(), p.id(), "patient_access.insurance_policy.enrolled", "{\"policyId\":\"" + p.id() + "\"}");
+            return p;
+        });
+    }
+
+    public InsurancePolicy get(TenantContext ctx, String policyId) {
+        requireRole(ctx, PatientService.READ_ROLES);
+        return tx.execute(ctx, () -> policy(ctx, policyId));
+    }
+
+    public List<InsurancePolicy> listForPatient(TenantContext ctx, String patientId) {
+        requireRole(ctx, PatientService.READ_ROLES);
+        return tx.execute(ctx, () -> { patient(ctx, patientId); return repo.policiesOfPatient(ctx.tenantId(), patientId); });
+    }
+
+    public List<InsuranceVerification> verifications(TenantContext ctx, String policyId) {
+        requireRole(ctx, PatientService.READ_ROLES);
+        return tx.execute(ctx, () -> { policy(ctx, policyId); return repo.verificationsOfPolicy(ctx.tenantId(), policyId); });
+    }
+
+    /**
+     * Verifies a policy. {@code offlineOverrideReason == null} asks the insurer through the port; otherwise a staff member attests
+     * the paper certificate. VERIFIED -> policy ACTIVE, DENIED -> SUSPENDED (as in TypeScript); ERROR leaves the policy unchanged.
+     */
+    public InsuranceVerification verify(TenantContext ctx, String policyId, String offlineOverrideReason) {
+        requireRole(ctx, PatientService.WRITE_ROLES);
+        boolean override = offlineOverrideReason != null;
+        if (override && offlineOverrideReason.isBlank()) throw new PatientAccessException(Kind.INVALID, "override reason is required");
+        return tx.execute(ctx, () -> {
+            InsurancePolicy p = policy(ctx, policyId);
+            Instant now = Instant.now(clock);
+            Result result;
+            String message;
+            if (override) {
+                result = Result.VERIFIED;
+                message = OVERRIDE_MESSAGE + " (" + offlineOverrideReason.trim() + ")";
+            } else {
+                InsurerEligibilityPort.Outcome o = eligibility.check(p);
+                result = o.result();
+                message = o.message();
+            }
+            InsuranceVerification v = new InsuranceVerification(UUID.randomUUID().toString(), policyId, now, result, message, ctx.actorId(), override);
+            repo.insertVerification(ctx.tenantId(), p.facilityId(), v);
+            if (result == Result.VERIFIED) repo.markVerified(ctx.tenantId(), policyId, Status.ACTIVE, now);
+            else if (result == Result.DENIED) repo.markVerified(ctx.tenantId(), policyId, Status.SUSPENDED, now);
+            events.publish(ctx, p.facilityId(), policyId, "patient_access.insurance_policy.verified",
+                    "{\"policyId\":\"" + policyId + "\",\"result\":\"" + result.db() + "\",\"override\":" + override + "}");
+            return v;
+        });
+    }
+
+    private Patient patient(TenantContext ctx, String patientId) {
+        Patient p = patients.find(ctx.tenantId(), patientId, false)
+                .orElseThrow(() -> new PatientAccessException(Kind.NOT_FOUND, "patient not found"));
+        if (!ctx.canAccessFacility(p.facilityId())) throw new PatientAccessException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        return p;
+    }
+
+    private InsurancePolicy policy(TenantContext ctx, String id) {
+        InsurancePolicy p = repo.findPolicy(ctx.tenantId(), id).orElseThrow(() -> new PatientAccessException(Kind.NOT_FOUND, "policy not found"));
+        if (!ctx.canAccessFacility(p.facilityId())) throw new PatientAccessException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        return p;
+    }
+
+    private static void requireRole(TenantContext ctx, Set<String> allowed) {
+        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new PatientAccessException(Kind.FORBIDDEN, "role not permitted");
+    }
+}

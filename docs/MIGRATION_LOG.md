@@ -28,3 +28,4 @@
 | 10.13 analytics_ai | agent/10-13-analytics_ai | draft | REST endpoints for scrub-requests and ai-decisions; flag-gated; verify green | GenAI HTTP client adapter needed |
 | 3A-1a patient_access (typed patient aggregate) | agent/3a-01-patient-access | draft | typed schema V2100, domain, service, JDBC repo, 15 tests; mvn verify green (62 tests) | supersedes the patients part of #13; remaining: policies/verifications (3A-1b), REST+OpenAPI+client+sync+data migration+frontend flag (3A-1c) |
 | Task lockfile | agent/task-lockfile-fix | [#30](https://github.com/exerateanalytical/mobileclinic/pull/30) | draft | npm ci fixed (esbuild ^0.28) | owner review |
+| 3A-1b patient_access (insurance policies + verification log) | agent/3a-02-insurance-policies | draft (stacked on 3A-1a) | V2200, domain, service, eligibility port, 9 tests | needs insurer adapters (BLOCKERS) |

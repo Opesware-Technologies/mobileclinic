@@ -5,3 +5,4 @@
 - Item 9: Express research endpoints (exports/generate, jobs, pipelines, privacy-audit, fhir-bundle, scrubbing-logs, FHIR ingest, dead letters) are NOT yet ported as REST controllers. Done: policy matrix, pseudonymization, stage-1 scrubber (golden-vector parity), AI audit, research tables. Remaining: dataset assembly + REST endpoints after patient/encounter modules exist (they need the clinical data in PG).
 - Item 9: Cross-TENANT research read model not built (research tables are tenant RLS scoped; cross-facility = within tenant). Needs a separate de-identified read model design.
 - Pass 3A (env): Maven Central rate limiting (HTTP 429) in the sandbox; worked around with `-U -Dmaven.artifact.threads=1` + retries (D23). Not a code issue.
+- Pass 3A-1b: no insurer eligibility integrations exist (needs per-insurer API contracts/credentials); default port returns ERROR. Manual paper-certificate override is the only way to verify until adapters are built.
