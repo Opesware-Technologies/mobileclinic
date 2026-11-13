@@ -17,3 +17,4 @@
 | 10.2 outpatient_clinical | agent/10-02-outpatient_clinical | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.3 orders_medication | agent/10-03-orders_medication | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.4 diagnostics | agent/10-04-diagnostics | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
+| 10.5 revenue_cycle | agent/10-05-revenue_cycle | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
