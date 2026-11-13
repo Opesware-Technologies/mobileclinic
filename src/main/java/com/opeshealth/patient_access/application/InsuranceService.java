@@ -76,6 +76,49 @@ public class InsuranceService {
         });
     }
 
+    private static final java.util.regex.Pattern CLIENT_ID = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,120}");
+
+    /** Offline sync: enrols a policy under a client-supplied id. JOINS the caller's transaction (SyncService) and rejects via pre-checks, never via constraint errors (they would abort the batch). Idempotent for an identical existing policy; policy fields are immutable afterwards. */
+    public InsurancePolicy syncEnroll(TenantContext ctx, String id, String patientId, InsurancePolicy draft) {
+        requireRole(ctx, PatientService.WRITE_ROLES);
+        if (id == null || !CLIENT_ID.matcher(id).matches()) throw new PatientAccessException(Kind.INVALID, "invalid policy id");
+        return ((java.util.function.Supplier<InsurancePolicy>) () -> {
+            if (repo.findPolicy(ctx.tenantId(), id).isPresent()) throw new PatientAccessException(Kind.INVALID, "policy already exists; fields are immutable (use verification)");
+            Patient pt = patient(ctx, patientId);
+            if (repo.policyExists(ctx.tenantId(), patientId, draft.provider().label(), draft.policyNumber())) throw new PatientAccessException(Kind.INVALID, "this patient already has that policy");
+            InsurancePolicy p = new InsurancePolicy(id, pt.facilityId(), patientId, draft.provider(), draft.policyNumber(), draft.groupNumber(), draft.expiryDate(),
+                    draft.coverageLevel(), draft.status(), null, 1);
+            try {
+                repo.insertPolicy(ctx.tenantId(), p);
+            } catch (DuplicateKeyException e) {
+                throw new PatientAccessException(Kind.INVALID, "this patient already has that policy");
+            }
+            events.publish(ctx, pt.facilityId(), p.id(), "patient_access.insurance_policy.enrolled", "{\"policyId\":\"" + p.id() + "\"}");
+            return p;
+        }).get();
+    }
+
+    /** Offline sync (joins the caller's transaction): a manual (paper certificate) verification recorded on a device. Server stamps time and actor; only overrides can happen offline. */
+    public InsuranceVerification syncOfflineVerification(TenantContext ctx, String verificationId, String policyId, String reason) {
+        requireRole(ctx, PatientService.WRITE_ROLES);
+        if (verificationId == null || !CLIENT_ID.matcher(verificationId).matches()) throw new PatientAccessException(Kind.INVALID, "invalid verification id");
+        if (reason == null || reason.isBlank()) throw new PatientAccessException(Kind.INVALID, "override reason is required");
+        return ((java.util.function.Supplier<InsuranceVerification>) () -> {
+            InsurancePolicy p = policy(ctx, policyId);
+            Instant now = Instant.now(clock);
+            if (repo.verificationExists(ctx.tenantId(), verificationId)) throw new PatientAccessException(Kind.INVALID, "verification already recorded");
+            InsuranceVerification v = new InsuranceVerification(verificationId, policyId, now, Result.VERIFIED, OVERRIDE_MESSAGE + " (" + reason.trim() + ")", ctx.actorId(), true);
+            try {
+                repo.insertVerification(ctx.tenantId(), p.facilityId(), v);
+            } catch (DuplicateKeyException e) {
+                throw new PatientAccessException(Kind.INVALID, "verification already recorded");
+            }
+            repo.markVerified(ctx.tenantId(), policyId, Status.ACTIVE, now);
+            events.publish(ctx, p.facilityId(), policyId, "patient_access.insurance_policy.verified", "{\"policyId\":\"" + policyId + "\",\"result\":\"verified\",\"override\":true}");
+            return v;
+        }).get();
+    }
+
     public InsurancePolicy get(TenantContext ctx, String policyId) {
         requireRole(ctx, PatientService.READ_ROLES);
         return tx.execute(ctx, () -> policy(ctx, policyId));

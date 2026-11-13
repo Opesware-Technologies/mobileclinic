@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -32,8 +33,15 @@ public class SyncService {
     private final JdbcTemplate jdbc;
     private final Set<String> reviewEntities;
     private final int maxBatch;
+    private final Map<String, EntitySyncHandler> handlers;
 
     public SyncService(TenantScopedTransactions tx, JdbcTemplate jdbc, Set<String> reviewEntities, int maxBatch) {
+        this(tx, jdbc, reviewEntities, maxBatch, List.of());
+    }
+
+    /** With per-entity handlers: changes for those entities are applied to the owning module's typed tables. */
+    public SyncService(TenantScopedTransactions tx, JdbcTemplate jdbc, Set<String> reviewEntities, int maxBatch, List<EntitySyncHandler> handlers) {
+        this.handlers = handlers.stream().collect(Collectors.toMap(EntitySyncHandler::entity, h -> h));
         this.tx = tx;
         this.jdbc = jdbc;
         this.reviewEntities = reviewEntities;
@@ -90,6 +98,14 @@ public class SyncService {
                 return new Result(c.opId(), Status.REVIEW_QUEUED, current, id.toString());
             }
             return new Result(c.opId(), Status.CONFLICT, current, "server version " + current);
+        }
+        EntitySyncHandler handler = handlers.get(c.entity());
+        if (handler != null) {
+            try {
+                handler.apply(ctx, c);
+            } catch (SyncRejectedException e) {
+                return new Result(c.opId(), Status.REJECTED, null, e.getMessage());
+            }
         }
         long next = current + 1;
         boolean deleted = "DELETE".equals(c.action());

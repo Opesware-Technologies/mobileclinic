@@ -137,6 +137,58 @@ public class PatientService {
         });
     }
 
+    private static final java.util.regex.Pattern CLIENT_ID = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,120}");
+
+    /**
+     * Offline sync: creates or updates a patient under a CLIENT-supplied id (devices create ids offline). The clinic number is always
+     * server-assigned (a client-sent number is ignored) so offline devices can never collide. Runs in the caller's transaction.
+     * Archived patients cannot be changed by sync. Facility and role are enforced like every other call. JOINS the caller's transaction
+     * (it never opens its own): a rejection must not mark the batch transaction rollback-only.
+     */
+    public Patient syncUpsert(TenantContext ctx, String id, String facilityId, Patient draft) {
+        requireRole(ctx, WRITE_ROLES);
+        if (id == null || !CLIENT_ID.matcher(id).matches()) throw new PatientAccessException(Kind.INVALID, "invalid patient id");
+        requireFacility(ctx, facilityId);
+        return ((java.util.function.Supplier<Patient>) () -> {
+            var existing = repo.find(ctx.tenantId(), id, true);
+            if (existing.isPresent()) {
+                Patient cur = existing.get();
+                if (repo.isArchived(ctx.tenantId(), id)) throw new PatientAccessException(Kind.INVALID, "patient is archived");
+                if (!java.util.Objects.equals(cur.facilityId(), facilityId)) throw new PatientAccessException(Kind.INVALID, "patient facility cannot change");
+                requireFacility(ctx, cur.facilityId());
+                Patient next = new Patient(cur.id(), cur.facilityId(), cur.clinicNumber(), draft.nationalHealthId(), draft.fullName(), draft.ageYears(),
+                        draft.gender(), draft.phone(), draft.village(), draft.region(), draft.healthDistrict(), draft.coordinates(), draft.emergencyContact(),
+                        draft.knownAllergies(), draft.chronicConditions(), draft.preferredLanguage(), cur.registeredAt(), cur.version() + 1);
+                if (!repo.update(ctx.tenantId(), next, cur.version())) throw new PatientAccessException(Kind.VERSION_CONFLICT, "version mismatch");
+                events.publish(ctx, cur.facilityId(), id, "patient_access.patient.updated", "{\"patientId\":\"" + id + "\"}");
+                return next;
+            }
+            PatientRepository.Numbering cfg = repo.findNumbering(ctx.tenantId(), facilityId).orElse(new PatientRepository.Numbering(numbers.prefix(), numbers.start()));
+            long n = repo.nextCounter(ctx.tenantId(), facilityId, COUNTER, cfg.start());
+            Patient p = new Patient(id, facilityId, new ClinicNumberFormat(cfg.prefix(), cfg.start(), clock).format(n), draft.nationalHealthId(), draft.fullName(),
+                    draft.ageYears(), draft.gender(), draft.phone(), draft.village(), draft.region(), draft.healthDistrict(), draft.coordinates(), draft.emergencyContact(),
+                    draft.knownAllergies(), draft.chronicConditions(), draft.preferredLanguage(), Instant.now(clock), 1);
+            repo.insert(ctx.tenantId(), p, ctx.actorId());
+            events.publish(ctx, facilityId, id, "patient_access.patient.registered", "{\"patientId\":\"" + id + "\"}");
+            return p;
+        }).get();
+    }
+
+    /** Offline sync delete: never a hard delete; the record is archived with a fixed, auditable reason (D20). Idempotent for archived patients. */
+    public void syncArchive(TenantContext ctx, String id) {
+        requireRole(ctx, WRITE_ROLES);
+        ((java.util.function.Supplier<Object>) () -> {
+            var existing = repo.find(ctx.tenantId(), id, true);
+            if (existing.isEmpty()) throw new PatientAccessException(Kind.NOT_FOUND, "patient not found");
+            requireFacility(ctx, existing.get().facilityId());
+            if (!repo.isArchived(ctx.tenantId(), id)) {
+                repo.archive(ctx.tenantId(), id, ctx.actorId(), "deleted on an offline device (synced)", Instant.now(clock));
+                events.publish(ctx, existing.get().facilityId(), id, "patient_access.patient.archived", "{\"patientId\":\"" + id + "\"}");
+            }
+            return null;
+        }).get();
+    }
+
     public PatientRepository.Numbering getNumbering(TenantContext ctx, String facilityId) {
         requireRole(ctx, READ_ROLES);
         return tx.execute(ctx, () -> repo.findNumbering(ctx.tenantId(), facilityId)

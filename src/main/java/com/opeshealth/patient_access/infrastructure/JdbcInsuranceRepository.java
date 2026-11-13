@@ -29,6 +29,19 @@ public class JdbcInsuranceRepository implements InsuranceRepository {
     }
 
     @Override
+    public boolean policyExists(String tenantId, String patientId, String providerLabel, String policyNumber) {
+        Integer n = jdbc.queryForObject("select count(*) from patient_access.insurance_policy where tenant_id = ? and patient_id = ? and provider = ? and policy_number = ?",
+                Integer.class, tenantId, patientId, providerLabel, policyNumber);
+        return n != null && n > 0;
+    }
+
+    @Override
+    public boolean verificationExists(String tenantId, String id) {
+        Integer n = jdbc.queryForObject("select count(*) from patient_access.insurance_verification where tenant_id = ? and id = ?", Integer.class, tenantId, id);
+        return n != null && n > 0;
+    }
+
+    @Override
     public Optional<InsurancePolicy> findPolicy(String tenantId, String id) {
         return jdbc.query("select " + COLS + " from patient_access.insurance_policy where tenant_id = ? and id = ?", (rs, i) -> map(rs), tenantId, id).stream().findFirst();
     }

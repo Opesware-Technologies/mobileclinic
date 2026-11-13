@@ -90,6 +90,12 @@ public class JdbcPatientRepository implements PatientRepository {
     }
 
     @Override
+    public boolean isArchived(String tenantId, String id) {
+        Boolean b = jdbc.queryForObject("select coalesce(bool_or(archived_at is not null), false) from patient_access.patient where tenant_id = ? and id = ?", Boolean.class, tenantId, id);
+        return Boolean.TRUE.equals(b);
+    }
+
+    @Override
     public boolean update(String tenantId, Patient p, long expectedVersion) {
         Coordinates c = p.coordinates();
         int n = jdbc.update("update patient_access.patient set national_health_id=?, full_name=?, age_years=?, gender=?, phone=?, village=?, region=?, "

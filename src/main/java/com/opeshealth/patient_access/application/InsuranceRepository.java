@@ -9,6 +9,8 @@ import java.util.Optional;
 /** Port; runs inside the service's tenant-scoped transaction. */
 public interface InsuranceRepository {
     void insertPolicy(String tenantId, InsurancePolicy p);
+    boolean policyExists(String tenantId, String patientId, String providerLabel, String policyNumber);
+    boolean verificationExists(String tenantId, String id);
     Optional<InsurancePolicy> findPolicy(String tenantId, String id);
     List<InsurancePolicy> policiesOfPatient(String tenantId, String patientId);
     Paged<InsurancePolicy> policiesOfPatient(String tenantId, String patientId, String cursor, int limit);

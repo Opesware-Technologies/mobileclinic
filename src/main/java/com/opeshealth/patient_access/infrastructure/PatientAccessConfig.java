@@ -32,6 +32,19 @@ public class PatientAccessConfig {
         return new PatientService(tx, repo, events, ClinicNumberFormat.legacy(clock), clock, idem);
     }
 
+    /** Offline-sync handlers: each is its own bean so the platform SyncService can collect them (entities patient, insurance_policy, insurance_verification). */
+    @Bean com.opeshealth.platform.application.EntitySyncHandler patientSyncHandler(PatientService patients, tools.jackson.databind.json.JsonMapper mapper) {
+        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.patient(patients, mapper);
+    }
+
+    @Bean com.opeshealth.platform.application.EntitySyncHandler insurancePolicySyncHandler(InsuranceService insurance, tools.jackson.databind.json.JsonMapper mapper) {
+        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.policy(insurance, mapper);
+    }
+
+    @Bean com.opeshealth.platform.application.EntitySyncHandler insuranceVerificationSyncHandler(InsuranceService insurance, tools.jackson.databind.json.JsonMapper mapper) {
+        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.verification(insurance, mapper);
+    }
+
     @Bean @ConditionalOnMissingBean(InsurerEligibilityPort.class)
     InsurerEligibilityPort insurerEligibilityPort() { return InsurerEligibilityPort.unconfigured(); }
 

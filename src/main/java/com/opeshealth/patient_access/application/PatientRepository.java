@@ -30,6 +30,8 @@ public interface PatientRepository {
 
     Optional<Patient> find(String tenantId, String id, boolean includeArchived);
 
+    boolean isArchived(String tenantId, String id);
+
     /** @return false when the version did not match (optimistic lock). */
     boolean update(String tenantId, Patient p, long expectedVersion);
 
