@@ -240,22 +240,12 @@
     ],
     "revenue_cycle": [
       {
-        "eventType": "revenue_cycle.invoice.created",
+        "eventType": "revenue_cycle.invoice.issued",
         "aggregateType": "invoice",
         "schemaVersion": 1
       },
       {
-        "eventType": "revenue_cycle.invoice.updated",
-        "aggregateType": "invoice",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "revenue_cycle.payment.created",
-        "aggregateType": "payment",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "revenue_cycle.payment.updated",
+        "eventType": "revenue_cycle.payment.recorded",
         "aggregateType": "payment",
         "schemaVersion": 1
       }

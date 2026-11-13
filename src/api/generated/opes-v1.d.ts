@@ -328,78 +328,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/revenue-cycle/invoices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listInvoices */
-        get: operations["listInvoices"];
-        put?: never;
-        /** createInvoice */
-        post: operations["createInvoice"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/revenue-cycle/invoices/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getInvoice */
-        get: operations["getInvoice"];
-        /** updateInvoice */
-        put: operations["updateInvoice"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/revenue-cycle/payments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPayments */
-        get: operations["listPayments"];
-        put?: never;
-        /** createPayment */
-        post: operations["createPayment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/revenue-cycle/payments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPayment */
-        get: operations["getPayment"];
-        /** updatePayment */
-        put: operations["updatePayment"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/hospital-operations/resources": {
         parameters: {
             query?: never;
@@ -1562,6 +1490,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listInvoices */
+        get: operations["listInvoices"];
+        put?: never;
+        /**
+         * createInvoice
+         * @description CLINICAL-RISK (billing). Admin only (placeholder). Totals are computed by the server; the patient name comes from the patient record.
+         */
+        post: operations["createInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getInvoice */
+        get: operations["getInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listInvoicePayments */
+        get: operations["listInvoicePayments"];
+        put?: never;
+        /**
+         * recordPayment
+         * @description CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it).
+         */
+        post: operations["recordPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPayments */
+        get: operations["listPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPayment */
+        get: operations["getPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -1789,46 +1810,6 @@ export interface components {
         };
         SmsLogPage: {
             items: components["schemas"]["SmsLog"][];
-            nextCursor?: string | null;
-        };
-        Invoice: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        InvoicePage: {
-            items: components["schemas"]["Invoice"][];
-            nextCursor?: string | null;
-        };
-        Payment: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PaymentPage: {
-            items: components["schemas"]["Payment"][];
             nextCursor?: string | null;
         };
         Resource: {
@@ -2772,6 +2753,139 @@ export interface components {
         };
         NursingNotePage: {
             items: components["schemas"]["NursingNote"][];
+            nextCursor?: string | null;
+        };
+        InvoiceLineRequest: {
+            description: string;
+            quantity: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            unitPrice: number;
+            /** @enum {string} */
+            category: "consultation" | "lab" | "pharmacy" | "ward" | "bed" | "procedure";
+        };
+        InvoiceLine: {
+            description: string;
+            quantity: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            unitPrice: number;
+            /**
+             * Format: int64
+             * @description quantity x unitPrice, computed by the server
+             */
+            total: number;
+            /** @enum {string} */
+            category: "consultation" | "lab" | "pharmacy" | "ward" | "bed" | "procedure";
+        };
+        InvoiceRequest: {
+            patientId: string;
+            /** Format: date */
+            dueDate: string;
+            /**
+             * @default unpaid
+             * @enum {string}
+             */
+            status: "draft" | "unpaid";
+            lines: components["schemas"]["InvoiceLineRequest"][];
+            /**
+             * Format: int64
+             * @description Tax AMOUNT in XAF as supplied; the server invents no rate
+             * @default 0
+             */
+            tax: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             * @default 0
+             */
+            discount: number;
+            insurancePolicyId?: string | null;
+        };
+        Invoice: {
+            id: string;
+            facilityId?: string | null;
+            /** @description INV-YYYY-NNN per facility and year; first number configurable (TypeScript seeded 81) */
+            invoiceNumber: string;
+            patientId: string;
+            patientName?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            status: "draft" | "unpaid" | "partial" | "paid" | "void";
+            lines: components["schemas"]["InvoiceLine"][];
+            /**
+             * Format: int64
+             * @description Sum of line totals, computed by the server
+             */
+            subtotal: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            tax: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            discount: number;
+            /**
+             * Format: int64
+             * @description subtotal + tax - discount, computed by the server
+             */
+            totalAmount: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            balanceDue: number;
+            insurancePolicyId?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        InvoicePage: {
+            items: components["schemas"]["Invoice"][];
+            nextCursor?: string | null;
+        };
+        PaymentRequest: {
+            /**
+             * Format: int64
+             * @description Whole XAF; cannot exceed the balance due
+             */
+            amount: number;
+            /** @enum {string} */
+            method: "cash" | "mobile_money" | "insurance" | "bank_transfer";
+            /** @description MTN, Orange, AXA, CNPS... */
+            provider?: string | null;
+            /** @description Required for non-cash; unique per method and provider */
+            reference?: string | null;
+        };
+        Payment: {
+            id: string;
+            facilityId?: string | null;
+            /** @description PAY-YYYY-NNN; first number configurable (TypeScript seeded 101) */
+            paymentNumber: string;
+            invoiceId: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amount: number;
+            /** @enum {string} */
+            method: "cash" | "mobile_money" | "insurance" | "bank_transfer";
+            provider?: string | null;
+            reference?: string;
+            /** Format: date-time */
+            paidAt: string;
+        };
+        PaymentPage: {
+            items: components["schemas"]["Payment"][];
             nextCursor?: string | null;
         };
         SyncChange: {
@@ -3784,222 +3898,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SmsLog"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listInvoices: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvoicePage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createInvoice: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Invoice"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Invoice"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getInvoice: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Invoice"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateInvoice: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Invoice"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Invoice"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPayments: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPayment: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Payment"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Payment"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPayment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Payment"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePayment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Payment"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Payment"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -6500,6 +6398,198 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "draft" | "unpaid" | "partial" | "paid" | "void";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Issued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoicePayments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayments: {
+        parameters: {
+            query?: {
+                invoiceId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

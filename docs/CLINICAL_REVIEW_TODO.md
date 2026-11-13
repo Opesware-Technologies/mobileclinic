@@ -57,3 +57,6 @@ All module resources currently store free-form JSON (data). Required before enab
 
 ## Pass 3B-2 inpatient ported (CLINICAL-RISK; NOT clinically validated)
 - Admission/discharge/bed flow ported (D35). Needs clinical/ops sign-off: who may admit/discharge (a nurse/ward-clerk role does not exist), whether a patient may hold two active admissions, transfers between wards, bed reservation, ward capacity limits, required discharge-summary content, and NEWS2 escalation on nursing-round vitals (the NEWS2 calculator exists in `inpatient_acute.domain.News2` but is not wired to notes because TypeScript did not do so).
+
+## Pass 3C-1 revenue cycle ported (CLINICAL-RISK flag: billing; NOT validated by finance)
+- Needs owner/finance sign-off: who may bill and take payments (a cashier role), tax rules (VAT rate/exemptions), discount authority, price list source (client still supplies unit prices), void/refund/credit-note rules, over/under-payment handling policy (overpayment is now rejected; a refund/credit workflow is NOT invented), insurance co-pay/claims (BR-015/016), and invoice numbering format/year rollover.

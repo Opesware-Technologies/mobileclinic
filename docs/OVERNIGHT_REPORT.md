@@ -1,3 +1,5 @@
+# SESSION UPDATE (revenue cycle 3C-1): invoices + payments typed on `agent/3c-01-revenue-cycle` (D37), stacked on outpatient sync #42. Next: specialties/public_health, patient_engagement, hospital_operations, workforce, governance, research, analytics; outpatient data migration.
+
 # SESSION UPDATE (outpatient sync 3A-2c): preconsult/encounter/follow_up sync handlers on `agent/3a-11-outpatient-sync` (D36), stacked on inpatient #41. Next: outpatient data migration, revenue_cycle (BR-010/015/016), specialties.
 
 # SESSION UPDATE (inpatient 3B-2): wards/beds/admissions/nursing notes typed on `agent/3b-02-inpatient` (D35), stacked on diagnostics #40. Standalone prescriptions deferred (embedded in encounters in TS). Next: outpatient sync/migration, revenue_cycle (BR-010/015/016), specialties.

@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments")}
 
 
 def pascal(s):
@@ -415,6 +415,53 @@ def typed_inpatient_acute(paths, schemas):
                  "responses": {**jok("201", "Recorded", ref("NursingNote")), **bad, **forb, **nf, **err}}}
 
 
+def typed_revenue_cycle(paths, schemas):
+    """Typed invoices and payments (Pass 3C-1). Flag api.revenue_cycle (default OFF). CLINICAL-RISK flag: billing. Money is whole XAF."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    cat = ["consultation", "lab", "pharmacy", "ward", "bed", "procedure"]
+    meth = ["cash", "mobile_money", "insurance", "bank_transfer"]
+    st = ["draft", "unpaid", "partial", "paid", "void"]
+    xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    schemas["InvoiceLineRequest"] = {"type": "object", "required": ["description", "quantity", "unitPrice", "category"], "properties": {"description": s_("string", minLength=1), "quantity": s_("integer", minimum=1), "unitPrice": xaf(), "category": s_("string", enum=cat)}}
+    schemas["InvoiceLine"] = {"type": "object", "required": ["description", "quantity", "unitPrice", "total", "category"], "properties": {"description": s_("string"), "quantity": s_("integer"), "unitPrice": xaf(), "total": xaf(description="quantity x unitPrice, computed by the server"), "category": s_("string", enum=cat)}}
+    schemas["InvoiceRequest"] = {"type": "object", "required": ["patientId", "dueDate", "lines"], "properties": {"patientId": s_("string"), "dueDate": s_("string", format="date"), "status": s_("string", enum=["draft", "unpaid"], default="unpaid"),
+        "lines": {**arr(ref("InvoiceLineRequest")), "minItems": 1}, "tax": {**xaf(), "default": 0, "description": "Tax AMOUNT in XAF as supplied; the server invents no rate"}, "discount": {**xaf(), "default": 0}, "insurancePolicyId": nul("string")}}
+    schemas["Invoice"] = {"type": "object", "required": ["id", "invoiceNumber", "patientId", "status", "lines", "subtotal", "tax", "discount", "totalAmount", "balanceDue", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "invoiceNumber": s_("string", description="INV-YYYY-NNN per facility and year; first number configurable (TypeScript seeded 81)"), "patientId": s_("string"), "patientName": s_("string"),
+        "issuedAt": s_("string", format="date-time"), "dueDate": s_("string", format="date"), "status": s_("string", enum=st), "lines": arr(ref("InvoiceLine")), "subtotal": xaf(description="Sum of line totals, computed by the server"),
+        "tax": xaf(), "discount": xaf(), "totalAmount": xaf(description="subtotal + tax - discount, computed by the server"), "balanceDue": xaf(), "insurancePolicyId": nul("string"), "version": s_("integer", format="int64")}}
+    page("InvoicePage", "Invoice")
+    schemas["PaymentRequest"] = {"type": "object", "required": ["amount", "method"], "properties": {"amount": {**xaf(), "minimum": 1, "description": "Whole XAF; cannot exceed the balance due"}, "method": s_("string", enum=meth), "provider": nul("string", description="MTN, Orange, AXA, CNPS..."),
+        "reference": nul("string", description="Required for non-cash; unique per method and provider")}}
+    schemas["Payment"] = {"type": "object", "required": ["id", "paymentNumber", "invoiceId", "amount", "method", "paidAt"], "properties": {"id": s_("string"), "facilityId": nul("string"), "paymentNumber": s_("string", description="PAY-YYYY-NNN; first number configurable (TypeScript seeded 101)"),
+        "invoiceId": s_("string"), "amount": xaf(), "method": s_("string", enum=meth), "provider": nul("string"), "reference": s_("string"), "paidAt": s_("string", format="date-time")}}
+    page("PaymentPage", "Payment")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["revenue_cycle"], "billing-payments"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/revenue-cycle"
+    paths[base + "/invoices"] = {
+        "get": {"tags": tag, "operationId": "listInvoices", "x-opes-product": prod, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=st)}] + cl,
+                "responses": {**jok("200", "Page", ref("InvoicePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createInvoice", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Admin only (placeholder). Totals are computed by the server; the patient name comes from the patient record.", "parameters": [idp],
+                 "requestBody": jbody("InvoiceRequest"), "responses": {**jok("201", "Issued", ref("Invoice")), **bad, **forb, **nf, **err}}}
+    paths[base + "/invoices/{id}"] = {"get": {"tags": tag, "operationId": "getInvoice", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Invoice")), **nf, **err}}}
+    paths[base + "/invoices/{id}/payments"] = {
+        "get": {"tags": tag, "operationId": "listInvoicePayments", "x-opes-product": prod, "parameters": [pid] + cl, "responses": {**jok("200", "Page", ref("PaymentPage")), **nf, **err}},
+        "post": {"tags": tag, "operationId": "recordPayment", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it).",
+                 "parameters": [pid, idp], "requestBody": jbody("PaymentRequest"), "responses": {**jok("201", "Recorded", ref("Payment")), **bad, **forb, **nf, **err}}}
+    paths[base + "/payments"] = {"get": {"tags": tag, "operationId": "listPayments", "x-opes-product": prod, "parameters": [{"name": "invoiceId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("PaymentPage")), **bad, **err}}}
+    paths[base + "/payments/{id}"] = {"get": {"tags": tag, "operationId": "getPayment", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Payment")), **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -490,6 +537,7 @@ def build():
     typed_orders_medication(paths, schemas)
     typed_diagnostics(paths, schemas)
     typed_inpatient_acute(paths, schemas)
+    typed_revenue_cycle(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -572,6 +620,7 @@ def build():
         ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
         ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
+    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 
