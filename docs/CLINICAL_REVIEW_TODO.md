@@ -44,3 +44,9 @@ All module resources currently store free-form JSON (data). Required before enab
 - Who resolves shortfalls and what counts as an acceptable resolution (currently any admin|clinician with a mandatory note).
 - Reorder threshold semantics kept as TypeScript (`on hand <= minThreshold` is low stock).
 - No allergy, interaction, duplicate-therapy or max-dose check exists in the platform yet (BR-006/007/008); prescriptions are stored as written.
+
+## Pass 3A-3b dosing rules ported (CLINICAL-RISK; exact parity, NOT clinically validated)
+- BR-008 now exists in Java with ~5,400 golden vectors proving identical behaviour to the TypeScript dosing helper. Identical is not validated: every regimen, weight band, quantity, duration and instruction text needs pharmacist/clinician sign-off.
+- Quirks preserved deliberately and awaiting decisions: (1) the drug is matched by free-text name substring or by category, so unrelated products can receive the wrong regimen (e.g. any "analgesic" gets the paracetamol regimen, "Torsemide" matches "ors"); (2) NO allergy, drug-interaction, duplicate-therapy, renal or maximum-daily-dose checks exist anywhere in the platform; (3) fixed dispensed quantities are not derived from dose x frequency x duration; (4) paediatric dose text scales with weight without any cap; (5) weight defaults by age/sex when unrecorded; (6) "under 12 or under 40 kg" defines the paediatric regimen.
+- A prescribing guard (allergy/interaction/max-dose) is a NEW clinical rule: it must be specified by the clinical owner and added as a configurable placeholder before enabling any prescribing flag.
+- Any change must update `src/lib/dosing.ts`, regenerate the vectors (`UPDATE_GOLDEN=1`) and the Java port together.
