@@ -11,3 +11,9 @@ Per-entity conflict policy for /api/v1/sync is currently reject-on-mismatch; rev
 
 ## Domain modules (item 10): typed models still to be defined by clinical/finance owners
 All module resources currently store free-form JSON (data). Required before enabling any api.<module> flag in a real tenant: typed fields, validation rules, status workflows, medication safety checks (allergy/interaction/dose limits), result critical-value handling, billing amount/tariff/tax/discount rules, insurance coverage rules, bed/ward capacity rules, public-health notification rules. None were invented.
+
+## Pass 3A-1a patient_access placeholders (CONFIGURABLE, need owner confirmation)
+- Clinic number prefix `MC` and first value 85 (reproduces legacy `MC-2026-085`); confirm the national/facility numbering scheme.
+- Role sets for reading/writing patients (D22).
+- Archive reason policy / retention period for archived patients (D20).
+- Duplicate-patient detection and merge (checklist 1) are NOT implemented yet (did not exist in TypeScript).

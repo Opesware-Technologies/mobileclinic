@@ -1,3 +1,10 @@
+# SESSION STATE (updated 2026-11-13, Pass 3A started)
+
+- **Current pass:** Pass 3 group 3A. Done: 3A-1a (patient aggregate, branch `agent/3a-01-patient-access`). Next: 3A-1b policies + verification logs, 3A-1c REST/OpenAPI/TS client/sync/data migration/flag, then outpatient_clinical, orders_medication.
+- **Open PRs from this session:** #28 (Pass 2 inventory, CI red only because of main's npm conflict), #30 (lockfile fix), 3A-1a PR (see MIGRATION_LOG).
+- **New findings (not yet in docs/inventory on #28):** `searchPatients`/age-bracket rules (<15, 15-64, >=65) ported + tested; `deletePatients` hard-deletes records (replaced by archive, D20).
+
+---
 # Overnight Migration Report: OPES Health Platform Backend Migration
 
 ## Executive Summary

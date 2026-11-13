@@ -32,3 +32,18 @@ Packages com.opeshealth.research_ctms and com.opeshealth.analytics_ai. Flyway bl
 ## D13 Domain module scaffolding (item 10)
 Each domain module = generated, flag-gated CRUD over a generic tenant document store (DocumentStore): table per resource with tenant_id, nullable facility_id, version, jsonb data, RLS ENABLED+FORCED (USING+WITH CHECK), outbox event per create/update in the same transaction, Idempotency-Key on create (required for payments, invoices, dispensations, medication-orders, export-jobs), If-Match optimistic concurrency, facility ABAC, RFC 9457 errors. API beans only exist when opes.api.v1.enabled=true AND per-tenant flag api.<module> is on (default OFF => 404). Typed clinical fields, validations and business rules are NOT invented: they need clinical-owner input (see CLINICAL_REVIEW_TODO). Generated code lives in com.opeshealth.<module>.{application,api}; scripts/generate-domain-modules.py regenerates it. Flyway blocks: patient_access 2000, outpatient_clinical 3000, orders_medication 4000, diagnostics 5000, inpatient_acute 6000, specialties 7000, public_health 8000, patient_engagement 9000, revenue_cycle 10000, hospital_operations 11000, workforce 12000, research_ctms 13000, analytics_ai 14000, governance 15000, platform 1000.
 Frontend: src/api/opesClient.ts (typed client, not wired; isApiModuleEnabled defaults false). Firestore migration: scripts/firestore-to-pg.py (demo tenant only, offline file input).
+
+## D19 patient_access typed aggregate, expand step (2026-11-13, Pass 3A-1a)
+New typed tables `patient_access.patient`, `patient_allergy`, `patient_chronic_condition`, `facility_counter` (V2100) sit beside the JSON scaffold tables from V2000, which are untouched (expand -> migrate -> contract; the JSON tables are dropped only in a later release after data migration and cut-over). Fields are the TypeScript `Patient` fields 1:1 (age stays `age_years`; no date of birth invented). Reverse: do not enable the module flag; drop the four new tables in a contract PR.
+
+## D20 Patients are archived, never hard-deleted (2026-11-13)
+Legacy `deletePatients` (offlineSqlEngine.ts:1416) hard-deletes patients, their queue entries and vitals while encounters/invoices stay behind. In an EMR that destroys clinical history and orphans records, so the Java service archives instead (`archived_at/by/reason`, reason mandatory, event `patient_access.patient.archived`); archived patients are hidden from get/list unless requested. Reverse: add a hard-delete use case behind an explicit retention-policy decision.
+
+## D21 Clinic number generation (BR-004) (2026-11-13)
+Atomic per tenant+facility counter (`facility_counter`, single-statement upsert) replaces `patients.length + 85`. Format stays `<prefix>-<year>-0<n>` (default `MC`, first value 85: `MC-2026-085`), year from the clock instead of the hard-coded 2026. Prefix and start are configurable placeholders (CLINICAL_REVIEW_TODO). Numbers are never reused after archive. Unique index per tenant+facility.
+
+## D22 patient_access authorisation placeholder (2026-11-13)
+Server-side, per call: read = admin|clinician|saas_admin, write = admin|clinician; facility enforced from `allowed_facility_ids`; tenant by RLS. The `patient` role and unknown roles are denied. Finer roles (receptionist/registrar) come with Part 11 RBAC (Pass 5). Reverse: change the two role sets in `PatientService`.
+
+## D23 Build environment note (2026-11-13)
+In this sandbox Maven Central rate-limits parallel downloads (HTTP 429) which Maven reports as "Could not find artifact". Use `mvn -U -Dmaven.artifact.threads=1 ...` (retry until resolved). CI is unaffected.
