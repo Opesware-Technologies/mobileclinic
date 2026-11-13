@@ -727,338 +727,6 @@
         "summary": "updateDispensation"
       }
     },
-    "/api/v1/diagnostics/lab-orders": {
-      "get": {
-        "tags": [
-          "diagnostics"
-        ],
-        "operationId": "listLabOrders",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LabOrderPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listLabOrders"
-      },
-      "post": {
-        "tags": [
-          "diagnostics"
-        ],
-        "operationId": "createLabOrder",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LabOrder"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LabOrder"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createLabOrder"
-      }
-    },
-    "/api/v1/diagnostics/lab-orders/{id}": {
-      "get": {
-        "tags": [
-          "diagnostics"
-        ],
-        "operationId": "getLabOrder",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LabOrder"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getLabOrder"
-      },
-      "put": {
-        "tags": [
-          "diagnostics"
-        ],
-        "operationId": "updateLabOrder",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LabOrder"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LabOrder"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateLabOrder"
-      }
-    },
-    "/api/v1/diagnostics/radiology-studies": {
-      "get": {
-        "tags": [
-          "diagnostics"
-        ],
-        "operationId": "listRadiologyStudies",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RadiologyStudyPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listRadiologyStudies"
-      },
-      "post": {
-        "tags": [
-          "diagnostics"
-        ],
-        "operationId": "createRadiologyStudy",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RadiologyStudy"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RadiologyStudy"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createRadiologyStudy"
-      }
-    },
-    "/api/v1/diagnostics/radiology-studies/{id}": {
-      "get": {
-        "tags": [
-          "diagnostics"
-        ],
-        "operationId": "getRadiologyStudy",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RadiologyStudy"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getRadiologyStudy"
-      },
-      "put": {
-        "tags": [
-          "diagnostics"
-        ],
-        "operationId": "updateRadiologyStudy",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RadiologyStudy"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RadiologyStudy"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateRadiologyStudy"
-      }
-    },
     "/api/v1/inpatient-acute/admissions": {
       "get": {
         "tags": [
@@ -5761,6 +5429,534 @@
         "summary": "resolveStockShortfall"
       }
     },
+    "/api/v1/diagnostics/lab-orders": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "listLabOrders",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "completed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "urgency",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "routine",
+                "urgent",
+                "stat_emergency"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrderPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLabOrders"
+      },
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "orderLabTest",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. Clinician only. Assigns the accession number atomically.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ordered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "orderLabTest"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "getLabOrder",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrder"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getLabOrder"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}/specimen": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "updateLabSpecimen",
+        "x-opes-product": "lab-imaging-results",
+        "description": "collected/received stamp their time the first time only; completed or cancelled orders are final.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabSpecimenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateLabSpecimen"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}/results": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "recordLabResults",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabResultsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordLabResults"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}/cancel": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "cancelLabOrder",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Open orders only; the reason has its own field.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabCancelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cancelLabOrder"
+      }
+    },
+    "/api/v1/diagnostics/radiology-studies": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "listRadiologyStudies",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ordered",
+                "performed",
+                "interpreted",
+                "completed",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadiologyStudyPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRadiologyStudies"
+      },
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "orderRadiologyStudy",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadiologyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ordered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadiologyStudy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "orderRadiologyStudy"
+      }
+    },
+    "/api/v1/diagnostics/radiology-studies/{id}": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "getRadiologyStudy",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadiologyStudy"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRadiologyStudy"
+      }
+    },
+    "/api/v1/diagnostics/radiology-studies/{id}/complete": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "completeRadiologyStudy",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. Records findings and interpretation.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadiologyCompleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadiologyStudy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "completeRadiologyStudy"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -6148,126 +6344,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Dispensation"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "LabOrder": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "LabOrderPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LabOrder"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "RadiologyStudy": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "RadiologyStudyPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RadiologyStudy"
             }
           },
           "nextCursor": {
@@ -9608,6 +9684,537 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          }
+        }
+      },
+      "LabOrderRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "testCategory",
+          "testName",
+          "specimenType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "testCategory": {
+            "type": "string",
+            "enum": [
+              "hematology",
+              "parasitology",
+              "biochemistry",
+              "microbiology",
+              "serology",
+              "urinalysis"
+            ]
+          },
+          "testName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "specimenType": {
+            "type": "string",
+            "enum": [
+              "blood",
+              "serum",
+              "urine",
+              "sputum",
+              "swab",
+              "stool",
+              "csf"
+            ]
+          },
+          "specimenStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending_collection",
+              "collected",
+              "received",
+              "processing",
+              "completed",
+              "rejected"
+            ]
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "routine",
+              "urgent",
+              "stat_emergency"
+            ],
+            "default": "routine"
+          },
+          "clinicalIndication": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requestedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LabResult": {
+        "type": "object",
+        "required": [
+          "parameter",
+          "value",
+          "unit",
+          "referenceRange"
+        ],
+        "properties": {
+          "parameter": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "referenceRange": {
+            "type": "string"
+          },
+          "flag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "normal",
+              "high",
+              "low",
+              "critical"
+            ],
+            "description": "Supplied by the technician; never computed from the reference range (as in the TypeScript app)"
+          }
+        }
+      },
+      "LabNote": {
+        "type": "object",
+        "required": [
+          "note",
+          "notedBy",
+          "notedAt"
+        ],
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "notedBy": {
+            "type": "string"
+          },
+          "notedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LabResultsRequest": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabResult"
+            },
+            "minItems": 1
+          },
+          "interpretation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "performedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Technician display name; the authenticated actor is recorded as verifier"
+          }
+        }
+      },
+      "LabSpecimenRequest": {
+        "type": "object",
+        "required": [
+          "specimenStatus"
+        ],
+        "properties": {
+          "specimenStatus": {
+            "type": "string",
+            "enum": [
+              "pending_collection",
+              "collected",
+              "received",
+              "processing",
+              "completed",
+              "rejected"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LabCancelRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LabOrder": {
+        "type": "object",
+        "required": [
+          "id",
+          "accessionNumber",
+          "patientId",
+          "testCategory",
+          "testName",
+          "specimenType",
+          "specimenStatus",
+          "urgency",
+          "status",
+          "results",
+          "hasCriticalResult",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessionNumber": {
+            "type": "string",
+            "description": "ACC-YYYY-NNN per facility and year; first number is configurable (TypeScript seeded 81)"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "clinicNumber": {
+            "type": "string"
+          },
+          "testCategory": {
+            "type": "string",
+            "enum": [
+              "hematology",
+              "parasitology",
+              "biochemistry",
+              "microbiology",
+              "serology",
+              "urinalysis"
+            ]
+          },
+          "testName": {
+            "type": "string"
+          },
+          "specimenType": {
+            "type": "string",
+            "enum": [
+              "blood",
+              "serum",
+              "urine",
+              "sputum",
+              "swab",
+              "stool",
+              "csf"
+            ]
+          },
+          "specimenStatus": {
+            "type": "string",
+            "enum": [
+              "pending_collection",
+              "collected",
+              "received",
+              "processing",
+              "completed",
+              "rejected"
+            ]
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "routine",
+              "urgent",
+              "stat_emergency"
+            ]
+          },
+          "clinicalIndication": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "collectedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabResult"
+            }
+          },
+          "interpretation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "performedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verifiedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasCriticalResult": {
+            "type": "boolean"
+          },
+          "cancelReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabNote"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LabOrderPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabOrder"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RadiologyRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "studyType",
+          "bodyPart"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "studyType": {
+            "type": "string",
+            "enum": [
+              "xray",
+              "ultrasound",
+              "ct",
+              "mri"
+            ]
+          },
+          "bodyPart": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "RadiologyCompleteRequest": {
+        "type": "object",
+        "required": [
+          "findings",
+          "interpretation"
+        ],
+        "properties": {
+          "findings": {
+            "type": "string",
+            "minLength": 1
+          },
+          "interpretation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "RadiologyStudy": {
+        "type": "object",
+        "required": [
+          "id",
+          "studyNumber",
+          "patientId",
+          "studyType",
+          "bodyPart",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "studyNumber": {
+            "type": "string",
+            "description": "RAD-YYYY-NNN; first number configurable (TypeScript seeded 41)"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "studyType": {
+            "type": "string",
+            "enum": [
+              "xray",
+              "ultrasound",
+              "ct",
+              "mri"
+            ]
+          },
+          "bodyPart": {
+            "type": "string"
+          },
+          "orderedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ordered",
+              "performed",
+              "interpreted",
+              "completed",
+              "rejected"
+            ]
+          },
+          "findings": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "interpretation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RadiologyStudyPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadiologyStudy"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

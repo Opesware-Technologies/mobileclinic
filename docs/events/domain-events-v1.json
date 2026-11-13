@@ -135,23 +135,38 @@
     ],
     "diagnostics": [
       {
-        "eventType": "diagnostics.lab-order.created",
-        "aggregateType": "lab-order",
+        "eventType": "diagnostics.lab_order.ordered",
+        "aggregateType": "lab_order",
         "schemaVersion": 1
       },
       {
-        "eventType": "diagnostics.lab-order.updated",
-        "aggregateType": "lab-order",
+        "eventType": "diagnostics.lab_order.specimen_updated",
+        "aggregateType": "lab_order",
         "schemaVersion": 1
       },
       {
-        "eventType": "diagnostics.radiology-study.created",
-        "aggregateType": "radiology-study",
+        "eventType": "diagnostics.lab_result.recorded",
+        "aggregateType": "lab_order",
         "schemaVersion": 1
       },
       {
-        "eventType": "diagnostics.radiology-study.updated",
-        "aggregateType": "radiology-study",
+        "eventType": "diagnostics.lab_result.critical",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_order.cancelled",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.radiology_study.ordered",
+        "aggregateType": "radiology_study",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.radiology_study.completed",
+        "aggregateType": "radiology_study",
         "schemaVersion": 1
       }
     ],

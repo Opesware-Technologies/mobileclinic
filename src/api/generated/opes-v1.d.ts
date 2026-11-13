@@ -148,78 +148,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/diagnostics/lab-orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listLabOrders */
-        get: operations["listLabOrders"];
-        put?: never;
-        /** createLabOrder */
-        post: operations["createLabOrder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/lab-orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getLabOrder */
-        get: operations["getLabOrder"];
-        /** updateLabOrder */
-        put: operations["updateLabOrder"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/radiology-studies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listRadiologyStudies */
-        get: operations["listRadiologyStudies"];
-        put?: never;
-        /** createRadiologyStudy */
-        post: operations["createRadiologyStudy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/radiology-studies/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getRadiologyStudy */
-        get: operations["getRadiologyStudy"];
-        /** updateRadiologyStudy */
-        put: operations["updateRadiologyStudy"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/inpatient-acute/admissions": {
         parameters: {
             query?: never;
@@ -1432,6 +1360,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/lab-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listLabOrders */
+        get: operations["listLabOrders"];
+        put?: never;
+        /**
+         * orderLabTest
+         * @description CLINICAL-RISK. Clinician only. Assigns the accession number atomically.
+         */
+        post: operations["orderLabTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getLabOrder */
+        get: operations["getLabOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/specimen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * updateLabSpecimen
+         * @description collected/received stamp their time the first time only; completed or cancelled orders are final.
+         */
+        post: operations["updateLabSpecimen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * recordLabResults
+         * @description CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical.
+         */
+        post: operations["recordLabResults"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancelLabOrder
+         * @description Open orders only; the reason has its own field.
+         */
+        post: operations["cancelLabOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/radiology-studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listRadiologyStudies */
+        get: operations["listRadiologyStudies"];
+        put?: never;
+        /** orderRadiologyStudy */
+        post: operations["orderRadiologyStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/radiology-studies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getRadiologyStudy */
+        get: operations["getRadiologyStudy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/radiology-studies/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * completeRadiologyStudy
+         * @description CLINICAL-RISK. Records findings and interpretation.
+         */
+        post: operations["completeRadiologyStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -1559,46 +1640,6 @@ export interface components {
         };
         DispensationPage: {
             items: components["schemas"]["Dispensation"][];
-            nextCursor?: string | null;
-        };
-        LabOrder: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        LabOrderPage: {
-            items: components["schemas"]["LabOrder"][];
-            nextCursor?: string | null;
-        };
-        RadiologyStudy: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        RadiologyStudyPage: {
-            items: components["schemas"]["RadiologyStudy"][];
             nextCursor?: string | null;
         };
         Admission: {
@@ -2520,6 +2561,132 @@ export interface components {
         StockShortfallResolveRequest: {
             resolution: string;
         };
+        LabOrderRequest: {
+            patientId: string;
+            /** @enum {string} */
+            testCategory: "hematology" | "parasitology" | "biochemistry" | "microbiology" | "serology" | "urinalysis";
+            testName: string;
+            /** @enum {string} */
+            specimenType: "blood" | "serum" | "urine" | "sputum" | "swab" | "stool" | "csf";
+            /** @enum {string|null} */
+            specimenStatus?: "pending_collection" | "collected" | "received" | "processing" | "completed" | "rejected" | null;
+            /**
+             * @default routine
+             * @enum {string}
+             */
+            urgency: "routine" | "urgent" | "stat_emergency";
+            clinicalIndication?: string | null;
+            requestedBy?: string | null;
+        };
+        LabResult: {
+            parameter: string;
+            value: string;
+            unit: string;
+            referenceRange: string;
+            /**
+             * @description Supplied by the technician; never computed from the reference range (as in the TypeScript app)
+             * @enum {string|null}
+             */
+            flag?: "normal" | "high" | "low" | "critical" | null;
+        };
+        LabNote: {
+            note: string;
+            notedBy: string;
+            /** Format: date-time */
+            notedAt: string;
+        };
+        LabResultsRequest: {
+            results: components["schemas"]["LabResult"][];
+            interpretation?: string | null;
+            /** @description Technician display name; the authenticated actor is recorded as verifier */
+            performedBy?: string | null;
+        };
+        LabSpecimenRequest: {
+            /** @enum {string} */
+            specimenStatus: "pending_collection" | "collected" | "received" | "processing" | "completed" | "rejected";
+            note?: string | null;
+        };
+        LabCancelRequest: {
+            reason?: string | null;
+        };
+        LabOrder: {
+            id: string;
+            facilityId?: string | null;
+            /** @description ACC-YYYY-NNN per facility and year; first number is configurable (TypeScript seeded 81) */
+            accessionNumber: string;
+            patientId: string;
+            patientName?: string;
+            clinicNumber?: string;
+            /** @enum {string} */
+            testCategory: "hematology" | "parasitology" | "biochemistry" | "microbiology" | "serology" | "urinalysis";
+            testName: string;
+            /** @enum {string} */
+            specimenType: "blood" | "serum" | "urine" | "sputum" | "swab" | "stool" | "csf";
+            /** @enum {string} */
+            specimenStatus: "pending_collection" | "collected" | "received" | "processing" | "completed" | "rejected";
+            /** @enum {string} */
+            urgency: "routine" | "urgent" | "stat_emergency";
+            clinicalIndication?: string;
+            requestedBy?: string;
+            /** Format: date-time */
+            requestedAt?: string;
+            /** Format: date-time */
+            collectedAt?: string | null;
+            /** Format: date-time */
+            receivedAt?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** @enum {string} */
+            status: "pending" | "in_progress" | "completed" | "cancelled";
+            results: components["schemas"]["LabResult"][];
+            interpretation?: string | null;
+            performedBy?: string | null;
+            verifiedBy?: string | null;
+            hasCriticalResult: boolean;
+            cancelReason?: string | null;
+            notes?: components["schemas"]["LabNote"][];
+            /** Format: int64 */
+            version: number;
+        };
+        LabOrderPage: {
+            items: components["schemas"]["LabOrder"][];
+            nextCursor?: string | null;
+        };
+        RadiologyRequest: {
+            patientId: string;
+            /** @enum {string} */
+            studyType: "xray" | "ultrasound" | "ct" | "mri";
+            bodyPart: string;
+        };
+        RadiologyCompleteRequest: {
+            findings: string;
+            interpretation: string;
+        };
+        RadiologyStudy: {
+            id: string;
+            facilityId?: string | null;
+            /** @description RAD-YYYY-NNN; first number configurable (TypeScript seeded 41) */
+            studyNumber: string;
+            patientId: string;
+            patientName?: string;
+            /** @enum {string} */
+            studyType: "xray" | "ultrasound" | "ct" | "mri";
+            bodyPart: string;
+            /** Format: date-time */
+            orderedAt?: string;
+            /** @enum {string} */
+            status: "ordered" | "performed" | "interpreted" | "completed" | "rejected";
+            findings?: string | null;
+            interpretation?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        RadiologyStudyPage: {
+            items: components["schemas"]["RadiologyStudy"][];
+            nextCursor?: string | null;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -2990,222 +3157,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dispensation"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listLabOrders: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabOrderPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createLabOrder: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LabOrder"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabOrder"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getLabOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabOrder"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateLabOrder: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LabOrder"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabOrder"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listRadiologyStudies: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RadiologyStudyPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createRadiologyStudy: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RadiologyStudy"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RadiologyStudy"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getRadiologyStudy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RadiologyStudy"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateRadiologyStudy: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RadiologyStudy"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RadiologyStudy"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -6191,6 +6142,293 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabOrders: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "pending" | "in_progress" | "completed" | "cancelled";
+                urgency?: "routine" | "urgent" | "stat_emergency";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrderPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    orderLabTest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Ordered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLabOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateLabSpecimen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabSpecimenRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordLabResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabResultsRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelLabOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRadiologyStudies: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "ordered" | "performed" | "interpreted" | "completed" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudyPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    orderRadiologyStudy: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadiologyRequest"];
+            };
+        };
+        responses: {
+            /** @description Ordered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRadiologyStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudy"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    completeRadiologyStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadiologyCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies")}
 
 
 def pascal(s):
@@ -287,6 +287,74 @@ def typed_orders_medication(paths, schemas):
         "responses": {**jok("200", "Resolved", ref("StockShortfall")), **bad, **err}}}
 
 
+def typed_diagnostics(paths, schemas):
+    """Typed lab + radiology contract (Pass 3B-1). Flag api.diagnostics (default OFF). CLINICAL-RISK (results)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    cat = ["hematology", "parasitology", "biochemistry", "microbiology", "serology", "urinalysis"]
+    spt = ["blood", "serum", "urine", "sputum", "swab", "stool", "csf"]
+    sps = ["pending_collection", "collected", "received", "processing", "completed", "rejected"]
+    urg = ["routine", "urgent", "stat_emergency"]
+    st = ["pending", "in_progress", "completed", "cancelled"]
+    flag = ["normal", "high", "low", "critical"]
+    schemas["LabOrderRequest"] = {"type": "object", "required": ["patientId", "testCategory", "testName", "specimenType"], "properties": {
+        "patientId": s_("string"), "testCategory": s_("string", enum=cat), "testName": s_("string", minLength=1), "specimenType": s_("string", enum=spt),
+        "specimenStatus": nul("string", enum=sps), "urgency": s_("string", enum=urg, default="routine"), "clinicalIndication": nul("string"), "requestedBy": nul("string")}}
+    schemas["LabResult"] = {"type": "object", "required": ["parameter", "value", "unit", "referenceRange"], "properties": {
+        "parameter": s_("string", minLength=1), "value": s_("string"), "unit": s_("string"), "referenceRange": s_("string"),
+        "flag": nul("string", enum=flag, description="Supplied by the technician; never computed from the reference range (as in the TypeScript app)")}}
+    schemas["LabNote"] = {"type": "object", "required": ["note", "notedBy", "notedAt"], "properties": {"note": s_("string"), "notedBy": s_("string"), "notedAt": s_("string", format="date-time")}}
+    schemas["LabResultsRequest"] = {"type": "object", "required": ["results"], "properties": {"results": {**arr(ref("LabResult")), "minItems": 1}, "interpretation": nul("string"), "performedBy": nul("string", description="Technician display name; the authenticated actor is recorded as verifier")}}
+    schemas["LabSpecimenRequest"] = {"type": "object", "required": ["specimenStatus"], "properties": {"specimenStatus": s_("string", enum=sps), "note": nul("string")}}
+    schemas["LabCancelRequest"] = {"type": "object", "properties": {"reason": nul("string")}}
+    schemas["LabOrder"] = {"type": "object", "required": ["id", "accessionNumber", "patientId", "testCategory", "testName", "specimenType", "specimenStatus", "urgency", "status", "results", "hasCriticalResult", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "accessionNumber": s_("string", description="ACC-YYYY-NNN per facility and year; first number is configurable (TypeScript seeded 81)"),
+        "patientId": s_("string"), "patientName": s_("string"), "clinicNumber": s_("string"), "testCategory": s_("string", enum=cat), "testName": s_("string"), "specimenType": s_("string", enum=spt),
+        "specimenStatus": s_("string", enum=sps), "urgency": s_("string", enum=urg), "clinicalIndication": s_("string"), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"),
+        "collectedAt": nul("string", format="date-time"), "receivedAt": nul("string", format="date-time"), "completedAt": nul("string", format="date-time"), "status": s_("string", enum=st),
+        "results": arr(ref("LabResult")), "interpretation": nul("string"), "performedBy": nul("string"), "verifiedBy": nul("string"), "hasCriticalResult": s_("boolean"), "cancelReason": nul("string"),
+        "notes": arr(ref("LabNote")), "version": s_("integer", format="int64")}}
+    schemas["LabOrderPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("LabOrder")), "nextCursor": nul("string")}}
+    rtype = ["xray", "ultrasound", "ct", "mri"]
+    rst = ["ordered", "performed", "interpreted", "completed", "rejected"]
+    schemas["RadiologyRequest"] = {"type": "object", "required": ["patientId", "studyType", "bodyPart"], "properties": {"patientId": s_("string"), "studyType": s_("string", enum=rtype), "bodyPart": s_("string", minLength=1)}}
+    schemas["RadiologyCompleteRequest"] = {"type": "object", "required": ["findings", "interpretation"], "properties": {"findings": s_("string", minLength=1), "interpretation": s_("string", minLength=1)}}
+    schemas["RadiologyStudy"] = {"type": "object", "required": ["id", "studyNumber", "patientId", "studyType", "bodyPart", "status", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "studyNumber": s_("string", description="RAD-YYYY-NNN; first number configurable (TypeScript seeded 41)"), "patientId": s_("string"), "patientName": s_("string"),
+        "studyType": s_("string", enum=rtype), "bodyPart": s_("string"), "orderedAt": s_("string", format="date-time"), "status": s_("string", enum=rst), "findings": nul("string"),
+        "interpretation": nul("string"), "completedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["RadiologyStudyPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RadiologyStudy")), "nextCursor": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["diagnostics"], "lab-imaging-results"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/diagnostics"
+    paths[base + "/lab-orders"] = {
+        "get": {"tags": tag, "operationId": "listLabOrders", "x-opes-product": prod, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=st)},
+                {"name": "urgency", "in": "query", "schema": s_("string", enum=urg)}] + cl, "responses": {**jok("200", "Page", ref("LabOrderPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "orderLabTest", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician only. Assigns the accession number atomically.", "parameters": [idp],
+                 "requestBody": jbody("LabOrderRequest"), "responses": {**jok("201", "Ordered", ref("LabOrder")), **bad, **forb, **err}}}
+    paths[base + "/lab-orders/{id}"] = {"get": {"tags": tag, "operationId": "getLabOrder", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("LabOrder")), **nf, **err}}}
+    paths[base + "/lab-orders/{id}/specimen"] = {"post": {"tags": tag, "operationId": "updateLabSpecimen", "x-opes-product": prod, "description": "collected/received stamp their time the first time only; completed or cancelled orders are final.",
+        "parameters": [pid], "requestBody": jbody("LabSpecimenRequest"), "responses": {**jok("200", "Updated", ref("LabOrder")), **bad, **forb, **nf, **err}}}
+    paths[base + "/lab-orders/{id}/results"] = {"post": {"tags": tag, "operationId": "recordLabResults", "x-opes-product": prod, "description": "CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical.",
+        "parameters": [pid], "requestBody": jbody("LabResultsRequest"), "responses": {**jok("200", "Recorded", ref("LabOrder")), **bad, **forb, **nf, **err}}}
+    paths[base + "/lab-orders/{id}/cancel"] = {"post": {"tags": tag, "operationId": "cancelLabOrder", "x-opes-product": prod, "description": "Open orders only; the reason has its own field.",
+        "parameters": [pid], "requestBody": jbody("LabCancelRequest"), "responses": {**jok("200", "Cancelled", ref("LabOrder")), **bad, **forb, **nf, **err}}}
+    paths[base + "/radiology-studies"] = {
+        "get": {"tags": tag, "operationId": "listRadiologyStudies", "x-opes-product": prod, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=rst)}] + cl,
+                "responses": {**jok("200", "Page", ref("RadiologyStudyPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "orderRadiologyStudy", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("RadiologyRequest"), "responses": {**jok("201", "Ordered", ref("RadiologyStudy")), **bad, **forb, **err}}}
+    paths[base + "/radiology-studies/{id}"] = {"get": {"tags": tag, "operationId": "getRadiologyStudy", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("RadiologyStudy")), **nf, **err}}}
+    paths[base + "/radiology-studies/{id}/complete"] = {"post": {"tags": tag, "operationId": "completeRadiologyStudy", "x-opes-product": prod, "description": "CLINICAL-RISK. Records findings and interpretation.",
+        "parameters": [pid], "requestBody": jbody("RadiologyCompleteRequest"), "responses": {**jok("200", "Completed", ref("RadiologyStudy")), **bad, **forb, **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -360,6 +428,7 @@ def build():
     typed_patient_access(paths, schemas)
     typed_outpatient_clinical(paths, schemas)
     typed_orders_medication(paths, schemas)
+    typed_diagnostics(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -437,6 +506,10 @@ def build():
         ("outpatient_clinical.follow_up.status_changed", "follow_up")]]
     events["modules"]["orders_medication"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
         ("orders_medication.stock.received", "stock_lot"), ("orders_medication.stock.shortfall_recorded", "stock_shortfall"), ("orders_medication.stock.shortfall_resolved", "stock_shortfall")]]
+    events["modules"]["diagnostics"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
+        ("diagnostics.lab_order.ordered", "lab_order"), ("diagnostics.lab_order.specimen_updated", "lab_order"), ("diagnostics.lab_result.recorded", "lab_order"),
+        ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
+        ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 
