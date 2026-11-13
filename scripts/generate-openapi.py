@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts")}
 
 
 def pascal(s):
@@ -462,6 +462,56 @@ def typed_revenue_cycle(paths, schemas):
     paths[base + "/payments/{id}"] = {"get": {"tags": tag, "operationId": "getPayment", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Payment")), **nf, **err}}}
 
 
+def typed_programs_and_alerts(paths, schemas):
+    """Typed antenatal/HIV enrolments (specialties) and advisories (public_health), Pass 3C-2. Flags api.specialties / api.public_health (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    ps = ["active", "completed", "terminated"]
+    hs = ["active", "lost_to_followup", "transferred", "deceased"]
+    schemas["PregnancyRequest"] = {"type": "object", "required": ["patientId", "expectedDeliveryDate", "gravidity", "parity"], "properties": {"patientId": s_("string"), "expectedDeliveryDate": s_("string", format="date"),
+        "gravidity": s_("integer", minimum=0), "parity": s_("integer", minimum=0), "status": s_("string", enum=ps, default="active"), "riskFactors": arr(s_("string"))}}
+    schemas["PregnancyRecord"] = {"type": "object", "required": ["id", "patientId", "expectedDeliveryDate", "gravidity", "parity", "status", "riskFactors", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"),
+        "patientId": s_("string"), "expectedDeliveryDate": s_("string", format="date"), "gravidity": s_("integer"), "parity": s_("integer"), "status": s_("string", enum=ps), "riskFactors": arr(s_("string")),
+        "enrolledAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("PregnancyRecordPage", "PregnancyRecord")
+    schemas["HivProgramRequest"] = {"type": "object", "required": ["patientId", "enrollmentDate", "regimen"], "properties": {"patientId": s_("string"), "enrollmentDate": s_("string", format="date"), "artStartDate": nul("string", format="date"),
+        "regimen": s_("string", minLength=1), "latestViralLoad": nul("integer", format="int64", minimum=0), "latestCd4": nul("integer", format="int64", minimum=0), "status": s_("string", enum=hs, default="active")}}
+    schemas["HivProgramRecord"] = {"type": "object", "required": ["id", "patientId", "enrollmentDate", "regimen", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"),
+        "enrollmentDate": s_("string", format="date"), "artStartDate": nul("string", format="date"), "regimen": s_("string"), "latestViralLoad": nul("integer", format="int64"), "latestCd4": nul("integer", format="int64"),
+        "status": s_("string", enum=hs), "enrolledAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("HivProgramRecordPage", "HivProgramRecord")
+    cats = ["epidemic", "vaccination", "ministry_notice"]
+    sev = ["low", "medium", "high", "critical"]
+    schemas["PublicHealthAlertRequest"] = {"type": "object", "required": ["title", "category", "severity", "description"], "properties": {"title": s_("string", minLength=1), "category": s_("string", enum=cats), "severity": s_("string", enum=sev),
+        "description": s_("string", minLength=1), "region": nul("string"), "actionRequired": nul("string"), "facilityId": nul("string", description="Omit for a tenant-wide advisory")}}
+    schemas["PublicHealthAlert"] = {"type": "object", "required": ["id", "title", "category", "severity", "publishedDate", "description", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "title": s_("string"),
+        "category": s_("string", enum=cats), "severity": s_("string", enum=sev), "publishedDate": s_("string", format="date"), "description": s_("string"), "region": nul("string"), "actionRequired": nul("string"),
+        "version": s_("integer", format="int64")}}
+    page("PublicHealthAlertPage", "PublicHealthAlert")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pq = {"name": "patientId", "in": "query", "schema": s_("string")}
+    def crud(base, tag, prod, single, plural, req, item, pg, filters, desc):
+        paths[base] = {
+            "get": {"tags": tag, "operationId": "list" + plural, "x-opes-product": prod, "parameters": filters + cl, "responses": {**jok("200", "Page", ref(pg)), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + single, "x-opes-product": prod, "description": desc, "parameters": [idp], "requestBody": jbody(req), "responses": {**jok("201", "Created", ref(item)), **bad, **forb, **nf, **err}}}
+        paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "get" + single, "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref(item)), **nf, **err}}}
+    crud("/api/v1/specialties/pregnancy-records", ["specialties"], "specialty-programs", "PregnancyRecord", "PregnancyRecords", "PregnancyRequest", "PregnancyRecord", "PregnancyRecordPage",
+         [pq, {"name": "status", "in": "query", "schema": s_("string", enum=ps)}], "CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no scoring, schedule or status workflow, none is invented.")
+    crud("/api/v1/specialties/hiv-program-records", ["specialties"], "specialty-programs", "HivProgramRecord", "HivProgramRecords", "HivProgramRequest", "HivProgramRecord", "HivProgramRecordPage",
+         [pq, {"name": "status", "in": "query", "schema": s_("string", enum=hs)}], "CLINICAL-RISK, highly confidential: reads exclude platform staff. Enrolment only; events carry ids only.")
+    crud("/api/v1/public-health/public-health-alerts", ["public_health"], "public-health-surveillance", "PublicHealthAlert", "PublicHealthAlerts", "PublicHealthAlertRequest", "PublicHealthAlert", "PublicHealthAlertPage",
+         [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}, {"name": "severity", "in": "query", "schema": s_("string", enum=sev)}, {"name": "region", "in": "query", "schema": s_("string")}],
+         "Admin only (placeholder). Published once; the published date is set by the server.")
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -538,6 +588,7 @@ def build():
     typed_diagnostics(paths, schemas)
     typed_inpatient_acute(paths, schemas)
     typed_revenue_cycle(paths, schemas)
+    typed_programs_and_alerts(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -621,6 +672,8 @@ def build():
         ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment")]]
+    events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
+    events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

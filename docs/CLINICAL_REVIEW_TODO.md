@@ -60,3 +60,7 @@ All module resources currently store free-form JSON (data). Required before enab
 
 ## Pass 3C-1 revenue cycle ported (CLINICAL-RISK flag: billing; NOT validated by finance)
 - Needs owner/finance sign-off: who may bill and take payments (a cashier role), tax rules (VAT rate/exemptions), discount authority, price list source (client still supplies unit prices), void/refund/credit-note rules, over/under-payment handling policy (overpayment is now rejected; a refund/credit workflow is NOT invented), insurance co-pay/claims (BR-015/016), and invoice numbering format/year rollover.
+
+## Pass 3C-2 specialties / public health (CLINICAL-RISK; confidential; NOT clinically validated)
+- Only enrolment exists, exactly as in TypeScript. Needs clinical owner specification before more is added: antenatal visit schedule and risk scoring, EDD/gestational-age calculation, ART regimen catalogue and eligibility, viral-load/CD4 monitoring and flags, status transition rules (lost to follow-up, transfer, death), duplicate-enrolment policy.
+- HIV confidentiality: confirm who may read (currently admin|clinician), audit-of-access requirements, consent, and whether pregnancy and HIV data must be segregated further. Public-health advisories: who may publish (currently admin) and ministry-feed integration.

@@ -184,35 +184,20 @@
     ],
     "specialties": [
       {
-        "eventType": "specialties.pregnancy-record.created",
-        "aggregateType": "pregnancy-record",
+        "eventType": "specialties.pregnancy.enrolled",
+        "aggregateType": "pregnancy_record",
         "schemaVersion": 1
       },
       {
-        "eventType": "specialties.pregnancy-record.updated",
-        "aggregateType": "pregnancy-record",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "specialties.hiv-program-record.created",
-        "aggregateType": "hiv-program-record",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "specialties.hiv-program-record.updated",
-        "aggregateType": "hiv-program-record",
+        "eventType": "specialties.hiv_program.enrolled",
+        "aggregateType": "hiv_program_record",
         "schemaVersion": 1
       }
     ],
     "public_health": [
       {
-        "eventType": "public_health.public-health-alert.created",
-        "aggregateType": "public-health-alert",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "public_health.public-health-alert.updated",
-        "aggregateType": "public-health-alert",
+        "eventType": "public_health.alert.published",
+        "aggregateType": "alert",
         "schemaVersion": 1
       }
     ],

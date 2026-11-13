@@ -148,114 +148,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/specialties/pregnancy-records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPregnancyRecords */
-        get: operations["listPregnancyRecords"];
-        put?: never;
-        /** createPregnancyRecord */
-        post: operations["createPregnancyRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/pregnancy-records/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPregnancyRecord */
-        get: operations["getPregnancyRecord"];
-        /** updatePregnancyRecord */
-        put: operations["updatePregnancyRecord"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/hiv-program-records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listHivProgramRecords */
-        get: operations["listHivProgramRecords"];
-        put?: never;
-        /** createHivProgramRecord */
-        post: operations["createHivProgramRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/hiv-program-records/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getHivProgramRecord */
-        get: operations["getHivProgramRecord"];
-        /** updateHivProgramRecord */
-        put: operations["updateHivProgramRecord"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public-health/public-health-alerts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPublicHealthAlerts */
-        get: operations["listPublicHealthAlerts"];
-        put?: never;
-        /** createPublicHealthAlert */
-        post: operations["createPublicHealthAlert"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public-health/public-health-alerts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPublicHealthAlert */
-        get: operations["getPublicHealthAlert"];
-        /** updatePublicHealthAlert */
-        put: operations["updatePublicHealthAlert"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/patient-engagement/messages": {
         parameters: {
             query?: never;
@@ -1583,6 +1475,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/pregnancy-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPregnancyRecords */
+        get: operations["listPregnancyRecords"];
+        put?: never;
+        /**
+         * createPregnancyRecord
+         * @description CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no scoring, schedule or status workflow, none is invented.
+         */
+        post: operations["createPregnancyRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/pregnancy-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPregnancyRecord */
+        get: operations["getPregnancyRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/hiv-program-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listHivProgramRecords */
+        get: operations["listHivProgramRecords"];
+        put?: never;
+        /**
+         * createHivProgramRecord
+         * @description CLINICAL-RISK, highly confidential: reads exclude platform staff. Enrolment only; events carry ids only.
+         */
+        post: operations["createHivProgramRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/hiv-program-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getHivProgramRecord */
+        get: operations["getHivProgramRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-health/public-health-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPublicHealthAlerts */
+        get: operations["listPublicHealthAlerts"];
+        put?: never;
+        /**
+         * createPublicHealthAlert
+         * @description Admin only (placeholder). Published once; the published date is set by the server.
+         */
+        post: operations["createPublicHealthAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-health/public-health-alerts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPublicHealthAlert */
+        get: operations["getPublicHealthAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -1710,66 +1716,6 @@ export interface components {
         };
         DispensationPage: {
             items: components["schemas"]["Dispensation"][];
-            nextCursor?: string | null;
-        };
-        PregnancyRecord: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PregnancyRecordPage: {
-            items: components["schemas"]["PregnancyRecord"][];
-            nextCursor?: string | null;
-        };
-        HivProgramRecord: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        HivProgramRecordPage: {
-            items: components["schemas"]["HivProgramRecord"][];
-            nextCursor?: string | null;
-        };
-        PublicHealthAlert: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PublicHealthAlertPage: {
-            items: components["schemas"]["PublicHealthAlert"][];
             nextCursor?: string | null;
         };
         Message: {
@@ -2888,6 +2834,112 @@ export interface components {
             items: components["schemas"]["Payment"][];
             nextCursor?: string | null;
         };
+        PregnancyRequest: {
+            patientId: string;
+            /** Format: date */
+            expectedDeliveryDate: string;
+            gravidity: number;
+            parity: number;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "completed" | "terminated";
+            riskFactors?: string[];
+        };
+        PregnancyRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** Format: date */
+            expectedDeliveryDate: string;
+            gravidity: number;
+            parity: number;
+            /** @enum {string} */
+            status: "active" | "completed" | "terminated";
+            riskFactors: string[];
+            /** Format: date-time */
+            enrolledAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PregnancyRecordPage: {
+            items: components["schemas"]["PregnancyRecord"][];
+            nextCursor?: string | null;
+        };
+        HivProgramRequest: {
+            patientId: string;
+            /** Format: date */
+            enrollmentDate: string;
+            /** Format: date */
+            artStartDate?: string | null;
+            regimen: string;
+            /** Format: int64 */
+            latestViralLoad?: number | null;
+            /** Format: int64 */
+            latestCd4?: number | null;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "lost_to_followup" | "transferred" | "deceased";
+        };
+        HivProgramRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** Format: date */
+            enrollmentDate: string;
+            /** Format: date */
+            artStartDate?: string | null;
+            regimen: string;
+            /** Format: int64 */
+            latestViralLoad?: number | null;
+            /** Format: int64 */
+            latestCd4?: number | null;
+            /** @enum {string} */
+            status: "active" | "lost_to_followup" | "transferred" | "deceased";
+            /** Format: date-time */
+            enrolledAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        HivProgramRecordPage: {
+            items: components["schemas"]["HivProgramRecord"][];
+            nextCursor?: string | null;
+        };
+        PublicHealthAlertRequest: {
+            title: string;
+            /** @enum {string} */
+            category: "epidemic" | "vaccination" | "ministry_notice";
+            /** @enum {string} */
+            severity: "low" | "medium" | "high" | "critical";
+            description: string;
+            region?: string | null;
+            actionRequired?: string | null;
+            /** @description Omit for a tenant-wide advisory */
+            facilityId?: string | null;
+        };
+        PublicHealthAlert: {
+            id: string;
+            facilityId?: string | null;
+            title: string;
+            /** @enum {string} */
+            category: "epidemic" | "vaccination" | "ministry_notice";
+            /** @enum {string} */
+            severity: "low" | "medium" | "high" | "critical";
+            /** Format: date */
+            publishedDate: string;
+            description: string;
+            region?: string | null;
+            actionRequired?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PublicHealthAlertPage: {
+            items: components["schemas"]["PublicHealthAlert"][];
+            nextCursor?: string | null;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -3358,330 +3410,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dispensation"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPregnancyRecords: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PregnancyRecordPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPregnancyRecord: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PregnancyRecord"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PregnancyRecord"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPregnancyRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PregnancyRecord"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePregnancyRecord: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PregnancyRecord"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PregnancyRecord"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listHivProgramRecords: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HivProgramRecordPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createHivProgramRecord: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HivProgramRecord"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HivProgramRecord"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getHivProgramRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HivProgramRecord"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateHivProgramRecord: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HivProgramRecord"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HivProgramRecord"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPublicHealthAlerts: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicHealthAlertPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPublicHealthAlert: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PublicHealthAlert"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicHealthAlert"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPublicHealthAlert: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicHealthAlert"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePublicHealthAlert: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PublicHealthAlert"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicHealthAlert"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -6587,6 +6315,253 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Payment"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPregnancyRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "active" | "completed" | "terminated";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PregnancyRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPregnancyRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PregnancyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PregnancyRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPregnancyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PregnancyRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listHivProgramRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "active" | "lost_to_followup" | "transferred" | "deceased";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HivProgramRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createHivProgramRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HivProgramRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HivProgramRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getHivProgramRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HivProgramRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPublicHealthAlerts: {
+        parameters: {
+            query?: {
+                category?: "epidemic" | "vaccination" | "ministry_notice";
+                severity?: "low" | "medium" | "high" | "critical";
+                region?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHealthAlertPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPublicHealthAlert: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicHealthAlertRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHealthAlert"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPublicHealthAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHealthAlert"];
                 };
             };
             404: components["responses"]["Problem"];

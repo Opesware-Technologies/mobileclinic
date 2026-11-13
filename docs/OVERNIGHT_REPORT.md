@@ -1,3 +1,5 @@
+# SESSION UPDATE (3C-2): specialties + public_health typed on `agent/3c-02-specialties` (D38), stacked on revenue_cycle #43. Next: patient_engagement, hospital_operations, workforce, governance, research_ctms, analytics_ai; outpatient data migration.
+
 # SESSION UPDATE (revenue cycle 3C-1): invoices + payments typed on `agent/3c-01-revenue-cycle` (D37), stacked on outpatient sync #42. Next: specialties/public_health, patient_engagement, hospital_operations, workforce, governance, research, analytics; outpatient data migration.
 
 # SESSION UPDATE (outpatient sync 3A-2c): preconsult/encounter/follow_up sync handlers on `agent/3a-11-outpatient-sync` (D36), stacked on inpatient #41. Next: outpatient data migration, revenue_cycle (BR-010/015/016), specialties.

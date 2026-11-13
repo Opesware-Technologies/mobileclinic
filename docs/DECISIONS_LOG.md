@@ -123,3 +123,11 @@ Typed tables (V10100; JSON scaffold untouched): `invoice`, insert-only `invoice_
 - Roles are placeholders: write = admin only (no cashier/billing role exists), read = admin|clinician|saas_admin.
 - Test contract change: `openapiContract.test.ts` payment idempotency assertion now targets `POST /invoices/{id}/payments` (requirement unchanged).
 Reverse: leave the flag OFF; drop V10100 tables in a contract PR.
+
+## D38 Specialty programmes + public-health advisories (2026-11-13, Pass 3C-2)
+Typed tables (V7100, V8100; JSON scaffolds untouched): `specialties.pregnancy_record`, `specialties.hiv_program_record`, `public_health.alert`; RLS enabled+forced; all create-only (INSERT/SELECT grants, no UPDATE/DELETE). Ports `enrollPregnancy`, `enrollHivProgram`, `createPublicHealthAlert` (offlineSqlEngine.ts:3496-3630). REST `/api/v1/specialties/{pregnancy-records,hiv-program-records}` (flag `api.specialties`, product `specialty-programs`) and `/api/v1/public-health/public-health-alerts` (flag `api.public_health`, product `public-health-surveillance`), all default OFF; generated JSON controllers replaced.
+- **What the TypeScript did**: enrol and list only. It had NO clinical logic here (no gestational-age or risk scoring, no ANC schedule, no ART eligibility, viral-load or CD4 interpretation, no status transitions), so none is invented; only structural validation (dates present, non-negative counts, regimen present) is enforced.
+- **Differences**: server derives facility and patient from the patient record; actor and enrolment time recorded; the published date of an advisory is set by the server (UTC); records are append-only (the TypeScript had no edit either, but nothing prevented one); idempotency keys required on creates.
+- **Confidentiality (placeholder, needs owner decision)**: HIV records are readable by admin|clinician only (platform staff `saas_admin` excluded), and the HIV event carries ids only, no values. Pregnancy: admin|clinician|saas_admin. Enrol = clinician; publish advisory = admin; read advisories = admin|clinician|saas_admin.
+- Not ported (no TS logic): status updates, remote consult requests (still outpatient_clinical scope), surveillance reporting.
+Reverse: leave the flags OFF; drop V7100/V8100 tables in a contract PR.
