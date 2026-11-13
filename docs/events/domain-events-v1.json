@@ -14,16 +14,6 @@
   "modules": {
     "patient_access": [
       {
-        "eventType": "patient_access.patient.created",
-        "aggregateType": "patient",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "patient_access.patient.updated",
-        "aggregateType": "patient",
-        "schemaVersion": 1
-      },
-      {
         "eventType": "patient_access.appointment.created",
         "aggregateType": "appointment",
         "schemaVersion": 1
@@ -34,45 +24,65 @@
         "schemaVersion": 1
       },
       {
-        "eventType": "patient_access.insurance-policy.created",
-        "aggregateType": "insurance-policy",
+        "eventType": "patient_access.patient.registered",
+        "aggregateType": "patient",
         "schemaVersion": 1
       },
       {
-        "eventType": "patient_access.insurance-policy.updated",
-        "aggregateType": "insurance-policy",
+        "eventType": "patient_access.patient.updated",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.patient.archived",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.patient.clinic_number_changed",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.migration.completed",
+        "aggregateType": "migration",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.numbering.updated",
+        "aggregateType": "numbering",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.insurance_policy.enrolled",
+        "aggregateType": "insurance_policy",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.insurance_policy.verified",
+        "aggregateType": "insurance_policy",
         "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [
       {
-        "eventType": "outpatient_clinical.encounter.created",
-        "aggregateType": "encounter",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "outpatient_clinical.encounter.updated",
-        "aggregateType": "encounter",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "outpatient_clinical.preconsult.created",
+        "eventType": "outpatient_clinical.preconsult.recorded",
         "aggregateType": "preconsult",
         "schemaVersion": 1
       },
       {
-        "eventType": "outpatient_clinical.preconsult.updated",
-        "aggregateType": "preconsult",
+        "eventType": "outpatient_clinical.encounter.recorded",
+        "aggregateType": "encounter",
         "schemaVersion": 1
       },
       {
-        "eventType": "outpatient_clinical.follow-up.created",
-        "aggregateType": "follow-up",
+        "eventType": "outpatient_clinical.follow_up.created",
+        "aggregateType": "follow_up",
         "schemaVersion": 1
       },
       {
-        "eventType": "outpatient_clinical.follow-up.updated",
-        "aggregateType": "follow-up",
+        "eventType": "outpatient_clinical.follow_up.status_changed",
+        "aggregateType": "follow_up",
         "schemaVersion": 1
       }
     ],
@@ -106,93 +116,88 @@
         "eventType": "orders_medication.dispensation.updated",
         "aggregateType": "dispensation",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.stock.received",
+        "aggregateType": "stock_lot",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.stock.shortfall_recorded",
+        "aggregateType": "stock_shortfall",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.stock.shortfall_resolved",
+        "aggregateType": "stock_shortfall",
+        "schemaVersion": 1
       }
     ],
     "diagnostics": [
       {
-        "eventType": "diagnostics.lab-order.created",
-        "aggregateType": "lab-order",
+        "eventType": "diagnostics.lab_order.ordered",
+        "aggregateType": "lab_order",
         "schemaVersion": 1
       },
       {
-        "eventType": "diagnostics.lab-order.updated",
-        "aggregateType": "lab-order",
+        "eventType": "diagnostics.lab_order.specimen_updated",
+        "aggregateType": "lab_order",
         "schemaVersion": 1
       },
       {
-        "eventType": "diagnostics.radiology-study.created",
-        "aggregateType": "radiology-study",
+        "eventType": "diagnostics.lab_result.recorded",
+        "aggregateType": "lab_order",
         "schemaVersion": 1
       },
       {
-        "eventType": "diagnostics.radiology-study.updated",
-        "aggregateType": "radiology-study",
+        "eventType": "diagnostics.lab_result.critical",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_order.cancelled",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.radiology_study.ordered",
+        "aggregateType": "radiology_study",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.radiology_study.completed",
+        "aggregateType": "radiology_study",
         "schemaVersion": 1
       }
     ],
     "inpatient_acute": [
       {
-        "eventType": "inpatient_acute.admission.created",
+        "eventType": "inpatient_acute.admission.admitted",
         "aggregateType": "admission",
         "schemaVersion": 1
       },
       {
-        "eventType": "inpatient_acute.admission.updated",
+        "eventType": "inpatient_acute.admission.discharged",
         "aggregateType": "admission",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "inpatient_acute.bed.created",
-        "aggregateType": "bed",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "inpatient_acute.bed.updated",
-        "aggregateType": "bed",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "inpatient_acute.nursing-note.created",
-        "aggregateType": "nursing-note",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "inpatient_acute.nursing-note.updated",
-        "aggregateType": "nursing-note",
         "schemaVersion": 1
       }
     ],
     "specialties": [
       {
-        "eventType": "specialties.pregnancy-record.created",
-        "aggregateType": "pregnancy-record",
+        "eventType": "specialties.pregnancy.enrolled",
+        "aggregateType": "pregnancy_record",
         "schemaVersion": 1
       },
       {
-        "eventType": "specialties.pregnancy-record.updated",
-        "aggregateType": "pregnancy-record",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "specialties.hiv-program-record.created",
-        "aggregateType": "hiv-program-record",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "specialties.hiv-program-record.updated",
-        "aggregateType": "hiv-program-record",
+        "eventType": "specialties.hiv_program.enrolled",
+        "aggregateType": "hiv_program_record",
         "schemaVersion": 1
       }
     ],
     "public_health": [
       {
-        "eventType": "public_health.public-health-alert.created",
-        "aggregateType": "public-health-alert",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "public_health.public-health-alert.updated",
-        "aggregateType": "public-health-alert",
+        "eventType": "public_health.alert.published",
+        "aggregateType": "alert",
         "schemaVersion": 1
       }
     ],
@@ -220,23 +225,38 @@
     ],
     "revenue_cycle": [
       {
-        "eventType": "revenue_cycle.invoice.created",
+        "eventType": "revenue_cycle.invoice.issued",
         "aggregateType": "invoice",
         "schemaVersion": 1
       },
       {
-        "eventType": "revenue_cycle.invoice.updated",
-        "aggregateType": "invoice",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "revenue_cycle.payment.created",
+        "eventType": "revenue_cycle.payment.recorded",
         "aggregateType": "payment",
         "schemaVersion": 1
       },
       {
-        "eventType": "revenue_cycle.payment.updated",
-        "aggregateType": "payment",
+        "eventType": "revenue_cycle.convention.registered",
+        "aggregateType": "payer_convention",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.pec.issued",
+        "aggregateType": "letter_of_guarantee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.pec.consumed",
+        "aggregateType": "letter_of_guarantee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.shift.opened",
+        "aggregateType": "cashier_shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.shift.closed",
+        "aggregateType": "cashier_shift",
         "schemaVersion": 1
       }
     ],

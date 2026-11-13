@@ -20,8 +20,9 @@ describe("OpenAPI v1 contract", () => {
     expect(spec.components.responses.Problem.content["application/problem+json"]).toBeTruthy();
   });
   it("requires Idempotency-Key on payment and invoice creation", () => {
-    const pay = spec.paths["/api/v1/revenue-cycle/payments"].post.parameters;
-    expect(pay[0].$ref).toBe("#/components/parameters/IdempotencyKeyRequired");
+    // payments are created under their invoice (typed revenue_cycle contract); the Idempotency-Key requirement is unchanged
+    const pay = spec.paths["/api/v1/revenue-cycle/invoices/{id}/payments"].post.parameters;
+    expect(pay.map((x: any) => x.$ref)).toContain("#/components/parameters/IdempotencyKeyRequired");
     expect(spec.paths["/api/v1/revenue-cycle/invoices"].post.parameters[0].$ref).toBe("#/components/parameters/IdempotencyKeyRequired");
   });
   it("lists are cursor-paginated", () => {

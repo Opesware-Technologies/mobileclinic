@@ -21,3 +21,62 @@ All module resources currently store free-form JSON (data). Required before enab
 - BILLING BR-010/015/016: payment/overpayment behaviour, payer split (coveragePct unused), cashier totals not linked; need finance owner decisions.
 - BILLING BR-017: Cameroon payroll rates are hard-coded and labelled "simplified"; needs payroll/legal validation and configurable rate tables.
 - SECURITY: BR-018 login accepts any 4+ char password (demo only); BR-023 hard-coded fallback secret in auth.ts; WF-17 patient portal exposes any patient by name/phone substring; Clinician menu exposes SaaS admin/payroll/licensing screens.
+## Pass 3A-1a patient_access placeholders (CONFIGURABLE, need owner confirmation)
+- Clinic number: prefix `MC` (owner confirmed, D24) and admin-editable; first value 85 (reproduces legacy `MC-2026-085`) remains a default to confirm.
+- Role sets for reading/writing patients (D22).
+- Archive reason policy / retention period for archived patients (D20).
+- Duplicate-patient detection and merge (checklist 1) are NOT implemented yet (did not exist in TypeScript).
+
+## Pass 3A-1b insurance (BILLING-adjacent; confirm with finance owner)
+- Policy status vs `expiryDate`: TypeScript never expires a policy automatically. Decide whether an expired policy must stop counting as active (affects payer split in revenue_cycle).
+- Who may use the manual paper-certificate override (currently admin|clinician, reason mandatory, audited with actor).
+- Provider list is fixed (7 insurers, DB CHECK); decide whether tenants configure their own insurer list.
+
+## API-as-a-product placeholders (owner/legal; nothing invented)
+- Plan names, quotas, rate limits, SLA numbers, response-time targets and prices (sandbox free; paid tiers) - configurable, none hard-coded.
+- Minimum deprecation notice period (placeholder in `ApiVersionPolicy`), partner terms and data-processing agreement text, certification test content.
+- Consent model for partner access to patient data (what a patient/tenant consents to, withdrawal rules) - needs privacy/legal review before any partner receives production access.
+
+## Pass 3A-2a clinical rules ported (CLINICAL-RISK; exact parity, NOT clinically validated)
+- BR-001 triage, BR-002 decision support, BR-003 NEWS2 now exist in Java with 7,700 golden vectors proving identical behaviour to the TypeScript app. Identical behaviour is not clinical validation: the thresholds, weights and recommendation texts need sign-off by the clinical owner.
+- Quirks preserved deliberately and awaiting a decision: (1) value 0 is treated as "not recorded"; (2) emergency override relies on English wording of triggers (breaks if texts are translated); (3) triage ignores age (no paediatric ranges) while decision support uses age; (4) NEWS2 lacks the specification's "any single parameter = 3" escalation; (5) CDS recommendations contain treatment advice text; (6) the hypertensive-crisis message has a lower-case "risk" mid-sentence (kept byte-for-byte).
+- Any change must update the TypeScript rules, regenerate the golden vectors (`UPDATE_GOLDEN=1`) and the Java port together; the golden test fails otherwise.
+
+## Pass 3A-2b outpatient records (CLINICAL-RISK)
+- Triage and decision support run on the ported rules (see 3A-2a items). Flag `api.outpatient_clinical` must stay OFF until the clinical owner signs off AND orders_medication consumes `encounter.recorded` (otherwise prescriptions would not deduct stock).
+- Decide: should an encounter be amendable (addenda/corrections)? TypeScript had no edit; Java records are immutable.
+- Decide: who may record triage/encounters (currently role `clinician` only) and who may update follow-ups (clinician|admin); doctor vs nurse permissions do not exist in TypeScript navigation.
+- Prescriptions are stored as written (no allergy, interaction or max-dose check exists anywhere yet; see BR-006/007/008).
+
+## Pass 3A-3a pharmacy stock (CLINICAL-RISK / inventory control)
+- Decide FEFO policy: TypeScript only sorted by expiry for display. Options: keep display-only (current), warn at dispense, or enforce earliest-expiry-first. Dispensing from an expired lot is currently flagged on the ledger and never blocked.
+- Who resolves shortfalls and what counts as an acceptable resolution (currently any admin|clinician with a mandatory note).
+- Reorder threshold semantics kept as TypeScript (`on hand <= minThreshold` is low stock).
+- No allergy, interaction, duplicate-therapy or max-dose check exists in the platform yet (BR-006/007/008); prescriptions are stored as written.
+
+## Pass 3A-3b dosing rules ported (CLINICAL-RISK; exact parity, NOT clinically validated)
+- BR-008 now exists in Java with ~5,400 golden vectors proving identical behaviour to the TypeScript dosing helper. Identical is not validated: every regimen, weight band, quantity, duration and instruction text needs pharmacist/clinician sign-off.
+- Quirks preserved deliberately and awaiting decisions: (1) the drug is matched by free-text name substring or by category, so unrelated products can receive the wrong regimen (e.g. any "analgesic" gets the paracetamol regimen, "Torsemide" matches "ors"); (2) NO allergy, drug-interaction, duplicate-therapy, renal or maximum-daily-dose checks exist anywhere in the platform; (3) fixed dispensed quantities are not derived from dose x frequency x duration; (4) paediatric dose text scales with weight without any cap; (5) weight defaults by age/sex when unrecorded; (6) "under 12 or under 40 kg" defines the paediatric regimen.
+- A prescribing guard (allergy/interaction/max-dose) is a NEW clinical rule: it must be specified by the clinical owner and added as a configurable placeholder before enabling any prescribing flag.
+- Any change must update `src/lib/dosing.ts`, regenerate the vectors (`UPDATE_GOLDEN=1`) and the Java port together.
+
+## Pass 3B-1 diagnostics ported (CLINICAL-RISK; NOT clinically validated)
+- Lab workflow and results are ported as in TypeScript (D34). Needs clinical sign-off: who may order/record/verify (a lab technician role and a separate verifier step are NOT invented here), whether results can be amended (currently final), critical-value notification (event only, no recipient or escalation rules), and reference ranges (technician-entered text; no automatic flagging because TypeScript had none).
+- Accession/study numbering formats (ACC-YYYY-NNN, RAD-YYYY-NNN) and start numbers are configurable placeholders.
+
+## Pass 3B-2 inpatient ported (CLINICAL-RISK; NOT clinically validated)
+- Admission/discharge/bed flow ported (D35). Needs clinical/ops sign-off: who may admit/discharge (a nurse/ward-clerk role does not exist), whether a patient may hold two active admissions, transfers between wards, bed reservation, ward capacity limits, required discharge-summary content, and NEWS2 escalation on nursing-round vitals (the NEWS2 calculator exists in `inpatient_acute.domain.News2` but is not wired to notes because TypeScript did not do so).
+
+## Pass 3C-1 revenue cycle ported (CLINICAL-RISK flag: billing; NOT validated by finance)
+- Needs owner/finance sign-off: who may bill and take payments (a cashier role), tax rules (VAT rate/exemptions), discount authority, price list source (client still supplies unit prices), void/refund/credit-note rules, over/under-payment handling policy (overpayment is now rejected; a refund/credit workflow is NOT invented), insurance co-pay/claims (BR-015/016), and invoice numbering format/year rollover.
+
+## Pass 3C-2 specialties / public health (CLINICAL-RISK; confidential; NOT clinically validated)
+- Only enrolment exists, exactly as in TypeScript. Needs clinical owner specification before more is added: antenatal visit schedule and risk scoring, EDD/gestational-age calculation, ART regimen catalogue and eligibility, viral-load/CD4 monitoring and flags, status transition rules (lost to follow-up, transfer, death), duplicate-enrolment policy.
+- HIV confidentiality: confirm who may read (currently admin|clinician), audit-of-access requirements, consent, and whether pregnancy and HIV data must be segregated further. Public-health advisories: who may publish (currently admin) and ministry-feed integration.
+
+## Pass 3E-1 payroll rule ported (FINANCE/LEGAL-RISK; NOT validated)
+- Exact parity with TypeScript is proven; correctness against Cameroon statute is NOT. The TypeScript itself says "simplified". A payroll/tax specialist must confirm every figure before the payroll flag is enabled: CNPS ceiling 750,000 and rates (employee PVID 4.2%; employer family 7%, PVID 4.2%, work injury 1.75%), the 30% abatement and 41,667 deduction, IRPP brackets (166,667 / 250,000 / 416,667 with 10/15/25/35%), CAC 10%, CFC 1%, RAV 750/1,950/4,550 and TDL 750/1,500 thresholds, and rounding.
+- Decisions needed before payslips are persisted: who approves a slip, the status lifecycle (approved vs paid), the source of the CNPS matricule, DIPE declaration handling, and payslip numbering.
+
+## Pass 3C-3 guarantees and cashier shifts (CLINICAL-RISK flag: billing; NOT validated by finance)
+- Needs finance/owner decisions: cashier, supervisor and billing roles (currently admin-only), whether a supervisor must differ from the cashier, variance tolerance and escalation, refund and float top-up flows, how insurance payments should consume a PEC (link invoice lines to covered services and coverage %), PEC validity checks against the convention (status, validity dates, annual ceiling per beneficiary), co-pay/discount application, automatic expiry/revocation, and PEC/convention/shift numbering formats.

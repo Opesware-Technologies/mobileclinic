@@ -1,0 +1,32 @@
+package com.opeshealth.specialties.infrastructure;
+
+import com.opeshealth.patient_access.application.PatientService;
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.specialties.application.PatientDirectory;
+import com.opeshealth.specialties.application.ProgramsService;
+import com.opeshealth.specialties.application.SpecialtiesEvents;
+import com.opeshealth.specialties.application.SpecialtiesRepository;
+import java.time.Clock;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@Configuration
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class SpecialtiesConfig {
+    @Bean @ConditionalOnMissingBean Clock specialtiesClock() { return Clock.systemUTC(); }
+    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys specialtiesIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean SpecialtiesRepository specialtiesRepository(JdbcTemplate jdbc) { return new JdbcSpecialtiesRepository(jdbc); }
+    @Bean SpecialtiesEvents specialtiesEvents(JdbcTemplate jdbc) { return new OutboxSpecialtiesEvents(jdbc); }
+    @Bean(name = "specialtiesPatientDirectory") PatientDirectory specialtiesPatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
+
+    @Bean
+    ProgramsService programsService(TenantScopedTransactions tx, SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock) {
+        return new ProgramsService(tx, repo, dir, events, idem, clock);
+    }
+}

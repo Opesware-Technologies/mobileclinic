@@ -1,3 +1,27 @@
+# SESSION UPDATE (3C-3): conventions, letters of guarantee and cashier shifts typed on `agent/3c-03-pec-cashier` (D40), stacked on payroll parity #45. Next: patient_engagement (templates, SMS, messages), governance/forms/terminology, payslip persistence, hospital_operations, research, analytics; outpatient data migration.
+
+# SESSION UPDATE (3C-2): specialties + public_health typed on `agent/3c-02-specialties` (D38), stacked on revenue_cycle #43. Next: patient_engagement, hospital_operations, workforce, governance, research_ctms, analytics_ai; outpatient data migration.
+
+# SESSION UPDATE (revenue cycle 3C-1): invoices + payments typed on `agent/3c-01-revenue-cycle` (D37), stacked on outpatient sync #42. Next: specialties/public_health, patient_engagement, hospital_operations, workforce, governance, research, analytics; outpatient data migration.
+
+# SESSION UPDATE (outpatient sync 3A-2c): preconsult/encounter/follow_up sync handlers on `agent/3a-11-outpatient-sync` (D36), stacked on inpatient #41. Next: outpatient data migration, revenue_cycle (BR-010/015/016), specialties.
+
+# SESSION UPDATE (inpatient 3B-2): wards/beds/admissions/nursing notes typed on `agent/3b-02-inpatient` (D35), stacked on diagnostics #40. Standalone prescriptions deferred (embedded in encounters in TS). Next: outpatient sync/migration, revenue_cycle (BR-010/015/016), specialties.
+
+# SESSION UPDATE (diagnostics 3B-1): lab orders + radiology typed on `agent/3b-01-diagnostics` (D34). Next: typed prescriptions/medication orders, BR-009 pediatric calculator, outpatient sync/migration, then inpatient_acute.
+
+# SESSION UPDATE (2026-11-13): new owner specs received
+- Two specs are now stored verbatim in `docs/specs/` (Java/Spring Boot stack; API as a product) with a gap analysis and a new **Pass 7 (API as a product)** plan: `docs/specs/GAP_ANALYSIS_AND_PLAN.md`. One deviation awaits owner confirmation: JDBC adapters behind ports instead of Spring Data JPA (D26).
+- patient_access: 3A-1a (#31), 3A-1b (#32), 3A-1c (REST + OpenAPI + client + contract test, this branch). Next: sync handlers, data migration, frontend flag (3A-1d), then outpatient_clinical.
+
+---
+# SESSION STATE (updated 2026-11-13, Pass 3A started)
+
+- **Current pass:** Pass 3 group 3A. Done: 3A-1a (patient aggregate, branch `agent/3a-01-patient-access`). Next: 3A-1b policies + verification logs, 3A-1c REST/OpenAPI/TS client/sync/data migration/flag, then outpatient_clinical, orders_medication.
+- **Open PRs from this session:** #28 (Pass 2 inventory, CI red only because of main's npm conflict), #30 (lockfile fix), 3A-1a PR (see MIGRATION_LOG).
+- **New findings (not yet in docs/inventory on #28):** `searchPatients`/age-bracket rules (<15, 15-64, >=65) ported + tested; `deletePatients` hard-deletes records (replaced by archive, D20).
+
+---
 # SESSION STATE (updated 2026-11-13, Pass 2)
 
 - **Bot/identity check:** `gh api user --jq .login` -> `exerateanalytical` (owner account, not the bot). Treating HARD LIMITS as absolute.

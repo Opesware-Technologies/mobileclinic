@@ -50,10 +50,13 @@ export function createOpesApiClient(opts: ApiClientOptions) {
       try { problem = await res.json(); } catch { /* non-JSON error body */ }
       throw new ApiProblem(res.status, problem);
     }
+    if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
   }
 
   return {
+    /** Low-level call for typed module clients (keeps auth, problem+json handling and 204 support in one place). */
+    call: request,
     list: <T>(path: string, cursor?: string, limit = 50) =>
       request<{ items: T[]; nextCursor: string | null }>(
         'GET', `${path}?limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),

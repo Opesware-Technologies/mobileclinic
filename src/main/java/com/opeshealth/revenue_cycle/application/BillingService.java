@@ -1,0 +1,161 @@
+package com.opeshealth.revenue_cycle.application;
+
+import com.opeshealth.patient_access.application.PatientSummary;
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.domain.TenantContext;
+import com.opeshealth.revenue_cycle.application.RevenueException.Kind;
+import com.opeshealth.revenue_cycle.application.RevenueRepository.Page;
+import com.opeshealth.revenue_cycle.domain.Billing.*;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Invoices and payments. Roles are placeholders (D37): write = admin (there is no cashier/billing role yet); read = admin|clinician|saas_admin.
+ * Invoice numbers INV-YYYY-NNN start at 81 and payment numbers PAY-YYYY-NNN at 101 per facility and year (TypeScript seeds; configurable).
+ */
+public class BillingService {
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
+    public static final Set<String> WRITE_ROLES = Set.of("admin");
+
+    public record InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId) {}
+    public record PaymentInput(String invoiceId, long amount, Method method, String provider, String reference) {}
+
+    private final TenantScopedTransactions tx;
+    private final RevenueRepository repo;
+    private final PatientDirectory patients;
+    private final RevenueEvents events;
+    private final IdempotencyKeys idempotency;
+    private final Clock clock;
+    private final long invoiceStart;
+    private final long paymentStart;
+    private final CashRepository cash;
+
+    public BillingService(TenantScopedTransactions tx, RevenueRepository repo, PatientDirectory patients, RevenueEvents events, IdempotencyKeys idempotency, Clock clock, long invoiceStart, long paymentStart) {
+        this(tx, repo, patients, events, idempotency, clock, invoiceStart, paymentStart, null);
+    }
+
+    /** With a cash repository, a payment is attributed to the recording cashier's open shift and tallied there (D40). */
+    public BillingService(TenantScopedTransactions tx, RevenueRepository repo, PatientDirectory patients, RevenueEvents events, IdempotencyKeys idempotency, Clock clock, long invoiceStart, long paymentStart, CashRepository cash) {
+        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock; this.invoiceStart = invoiceStart; this.paymentStart = paymentStart; this.cash = cash;
+    }
+
+    public Invoice createInvoice(TenantContext ctx, InvoiceInput in, String idempotencyKey) {
+        requireRole(ctx, WRITE_ROLES);
+        return tx.execute(ctx, () -> {
+            String hash = null;
+            if (idempotencyKey != null && idempotency != null) {
+                hash = IdempotencyKeys.sha256("invoice|" + in);
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    return repo.findInvoice(ctx.tenantId(), prior.get().resultId(), false).orElseThrow();
+                }
+            }
+            PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "patient not found"));
+            Instant now = now();
+            int year = now.atZone(ZoneOffset.UTC).getYear();
+            long seq = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "invoice", year, invoiceStart);
+            Invoice inv = valid(() -> Invoice.create(UUID.randomUUID().toString(), pt.facilityId(), "INV-" + year + "-" + String.format("%03d", seq), pt.id(), pt.fullName(), now, in.dueDate(),
+                    in.status() == null ? Status.UNPAID : in.status(), in.lines(), in.tax(), in.discount(), in.insurancePolicyId(), ctx.actorId()));
+            repo.insertInvoice(ctx.tenantId(), inv);
+            events.publish(ctx, inv.facilityId(), inv.id(), "invoice", "revenue_cycle.invoice.issued", "{\"invoiceId\":\"" + inv.id() + "\",\"number\":\"" + inv.invoiceNumber() + "\",\"total\":" + inv.totalAmount() + "}");
+            if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, inv.id());
+            return inv;
+        });
+    }
+
+    public Invoice getInvoice(TenantContext ctx, String id) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> loadInvoice(ctx, id, false));
+    }
+
+    public Page<Invoice> invoices(TenantContext ctx, String patientId, Status status, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> repo.invoices(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+    }
+
+    /** Records a payment and updates the invoice balance/status in one transaction (the invoice row is locked, so concurrent payments cannot overpay). */
+    public Payment recordPayment(TenantContext ctx, PaymentInput in, String idempotencyKey) {
+        requireRole(ctx, WRITE_ROLES);
+        return tx.execute(ctx, () -> {
+            String hash = null;
+            if (idempotencyKey != null && idempotency != null) {
+                hash = IdempotencyKeys.sha256("payment|" + in);
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    return repo.findPayment(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                }
+            }
+            Invoice before = loadInvoice(ctx, in.invoiceId(), true);
+            Instant now = now();
+            int year = now.atZone(ZoneOffset.UTC).getYear();
+            Invoice after = valid(() -> before.withPayment(in.amount()));
+            String ref = in.reference() == null ? "" : in.reference().trim();
+            if (in.method() != null && in.method() != Method.CASH && !ref.isEmpty() && repo.referenceUsed(ctx.tenantId(), in.method(), in.provider(), ref)) {
+                throw new RevenueException(Kind.INVALID, "this payment reference was already recorded");
+            }
+            long seq = repo.nextSequence(ctx.tenantId(), before.facilityId(), "payment", year, paymentStart);
+            var shift = cash == null ? java.util.Optional.<com.opeshealth.revenue_cycle.domain.Cash.Shift>empty() : cash.findOpenShiftOf(ctx.tenantId(), ctx.actorId(), true);
+            Payment p = valid(() -> new Payment(UUID.randomUUID().toString(), before.facilityId(), "PAY-" + year + "-" + String.format("%03d", seq), before.id(), in.amount(), in.method(), blankToNull(in.provider()), ref, now, ctx.actorId(),
+                    shift.map(com.opeshealth.revenue_cycle.domain.Cash.Shift::id).orElse(null)));
+            repo.insertPayment(ctx.tenantId(), p);
+            if (shift.isPresent()) {
+                var s = shift.get();
+                var tallied = valid(() -> s.withPayment(com.opeshealth.revenue_cycle.domain.Cash.TenderKind.of(in.method(), p.provider()), p.amount()));
+                if (!cash.saveShift(ctx.tenantId(), s, tallied)) throw new RevenueException(Kind.VERSION_CONFLICT, "cashier shift changed concurrently");
+            }
+            if (!repo.saveInvoice(ctx.tenantId(), before, after)) throw new RevenueException(Kind.VERSION_CONFLICT, "invoice changed concurrently");
+            events.publish(ctx, p.facilityId(), p.id(), "payment", "revenue_cycle.payment.recorded", "{\"paymentId\":\"" + p.id() + "\",\"invoiceId\":\"" + before.id() + "\",\"amount\":" + p.amount() + ",\"invoiceStatus\":\"" + after.status().db() + "\"}");
+            if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
+            return p;
+        });
+    }
+
+    public Payment getPayment(TenantContext ctx, String id) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> {
+            Payment p = repo.findPayment(ctx.tenantId(), id).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
+            requireFacility(ctx, p.facilityId());
+            return p;
+        });
+    }
+
+    public Page<Payment> payments(TenantContext ctx, String invoiceId, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> repo.payments(ctx.tenantId(), invoiceId, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+    }
+
+    private Invoice loadInvoice(TenantContext ctx, String id, boolean forUpdate) {
+        Invoice i = repo.findInvoice(ctx.tenantId(), id, forUpdate).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "invoice not found"));
+        requireFacility(ctx, i.facilityId());
+        return i;
+    }
+
+    private static <T> T valid(java.util.function.Supplier<T> s) {
+        try {
+            return s.get();
+        } catch (BillingValidationException e) {
+            throw new RevenueException(Kind.INVALID, e.getMessage());
+        }
+    }
+
+    private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.trim(); }
+    private static int bounded(int l) { return Math.max(1, Math.min(l, 200)); }
+    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+
+    private static void requireFacility(TenantContext ctx, String facilityId) {
+        if (!ctx.canAccessFacility(facilityId)) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+    }
+
+    private static void requireRole(TenantContext ctx, Set<String> allowed) {
+        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new RevenueException(Kind.FORBIDDEN, "role not permitted");
+    }
+}

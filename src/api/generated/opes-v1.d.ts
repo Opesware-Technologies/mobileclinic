@@ -4,42 +4,6 @@
  */
 
 export interface paths {
-    "/api/v1/patient-access/patients": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPatients */
-        get: operations["listPatients"];
-        put?: never;
-        /** createPatient */
-        post: operations["createPatient"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-access/patients/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPatient */
-        get: operations["getPatient"];
-        /** updatePatient */
-        put: operations["updatePatient"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/patient-access/appointments": {
         parameters: {
             query?: never;
@@ -69,150 +33,6 @@ export interface paths {
         get: operations["getAppointment"];
         /** updateAppointment */
         put: operations["updateAppointment"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-access/insurance-policies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listInsurancePolicies */
-        get: operations["listInsurancePolicies"];
-        put?: never;
-        /** createInsurancePolicy */
-        post: operations["createInsurancePolicy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-access/insurance-policies/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getInsurancePolicy */
-        get: operations["getInsurancePolicy"];
-        /** updateInsurancePolicy */
-        put: operations["updateInsurancePolicy"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/encounters": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listEncounters */
-        get: operations["listEncounters"];
-        put?: never;
-        /** createEncounter */
-        post: operations["createEncounter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/encounters/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getEncounter */
-        get: operations["getEncounter"];
-        /** updateEncounter */
-        put: operations["updateEncounter"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/preconsults": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPreconsults */
-        get: operations["listPreconsults"];
-        put?: never;
-        /** createPreconsult */
-        post: operations["createPreconsult"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/preconsults/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPreconsult */
-        get: operations["getPreconsult"];
-        /** updatePreconsult */
-        put: operations["updatePreconsult"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/follow-ups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listFollowUps */
-        get: operations["listFollowUps"];
-        put?: never;
-        /** createFollowUp */
-        post: operations["createFollowUp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/outpatient-clinical/follow-ups/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getFollowUp */
-        get: operations["getFollowUp"];
-        /** updateFollowUp */
-        put: operations["updateFollowUp"];
         post?: never;
         delete?: never;
         options?: never;
@@ -328,294 +148,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/diagnostics/lab-orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listLabOrders */
-        get: operations["listLabOrders"];
-        put?: never;
-        /** createLabOrder */
-        post: operations["createLabOrder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/lab-orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getLabOrder */
-        get: operations["getLabOrder"];
-        /** updateLabOrder */
-        put: operations["updateLabOrder"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/radiology-studies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listRadiologyStudies */
-        get: operations["listRadiologyStudies"];
-        put?: never;
-        /** createRadiologyStudy */
-        post: operations["createRadiologyStudy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/radiology-studies/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getRadiologyStudy */
-        get: operations["getRadiologyStudy"];
-        /** updateRadiologyStudy */
-        put: operations["updateRadiologyStudy"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/inpatient-acute/admissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listAdmissions */
-        get: operations["listAdmissions"];
-        put?: never;
-        /** createAdmission */
-        post: operations["createAdmission"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/inpatient-acute/admissions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getAdmission */
-        get: operations["getAdmission"];
-        /** updateAdmission */
-        put: operations["updateAdmission"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/inpatient-acute/beds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listBeds */
-        get: operations["listBeds"];
-        put?: never;
-        /** createBed */
-        post: operations["createBed"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/inpatient-acute/beds/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getBed */
-        get: operations["getBed"];
-        /** updateBed */
-        put: operations["updateBed"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/inpatient-acute/nursing-notes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listNursingNotes */
-        get: operations["listNursingNotes"];
-        put?: never;
-        /** createNursingNote */
-        post: operations["createNursingNote"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/inpatient-acute/nursing-notes/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getNursingNote */
-        get: operations["getNursingNote"];
-        /** updateNursingNote */
-        put: operations["updateNursingNote"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/pregnancy-records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPregnancyRecords */
-        get: operations["listPregnancyRecords"];
-        put?: never;
-        /** createPregnancyRecord */
-        post: operations["createPregnancyRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/pregnancy-records/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPregnancyRecord */
-        get: operations["getPregnancyRecord"];
-        /** updatePregnancyRecord */
-        put: operations["updatePregnancyRecord"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/hiv-program-records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listHivProgramRecords */
-        get: operations["listHivProgramRecords"];
-        put?: never;
-        /** createHivProgramRecord */
-        post: operations["createHivProgramRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/hiv-program-records/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getHivProgramRecord */
-        get: operations["getHivProgramRecord"];
-        /** updateHivProgramRecord */
-        put: operations["updateHivProgramRecord"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public-health/public-health-alerts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPublicHealthAlerts */
-        get: operations["listPublicHealthAlerts"];
-        put?: never;
-        /** createPublicHealthAlert */
-        post: operations["createPublicHealthAlert"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public-health/public-health-alerts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPublicHealthAlert */
-        get: operations["getPublicHealthAlert"];
-        /** updatePublicHealthAlert */
-        put: operations["updatePublicHealthAlert"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/patient-engagement/messages": {
         parameters: {
             query?: never;
@@ -681,78 +213,6 @@ export interface paths {
         get: operations["getSmsLog"];
         /** updateSmsLog */
         put: operations["updateSmsLog"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/revenue-cycle/invoices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listInvoices */
-        get: operations["listInvoices"];
-        put?: never;
-        /** createInvoice */
-        post: operations["createInvoice"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/revenue-cycle/invoices/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getInvoice */
-        get: operations["getInvoice"];
-        /** updateInvoice */
-        put: operations["updateInvoice"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/revenue-cycle/payments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPayments */
-        get: operations["listPayments"];
-        put?: never;
-        /** createPayment */
-        post: operations["createPayment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/revenue-cycle/payments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPayment */
-        get: operations["getPayment"];
-        /** updatePayment */
-        put: operations["updatePayment"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1152,6 +612,1137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPatients */
+        get: operations["listPatients"];
+        put?: never;
+        /** registerPatient */
+        post: operations["registerPatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/numbering/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPatientNumbering */
+        get: operations["getPatientNumbering"];
+        /**
+         * updatePatientNumbering
+         * @description Admin only.
+         */
+        put: operations["updatePatientNumbering"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPatient */
+        get: operations["getPatient"];
+        /** updatePatient */
+        put: operations["updatePatient"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * archivePatient
+         * @description Replaces hard delete; the record is kept.
+         */
+        post: operations["archivePatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/clinic-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * changePatientClinicNumber
+         * @description Admin only; audited with reason.
+         */
+        put: operations["changePatientClinicNumber"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runPatientAccessMigration
+         * @description Admin only. Idempotent: existing ids are skipped, never overwritten; legacy clinic numbers and registration times are preserved. Each run is audited.
+         */
+        post: operations["runPatientAccessMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/insurance-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listInsurancePolicies */
+        get: operations["listInsurancePolicies"];
+        put?: never;
+        /** enrollInsurancePolicy */
+        post: operations["enrollInsurancePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/insurance-policies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getInsurancePolicy */
+        get: operations["getInsurancePolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/insurance-policies/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * verifyInsurancePolicy
+         * @description Without an insurer integration the result is 'error' (never an invented success); manual override needs a reason.
+         */
+        post: operations["verifyInsurancePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/insurance-policies/{id}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listInsuranceVerifications */
+        get: operations["listInsuranceVerifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/preconsults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listWaitingPreconsults
+         * @description Waiting triage queue, newest first, with each visit's latest vitals.
+         */
+        get: operations["listWaitingPreconsults"];
+        put?: never;
+        /**
+         * recordTriage
+         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.
+         */
+        post: operations["recordTriage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/decision-support/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * evaluateClinicalAlerts
+         * @description CLINICAL-RISK. Stateless; nothing is stored.
+         */
+        post: operations["evaluateClinicalAlerts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/encounters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPatientEncounters */
+        get: operations["listPatientEncounters"];
+        put?: never;
+        /**
+         * recordEncounter
+         * @description CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).
+         */
+        post: operations["recordEncounter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/encounters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getEncounter */
+        get: operations["getEncounter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listFollowUps */
+        get: operations["listFollowUps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getFollowUp */
+        get: operations["getFollowUp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * updateFollowUpStatus
+         * @description Any status may follow any other; every update stamps last contact.
+         */
+        post: operations["updateFollowUpStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * bulkAssignFollowUps
+         * @description One pending follow-up per known patient; unknown ids are skipped; max 500.
+         */
+        post: operations["bulkAssignFollowUps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStockLots
+         * @description Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).
+         */
+        get: operations["listStockLots"];
+        put?: never;
+        /**
+         * receiveStock
+         * @description Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.
+         */
+        post: operations["receiveStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-lots/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStockLot */
+        get: operations["getStockLot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-lots/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStockMovements
+         * @description Append-only ledger, newest first.
+         */
+        get: operations["listStockMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-summaries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStockSummary */
+        get: operations["getStockSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-shortfalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStockShortfalls
+         * @description Quantities the system could not deduct (insufficient stock, unknown or other-facility lot).
+         */
+        get: operations["listStockShortfalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-shortfalls/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** resolveStockShortfall */
+        post: operations["resolveStockShortfall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listLabOrders */
+        get: operations["listLabOrders"];
+        put?: never;
+        /**
+         * orderLabTest
+         * @description CLINICAL-RISK. Clinician only. Assigns the accession number atomically.
+         */
+        post: operations["orderLabTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getLabOrder */
+        get: operations["getLabOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/specimen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * updateLabSpecimen
+         * @description collected/received stamp their time the first time only; completed or cancelled orders are final.
+         */
+        post: operations["updateLabSpecimen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * recordLabResults
+         * @description CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical.
+         */
+        post: operations["recordLabResults"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancelLabOrder
+         * @description Open orders only; the reason has its own field.
+         */
+        post: operations["cancelLabOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/radiology-studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listRadiologyStudies */
+        get: operations["listRadiologyStudies"];
+        put?: never;
+        /** orderRadiologyStudy */
+        post: operations["orderRadiologyStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/radiology-studies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getRadiologyStudy */
+        get: operations["getRadiologyStudy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/radiology-studies/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * completeRadiologyStudy
+         * @description CLINICAL-RISK. Records findings and interpretation.
+         */
+        post: operations["completeRadiologyStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/wards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listWards */
+        get: operations["listWards"];
+        put?: never;
+        /**
+         * createWard
+         * @description Admin only (configuration).
+         */
+        post: operations["createWard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/wards/{id}/beds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * addBed
+         * @description Admin only. Bed labels are unique per ward.
+         */
+        post: operations["addBed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/beds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listBeds */
+        get: operations["listBeds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/beds/{id}/clean": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markBedClean
+         * @description Sanitised -> available. An occupied bed is rejected (TypeScript allowed it, orphaning the admission).
+         */
+        post: operations["markBedClean"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listAdmissions */
+        get: operations["listAdmissions"];
+        put?: never;
+        /**
+         * admitPatient
+         * @description CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database).
+         */
+        post: operations["admitPatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admissions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getAdmission */
+        get: operations["getAdmission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admissions/{id}/discharge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * dischargePatient
+         * @description CLINICAL-RISK. Summary required; the bed moves to cleaning.
+         */
+        post: operations["dischargePatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admissions/{id}/nursing-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listNursingNotes */
+        get: operations["listNursingNotes"];
+        put?: never;
+        /**
+         * addNursingNote
+         * @description Append-only bedside round.
+         */
+        post: operations["addNursingNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listInvoices */
+        get: operations["listInvoices"];
+        put?: never;
+        /**
+         * createInvoice
+         * @description CLINICAL-RISK (billing). Admin only (placeholder). Totals are computed by the server; the patient name comes from the patient record.
+         */
+        post: operations["createInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getInvoice */
+        get: operations["getInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listInvoicePayments */
+        get: operations["listInvoicePayments"];
+        put?: never;
+        /**
+         * recordPayment
+         * @description CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it).
+         */
+        post: operations["recordPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPayments */
+        get: operations["listPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPayment */
+        get: operations["getPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payer-conventions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPayerConventions */
+        get: operations["listPayerConventions"];
+        put?: never;
+        /**
+         * registerPayerConvention
+         * @description CLINICAL-RISK (billing). Admin only (placeholder). Registered once; the code is assigned by the server.
+         */
+        post: operations["registerPayerConvention"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payer-conventions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPayerConvention */
+        get: operations["getPayerConvention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/letters-of-guarantee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listLettersOfGuarantee */
+        get: operations["listLettersOfGuarantee"];
+        put?: never;
+        /**
+         * issueLetterOfGuarantee
+         * @description CLINICAL-RISK (billing). Admin only (placeholder). Starts active with nothing consumed.
+         */
+        post: operations["issueLetterOfGuarantee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/letters-of-guarantee/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getLetterOfGuarantee */
+        get: operations["getLetterOfGuarantee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * consumeLetterOfGuarantee
+         * @description CLINICAL-RISK (billing). Only an active, unexpired letter; the amount cannot exceed the remaining ceiling (TypeScript silently clamped it); reaching the ceiling exhausts the letter.
+         */
+        post: operations["consumeLetterOfGuarantee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/cashier-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listCashierShifts */
+        get: operations["listCashierShifts"];
+        put?: never;
+        /**
+         * openCashierShift
+         * @description CLINICAL-RISK (billing). Opens the calling cashier's shift (one open shift per cashier); their payments accrue to it.
+         */
+        post: operations["openCashierShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/cashier-shifts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getCashierShift */
+        get: operations["getCashierShift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/cashier-shifts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * closeCashierShift
+         * @description CLINICAL-RISK (billing). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.
+         */
+        post: operations["closeCashierShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/pregnancy-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPregnancyRecords */
+        get: operations["listPregnancyRecords"];
+        put?: never;
+        /**
+         * createPregnancyRecord
+         * @description CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no scoring, schedule or status workflow, none is invented.
+         */
+        post: operations["createPregnancyRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/pregnancy-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPregnancyRecord */
+        get: operations["getPregnancyRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/hiv-program-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listHivProgramRecords */
+        get: operations["listHivProgramRecords"];
+        put?: never;
+        /**
+         * createHivProgramRecord
+         * @description CLINICAL-RISK, highly confidential: reads exclude platform staff. Enrolment only; events carry ids only.
+         */
+        post: operations["createHivProgramRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/hiv-program-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getHivProgramRecord */
+        get: operations["getHivProgramRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-health/public-health-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listPublicHealthAlerts */
+        get: operations["listPublicHealthAlerts"];
+        put?: never;
+        /**
+         * createPublicHealthAlert
+         * @description Admin only (placeholder). Published once; the published date is set by the server.
+         */
+        post: operations["createPublicHealthAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-health/public-health-alerts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPublicHealthAlert */
+        get: operations["getPublicHealthAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -1201,26 +1792,6 @@ export interface components {
             detail?: string;
             instance?: string;
         };
-        Patient: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PatientPage: {
-            items: components["schemas"]["Patient"][];
-            nextCursor?: string | null;
-        };
         Appointment: {
             id: string;
             tenantId: string;
@@ -1239,86 +1810,6 @@ export interface components {
         };
         AppointmentPage: {
             items: components["schemas"]["Appointment"][];
-            nextCursor?: string | null;
-        };
-        InsurancePolicy: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        InsurancePolicyPage: {
-            items: components["schemas"]["InsurancePolicy"][];
-            nextCursor?: string | null;
-        };
-        Encounter: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        EncounterPage: {
-            items: components["schemas"]["Encounter"][];
-            nextCursor?: string | null;
-        };
-        Preconsult: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PreconsultPage: {
-            items: components["schemas"]["Preconsult"][];
-            nextCursor?: string | null;
-        };
-        FollowUp: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        FollowUpPage: {
-            items: components["schemas"]["FollowUp"][];
             nextCursor?: string | null;
         };
         MedicationOrder: {
@@ -1381,166 +1872,6 @@ export interface components {
             items: components["schemas"]["Dispensation"][];
             nextCursor?: string | null;
         };
-        LabOrder: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        LabOrderPage: {
-            items: components["schemas"]["LabOrder"][];
-            nextCursor?: string | null;
-        };
-        RadiologyStudy: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        RadiologyStudyPage: {
-            items: components["schemas"]["RadiologyStudy"][];
-            nextCursor?: string | null;
-        };
-        Admission: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        AdmissionPage: {
-            items: components["schemas"]["Admission"][];
-            nextCursor?: string | null;
-        };
-        Bed: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        BedPage: {
-            items: components["schemas"]["Bed"][];
-            nextCursor?: string | null;
-        };
-        NursingNote: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        NursingNotePage: {
-            items: components["schemas"]["NursingNote"][];
-            nextCursor?: string | null;
-        };
-        PregnancyRecord: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PregnancyRecordPage: {
-            items: components["schemas"]["PregnancyRecord"][];
-            nextCursor?: string | null;
-        };
-        HivProgramRecord: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        HivProgramRecordPage: {
-            items: components["schemas"]["HivProgramRecord"][];
-            nextCursor?: string | null;
-        };
-        PublicHealthAlert: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PublicHealthAlertPage: {
-            items: components["schemas"]["PublicHealthAlert"][];
-            nextCursor?: string | null;
-        };
         Message: {
             id: string;
             tenantId: string;
@@ -1579,46 +1910,6 @@ export interface components {
         };
         SmsLogPage: {
             items: components["schemas"]["SmsLog"][];
-            nextCursor?: string | null;
-        };
-        Invoice: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        InvoicePage: {
-            items: components["schemas"]["Invoice"][];
-            nextCursor?: string | null;
-        };
-        Payment: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PaymentPage: {
-            items: components["schemas"]["Payment"][];
             nextCursor?: string | null;
         };
         Resource: {
@@ -1841,6 +2132,1179 @@ export interface components {
             items: components["schemas"]["AiDecision"][];
             nextCursor?: string | null;
         };
+        PatientInput: {
+            /** @description Registering site; null = organisation-wide */
+            facilityId: string | null;
+            /** @description Cameroon INS (MINSANTE) */
+            nationalHealthId?: string | null;
+            fullName: string;
+            age: number;
+            /** @enum {string} */
+            gender: "male" | "female" | "other";
+            phone: string;
+            village: string;
+            region?: string | null;
+            healthDistrict?: string | null;
+            coordinates?: {
+                lat: number;
+                lng: number;
+            } | null;
+            emergencyContact?: string | null;
+            knownAllergies?: string[];
+            chronicConditions?: string[];
+            /** @enum {string|null} */
+            preferredLanguage?: "en" | "fr" | "es" | "pidgin" | "fulfulde" | null;
+        };
+        Patient: {
+            id: string;
+            /** @description Starts with the facility prefix (default MC); admin-editable */
+            clinicNumber: string;
+            /** Format: date-time */
+            registeredAt: string;
+            /** Format: int64 */
+            version: number;
+            /** @description Registering site; null = organisation-wide */
+            facilityId?: string | null;
+            /** @description Cameroon INS (MINSANTE) */
+            nationalHealthId?: string | null;
+            fullName: string;
+            age: number;
+            /** @enum {string} */
+            gender: "male" | "female" | "other";
+            phone: string;
+            village: string;
+            region?: string | null;
+            healthDistrict?: string | null;
+            coordinates?: {
+                lat: number;
+                lng: number;
+            } | null;
+            emergencyContact?: string | null;
+            knownAllergies?: string[];
+            chronicConditions?: string[];
+            /** @enum {string|null} */
+            preferredLanguage?: "en" | "fr" | "es" | "pidgin" | "fulfulde" | null;
+        };
+        PatientPage: {
+            items: components["schemas"]["Patient"][];
+            nextCursor?: string | null;
+        };
+        ArchiveRequest: {
+            reason: string;
+        };
+        ClinicNumberRequest: {
+            /** @description Must start with the facility prefix followed by '-'; unique per facility */
+            clinicNumber: string;
+            reason: string;
+        };
+        Numbering: {
+            prefix: string;
+            /** Format: int64 */
+            start: number;
+        };
+        NumberingRequest: {
+            prefix: string;
+            /**
+             * Format: int64
+             * @description Only changeable before the first number of that facility is issued
+             */
+            start?: number | null;
+        };
+        InsurancePolicyInput: {
+            patientId: string;
+            /** @enum {string} */
+            provider: "CNPS" | "AXA Mansard" | "Orange Assurance" | "MTN Save" | "Allianz" | "NSIA" | "Chanas";
+            policyNumber: string;
+            groupNumber?: string | null;
+            /** Format: date */
+            expiryDate: string;
+            /** @enum {string} */
+            coverageLevel: "Standard" | "Premium" | "VIP";
+            /** @enum {string} */
+            status: "active" | "expired" | "suspended" | "pending_verification";
+        };
+        InsurancePolicy: {
+            id: string;
+            facilityId?: string | null;
+            /** Format: date-time */
+            lastVerifiedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+            patientId: string;
+            /** @enum {string} */
+            provider: "CNPS" | "AXA Mansard" | "Orange Assurance" | "MTN Save" | "Allianz" | "NSIA" | "Chanas";
+            policyNumber: string;
+            groupNumber?: string | null;
+            /** Format: date */
+            expiryDate: string;
+            /** @enum {string} */
+            coverageLevel: "Standard" | "Premium" | "VIP";
+            /** @enum {string} */
+            status: "active" | "expired" | "suspended" | "pending_verification";
+        };
+        VerifyRequest: {
+            /** @description Manual paper-certificate verification; a non-blank reason is mandatory. Omit to ask the insurer. */
+            offlineOverrideReason?: string | null;
+        };
+        InsurancePolicyPage: {
+            items: components["schemas"]["InsurancePolicy"][];
+            nextCursor?: string | null;
+        };
+        InsuranceVerificationPage: {
+            items: components["schemas"]["InsuranceVerification"][];
+            nextCursor?: string | null;
+        };
+        InsuranceVerification: {
+            id: string;
+            policyId: string;
+            /** Format: date-time */
+            timestamp: string;
+            /** @enum {string} */
+            status: "verified" | "denied" | "error";
+            message: string;
+            /** @description Authenticated actor, never client-supplied */
+            verifiedBy: string;
+            isOfflineOverride: boolean;
+        };
+        MigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The browser export (offlineDb.exportJson()); only patients, policies and verificationLogs are read, other keys are ignored */
+            data: {
+                patients?: Record<string, never>[];
+                policies?: Record<string, never>[];
+                verificationLogs?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        MigrationEntityReport: {
+            /** @enum {string} */
+            entity: "patients" | "policies" | "verificationLogs";
+            source: number;
+            imported: number;
+            skippedExisting: number;
+            rejected: number;
+            /** @description First 200 */
+            rejections?: {
+                id?: string | null;
+                reason?: string;
+            }[];
+            /** @description Order-independent SHA-256 over the accepted source records */
+            sourceChecksum: string;
+            /** @description Same checksum recomputed from the database */
+            targetChecksum: string;
+            checksumMatch: boolean;
+        };
+        MigrationReport: {
+            runId: string;
+            dryRun: boolean;
+            facilityId: string;
+            entities: components["schemas"]["MigrationEntityReport"][];
+            /** @description True when every entity's counts add up and source and target checksums match */
+            reconciled: boolean;
+        };
+        /** @description null = not recorded; values must be non-negative */
+        Vitals: {
+            systolicBp?: number | null;
+            diastolicBp?: number | null;
+            heartRate?: number | null;
+            respiratoryRate?: number | null;
+            temperatureC?: number | null;
+            spO2Percent?: number | null;
+            bloodGlucoseMgDl?: number | null;
+            weightKg?: number | null;
+        };
+        TriageRequest: {
+            patientId: string;
+            reasonForVisit: string;
+            symptoms?: string[];
+            symptomNotes?: string | null;
+            durationValue: number;
+            /** @enum {string} */
+            durationUnit: "hours" | "days" | "weeks" | "months";
+            tookPriorMedication: boolean;
+            priorMedicationDetails?: string | null;
+            painScore: number;
+            /** @description Acuity is computed by the server; it is never accepted from the client */
+            vitals?: components["schemas"]["Vitals"] | null;
+        };
+        TriageScore: {
+            score: number;
+            /** @enum {string} */
+            acuity: "emergency" | "urgent" | "routine";
+            label: string;
+            triggers: string[];
+            rationale: string;
+            recommendedAction: string;
+        };
+        ClinicalAlert: {
+            /** @enum {string} */
+            type: "sepsis" | "dehydration" | "hypoxia" | "hyperglycemia" | "hypertension";
+            /** @enum {string} */
+            severity: "warning" | "critical";
+            title: string;
+            message: string;
+            recommendation: string;
+            triggeredBy: string[];
+        };
+        Preconsult: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            patientName: string;
+            clinicNumber: string;
+            reasonForVisit: string;
+            symptoms: string[];
+            symptomNotes?: string | null;
+            durationValue?: number;
+            /** @enum {string} */
+            durationUnit?: "hours" | "days" | "weeks" | "months";
+            tookPriorMedication?: boolean;
+            priorMedicationDetails?: string | null;
+            painScore?: number;
+            /** @enum {string} */
+            triageAcuity: "emergency" | "urgent" | "routine";
+            /** @enum {string} */
+            status: "waiting" | "completed";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TriageVitals: {
+            id?: string;
+            recordedBy?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            /** @enum {string} */
+            acuity?: "emergency" | "urgent" | "routine";
+            vitals?: components["schemas"]["Vitals"];
+        } | null;
+        TriageOutcome: {
+            preconsult: components["schemas"]["Preconsult"];
+            vitals?: components["schemas"]["TriageVitals"];
+            score: components["schemas"]["TriageScore"];
+            alerts: components["schemas"]["ClinicalAlert"][];
+        };
+        QueueEntry: {
+            preconsult: components["schemas"]["Preconsult"];
+            latestVitals?: components["schemas"]["TriageVitals"];
+        };
+        QueuePage: {
+            items: components["schemas"]["QueueEntry"][];
+            nextCursor?: string | null;
+        };
+        AlertRequest: {
+            vitals: components["schemas"]["Vitals"];
+            /** @description Defaults to 30 as in the TypeScript app */
+            age?: number | null;
+        };
+        AlertList: {
+            alerts: components["schemas"]["ClinicalAlert"][];
+        };
+        PrescribedItem: {
+            medicationId: string;
+            medicationName: string;
+            dosage: string;
+            frequency: string;
+            durationDays: number;
+            quantityDispensed: number;
+            instructions: string;
+        };
+        LabTest: {
+            testName: string;
+            result: string;
+            /** Format: date-time */
+            conductedAt: string;
+            notes?: string | null;
+        };
+        EncounterRequest: {
+            patientId: string;
+            preconsultId?: string | null;
+            clinicianName: string;
+            /** @enum {string} */
+            clinicianRole: "doctor" | "nurse";
+            chiefComplaint: string;
+            examinationNotes: string;
+            primaryDiagnosis: string;
+            secondaryDiagnosis?: string | null;
+            vitals?: components["schemas"]["Vitals"] | null;
+            labTests?: components["schemas"]["LabTest"][];
+            prescriptions?: components["schemas"]["PrescribedItem"][];
+            followUpRequired: boolean;
+            /**
+             * Format: date
+             * @description Required when followUpRequired
+             */
+            followUpDate?: string | null;
+            followUpReason?: string | null;
+            encounterNotes?: string | null;
+        };
+        Encounter: {
+            id: string;
+            facilityId?: string | null;
+            patientName: string;
+            clinicNumber: string;
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            createdAt: string;
+            patientId: string;
+            preconsultId?: string | null;
+            clinicianName?: string;
+            /** @enum {string} */
+            clinicianRole?: "doctor" | "nurse";
+            chiefComplaint?: string;
+            examinationNotes?: string;
+            primaryDiagnosis?: string;
+            secondaryDiagnosis?: string | null;
+            vitals?: components["schemas"]["Vitals"] | null;
+            labTests?: components["schemas"]["LabTest"][];
+            prescriptions?: components["schemas"]["PrescribedItem"][];
+            followUpRequired?: boolean;
+            /**
+             * Format: date
+             * @description Required when followUpRequired
+             */
+            followUpDate?: string | null;
+            followUpReason?: string | null;
+            encounterNotes?: string | null;
+        };
+        EncounterPage: {
+            items: components["schemas"]["Encounter"][];
+            nextCursor?: string | null;
+        };
+        FollowUpNote: {
+            text?: string;
+            notedBy?: string;
+            /** Format: date-time */
+            notedAt?: string;
+        };
+        FollowUp: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            patientName: string;
+            patientPhone: string;
+            /** @description null for bulk campaigns */
+            encounterId?: string | null;
+            /** @enum {string} */
+            origin: "encounter" | "bulk";
+            /** Format: date */
+            dueDate: string;
+            reason: string;
+            assignedStaff: string;
+            /** @enum {string} */
+            status: "pending" | "contacted" | "resolved" | "requires_visit";
+            /** Format: date-time */
+            lastContactedAt?: string | null;
+            notes?: components["schemas"]["FollowUpNote"][];
+            /** Format: int64 */
+            version: number;
+        };
+        FollowUpPage: {
+            items: components["schemas"]["FollowUp"][];
+            nextCursor?: string | null;
+        };
+        EncounterRecorded: {
+            encounter: components["schemas"]["Encounter"];
+            followUp?: components["schemas"]["FollowUp"] | null;
+            /** @description Waiting triage visits of the patient completed by this encounter */
+            closedVisits: number;
+        };
+        FollowUpStatusRequest: {
+            /** @enum {string} */
+            status: "pending" | "contacted" | "resolved" | "requires_visit";
+            note?: string | null;
+        };
+        FollowUpBulkRequest: {
+            patientIds: string[];
+            /** Format: date */
+            dueDate: string;
+            reason: string;
+            assignedStaff: string;
+            groupName?: string | null;
+            note?: string | null;
+        };
+        FollowUpBulkResult: {
+            items: components["schemas"]["FollowUp"][];
+        };
+        StockReceiveRequest: {
+            facilityId: string;
+            name: string;
+            genericName?: string | null;
+            /** @enum {string} */
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            /** @enum {string} */
+            form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
+            unit?: string | null;
+            quantity: number;
+            minThreshold: number;
+            batchNumber: string;
+            /**
+             * Format: date
+             * @description An existing batch must keep its expiry; a different expiry needs a new batch number
+             */
+            expiryDate: string;
+        };
+        StockLot: {
+            id: string;
+            facilityId?: string | null;
+            name: string;
+            genericName?: string;
+            /** @enum {string} */
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            /** @enum {string} */
+            form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
+            unit?: string;
+            minThreshold?: number;
+            batchNumber: string;
+            /** Format: date */
+            expiryDate: string;
+            /** @description Projection of the ledger; never negative */
+            stockQuantity: number;
+            /** @description stockQuantity <= minThreshold */
+            lowStock: boolean;
+            expired: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        StockLotPage: {
+            items: components["schemas"]["StockLot"][];
+            nextCursor?: string | null;
+        };
+        StockSummary: {
+            lots: number;
+            /** Format: int64 */
+            totalUnits: number;
+            lowStockLots: number;
+        };
+        StockMovement: {
+            /** Format: int64 */
+            id: number;
+            lotId: string;
+            /** @enum {string} */
+            kind: "receipt" | "dispense";
+            /** @description Receipts positive, dispenses negative */
+            quantity: number;
+            balanceAfter: number;
+            reference?: string | null;
+            reason?: string | null;
+            /** @description Dispensed from a lot past its expiry (flagged, never blocked) */
+            expiredLot?: boolean;
+            actor: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        StockMovementPage: {
+            items: components["schemas"]["StockMovement"][];
+            nextCursor?: string | null;
+        };
+        StockShortfall: {
+            id: string;
+            facilityId?: string | null;
+            lotId?: string | null;
+            medicationRef: string;
+            /** @description Encounter id */
+            reference: string;
+            requested: number;
+            deducted: number;
+            missing: number;
+            reason: string;
+            /** @enum {string} */
+            status: "open" | "resolved";
+            resolution?: string | null;
+            resolvedBy?: string | null;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StockShortfallPage: {
+            items: components["schemas"]["StockShortfall"][];
+            nextCursor?: string | null;
+        };
+        StockShortfallResolveRequest: {
+            resolution: string;
+        };
+        LabOrderRequest: {
+            patientId: string;
+            /** @enum {string} */
+            testCategory: "hematology" | "parasitology" | "biochemistry" | "microbiology" | "serology" | "urinalysis";
+            testName: string;
+            /** @enum {string} */
+            specimenType: "blood" | "serum" | "urine" | "sputum" | "swab" | "stool" | "csf";
+            /** @enum {string|null} */
+            specimenStatus?: "pending_collection" | "collected" | "received" | "processing" | "completed" | "rejected" | null;
+            /**
+             * @default routine
+             * @enum {string}
+             */
+            urgency: "routine" | "urgent" | "stat_emergency";
+            clinicalIndication?: string | null;
+            requestedBy?: string | null;
+        };
+        LabResult: {
+            parameter: string;
+            value: string;
+            unit: string;
+            referenceRange: string;
+            /**
+             * @description Supplied by the technician; never computed from the reference range (as in the TypeScript app)
+             * @enum {string|null}
+             */
+            flag?: "normal" | "high" | "low" | "critical" | null;
+        };
+        LabNote: {
+            note: string;
+            notedBy: string;
+            /** Format: date-time */
+            notedAt: string;
+        };
+        LabResultsRequest: {
+            results: components["schemas"]["LabResult"][];
+            interpretation?: string | null;
+            /** @description Technician display name; the authenticated actor is recorded as verifier */
+            performedBy?: string | null;
+        };
+        LabSpecimenRequest: {
+            /** @enum {string} */
+            specimenStatus: "pending_collection" | "collected" | "received" | "processing" | "completed" | "rejected";
+            note?: string | null;
+        };
+        LabCancelRequest: {
+            reason?: string | null;
+        };
+        LabOrder: {
+            id: string;
+            facilityId?: string | null;
+            /** @description ACC-YYYY-NNN per facility and year; first number is configurable (TypeScript seeded 81) */
+            accessionNumber: string;
+            patientId: string;
+            patientName?: string;
+            clinicNumber?: string;
+            /** @enum {string} */
+            testCategory: "hematology" | "parasitology" | "biochemistry" | "microbiology" | "serology" | "urinalysis";
+            testName: string;
+            /** @enum {string} */
+            specimenType: "blood" | "serum" | "urine" | "sputum" | "swab" | "stool" | "csf";
+            /** @enum {string} */
+            specimenStatus: "pending_collection" | "collected" | "received" | "processing" | "completed" | "rejected";
+            /** @enum {string} */
+            urgency: "routine" | "urgent" | "stat_emergency";
+            clinicalIndication?: string;
+            requestedBy?: string;
+            /** Format: date-time */
+            requestedAt?: string;
+            /** Format: date-time */
+            collectedAt?: string | null;
+            /** Format: date-time */
+            receivedAt?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** @enum {string} */
+            status: "pending" | "in_progress" | "completed" | "cancelled";
+            results: components["schemas"]["LabResult"][];
+            interpretation?: string | null;
+            performedBy?: string | null;
+            verifiedBy?: string | null;
+            hasCriticalResult: boolean;
+            cancelReason?: string | null;
+            notes?: components["schemas"]["LabNote"][];
+            /** Format: int64 */
+            version: number;
+        };
+        LabOrderPage: {
+            items: components["schemas"]["LabOrder"][];
+            nextCursor?: string | null;
+        };
+        RadiologyRequest: {
+            patientId: string;
+            /** @enum {string} */
+            studyType: "xray" | "ultrasound" | "ct" | "mri";
+            bodyPart: string;
+        };
+        RadiologyCompleteRequest: {
+            findings: string;
+            interpretation: string;
+        };
+        RadiologyStudy: {
+            id: string;
+            facilityId?: string | null;
+            /** @description RAD-YYYY-NNN; first number configurable (TypeScript seeded 41) */
+            studyNumber: string;
+            patientId: string;
+            patientName?: string;
+            /** @enum {string} */
+            studyType: "xray" | "ultrasound" | "ct" | "mri";
+            bodyPart: string;
+            /** Format: date-time */
+            orderedAt?: string;
+            /** @enum {string} */
+            status: "ordered" | "performed" | "interpreted" | "completed" | "rejected";
+            findings?: string | null;
+            interpretation?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        RadiologyStudyPage: {
+            items: components["schemas"]["RadiologyStudy"][];
+            nextCursor?: string | null;
+        };
+        WardRequest: {
+            facilityId: string;
+            name: string;
+            /** @enum {string} */
+            category: "general" | "pediatric" | "maternity" | "surgical" | "icu";
+            capacity: number;
+        };
+        Ward: {
+            id: string;
+            facilityId?: string | null;
+            name: string;
+            /** @enum {string} */
+            category: "general" | "pediatric" | "maternity" | "surgical" | "icu";
+            capacity: number;
+            /** Format: int64 */
+            version: number;
+        };
+        WardPage: {
+            items: components["schemas"]["Ward"][];
+            nextCursor?: string | null;
+        };
+        BedRequest: {
+            label: string;
+        };
+        Bed: {
+            id: string;
+            facilityId?: string | null;
+            wardId: string;
+            label: string;
+            /** @enum {string} */
+            status: "available" | "occupied" | "reserved" | "cleaning";
+            currentAdmissionId?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        BedPage: {
+            items: components["schemas"]["Bed"][];
+            nextCursor?: string | null;
+        };
+        AdmissionRequest: {
+            patientId: string;
+            bedId: string;
+            /** @description Optional; must match the bed's ward */
+            wardId?: string | null;
+            provisionalDiagnosis: string;
+            admittedBy?: string | null;
+        };
+        DischargeRequest: {
+            summary: string;
+        };
+        Admission: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            patientName?: string;
+            wardId: string;
+            bedId: string;
+            /** Format: date-time */
+            admittedAt?: string;
+            admittedBy?: string;
+            provisionalDiagnosis: string;
+            /** @enum {string} */
+            status: "admitted" | "discharged" | "transferred";
+            /** Format: date-time */
+            dischargedAt?: string | null;
+            summary?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        AdmissionPage: {
+            items: components["schemas"]["Admission"][];
+            nextCursor?: string | null;
+        };
+        NursingNoteRequest: {
+            nurseName?: string | null;
+            /** @description Vital signs as entered (same shape as the encounter vitals) */
+            vitals?: {
+                [key: string]: unknown;
+            } | null;
+            observation: string;
+            interventions?: string | null;
+        };
+        NursingNote: {
+            id: string;
+            admissionId: string;
+            nurseName?: string;
+            vitals?: {
+                [key: string]: unknown;
+            } | null;
+            observation: string;
+            interventions?: string;
+            /** Format: date-time */
+            notedAt: string;
+        };
+        NursingNotePage: {
+            items: components["schemas"]["NursingNote"][];
+            nextCursor?: string | null;
+        };
+        InvoiceLineRequest: {
+            description: string;
+            quantity: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            unitPrice: number;
+            /** @enum {string} */
+            category: "consultation" | "lab" | "pharmacy" | "ward" | "bed" | "procedure";
+        };
+        InvoiceLine: {
+            description: string;
+            quantity: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            unitPrice: number;
+            /**
+             * Format: int64
+             * @description quantity x unitPrice, computed by the server
+             */
+            total: number;
+            /** @enum {string} */
+            category: "consultation" | "lab" | "pharmacy" | "ward" | "bed" | "procedure";
+        };
+        InvoiceRequest: {
+            patientId: string;
+            /** Format: date */
+            dueDate: string;
+            /**
+             * @default unpaid
+             * @enum {string}
+             */
+            status: "draft" | "unpaid";
+            lines: components["schemas"]["InvoiceLineRequest"][];
+            /**
+             * Format: int64
+             * @description Tax AMOUNT in XAF as supplied; the server invents no rate
+             * @default 0
+             */
+            tax: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             * @default 0
+             */
+            discount: number;
+            insurancePolicyId?: string | null;
+        };
+        Invoice: {
+            id: string;
+            facilityId?: string | null;
+            /** @description INV-YYYY-NNN per facility and year; first number configurable (TypeScript seeded 81) */
+            invoiceNumber: string;
+            patientId: string;
+            patientName?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            status: "draft" | "unpaid" | "partial" | "paid" | "void";
+            lines: components["schemas"]["InvoiceLine"][];
+            /**
+             * Format: int64
+             * @description Sum of line totals, computed by the server
+             */
+            subtotal: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            tax: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            discount: number;
+            /**
+             * Format: int64
+             * @description subtotal + tax - discount, computed by the server
+             */
+            totalAmount: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            balanceDue: number;
+            insurancePolicyId?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        InvoicePage: {
+            items: components["schemas"]["Invoice"][];
+            nextCursor?: string | null;
+        };
+        PaymentRequest: {
+            /**
+             * Format: int64
+             * @description Whole XAF; cannot exceed the balance due
+             */
+            amount: number;
+            /** @enum {string} */
+            method: "cash" | "mobile_money" | "insurance" | "bank_transfer";
+            /** @description MTN, Orange, AXA, CNPS... */
+            provider?: string | null;
+            /** @description Required for non-cash; unique per method and provider */
+            reference?: string | null;
+        };
+        Payment: {
+            id: string;
+            facilityId?: string | null;
+            /** @description PAY-YYYY-NNN; first number configurable (TypeScript seeded 101) */
+            paymentNumber: string;
+            invoiceId: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amount: number;
+            /** @enum {string} */
+            method: "cash" | "mobile_money" | "insurance" | "bank_transfer";
+            provider?: string | null;
+            reference?: string;
+            /** Format: date-time */
+            paidAt: string;
+            /** @description The recording cashier's open shift, if any (cash/MTN/Orange/insurance totals accrue there) */
+            shiftId?: string | null;
+        };
+        PaymentPage: {
+            items: components["schemas"]["Payment"][];
+            nextCursor?: string | null;
+        };
+        PayerConventionRequest: {
+            payerName: string;
+            /** @enum {string} */
+            payerType: "national_social_security" | "private_insurer" | "mutuelle_de_sante" | "csu_uhc" | "ngo_sponsor";
+            negotiatedDiscountPct: number;
+            defaultCoPayPct: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            annualCeilingPerBeneficiaryXaf: number;
+            /** @enum {string} */
+            claimSubmissionChannel: "API_REST" | "EDI_837" | "PAPER_BORDEREAU" | "PORTAL";
+            paymentTermsDays: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "pending" | "suspended" | "expired";
+            contactPerson?: string | null;
+            contactPhone?: string | null;
+        };
+        PayerConvention: {
+            id: string;
+            /** @description CONV-CMR-YYYY-NN, tenant-wide from 1 */
+            conventionCode: string;
+            payerName: string;
+            /** @enum {string} */
+            payerType: "national_social_security" | "private_insurer" | "mutuelle_de_sante" | "csu_uhc" | "ngo_sponsor";
+            negotiatedDiscountPct?: number;
+            defaultCoPayPct?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            annualCeilingPerBeneficiaryXaf?: number;
+            /** @enum {string} */
+            claimSubmissionChannel?: "API_REST" | "EDI_837" | "PAPER_BORDEREAU" | "PORTAL";
+            paymentTermsDays?: number;
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validUntil?: string;
+            /** @enum {string} */
+            status: "active" | "pending" | "suspended" | "expired";
+            contactPerson?: string | null;
+            contactPhone?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PayerConventionPage: {
+            items: components["schemas"]["PayerConvention"][];
+            nextCursor?: string | null;
+        };
+        LetterOfGuaranteeRequest: {
+            patientId: string;
+            conventionId: string;
+            coveragePct: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            ceilingAmountXaf: number;
+            coveredServices: ("consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure" | "imaging")[];
+            /** Format: date */
+            issuedAt: string;
+            /** Format: date */
+            expiresAt: string;
+            diagnosisCode?: string | null;
+            notes?: string | null;
+        };
+        LetterOfGuarantee: {
+            id: string;
+            facilityId?: string | null;
+            /** @description PEC-CM-YYYY-NNNN, tenant-wide, first number 8841 (TypeScript seed) */
+            pecNumber: string;
+            patientId: string;
+            patientName?: string;
+            conventionId: string;
+            payerName?: string;
+            coveragePct: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            ceilingAmountXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            consumedAmountXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            remainingAmountXaf: number;
+            coveredServices?: ("consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure" | "imaging")[];
+            /** Format: date */
+            issuedAt?: string;
+            /** Format: date */
+            expiresAt?: string;
+            diagnosisCode?: string | null;
+            /** @enum {string} */
+            status: "active" | "exhausted" | "expired" | "revoked";
+            notes?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        LetterOfGuaranteePage: {
+            items: components["schemas"]["LetterOfGuarantee"][];
+            nextCursor?: string | null;
+        };
+        PecConsumeRequest: {
+            /**
+             * Format: int64
+             * @description Cannot exceed the remaining ceiling
+             */
+            amountXaf: number;
+            reference?: string | null;
+        };
+        CashierShiftRequest: {
+            facilityId?: string | null;
+            /** @description Defaults to the authenticated actor */
+            cashierName?: string | null;
+            deskName: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            openingFloatXaf: number;
+            notes?: string | null;
+        };
+        CashierShift: {
+            id: string;
+            facilityId?: string | null;
+            /** @description CSH-YYYYMMDD-NN per facility and day */
+            shiftCode: string;
+            cashierName?: string;
+            deskName?: string;
+            /** Format: date-time */
+            openedAt?: string;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** @enum {string} */
+            status: "open" | "closed_balanced" | "closed_variance";
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            openingFloatXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            cashCollectedXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            mtnMomoCollectedXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            orangeMoneyCollectedXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            insurancePecVouchersXaf?: number;
+            /**
+             * Format: int64
+             * @description No refund workflow exists yet; always 0
+             */
+            refundsDisbursedXaf?: number;
+            /**
+             * Format: int64
+             * @description opening float + cash collected - refunds
+             */
+            expectedClosingCashXaf: number;
+            /** Format: int64 */
+            countedPhysicalCashXaf?: number | null;
+            /**
+             * Format: int64
+             * @description counted - expected
+             */
+            varianceXaf?: number | null;
+            supervisorSignOff?: string | null;
+            notes?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        CashierShiftPage: {
+            items: components["schemas"]["CashierShift"][];
+            nextCursor?: string | null;
+        };
+        CloseCashierShiftRequest: {
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            countedPhysicalCashXaf: number;
+            supervisorSignOff: string;
+            notes?: string | null;
+        };
+        PregnancyRequest: {
+            patientId: string;
+            /** Format: date */
+            expectedDeliveryDate: string;
+            gravidity: number;
+            parity: number;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "completed" | "terminated";
+            riskFactors?: string[];
+        };
+        PregnancyRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** Format: date */
+            expectedDeliveryDate: string;
+            gravidity: number;
+            parity: number;
+            /** @enum {string} */
+            status: "active" | "completed" | "terminated";
+            riskFactors: string[];
+            /** Format: date-time */
+            enrolledAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PregnancyRecordPage: {
+            items: components["schemas"]["PregnancyRecord"][];
+            nextCursor?: string | null;
+        };
+        HivProgramRequest: {
+            patientId: string;
+            /** Format: date */
+            enrollmentDate: string;
+            /** Format: date */
+            artStartDate?: string | null;
+            regimen: string;
+            /** Format: int64 */
+            latestViralLoad?: number | null;
+            /** Format: int64 */
+            latestCd4?: number | null;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "lost_to_followup" | "transferred" | "deceased";
+        };
+        HivProgramRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** Format: date */
+            enrollmentDate: string;
+            /** Format: date */
+            artStartDate?: string | null;
+            regimen: string;
+            /** Format: int64 */
+            latestViralLoad?: number | null;
+            /** Format: int64 */
+            latestCd4?: number | null;
+            /** @enum {string} */
+            status: "active" | "lost_to_followup" | "transferred" | "deceased";
+            /** Format: date-time */
+            enrolledAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        HivProgramRecordPage: {
+            items: components["schemas"]["HivProgramRecord"][];
+            nextCursor?: string | null;
+        };
+        PublicHealthAlertRequest: {
+            title: string;
+            /** @enum {string} */
+            category: "epidemic" | "vaccination" | "ministry_notice";
+            /** @enum {string} */
+            severity: "low" | "medium" | "high" | "critical";
+            description: string;
+            region?: string | null;
+            actionRequired?: string | null;
+            /** @description Omit for a tenant-wide advisory */
+            facilityId?: string | null;
+        };
+        PublicHealthAlert: {
+            id: string;
+            facilityId?: string | null;
+            title: string;
+            /** @enum {string} */
+            category: "epidemic" | "vaccination" | "ministry_notice";
+            /** @enum {string} */
+            severity: "low" | "medium" | "high" | "critical";
+            /** Format: date */
+            publishedDate: string;
+            description: string;
+            region?: string | null;
+            actionRequired?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PublicHealthAlertPage: {
+            items: components["schemas"]["PublicHealthAlert"][];
+            nextCursor?: string | null;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -1886,114 +3350,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listPatients: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PatientPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPatient: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patient"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Patient"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPatient: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Patient"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePatient: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patient"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Patient"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
     listAppointments: {
         parameters: {
             query?: {
@@ -2095,438 +3451,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Appointment"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listInsurancePolicies: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsurancePolicyPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createInsurancePolicy: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsurancePolicy"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsurancePolicy"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getInsurancePolicy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsurancePolicy"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateInsurancePolicy: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsurancePolicy"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsurancePolicy"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listEncounters: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EncounterPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createEncounter: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Encounter"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Encounter"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getEncounter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Encounter"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateEncounter: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Encounter"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Encounter"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPreconsults: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreconsultPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPreconsult: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Preconsult"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Preconsult"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPreconsult: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Preconsult"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePreconsult: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Preconsult"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Preconsult"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listFollowUps: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FollowUpPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createFollowUp: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FollowUp"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FollowUp"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getFollowUp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FollowUp"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateFollowUp: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FollowUp"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FollowUp"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -2858,870 +3782,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listLabOrders: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabOrderPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createLabOrder: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LabOrder"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabOrder"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getLabOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabOrder"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateLabOrder: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LabOrder"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabOrder"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listRadiologyStudies: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RadiologyStudyPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createRadiologyStudy: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RadiologyStudy"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RadiologyStudy"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getRadiologyStudy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RadiologyStudy"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateRadiologyStudy: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RadiologyStudy"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RadiologyStudy"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listAdmissions: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdmissionPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createAdmission: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Admission"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Admission"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getAdmission: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Admission"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateAdmission: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Admission"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Admission"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listBeds: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BedPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createBed: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Bed"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bed"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getBed: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bed"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateBed: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Bed"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Bed"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listNursingNotes: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NursingNotePage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createNursingNote: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NursingNote"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NursingNote"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getNursingNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NursingNote"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateNursingNote: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NursingNote"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NursingNote"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPregnancyRecords: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PregnancyRecordPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPregnancyRecord: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PregnancyRecord"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PregnancyRecord"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPregnancyRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PregnancyRecord"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePregnancyRecord: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PregnancyRecord"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PregnancyRecord"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listHivProgramRecords: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HivProgramRecordPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createHivProgramRecord: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HivProgramRecord"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HivProgramRecord"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getHivProgramRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HivProgramRecord"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateHivProgramRecord: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HivProgramRecord"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HivProgramRecord"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPublicHealthAlerts: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicHealthAlertPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPublicHealthAlert: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PublicHealthAlert"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicHealthAlert"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPublicHealthAlert: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicHealthAlert"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePublicHealthAlert: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PublicHealthAlert"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicHealthAlert"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
     listMessages: {
         parameters: {
             query?: {
@@ -3931,222 +3991,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SmsLog"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listInvoices: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvoicePage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createInvoice: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Invoice"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Invoice"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getInvoice: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Invoice"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateInvoice: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Invoice"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Invoice"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPayments: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPayment: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Payment"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Payment"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPayment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Payment"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePayment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Payment"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Payment"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -5216,6 +5060,2179 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiDecision"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatients: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive substring over name, clinic number, national id, id, village, district, phone */
+                q?: string;
+                /** @description pediatric <15, adult 15-64, geriatric >=65 */
+                ageBracket?: "all" | "pediatric" | "adult" | "geriatric";
+                includeArchived?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerPatient: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientInput"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPatientNumbering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Facility id, or 'default' for the tenant default */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numbering */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Numbering"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePatientNumbering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Facility id, or 'default' for the tenant default */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NumberingRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Numbering"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePatient: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
+                };
+            };
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    archivePatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveRequest"];
+            };
+        };
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    changePatientClinicNumber: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicNumberRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runPatientAccessMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MigrationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInsurancePolicies: {
+        parameters: {
+            query: {
+                patientId: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of the patient's policies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsurancePolicyPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    enrollInsurancePolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsurancePolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Enrolled */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsurancePolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInsurancePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsurancePolicy"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyInsurancePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Verification recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceVerification"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInsuranceVerifications: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceVerificationPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listWaitingPreconsults: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive substring over patient name, clinic number, patient id, id, reason, symptoms */
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuePage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordTriage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    evaluateClinicalAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertRequest"];
+            };
+        };
+        responses: {
+            /** @description Alerts raised by the vitals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatientEncounters: {
+        parameters: {
+            query: {
+                patientId: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordEncounter: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncounterRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterRecorded"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEncounter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Encounter"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listFollowUps: {
+        parameters: {
+            query?: {
+                status?: "pending" | "contacted" | "resolved" | "requires_visit";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateFollowUpStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    bulkAssignFollowUps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description Created follow-ups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpBulkResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStockLots: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive substring over name, generic name and batch */
+                q?: string;
+                category?: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+                sort?: "name" | "fefo";
+                lowOnly?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLotPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    receiveStock: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockReceiveRequest"];
+            };
+        };
+        responses: {
+            /** @description Lot after the receipt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLot"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockLot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLot"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStockMovements: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: "current";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSummary"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStockShortfalls: {
+        parameters: {
+            query?: {
+                status?: "open" | "resolved";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockShortfallPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resolveStockShortfall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockShortfallResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Resolved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockShortfall"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabOrders: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "pending" | "in_progress" | "completed" | "cancelled";
+                urgency?: "routine" | "urgent" | "stat_emergency";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrderPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    orderLabTest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Ordered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLabOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateLabSpecimen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabSpecimenRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordLabResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabResultsRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelLabOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRadiologyStudies: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "ordered" | "performed" | "interpreted" | "completed" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudyPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    orderRadiologyStudy: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadiologyRequest"];
+            };
+        };
+        responses: {
+            /** @description Ordered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRadiologyStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudy"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    completeRadiologyStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadiologyCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listWards: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WardPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createWard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WardRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ward"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addBed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BedRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bed"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBeds: {
+        parameters: {
+            query?: {
+                wardId?: string;
+                status?: "available" | "occupied" | "reserved" | "cleaning";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BedPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markBedClean: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bed"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAdmissions: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "admitted" | "discharged" | "transferred";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    admitPatient: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionRequest"];
+            };
+        };
+        responses: {
+            /** @description Admitted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admission"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAdmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admission"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dischargePatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DischargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Discharged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admission"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNursingNotes: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NursingNotePage"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addNursingNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NursingNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NursingNote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "draft" | "unpaid" | "partial" | "paid" | "void";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Issued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoicePayments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayments: {
+        parameters: {
+            query?: {
+                invoiceId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayerConventions: {
+        parameters: {
+            query?: {
+                status?: "active" | "pending" | "suspended" | "expired";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayerConventionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerPayerConvention: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayerConventionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayerConvention"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayerConvention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayerConvention"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLettersOfGuarantee: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "active" | "exhausted" | "expired" | "revoked";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOfGuaranteePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    issueLetterOfGuarantee: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterOfGuaranteeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOfGuarantee"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLetterOfGuarantee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOfGuarantee"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    consumeLetterOfGuarantee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PecConsumeRequest"];
+            };
+        };
+        responses: {
+            /** @description Consumed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterOfGuarantee"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCashierShifts: {
+        parameters: {
+            query?: {
+                status?: "open" | "closed_balanced" | "closed_variance";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShiftPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    openCashierShift: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCashierShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    closeCashierShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseCashierShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description Closed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPregnancyRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "active" | "completed" | "terminated";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PregnancyRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPregnancyRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PregnancyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PregnancyRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPregnancyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PregnancyRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listHivProgramRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "active" | "lost_to_followup" | "transferred" | "deceased";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HivProgramRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createHivProgramRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HivProgramRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HivProgramRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getHivProgramRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HivProgramRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPublicHealthAlerts: {
+        parameters: {
+            query?: {
+                category?: "epidemic" | "vaccination" | "ministry_notice";
+                severity?: "low" | "medium" | "high" | "critical";
+                region?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHealthAlertPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPublicHealthAlert: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicHealthAlertRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHealthAlert"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPublicHealthAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHealthAlert"];
                 };
             };
             404: components["responses"]["Problem"];

@@ -1,0 +1,43 @@
+package com.opeshealth.revenue_cycle.infrastructure;
+
+import com.opeshealth.patient_access.application.PatientService;
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.revenue_cycle.application.BillingService;
+import com.opeshealth.revenue_cycle.application.PatientDirectory;
+import com.opeshealth.revenue_cycle.application.RevenueEvents;
+import com.opeshealth.revenue_cycle.application.RevenueRepository;
+import java.time.Clock;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@Configuration
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class RevenueConfig {
+    @Bean @ConditionalOnMissingBean Clock revenueClock() { return Clock.systemUTC(); }
+    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys revenueIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean RevenueRepository revenueRepository(JdbcTemplate jdbc) { return new JdbcRevenueRepository(jdbc); }
+    @Bean RevenueEvents revenueEvents(JdbcTemplate jdbc) { return new OutboxRevenueEvents(jdbc); }
+    @Bean(name = "revenuePatientDirectory") PatientDirectory revenuePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
+
+    /** Invoice/payment numbering starts are configurable placeholders (TypeScript seeded 81 / 101); see D37. */
+    @Bean com.opeshealth.revenue_cycle.application.CashRepository cashRepository(JdbcTemplate jdbc) { return new JdbcCashRepository(jdbc); }
+
+    @Bean
+    BillingService billingService(TenantScopedTransactions tx, RevenueRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,
+                                  @Value("${opes.revenue.invoice-start:81}") long invoiceStart, @Value("${opes.revenue.payment-start:101}") long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash) {
+        return new BillingService(tx, repo, dir, events, idem, clock, invoiceStart, paymentStart, cash);
+    }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.CashService cashService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.CashRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir,
+                                                                      RevenueEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.CashService(tx, repo, dir, events, idem, clock);
+    }
+}
