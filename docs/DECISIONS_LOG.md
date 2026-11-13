@@ -34,7 +34,7 @@ Each domain module = generated, flag-gated CRUD over a generic tenant document s
 Frontend: src/api/opesClient.ts (typed client, not wired; isApiModuleEnabled defaults false). Firestore migration: scripts/firestore-to-pg.py (demo tenant only, offline file input).
 
 ## D14 Task 0 guardrails recreated off main (2026-11-13)
-PRs #26 (6a) and #27 (7a) are small, independent PRs based on `main`; they supersede the Firestore parts of #6/#7 (which stay as reference). 6a additionally closes a gap found while reading `src/middleware/auth.ts`: `ALLOW_HEADER_AUTH=true` could re-enable unverified headers in production. Reverse: revert the commits; rules are deployed only by a human.
+PRs #26 (6a) and #27 (7a) were small, independent PRs based on `main`; the owner closed them as subsumed by #29 (which merged the whole stack incl. #6/#7 into main). Net effect on main: Firestore rules + auth changes from #6/#7 are live in the repo; the extra `ALLOW_HEADER_AUTH` production hardening and `headerAuthGuard.test.ts` from #26 were NOT merged - re-check and re-propose if still wanted. 6a additionally closes a gap found while reading `src/middleware/auth.ts`: `ALLOW_HEADER_AUTH=true` could re-enable unverified headers in production. Reverse: revert the commits; rules are deployed only by a human.
 
 ## D15 Checklist location (2026-11-13)
 The brief cites `docs/OPES_MASTER_CHECKLIST.md`; the repo has `OPES_Health_Platform_—_Master_Blueprint_of_Modules,_Forms_&_Reports.md` at the root (Part 1 = 100 modules A-O). Treated as the checklist. Reverse: none needed; if the owner adds the docs/ file, point COVERAGE_MATRIX at it.

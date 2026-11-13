@@ -1,0 +1,116 @@
+name: CD — Jib Build to Artifact Registry & Cloud Run Rollout (Staging -> Prod)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  GCP_REGION: ${{ vars.GCP_REGION }}
+  GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+  GCP_DEPLOY_SA: ${{ vars.GCP_DEPLOY_SA }}
+  GAR_REPOSITORY: opes-platform
+  IMAGE_NAME: opes-backend
+
+jobs:
+  build-and-push-jib:
+    name: Build Container with Jib (No Dockerfile) & Push to Google Artifact Registry
+    runs-on: ubuntu-latest
+    outputs:
+      image_uri: ${{ steps.meta.outputs.image_uri }}
+    steps:
+      - name: Validate required GCP repository variables (No hardcoded default region)
+        run: |
+          for var_name in GCP_PROJECT_ID GCP_REGION GCP_WIF_PROVIDER GCP_DEPLOY_SA; do
+            if [ -z "${!var_name}" ]; then
+              echo "ERROR: Required GitHub repository variable '$var_name' is not configured."
+              echo "Run scripts/measure-gcp-region-latency.sh from Douala first to select GCP_REGION."
+              exit 1
+            fi
+          done
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation (Zero JSON keys)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SA }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker credentials for Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Set up Temurin JDK 21 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compute immutable image URI
+        id: meta
+        run: |
+          IMAGE_URI="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GAR_REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}"
+          echo "image_uri=${IMAGE_URI}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push container image via Jib
+        run: |
+          mvn -B compile jib:build \
+            -DskipTests \
+            -Dgcp.image.registry="${{ steps.meta.outputs.image_uri }}"
+
+  deploy-staging:
+    name: Deploy to Cloud Run Staging (Same GCP_REGION as Cloud SQL)
+    needs: build-and-push-jib
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    steps:
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SA }}
+
+      - name: Deploy image to Cloud Run staging
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: opes-backend-staging
+          region: ${{ env.GCP_REGION }}
+          image: ${{ needs.build-and-push-jib.outputs.image_uri }}
+          env_vars: |
+            SPRING_PROFILES_ACTIVE=staging
+            GCP_PROJECT_ID=${{ env.GCP_PROJECT_ID }}
+            GCP_REGION=${{ env.GCP_REGION }}
+
+  deploy-production:
+    name: Deploy to Cloud Run Production (Requires Manual Approval)
+    needs: [build-and-push-jib, deploy-staging]
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SA }}
+
+      - name: Deploy verified image to Cloud Run production
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: opes-backend-prod
+          region: ${{ env.GCP_REGION }}
+          image: ${{ needs.build-and-push-jib.outputs.image_uri }}
+          env_vars: |
+            SPRING_PROFILES_ACTIVE=prod
+            GCP_PROJECT_ID=${{ env.GCP_PROJECT_ID }}
+            GCP_REGION=${{ env.GCP_REGION }}

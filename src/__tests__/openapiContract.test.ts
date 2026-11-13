@@ -1,0 +1,34 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+
+const spec = JSON.parse(readFileSync("openapi/opes-v1.json", "utf8"));
+const events = JSON.parse(readFileSync("docs/events/domain-events-v1.json", "utf8"));
+const MODULES = ["patient_access","outpatient_clinical","orders_medication","diagnostics","inpatient_acute","specialties","public_health","patient_engagement","revenue_cycle","hospital_operations","workforce","governance","research_ctms","analytics_ai","platform"];
+
+describe("OpenAPI v1 contract", () => {
+  it("is OpenAPI 3.1 and covers all 15 modules (paths + events)", () => {
+    expect(spec.openapi).toMatch(/^3\.1/);
+    const tags = spec.tags.map((t: any) => t.name);
+    for (const m of MODULES) {
+      expect(tags).toContain(m);
+      expect(Object.keys(events.modules)).toContain(m);
+    }
+  });
+  it("uses /api/v1, bearer auth and RFC 9457 problem responses", () => {
+    for (const p of Object.keys(spec.paths)) expect(p.startsWith("/api/v1/")).toBe(true);
+    expect(spec.components.securitySchemes.bearerAuth.scheme).toBe("bearer");
+    expect(spec.components.responses.Problem.content["application/problem+json"]).toBeTruthy();
+  });
+  it("requires Idempotency-Key on payment and invoice creation", () => {
+    const pay = spec.paths["/api/v1/revenue-cycle/payments"].post.parameters;
+    expect(pay[0].$ref).toBe("#/components/parameters/IdempotencyKeyRequired");
+    expect(spec.paths["/api/v1/revenue-cycle/invoices"].post.parameters[0].$ref).toBe("#/components/parameters/IdempotencyKeyRequired");
+  });
+  it("lists are cursor-paginated", () => {
+    for (const [p, v] of Object.entries<any>(spec.paths)) {
+      if (v.get && !p.endsWith("{id}") && p !== "/api/v1/sync/pull") {
+        expect(v.get.parameters.map((x: any) => x.$ref)).toContain("#/components/parameters/Cursor");
+      }
+    }
+  });
+});

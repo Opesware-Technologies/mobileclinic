@@ -1,0 +1,126 @@
+package com.opeshealth.platform.application;
+
+import com.opeshealth.platform.domain.TenantContext;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * Server side of the offline sync protocol (docs/SYNC_PROTOCOL.md). Idempotent per opId, versioned per record,
+ * facility-ABAC enforced, and NEVER auto-merges medication entities (they go to the human review queue).
+ */
+public class SyncService {
+
+    public static final Set<String> DEFAULT_REVIEW_ENTITIES = Set.of("medication_order", "medication_administration");
+
+    public record Change(String opId, String entity, String recordId, String facilityId, long baseVersion,
+                         String action, String payloadJson) {}
+
+    public enum Status { APPLIED, DUPLICATE, CONFLICT, REVIEW_QUEUED, REJECTED }
+
+    public record Result(String opId, Status status, Long version, String detail) {}
+
+    public record PulledRecord(String entity, String recordId, String facilityId, long version, boolean deleted,
+                               String payloadJson, long serverSeq) {}
+
+    public record PullPage(List<PulledRecord> records, long nextCursor) {}
+
+    private final TenantScopedTransactions tx;
+    private final JdbcTemplate jdbc;
+    private final Set<String> reviewEntities;
+    private final int maxBatch;
+
+    public SyncService(TenantScopedTransactions tx, JdbcTemplate jdbc, Set<String> reviewEntities, int maxBatch) {
+        this.tx = tx;
+        this.jdbc = jdbc;
+        this.reviewEntities = reviewEntities;
+        this.maxBatch = maxBatch;
+    }
+
+    public List<Result> push(TenantContext ctx, List<Change> changes) {
+        if (changes.size() > maxBatch) {
+            throw new IllegalArgumentException("batch exceeds " + maxBatch);
+        }
+        return tx.execute(ctx, () -> {
+            List<Result> out = new ArrayList<>();
+            for (Change c : changes) out.add(applyOne(ctx, c));
+            return out;
+        });
+    }
+
+    private Result applyOne(TenantContext ctx, Change c) {
+        List<String> prior = jdbc.queryForList(
+                "select result->>'status' from platform.sync_ops where op_id = ?", String.class, c.opId());
+        if (!prior.isEmpty()) {
+            return new Result(c.opId(), Status.DUPLICATE, null, "already processed: " + prior.get(0));
+        }
+        Result r = decide(ctx, c);
+        jdbc.update("insert into platform.sync_ops (tenant_id, op_id, result) values (?, ?, ?::jsonb)",
+                ctx.tenantId(), c.opId(), "{\"status\":\"" + r.status() + "\"}");
+        return r;
+    }
+
+    private Result decide(TenantContext ctx, Change c) {
+        if (!ctx.canAccessFacility(c.facilityId())) {
+            return new Result(c.opId(), Status.REJECTED, null, "facility not allowed");
+        }
+        if (!"UPSERT".equals(c.action()) && !"DELETE".equals(c.action())) {
+            return new Result(c.opId(), Status.REJECTED, null, "unknown action");
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select version, facility_id from platform.sync_records where entity = ? and record_id = ? for update",
+                c.entity(), c.recordId());
+        long current = rows.isEmpty() ? 0 : ((Number) rows.get(0).get("version")).longValue();
+        if (!rows.isEmpty()) {
+            String existingFacility = (String) rows.get(0).get("facility_id");
+            if (!ctx.canAccessFacility(existingFacility)) {
+                return new Result(c.opId(), Status.REJECTED, null, "facility not allowed");
+            }
+        }
+        if (c.baseVersion() != current) {
+            if (reviewEntities.contains(c.entity())) {
+                UUID id = UUID.randomUUID();
+                jdbc.update("insert into platform.sync_review_queue (review_id, tenant_id, facility_id, entity, record_id, "
+                                + "client_version, server_version, payload, reason) values (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)",
+                        id, ctx.tenantId(), c.facilityId(), c.entity(), c.recordId(), c.baseVersion(), current,
+                        c.payloadJson(), "version mismatch on never-auto-merge entity");
+                return new Result(c.opId(), Status.REVIEW_QUEUED, current, id.toString());
+            }
+            return new Result(c.opId(), Status.CONFLICT, current, "server version " + current);
+        }
+        long next = current + 1;
+        boolean deleted = "DELETE".equals(c.action());
+        if (rows.isEmpty()) {
+            jdbc.update("insert into platform.sync_records (tenant_id, facility_id, entity, record_id, version, payload, deleted) "
+                            + "values (?, ?, ?, ?, ?, ?::jsonb, ?)",
+                    ctx.tenantId(), c.facilityId(), c.entity(), c.recordId(), next, c.payloadJson(), deleted);
+        } else {
+            jdbc.update("update platform.sync_records set version = ?, payload = ?::jsonb, deleted = ?, updated_at = now(), "
+                            + "server_seq = DEFAULT where entity = ? and record_id = ?",
+                    next, c.payloadJson(), deleted, c.entity(), c.recordId());
+        }
+        return new Result(c.opId(), Status.APPLIED, next, null);
+    }
+
+    public PullPage pull(TenantContext ctx, long cursor, int limit) {
+        int n = Math.max(1, Math.min(limit, 500));
+        return tx.execute(ctx, () -> {
+            boolean all = ctx.allowedFacilityIds().contains(TenantContext.ALL_FACILITIES);
+            List<PulledRecord> recs = new ArrayList<>();
+            jdbc.query("select entity, record_id, facility_id, version, deleted, payload::text as payload, server_seq "
+                            + "from platform.sync_records where server_seq > ? order by server_seq limit ?",
+                    rs -> {
+                        String fac = rs.getString("facility_id");
+                        if (all || fac == null || ctx.allowedFacilityIds().contains(fac)) {
+                            recs.add(new PulledRecord(rs.getString("entity"), rs.getString("record_id"), fac,
+                                    rs.getLong("version"), rs.getBoolean("deleted"), rs.getString("payload"),
+                                    rs.getLong("server_seq")));
+                        }
+                    }, cursor, n);
+            return new PullPage(recs, recs.isEmpty() ? cursor : recs.get(recs.size() - 1).serverSeq());
+        });
+    }
+}

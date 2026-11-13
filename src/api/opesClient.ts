@@ -1,0 +1,66 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Thin typed client for the new Spring Boot API (/api/v1). NOT wired into any component yet:
+ * the React app keeps using Express/offline storage until a module is switched per tenant.
+ * Every module switch defaults to OFF.
+ */
+import type { components } from './generated/opes-v1';
+
+export type ApiModule =
+  | 'patient_access' | 'outpatient_clinical' | 'orders_medication' | 'diagnostics' | 'inpatient_acute'
+  | 'specialties' | 'public_health' | 'patient_engagement' | 'revenue_cycle' | 'hospital_operations'
+  | 'workforce' | 'governance' | 'research_ctms' | 'analytics_ai';
+
+/** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */
+export type ModuleFlags = Partial<Record<ApiModule, boolean>>;
+
+export function isApiModuleEnabled(flags: ModuleFlags | null | undefined, module: ApiModule): boolean {
+  return flags?.[module] === true;
+}
+
+export interface ApiClientOptions {
+  baseUrl: string;
+  getToken: () => Promise<string | null>;
+  fetchImpl?: typeof fetch;
+}
+
+export class ApiProblem extends Error {
+  constructor(public status: number, public problem: components['schemas']['ProblemDetail']) {
+    super(problem.detail || problem.title || `HTTP ${status}`);
+  }
+}
+
+export function createOpesApiClient(opts: ApiClientOptions) {
+  const f = opts.fetchImpl ?? fetch;
+
+  async function request<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+    const token = await opts.getToken();
+    const res = await f(`${opts.baseUrl}${path}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!res.ok) {
+      let problem: components['schemas']['ProblemDetail'] = { status: res.status };
+      try { problem = await res.json(); } catch { /* non-JSON error body */ }
+      throw new ApiProblem(res.status, problem);
+    }
+    return (await res.json()) as T;
+  }
+
+  return {
+    list: <T>(path: string, cursor?: string, limit = 50) =>
+      request<{ items: T[]; nextCursor: string | null }>(
+        'GET', `${path}?limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
+    get: <T>(path: string, id: string) => request<T>('GET', `${path}/${encodeURIComponent(id)}`),
+    create: <T>(path: string, body: unknown, idempotencyKey?: string) =>
+      request<T>('POST', path, body, idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    update: <T>(path: string, id: string, version: number, body: unknown) =>
+      request<T>('PUT', `${path}/${encodeURIComponent(id)}`, body, { 'If-Match': String(version) }),
+  };
+}
