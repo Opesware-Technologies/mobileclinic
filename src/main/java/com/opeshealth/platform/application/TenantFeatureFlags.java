@@ -6,4 +6,7 @@ import com.opeshealth.platform.domain.TenantContext;
 public interface TenantFeatureFlags {
     /** Per-tenant AI flag; defaults to false until AI and data-processing terms are signed. */
     boolean aiEnabled(TenantContext ctx);
+
+    /** Generic per-tenant flag (e.g. api.patient_access); absence of a row means OFF. */
+    boolean isEnabled(TenantContext ctx, String flag);
 }

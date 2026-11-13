@@ -12,3 +12,4 @@
 | 7 Sync protocol (AWAITING APPROVAL) + /api/v1/sync behind flag | agent/07-sync | draft | done, flag default off, 6 tests on real PG | design needs approval |
 | 8 OpenAPI 3.1 + events (15 modules) + generated TS client | agent/08-openapi | draft | done; redocly lint 0 errors/51 warnings; 4 contract tests | field schemas minimal placeholders |
 | 9 Research + AI (partial) | agent/09-research-ai | draft | policy, pseudonyms, scrubber parity, AI audit/flag, tables done; REST export endpoints + GenAI adapter blocked | see BLOCKERS |
+| 10.0 Shared document store, generator, TS client, migration script | agent/10-domain-modules | draft | done, mvn verify green (DomainModulesTest) | D13 |

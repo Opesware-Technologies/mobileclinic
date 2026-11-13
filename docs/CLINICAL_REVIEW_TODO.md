@@ -8,3 +8,6 @@ Need clinical/finance decision before the Java services replicate or fix them (J
 
 ## Sync conflict rules (placeholder)
 Per-entity conflict policy for /api/v1/sync is currently reject-on-mismatch; review queue entities configurable via SyncService.DEFAULT_REVIEW_ENTITIES. Clinical owners to confirm which entities are never auto-merged (allergies, results, medication, billing amounts suggested).
+
+## Domain modules (item 10): typed models still to be defined by clinical/finance owners
+All module resources currently store free-form JSON (data). Required before enabling any api.<module> flag in a real tenant: typed fields, validation rules, status workflows, medication safety checks (allergy/interaction/dose limits), result critical-value handling, billing amount/tariff/tax/discount rules, insurance coverage rules, bed/ward capacity rules, public-health notification rules. None were invented.

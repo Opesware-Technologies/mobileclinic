@@ -25,4 +25,9 @@ public class PlatformPersistenceConfig {
     com.opeshealth.platform.application.TenantFeatureFlags tenantFeatureFlags(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate) {
         return new JdbcTenantFeatureFlags(tx, jdbcTemplate);
     }
+
+    @Bean
+    com.opeshealth.platform.application.DocumentStore documentStore(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate) {
+        return new com.opeshealth.platform.application.DocumentStore(tx, jdbcTemplate);
+    }
 }

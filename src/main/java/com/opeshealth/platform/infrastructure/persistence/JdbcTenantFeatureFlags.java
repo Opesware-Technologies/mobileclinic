@@ -21,4 +21,12 @@ public class JdbcTenantFeatureFlags implements TenantFeatureFlags {
                 rs -> rs.next() ? rs.getBoolean(1) : Boolean.FALSE, ctx.tenantId()));
         return Boolean.TRUE.equals(v);
     }
+
+    @Override
+    public boolean isEnabled(TenantContext ctx, String flag) {
+        Boolean v = tx.execute(ctx, () -> jdbc.query(
+                "select enabled from platform.tenant_feature_flags where tenant_id = ? and flag = ?",
+                rs -> rs.next() ? rs.getBoolean(1) : Boolean.FALSE, ctx.tenantId(), flag));
+        return Boolean.TRUE.equals(v);
+    }
 }
