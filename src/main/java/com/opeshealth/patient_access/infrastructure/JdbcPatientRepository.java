@@ -50,6 +50,39 @@ public class JdbcPatientRepository implements PatientRepository {
     }
 
     @Override
+    public Optional<Numbering> findNumbering(String tenantId, String facilityId) {
+        List<Numbering> r = jdbc.query("select prefix, start_value from patient_access.numbering_config where tenant_id = ? and facility_id in (?, '') "
+                + "order by (facility_id = '') asc limit 1", (rs, i) -> new Numbering(rs.getString(1), rs.getLong(2)), tenantId, facilityId == null ? "" : facilityId);
+        return r.stream().findFirst();
+    }
+
+    @Override
+    public void upsertNumbering(String tenantId, String facilityId, String prefix, long start, String actor) {
+        jdbc.update("insert into patient_access.numbering_config (tenant_id, facility_id, prefix, start_value, updated_by) values (?,?,?,?,?) "
+                + "on conflict (tenant_id, facility_id) do update set prefix = excluded.prefix, start_value = excluded.start_value, "
+                + "updated_by = excluded.updated_by, updated_at = now()", tenantId, facilityId == null ? "" : facilityId, prefix, start, actor);
+    }
+
+    @Override
+    public boolean counterExists(String tenantId, String facilityId, String counterName) {
+        Integer n = jdbc.queryForObject("select count(*) from patient_access.facility_counter where tenant_id=? and facility_id=? and counter_name=?",
+                Integer.class, tenantId, facilityId == null ? "" : facilityId, counterName);
+        return n != null && n > 0;
+    }
+
+    @Override
+    public boolean updateClinicNumber(String tenantId, String id, String newNumber, long expectedVersion) {
+        return jdbc.update("update patient_access.patient set clinic_number=?, version=version+1, updated_at=now() "
+                + "where tenant_id=? and id=? and version=? and archived_at is null", newNumber, tenantId, id, expectedVersion) > 0;
+    }
+
+    @Override
+    public void addNumberHistory(String tenantId, Patient before, String newNumber, String reason, String actor) {
+        jdbc.update("insert into patient_access.clinic_number_history (tenant_id, patient_id, facility_id, old_number, new_number, reason, changed_by) "
+                + "values (?,?,?,?,?,?,?)", tenantId, before.id(), before.facilityId(), before.clinicNumber(), newNumber, reason, actor);
+    }
+
+    @Override
     public Optional<Patient> find(String tenantId, String id, boolean includeArchived) {
         List<Patient> r = jdbc.query("select " + COLS + " from patient_access.patient where tenant_id = ? and id = ?"
                 + (includeArchived ? "" : " and archived_at is null"), (rs, i) -> map(rs, tenantId), tenantId, id);

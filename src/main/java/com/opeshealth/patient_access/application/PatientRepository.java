@@ -13,6 +13,21 @@ public interface PatientRepository {
 
     void insert(String tenantId, Patient p, String createdBy);
 
+    /** Facility-specific config, else the tenant default (facility ''), else empty. */
+    Optional<Numbering> findNumbering(String tenantId, String facilityId);
+
+    void upsertNumbering(String tenantId, String facilityId, String prefix, long start, String actor);
+
+    /** True once a number has been issued for this tenant+facility (the start value is then frozen). */
+    boolean counterExists(String tenantId, String facilityId, String counterName);
+
+    /** @return false when the version did not match. Throws on a duplicate number (unique index). */
+    boolean updateClinicNumber(String tenantId, String id, String newNumber, long expectedVersion);
+
+    void addNumberHistory(String tenantId, Patient before, String newNumber, String reason, String actor);
+
+    record Numbering(String prefix, long start) {}
+
     Optional<Patient> find(String tenantId, String id, boolean includeArchived);
 
     /** @return false when the version did not match (optimistic lock). */

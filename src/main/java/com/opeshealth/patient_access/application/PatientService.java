@@ -46,14 +46,69 @@ public class PatientService {
         requireRole(ctx, WRITE_ROLES);
         requireFacility(ctx, facilityId);
         return tx.execute(ctx, () -> {
-            long n = repo.nextCounter(ctx.tenantId(), facilityId, COUNTER, numbers.start());
-            Patient p = new Patient(UUID.randomUUID().toString(), facilityId, numbers.format(n), draft.nationalHealthId(),
+            PatientRepository.Numbering cfg = repo.findNumbering(ctx.tenantId(), facilityId)
+                    .orElse(new PatientRepository.Numbering(numbers.prefix(), numbers.start()));
+            long n = repo.nextCounter(ctx.tenantId(), facilityId, COUNTER, cfg.start());
+            Patient p = new Patient(UUID.randomUUID().toString(), facilityId, new ClinicNumberFormat(cfg.prefix(), cfg.start(), clock).format(n), draft.nationalHealthId(),
                     draft.fullName(), draft.ageYears(), draft.gender(), draft.phone(), draft.village(), draft.region(),
                     draft.healthDistrict(), draft.coordinates(), draft.emergencyContact(), draft.knownAllergies(),
                     draft.chronicConditions(), draft.preferredLanguage(), Instant.now(clock), 1);
             repo.insert(ctx.tenantId(), p, ctx.actorId());
             events.publish(ctx, facilityId, p.id(), "patient_access.patient.registered", "{\"patientId\":\"" + p.id() + "\"}");
             return p;
+        });
+    }
+
+    public static final Set<String> ADMIN_ROLES = Set.of("admin");
+    private static final java.util.regex.Pattern PREFIX = java.util.regex.Pattern.compile("[A-Z0-9]{1,10}");
+
+    /** Admin only. Sets the clinic-number prefix (default MC) for a facility ('' / null = tenant default). The start value can only
+     * change before the first number of that facility has been issued. Existing patient numbers are never rewritten by this. */
+    public PatientRepository.Numbering updateNumbering(TenantContext ctx, String facilityId, String prefix, Long start) {
+        requireRole(ctx, ADMIN_ROLES);
+        if (facilityId != null && !facilityId.isEmpty()) requireFacility(ctx, facilityId);
+        if (prefix == null || !PREFIX.matcher(prefix).matches()) {
+            throw new PatientAccessException(Kind.INVALID, "prefix must be 1-10 characters A-Z or 0-9");
+        }
+        return tx.execute(ctx, () -> {
+            PatientRepository.Numbering cur = repo.findNumbering(ctx.tenantId(), facilityId)
+                    .orElse(new PatientRepository.Numbering(numbers.prefix(), numbers.start()));
+            long newStart = start == null ? cur.start() : start;
+            if (newStart < 0) throw new PatientAccessException(Kind.INVALID, "start must be >= 0");
+            if (newStart != cur.start() && repo.counterExists(ctx.tenantId(), facilityId, COUNTER)) {
+                throw new PatientAccessException(Kind.INVALID, "start value cannot change after numbers have been issued");
+            }
+            repo.upsertNumbering(ctx.tenantId(), facilityId, prefix, newStart, ctx.actorId());
+            events.publish(ctx, facilityId, "numbering", "patient_access.numbering.updated",
+                    "{\"prefix\":\"" + prefix + "\",\"start\":" + newStart + "}");
+            return new PatientRepository.Numbering(prefix, newStart);
+        });
+    }
+
+    /** Admin only. Replaces a patient's clinic number. Must start with the facility's current prefix + '-', be unique per facility,
+     * and carries a mandatory reason; the old number is kept in clinic_number_history and an event is published. */
+    public Patient changeClinicNumber(TenantContext ctx, String id, long ifMatchVersion, String newNumber, String reason) {
+        requireRole(ctx, ADMIN_ROLES);
+        if (reason == null || reason.isBlank()) throw new PatientAccessException(Kind.INVALID, "reason is required");
+        return tx.execute(ctx, () -> {
+            Patient cur = load(ctx, id, false);
+            String prefix = repo.findNumbering(ctx.tenantId(), cur.facilityId()).orElse(new PatientRepository.Numbering(numbers.prefix(), numbers.start())).prefix();
+            String n = newNumber == null ? "" : newNumber.trim();
+            if (!n.startsWith(prefix + "-") || n.length() <= prefix.length() + 1 || n.length() > 40 || !n.matches("[A-Za-z0-9-]+")) {
+                throw new PatientAccessException(Kind.INVALID, "clinic number must start with '" + prefix + "-' and contain only letters, digits and '-'");
+            }
+            if (n.equals(cur.clinicNumber())) throw new PatientAccessException(Kind.INVALID, "clinic number unchanged");
+            try {
+                if (!repo.updateClinicNumber(ctx.tenantId(), id, n, ifMatchVersion)) {
+                    throw new PatientAccessException(Kind.VERSION_CONFLICT, "version mismatch");
+                }
+            } catch (org.springframework.dao.DuplicateKeyException e) {
+                throw new PatientAccessException(Kind.INVALID, "clinic number already in use");
+            }
+            repo.addNumberHistory(ctx.tenantId(), cur, n, reason, ctx.actorId());
+            events.publish(ctx, cur.facilityId(), id, "patient_access.patient.clinic_number_changed",
+                    "{\"patientId\":\"" + id + "\",\"old\":\"" + cur.clinicNumber() + "\",\"new\":\"" + n + "\"}");
+            return repo.find(ctx.tenantId(), id, false).orElseThrow();
         });
     }
 

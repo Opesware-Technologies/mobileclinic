@@ -47,3 +47,6 @@ Server-side, per call: read = admin|clinician|saas_admin, write = admin|clinicia
 
 ## D23 Build environment note (2026-11-13)
 In this sandbox Maven Central rate-limits parallel downloads (HTTP 429) which Maven reports as "Could not find artifact". Use `mvn -U -Dmaven.artifact.threads=1 ...` (retry until resolved). CI is unaffected.
+
+## D24 Clinic number: starts with MC, admin-editable (2026-11-13, owner instruction)
+Owner instruction: "the clinic number should start with MC and editable by admin". Implemented both readings: (a) the prefix defaults to `MC` and an **admin** can change it per facility (`numbering_config`, V2101; start value only before the first number is issued; existing numbers are never rewritten); (b) an **admin** can edit an individual patient's clinic number (must start with the facility's current prefix + '-', unique per facility, mandatory reason, optimistic lock, old number kept in append-only `clinic_number_history`, event `patient_access.patient.clinic_number_changed`). Clinicians cannot edit. This supersedes the "configurable placeholder" status of the prefix in D21/CLINICAL_REVIEW_TODO. Reverse: remove the two admin use cases; default MC remains.

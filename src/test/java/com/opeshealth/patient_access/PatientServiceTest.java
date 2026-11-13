@@ -289,6 +289,106 @@ class PatientServiceTest {
         })).isInstanceOf(DataIntegrityViolationException.class);
     }
 
+
+    // ---- admin-editable clinic numbers ------------------------------------------------------------------------------
+
+    @Test
+    void defaultPrefixIsMcAndAdminCanChangeItForNewNumbersOnly() {
+        TenantContext admin = ctx("ten_a", "admin", "*");
+        Patient before = svc.register(admin, "fac_cfg1", draft("Cfg Before", 30));
+        assertThat(before.clinicNumber()).startsWith("MC-");
+        var cfg = svc.updateNumbering(admin, "fac_cfg1", "HDB", null);
+        assertThat(cfg.prefix()).isEqualTo("HDB");
+        Patient after = svc.register(admin, "fac_cfg1", draft("Cfg After", 30));
+        assertThat(after.clinicNumber()).startsWith("HDB-2026-0");
+        assertThat(svc.get(admin, before.id()).clinicNumber()).isEqualTo(before.clinicNumber());   // existing numbers untouched
+        assertThat(svc.register(admin, "fac_cfg_other", draft("Other Fac", 30)).clinicNumber()).startsWith("MC-");   // per facility
+    }
+
+    @Test
+    void numberingConfigIsAdminOnlyAndValidated() {
+        assertThatThrownBy(() -> svc.updateNumbering(ctx("ten_a", "clinician", "*"), "fac_cfg2", "ABC", null))
+                .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        TenantContext admin = ctx("ten_a", "admin", "*");
+        for (String bad : new String[] {"", "mc", "M C", "TOOLONGPREFIX1", "M-C", null}) {
+            assertThatThrownBy(() -> svc.updateNumbering(admin, "fac_cfg2", bad, null)).as(String.valueOf(bad))
+                    .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        }
+        assertThatThrownBy(() -> svc.updateNumbering(ctx("ten_a", "admin", "other_fac"), "fac_cfg2", "ABC", null))
+                .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FACILITY_FORBIDDEN));
+    }
+
+    @Test
+    void startValueCanOnlyChangeBeforeTheFirstNumberIsIssued() {
+        TenantContext admin = ctx("ten_a", "admin", "*");
+        svc.updateNumbering(admin, "fac_cfg3", "MC", 500L);                              // allowed: nothing issued yet
+        assertThat(svc.register(admin, "fac_cfg3", draft("Start 500", 30)).clinicNumber()).endsWith("-0500");
+        assertThatThrownBy(() -> svc.updateNumbering(admin, "fac_cfg3", "MC", 900L))     // refused: counter exists
+                .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        svc.updateNumbering(admin, "fac_cfg3", "ZZ", null);                              // prefix still editable
+        assertThat(svc.register(admin, "fac_cfg3", draft("Start 501", 30)).clinicNumber()).endsWith("-0501");
+    }
+
+    @Test
+    void adminCanEditAPatientClinicNumberWithReasonHistoryAndEvent() {
+        TenantContext admin = ctx("ten_a", "admin", "*");
+        Patient p = svc.register(admin, "fac_edit", draft("Edit Number", 44));
+        Patient changed = svc.changeClinicNumber(admin, p.id(), 1, "MC-2026-0900", "re-issued paper card");
+        assertThat(changed.clinicNumber()).isEqualTo("MC-2026-0900");
+        assertThat(changed.version()).isEqualTo(2);
+        var tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(app.getDataSource()), app);
+        var hist = tx.execute(admin, () -> app.queryForMap("select old_number, new_number, reason, changed_by from patient_access.clinic_number_history where patient_id = ?", p.id()));
+        assertThat(hist).containsEntry("old_number", p.clinicNumber()).containsEntry("new_number", "MC-2026-0900")
+                .containsEntry("reason", "re-issued paper card").containsEntry("changed_by", "user-1");
+        var events = tx.execute(admin, () -> app.queryForList("select event_type from platform.outbox_events where aggregate_id = ?", String.class, p.id()));
+        assertThat(events).contains("patient_access.patient.clinic_number_changed");
+        // history is append-only for the application role
+        assertThatThrownBy(() -> tx.execute(admin, () -> app.update("update patient_access.clinic_number_history set reason='x' where patient_id = ?", p.id())))
+                .isInstanceOf(Exception.class);
+        assertThatThrownBy(() -> tx.execute(admin, () -> app.update("delete from patient_access.clinic_number_history where patient_id = ?", p.id())))
+                .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void clinicNumberEditRulesAreEnforced() {
+        TenantContext admin = ctx("ten_a", "admin", "*");
+        Patient p = svc.register(admin, "fac_edit2", draft("Edit Rules", 44));
+        Patient q = svc.register(admin, "fac_edit2", draft("Edit Rules 2", 44));
+        // clinicians cannot edit
+        assertThatThrownBy(() -> svc.changeClinicNumber(ctx("ten_a", "clinician", "*"), p.id(), 1, "MC-2026-0777", "r"))
+                .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        // must start with the current prefix, be well-formed, differ, and have a reason
+        for (String bad : new String[] {"XX-2026-0777", "MC-", "MC-20 26", "MC-2026-0777;drop", p.clinicNumber()}) {
+            assertThatThrownBy(() -> svc.changeClinicNumber(admin, p.id(), 1, bad, "r")).as(bad)
+                    .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        }
+        assertThatThrownBy(() -> svc.changeClinicNumber(admin, p.id(), 1, "MC-2026-0777", " "))
+                .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        // unique per facility
+        assertThatThrownBy(() -> svc.changeClinicNumber(admin, p.id(), 1, q.clinicNumber(), "dup"))
+                .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        // optimistic lock
+        assertThatThrownBy(() -> svc.changeClinicNumber(admin, p.id(), 99, "MC-2026-0778", "r"))
+                .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.VERSION_CONFLICT));
+        // nothing was changed by the failed attempts
+        assertThat(svc.get(admin, p.id()).clinicNumber()).isEqualTo(p.clinicNumber());
+    }
+
+    @Test
+    void otherTenantsCannotSeeOrEditNumberingOrHistory() {
+        TenantContext a = ctx("ten_a", "admin", "*");
+        TenantContext b = ctx("ten_b", "admin", "*");
+        svc.updateNumbering(a, "fac_iso_cfg", "AAA", null);
+        Patient p = svc.register(a, "fac_iso_cfg", draft("Iso Cfg", 40));
+        svc.changeClinicNumber(a, p.id(), 1, "AAA-2026-0950", "iso");
+        var tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(app.getDataSource()), app);
+        assertThat(tx.execute(b, () -> app.queryForObject("select count(*) from patient_access.clinic_number_history", Integer.class))).isZero();
+        assertThat(tx.execute(b, () -> app.queryForObject("select count(*) from patient_access.numbering_config", Integer.class))).isZero();
+        assertThatThrownBy(() -> svc.changeClinicNumber(b, p.id(), 2, "MC-2026-0951", "x")).isInstanceOf(PatientAccessException.class);
+        // tenant B's own default is still MC
+        assertThat(svc.register(b, "fac_iso_cfg", draft("B Patient", 20)).clinicNumber()).startsWith("MC-");
+    }
+
     private static List<String> names(TenantContext c, String q, AgeBracket b) {
         return svc.list(c, q, b, false, null, 200).items().stream().map(Patient::fullName).toList();
     }
