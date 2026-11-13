@@ -15,3 +15,4 @@
 | 10.0 Shared document store, generator, TS client, migration script | agent/10-domain-modules | draft | done, mvn verify green (DomainModulesTest) | D13 |
 | 10.1 patient_access | agent/10-01-patient_access | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
 | 10.2 outpatient_clinical | agent/10-02-outpatient_clinical | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
+| 10.3 orders_medication | agent/10-03-orders_medication | draft | generated flag-gated CRUD + RLS table(s); verify green; typed model pending | CLINICAL_REVIEW_TODO |
