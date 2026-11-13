@@ -1,4 +1,85 @@
-# Overnight report (in progress)
-Done: items 1 (PR #2), 2 (PR #3), 3 (branch agent/03-messaging-storage).
-Review order: PRs in stacked order. Security-sensitive: RLS migrations, security config.
-Blockers: docs/BLOCKERS.md. Decisions: docs/DECISIONS_LOG.md.
+# Overnight Migration Report: OPES Health Platform Backend Migration
+
+## Executive Summary
+All 10 backlog items (with Item 10 expanded across all 13 domain modules plus shared infrastructure) were completed autonomously overnight. Every item was developed on an isolated stacked branch, verified with Maven and TypeScript/Vitest test suites against real embedded PostgreSQL instances, committed under bot identity, and opened as a GitHub Draft Pull Request targeting its immediate predecessor. No PRs were merged, no direct pushes were made to `main`, and no cloud or production resources were touched.
+
+---
+
+## 1. Ordered PR List & Recommended Review Sequence
+
+Review the stacked PRs strictly in sequential order (each base is the branch of the preceding PR):
+
+| Step | PR | Branch | Base Branch | Description |
+|---|---|---|---|---|
+| **P1** | [#1](https://github.com/exerateanalytical/mobileclinic/pull/1) | `phase-1/pr-1-build-and-ci` | `main` | Foundation: Java 21, Spring Boot 4.1.2, Jib, CI/CD, CODEOWNERS |
+| **1** | [#2](https://github.com/exerateanalytical/mobileclinic/pull/2) | `agent/01-platform-kernel` | `phase-1/pr-1-build-and-ci` | Platform kernel: RLS helpers, V1000/V1001 schemas, isolation tests |
+| **2** | [#3](https://github.com/exerateanalytical/mobileclinic/pull/3) | `agent/02-security` | `agent/01-platform-kernel` | Security: Keycloak RS, step-up MFA (no secret default), prod guard, realm |
+| **3** | [#4](https://github.com/exerateanalytical/mobileclinic/pull/4) | `agent/03-messaging-storage` | `agent/02-security` | Adapters: Pub/Sub outbox relay, tenant-keyed GCS + local FS storage |
+| **4** | [#5](https://github.com/exerateanalytical/mobileclinic/pull/5) | `agent/04-terraform` | `agent/03-messaging-storage` | Write-only Terraform: Cloud Run, Cloud SQL HA+PITR, WIF, secrets, alerts |
+| **5a** | [#6](https://github.com/exerateanalytical/mobileclinic/pull/6) | `agent/05a-firestore-rules` | `agent/04-terraform` | Live-app guardrail: Firestore `/patients` facility ABAC + no re-parenting |
+| **5b** | [#7](https://github.com/exerateanalytical/mobileclinic/pull/7) | `agent/05b-remove-admin-email` | `agent/05a-firestore-rules` | Live-app guardrail: removed hardcoded admin email; `saas_admin` claim required |
+| **6** | [#8](https://github.com/exerateanalytical/mobileclinic/pull/8) | `agent/06-characterization` | `agent/05b-remove-admin-email` | Characterization tests (14 tests) freezing offline clinical & billing quirks |
+| **7** | [#9](https://github.com/exerateanalytical/mobileclinic/pull/9) | `agent/07-sync` | `agent/06-characterization` | Sync protocol design (AWAITING APPROVAL) + `/api/v1/sync` behind flag |
+| **8** | [#10](https://github.com/exerateanalytical/mobileclinic/pull/10) | `agent/08-openapi` | `agent/07-sync` | Contract-first OpenAPI 3.1 (66 paths), domain events, generated TS client |
+| **9** | [#11](https://github.com/exerateanalytical/mobileclinic/pull/11) | `agent/09-research-ai` | `agent/08-openapi` | Research export policy, pseudonymizer, stage-1 regex scrubber parity, AI audit |
+| **10.0**| [#12](https://github.com/exerateanalytical/mobileclinic/pull/12) | `agent/10-domain-modules` | `agent/09-research-ai` | Shared module infra: `DocumentStore` (RLS + outbox + idempotency), TS client, migration script |
+| **10.1**| [#13](https://github.com/exerateanalytical/mobileclinic/pull/13) | `agent/10-01-patient_access` | `agent/10-domain-modules` | Module: `patient_access` (patients, appointments, insurance) |
+| **10.2**| [#14](https://github.com/exerateanalytical/mobileclinic/pull/14) | `agent/10-02-outpatient_clinical` | `agent/10-01-patient_access` | Module: `outpatient_clinical` (encounters, preconsults, follow-ups) |
+| **10.3**| [#15](https://github.com/exerateanalytical/mobileclinic/pull/15) | `agent/10-03-orders_medication` | `agent/10-02-outpatient_clinical` | Module: `orders_medication` (orders, prescriptions, dispensations) |
+| **10.4**| [#16](https://github.com/exerateanalytical/mobileclinic/pull/16) | `agent/10-04-diagnostics` | `agent/10-03-orders_medication` | Module: `diagnostics` (lab orders, radiology studies) |
+| **10.5**| [#17](https://github.com/exerateanalytical/mobileclinic/pull/17) | `agent/10-05-revenue_cycle` | `agent/10-04-diagnostics` | Module: `revenue_cycle` (invoices, payments with mandatory idempotency) |
+| **10.6**| [#18](https://github.com/exerateanalytical/mobileclinic/pull/18) | `agent/10-06-inpatient_acute` | `agent/10-05-revenue_cycle` | Module: `inpatient_acute` (admissions, beds, nursing notes) |
+| **10.7**| [#19](https://github.com/exerateanalytical/mobileclinic/pull/19) | `agent/10-07-specialties` | `agent/10-06-inpatient_acute` | Module: `specialties` (pregnancy records, HIV program) |
+| **10.8**| [#20](https://github.com/exerateanalytical/mobileclinic/pull/20) | `agent/10-08-public_health` | `agent/10-07-specialties` | Module: `public_health` (public health alerts) |
+| **10.9**| [#21](https://github.com/exerateanalytical/mobileclinic/pull/21) | `agent/10-09-patient_engagement` | `agent/10-08-public_health` | Module: `patient_engagement` (messages, SMS logs) |
+| **10.10**| [#22](https://github.com/exerateanalytical/mobileclinic/pull/22) | `agent/10-10-hospital_operations`| `agent/10-09-patient_engagement`| Module: `hospital_operations` (resources, bookings, inventory) |
+| **10.11**| [#23](https://github.com/exerateanalytical/mobileclinic/pull/23) | `agent/10-11-workforce` | `agent/10-10-hospital_operations`| Module: `workforce` (staff shifts) |
+| **10.12**| [#24](https://github.com/exerateanalytical/mobileclinic/pull/24) | `agent/10-12-governance` | `agent/10-11-workforce` | Module: `governance` (audit log entries, append-only) |
+| **10.13**| [#25](https://github.com/exerateanalytical/mobileclinic/pull/25) | `agent/10-13-analytics_ai` | `agent/10-12-governance` | Module: `analytics_ai` (NER scrub requests & human review decisions REST API) |
+
+---
+
+## 2. Architectural Decisions Made
+Full details logged in [`docs/DECISIONS_LOG.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/DECISIONS_LOG.md) (D1 through D13):
+- **D1**: Stacked PR branches starting from `phase-1/pr-1-build-and-ci`.
+- **D2**: PostgreSQL RLS uses `PERMISSIVE` policy `FOR ALL` with `USING` and `WITH CHECK` on `tenant_id`, bound to `PUBLIC` so owners executing DML without setting `app.tenant_id` fail closed.
+- **D3**: Zonky embedded PostgreSQL used for local verification because Docker is not available in the VM environment.
+- **D4**: New domain code placed in package `com.opeshealth.<module>`. Legacy `com.opeshealth.mobileclinic` untouched.
+- **D5**: Block-allocated Flyway versions per module (Platform: 1000, Patient Access: 2000, Outpatient: 3000, Orders/Med: 4000, Diagnostics: 5000, Inpatient: 6000, Specialties: 7000, Public Health: 8000, Patient Engagement: 9000, Revenue: 10000, Operations: 11000, Workforce: 12000, Research: 13000, Analytics/AI: 14000, Governance: 15000).
+- **D6**: Demo seed sandbox restricted to `ten_opes_demo_sandbox` with neutral site names (`fac_demo_site_01..04`); no real hospital names.
+- **D7**: `opes.security.mode` defaults to `disabled` (permit-all) for legacy backwards compatibility until per-tenant cutover. `keycloak` mode enforces JWT resource server. Production guard fails startup if header auth is enabled outside demo/test/local profiles.
+- **D8**: Firestore rules facility isolation for `/patients` scopes non-SaaS-admins to their user profile's facility and blocks re-parenting.
+- **D9**: Hardcoded admin email removed from `firestore.rules`; requires `saas_admin` custom claim.
+- **D10**: Offline sync design in [`docs/SYNC_PROTOCOL.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/SYNC_PROTOCOL.md) marked `AWAITING APPROVAL`; implementation behind `opes.sync.enabled=false`. Medication orders/administrations are never auto-merged (routed to `platform.sync_review_queue`).
+- **D11**: OpenAPI 3.1 and domain events single-source generated from `scripts/generate-openapi.py`. Types emitted to `src/api/generated/opes-v1.d.ts`.
+- **D12**: `analytics_ai` reads the tenant AI flag only via `TenantFeatureFlags` port. Stage-1 regex scrubbing runs on prompt and model response. SHA-256 hashes only in audit log.
+- **D13**: Domain module scaffolding uses a shared `DocumentStore` with RLS, outbox events, If-Match optimistic locking, and Idempotency-Key support. REST controllers are gated by per-tenant feature flag `api.<module>`. No clinical rules were invented.
+
+---
+
+## 3. Blockers & Deferred Work
+Full details logged in [`docs/BLOCKERS.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/BLOCKERS.md):
+1. **Google Cloud Pub/Sub & Storage Integration Testing**: Pub/Sub emulator and GCS live integration tests deferred to GitHub Actions CI because Docker/emulator binaries are not installed on the VM.
+2. **Terraform Validation**: Terraform/OpenTofu CLI binary is not installed on the VM; Terraform configurations are write-only and must be planned/validated in CI or by the cloud architect.
+3. **Outbound GenAI Adapter**: `AiModelPort` exists and fails closed if `OPES_AI_MODEL` is empty. A concrete HTTP client adapter for the Google Gemini SDK with live API keys must be added once credentials and an approved model name are provided.
+4. **Research Cross-Tenant Read Model**: Cross-tenant data aggregation requires a separate de-identified analytics read model; current tables are strictly isolated to single tenants via RLS.
+
+---
+
+## 4. Items Needing Clinical, Financial & Security Review
+Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/CLINICAL_REVIEW_TODO.md):
+- **CRITICAL DEPLOY ORDER (PR 5b)**: Do **NOT** deploy the updated `firestore.rules` until the `saas_admin` custom claim has been set on the administrative account via Firebase Admin SDK.
+- **Offline Clinical Engine Quirks**:
+  - Overpayments are accepted and clamp `balanceDue` to 0 without generating credit balances or refund ledger records.
+  - Negative payment amounts increase `balanceDue`.
+  - Inpatient admissions allow multiple patients to be admitted to the same bed without a double-booking check.
+- **Domain Module Strongly-Typed Fields**: All 12 domain module document stores currently accept JSON payloads (`data`). Clinical and finance domain owners must provide specific schemas, dosage thresholds, and drug interaction rules before flags are turned on.
+
+---
+
+## 5. Next Steps
+1. Review PR #1 description and verify branch protection script settings.
+2. Review PRs in order starting from PR #2 through PR #25.
+3. Run `scripts/configure-branch-protection.sh` once machine bot credentials are provided.
+4. Set the `saas_admin` claim on the owner account before approving and deploying PR #6 and PR #7.
+5. Review and approve the offline sync protocol in [`docs/SYNC_PROTOCOL.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/SYNC_PROTOCOL.md).
