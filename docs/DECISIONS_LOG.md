@@ -13,3 +13,6 @@ Every decision taken on the owner's behalf. Safest reversible option is chosen w
 
 ## D7 Security mode flag
 opes.security.mode defaults to "disabled" (permit-all, legacy behaviour) so existing tests/React flows keep working; "keycloak" enables JWT resource server + TenantContextFilter. Step-up secret has no default (min 32 bytes); header auth fails startup unless environment is demo/test/local. Realm export has REPLACE_ME redirect URIs; conditional-OTP flow for staff to be configured in Keycloak (see realm _notes).
+
+## D8 Firestore patients facility isolation (5a)
+/patients now requires saas_admin custom claim OR admin whose /users/{uid}.facilityId equals the patient facilityId; facility cannot be re-parented. Server header auth is already off in production (isHeaderAuthAllowed in src/middleware/auth.ts, tested); client localStorage demo sessions NOT changed to avoid breaking the live app (log for review). Rules are deployed by the owner only; not deployed by agent. Rules unit tests are regex-text checks (no emulator); emulator tests belong in CI.

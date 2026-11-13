@@ -84,4 +84,12 @@ describe('Firestore Security Rules — Dirty Dozen Adversarial Matrix', () => {
     expect(paths).toContain('/fhirDeadLetters/{dlqId}');
     expect(paths).toContain('/exportJobs/{jobId}');
   });
+
+  it('13. Isolates /patients by facility: no isAdmin-only access, facility cannot be re-parented, saas_admin via custom claim', () => {
+    const block = rulesText.match(/match \/patients\/\{patientId\} \{[\s\S]*?\n    \}/)![0];
+    expect(block).not.toMatch(/if isAdmin\(\)/);
+    expect(block).toMatch(/incoming\(\)\.facilityId == existing\(\)\.facilityId/);
+    expect(block).toMatch(/allow create:[\s\S]*?canAccessFacility\(incoming\(\)\.facilityId\)/);
+    expect(rulesText).toMatch(/request\.auth\.token\.saas_admin == true/);
+  });
 });

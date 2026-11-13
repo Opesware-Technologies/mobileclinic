@@ -6,3 +6,4 @@
 | 2 Security (Keycloak RS, step-up MFA, prod guard, realm config) | agent/02-security | draft | done, mvn verify green | none |
 | 3 Messaging + storage adapters | agent/03-messaging-storage | draft | done; Pub/Sub + GCS adapters compiled, not integration-tested (no emulator/Docker) | see BLOCKERS |
 | 4 Terraform (write-only) | agent/04-terraform | draft | written, unvalidated | see BLOCKERS |
+| 5a Firestore patients facility isolation | agent/05a-firestore-rules | draft | done (text-level tests only) | see D8 |
