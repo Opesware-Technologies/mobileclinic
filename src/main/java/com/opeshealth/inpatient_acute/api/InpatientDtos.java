@@ -26,6 +26,12 @@ public final class InpatientDtos {
     public record NursingNoteView(String id, String admissionId, String nurseName, Object vitals, String observation, String interventions, String notedAt) {}
     public record NursingNotePage(List<NursingNoteView> items, String nextCursor) {}
 
+    public record FlowsheetRequest(String unitType, String bedCode, String patientId, Integer sofaScore, Integer apacheIiScore, Integer rassSedationScore, String ventilatorMode, Integer fio2Pct, Double peepCmH2o,
+                                   Boolean nicuPhototherapyActive, Boolean kangarooMotherCare, Integer fluidBalanceMl24h) {}
+    public record FlowsheetView(String id, String facilityId, String unitType, String bedCode, String patientId, String patientName, int sofaScore, int apacheIiScore, int rassSedationScore,
+                                String ventilatorMode, int fio2Pct, double peepCmH2o, boolean nicuPhototherapyActive, boolean kangarooMotherCare, int fluidBalanceMl24h, String recordedAt) {}
+    public record FlowsheetPage(List<FlowsheetView> items, String nextCursor) {}
+
     private static String s(Instant i) { return i == null ? null : i.toString(); }
 
     public static WardView view(Ward w) { return new WardView(w.id(), w.facilityId(), w.name(), w.category().db(), w.capacity(), w.version()); }
@@ -37,5 +43,9 @@ public final class InpatientDtos {
         Object vitals = null;
         if (n.vitalsJson() != null) vitals = mapper.readTree(n.vitalsJson());
         return new NursingNoteView(n.id(), n.admissionId(), n.nurseName(), vitals, n.observation(), n.interventions(), s(n.notedAt()));
+    }
+    public static FlowsheetView view(Flowsheet f) {
+        return new FlowsheetView(f.id(), f.facilityId(), f.unitType().db(), f.bedCode(), f.patientId(), f.patientName(), f.sofaScore(), f.apacheIiScore(), f.rassSedationScore(), f.ventilatorMode().db(),
+                f.fio2Pct(), f.peepCmH2o(), f.nicuPhototherapyActive(), f.kangarooMotherCare(), f.fluidBalanceMl24h(), s(f.recordedAt()));
     }
 }

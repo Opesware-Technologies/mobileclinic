@@ -53,6 +53,8 @@ Evidence abbreviations: **pkg** = Java package under `com.opeshealth`, **V** = F
 | 19 | Nursing Station & eMAR | PART | Nursing notes typed (`inpatient-acute/admissions/{id}/nursing-notes`) | eMAR / medication administration: not in TS |
 | 20 | Emergency Department | NONE | no table. TS `emergencyBays` is seed data; triage scoring is DONE under module 5 | Bay board, ED tracking: no TS logic. TS emergency broadcast (code blue/red etc., acknowledgements, checklist, history; `emergencyBroadcastService.ts`, localStorage + BroadcastChannel) has no Java entity or API (Pass 10D F4) |
 | 21 | Critical Care & Tele-ICU | PART | NEWS2 score/risk (`News2`, BR-003) ported with tests | `icuNicuFlowsheets` entity: seed only in TS, no Java table |
+| 20 | Emergency Department | NONE | no table. TS `emergencyBays` is seed data; triage scoring is DONE under module 5 | Bay board, ED tracking: no TS logic |
+| 21 | Critical Care & Tele-ICU | PART | NEWS2 score/risk (`News2`, BR-003) ported with tests | `icu_flowsheet` table + API (D420, Pass 10B); SOFA/APACHE formulas not in TS |
 | 22 | Theatre, Anaesthesia & Surgery | NONE | no table. TS `surgicalTheatreCases` is seed data | No TS logic |
 | 23 | Maternity, Obstetrics & Gynae | PART | pkg `specialties` (pregnancy records), V7100, API `specialties/pregnancy-records`; T ProgramsAndAlertsTest | Partograph, ANC schedule: not in TS |
 | 24 | Paediatrics, Neonatology & NICU | NONE | paediatric dosing is under 9; no NICU entity | NICU flowsheets seed only |
@@ -61,7 +63,7 @@ Evidence abbreviations: **pkg** = Java package under `com.opeshealth`, **V** = F
 | 43 | Immunisation (EPI) & Cold Chain | NONE | - | Not in TS |
 | 44 | CHW Mobile | NONE | - | Not in TS (sync protocol exists, module 88) |
 | 45 | Disease Surveillance | PART | pkg `public_health` (Alert), V8100, API `public-health/public-health-alerts` | Surveillance reporting, outbreak case definitions: not in TS |
-| 46 | Patient Portal & Mobile App | PART | Messages/notifications typed (module 48/74 data); patient<->account link is NOT built | `PatientPortal` exposes any patient by name substring (known defect, WF-17): needs the MPI account link before the portal can be switched |
+| 46 | Patient Portal & Mobile App | PART | Messages/notifications typed (module 48/74 data); patient<->account link built (D421, Pass 10B) | `PatientPortal` exposes any patient by name substring (known defect, WF-17): needs the MPI account link before the portal can be switched |
 | 47 | Telehealth & RPM | PART | remote consults typed (D80, V3200: `outpatient-clinical/remote-consults`, status vocabulary exactly as TypeScript, escalate-from-follow-up), importer (D211), frontend switch (RemoteConsult) | Video, virtual waiting room, remote patient monitoring devices: nothing in TS; consult routing/priority rules are owner decisions |
 | 48 | Patient CRM & Communications | PART | pkg `patient_engagement`, V9100, API `patient-engagement/{notification-templates,notifications,messages}`; T TemplateRenderParityTest (golden from real TS), EngagementServiceTest | Real SMS/WhatsApp/email/IVR provider adapters, delivery receipts, opt-out, seeding the 34 templates (D41) |
 | 49 | Contact Centre & Tele-Triage | NONE | - | Not in TS |
