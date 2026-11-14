@@ -29,4 +29,16 @@ public class SpecialtiesConfig {
     ProgramsService programsService(TenantScopedTransactions tx, SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock) {
         return new ProgramsService(tx, repo, dir, events, idem, clock);
     }
+
+    private static java.util.List<com.opeshealth.platform.application.EntitySyncHandler> syncSet(SpecialtiesRepository repo, PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
+                                                                                             tools.jackson.databind.json.JsonMapper mapper) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return com.opeshealth.specialties.infrastructure.sync.SpecialtiesSyncHandlers.of(new ProgramsService(joined, repo, dir, events, idem, clock), mapper);
+    }
+
+    @Bean com.opeshealth.platform.application.EntitySyncHandler pregnancySyncHandler(SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
+                                                                                    tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, mapper).get(0); }
+
+    @Bean com.opeshealth.platform.application.EntitySyncHandler hivSyncHandler(SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
+                                                                              tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, mapper).get(1); }
 }

@@ -2897,6 +2897,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRoles
+         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+         */
+        get: operations["listRoles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/{roleKey}/permissions/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setRolePermission
+         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event.
+         */
+        put: operations["setRolePermission"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/permission-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRolePermissionHistory
+         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+         */
+        get: operations["listRolePermissionHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getRoleAssignments
+         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+         */
+        get: operations["getRoleAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/assignments/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * grantRole
+         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Idempotent; appends an event only when the state changes. Never deletes.
+         */
+        post: operations["grantRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/assignments/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeRole
+         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Idempotent; appends an event only when the state changes. Never deletes.
+         */
+        post: operations["revokeRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/roles/assignment-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRoleAssignmentHistory
+         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+         */
+        get: operations["listRoleAssignmentHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/webhooks/event-types": {
         parameters: {
             query?: never;
@@ -3033,6 +3173,270 @@ export interface paths {
          * @description Requeues a dead or delivered delivery for a fresh retry cycle (409 when already queued).
          */
         post: operations["redeliverWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/migrations/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runCashMigration
+         * @description Admin only. Whole XAF; ledger rebuilt; shift variance recomputed; counters raised past imported numbers.
+         */
+        post: operations["runCashMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runOperationsMigration
+         * @description Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.
+         */
+        post: operations["runOperationsMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runWorkforceMigration
+         * @description Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.
+         */
+        post: operations["runWorkforceMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runGovernanceMigration
+         * @description Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.
+         */
+        post: operations["runGovernanceMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runEngagementMigration
+         * @description Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.
+         */
+        post: operations["runEngagementMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpTenants
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Cross-tenant registry.
+         */
+        get: operations["listCpTenants"];
+        put?: never;
+        /**
+         * provisionCpTenant
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates tenant, first facility, profile and subscription in one transaction; audited (FACILITY_PROVISIONED).
+         */
+        post: operations["provisionCpTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpTenant
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate.
+         */
+        get: operations["getCpTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * changeCpSubscription
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Status change audited as STATUS_TOGGLED, plan/fee/cycle as SUBSCRIPTION_CHANGE. Replaces the TypeScript hard delete with the final 'deprovisioned' status.
+         */
+        put: operations["changeCpSubscription"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpPlans
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate.
+         */
+        get: operations["listCpPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/plans/{id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setCpPlanPrice
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.
+         */
+        put: operations["setCpPlanPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpMetrics
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate.
+         */
+        get: operations["getCpMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/impersonations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * startCpImpersonation
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Reason required, time-boxed. Writes the platform audit chain (CLINICAL_ACCESS) and the target tenant's own chain (IMPERSONATE_TENANT) before returning; the grant is not yet honoured by the request filter (owner decision).
+         */
+        post: operations["startCpImpersonation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/impersonations/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endCpImpersonation
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Idempotent; only the administrator who started it.
+         */
+        post: operations["endCpImpersonation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5208,7 +5612,8 @@ export interface components {
             runId: string;
             module: string;
             dryRun: boolean;
-            facilityId: string;
+            /** @description Null for tenant-wide imports (governance) */
+            facilityId: string | null;
             entities: components["schemas"]["ReconciliationEntityReport"][];
             /** @description True when every entity's counts add up and source and target checksums match */
             reconciled: boolean;
@@ -5862,6 +6267,61 @@ export interface components {
             items: components["schemas"]["ApiUsageRow"][];
             nextCursor?: string | null;
         };
+        RolePermissionState: {
+            code: string;
+            label: string;
+            allowed: boolean;
+        };
+        RoleView: {
+            roleKey: string;
+            name: string;
+            badge: string;
+            description: string;
+            permissions: components["schemas"]["RolePermissionState"][];
+        };
+        RoleList: {
+            items: components["schemas"]["RoleView"][];
+        };
+        RolePermissionChange: {
+            allowed: boolean;
+            reason?: string | null;
+        };
+        RoleAssignmentChange: {
+            subjectId: string;
+            roleKey: string;
+            reason?: string | null;
+        };
+        RoleAssignments: {
+            subjectId: string;
+            roles: string[];
+        };
+        RoleAssignmentEvent: {
+            eventId: string;
+            subjectId: string;
+            roleKey: string;
+            /** @enum {string} */
+            action: "grant" | "revoke";
+            actorId: string;
+            reason?: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        RoleAssignmentEventList: {
+            items: components["schemas"]["RoleAssignmentEvent"][];
+        };
+        RolePermissionEvent: {
+            eventId: string;
+            roleKey: string;
+            permissionCode: string;
+            allowed: boolean;
+            actorId: string;
+            reason?: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        RolePermissionEventList: {
+            items: components["schemas"]["RolePermissionEvent"][];
+        };
         WebhookSubscriptionRequest: {
             /**
              * Format: uri
@@ -5943,6 +6403,206 @@ export interface components {
         };
         WebhookEventTypes: {
             eventTypes: string[];
+        };
+        CashMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Payer conventions, letters of guarantee (consumed total rebuilt as ONE ledger entry) and CLOSED cashier shifts; an open shift is rejected */
+            data: {
+                conventions?: Record<string, never>[];
+                letters?: Record<string, never>[];
+                shifts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+        };
+        OperationsMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Resources and bookings; an overlapping non-cancelled booking or an end before the start is rejected */
+            data: {
+                resources?: Record<string, never>[];
+                bookings?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+        };
+        WorkforceMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Staff records and payslips. Payslips are RECOMPUTED with the ported statutory rule and rejected on any mismatch; only drafts are imported */
+            data: {
+                staffEmployees?: Record<string, never>[];
+                payrollSlips?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+        };
+        GovernanceMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Tenant-wide governance data; every record of formTemplates with one id is one version of that form; change requests are imported as draft or pending only */
+            data: {
+                terminologyConcepts?: Record<string, never>[];
+                formTemplates?: Record<string, never>[];
+                workflowRules?: Record<string, never>[];
+                changeRequests?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        EngagementMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Templates and the SMS log; no imported log is ever 'delivered' (queued, or failed when the legacy record failed) */
+            data: {
+                notificationTemplates?: Record<string, never>[];
+                smsLogs?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+        };
+        CpTenant: {
+            tenantId: string;
+            displayName: string;
+            demo: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            planId?: string | null;
+            /** @enum {string|null} */
+            status?: "active" | "suspended" | "pending" | "trial" | "past_due" | "deprovisioned" | null;
+            /**
+             * Format: int64
+             * @description Whole XAF
+             */
+            monthlyFeeXaf?: number | null;
+            /** @enum {string|null} */
+            billingCycle?: "monthly" | "annual" | null;
+            legalEntity?: string | null;
+            minsanteCode?: string | null;
+            category?: string | null;
+            region?: string | null;
+            district?: string | null;
+            address?: string | null;
+            bedCapacity?: number | null;
+            activeModules?: string[];
+            facilityIds: string[];
+        };
+        CpTenantPage: {
+            items: components["schemas"]["CpTenant"][];
+            nextCursor?: string | null;
+        };
+        /** @description No password is accepted or stored: the facility administrator identity is created in the identity provider. Tenant feature flags start OFF. */
+        CpProvisionRequest: {
+            tenantId: string;
+            displayName: string;
+            demo?: boolean;
+            /** @description Default 'main' */
+            facilityId?: string;
+            facilityName?: string | null;
+            facilityLevel?: string | null;
+            legalEntity?: string | null;
+            /** @description Unique (case-insensitive) */
+            minsanteCode: string;
+            /** @enum {string} */
+            category: "National Referral" | "Regional Hospital" | "District Hospital" | "Sub-Divisional (CMA)" | "Integrated Health Centre (CSI)" | "Mobile Outreach Fleet" | "Faith-Based Mission";
+            region: string;
+            district: string;
+            address: string;
+            directorName?: string | null;
+            directorEmail?: string | null;
+            directorPhone?: string | null;
+            adminEmail: string;
+            adminName: string;
+            bedCapacity: number;
+            activeModules?: string[];
+            planId: string;
+            /** @enum {string|null} */
+            status?: "active" | "trial" | "pending" | null;
+            /**
+             * Format: int64
+             * @description Whole XAF. Required unless the plan has a configured price (no silent default)
+             */
+            monthlyFeeXaf?: number | null;
+            /** @enum {string|null} */
+            billingCycle?: "monthly" | "annual" | null;
+        };
+        /** @description At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept). */
+        CpSubscriptionRequest: {
+            planId?: string | null;
+            /** @enum {string|null} */
+            status?: "active" | "suspended" | "pending" | "trial" | "past_due" | "deprovisioned" | null;
+            /** Format: int64 */
+            monthlyFeeXaf?: number | null;
+            /** @enum {string|null} */
+            billingCycle?: "monthly" | "annual" | null;
+            reason?: string | null;
+        };
+        CpPlan: {
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description null = not configured (owner decision); no price is shipped
+             */
+            monthlyFeeXaf?: number | null;
+        };
+        CpPlanPriceRequest: {
+            /** Format: int64 */
+            monthlyFeeXaf: number;
+        };
+        /** @description Port of getPlatformMetrics for stored fields; like TypeScript the fee total sums every non-deprovisioned tenant whatever its status (owner decision). */
+        CpMetrics: {
+            /** Format: int64 */
+            totalHospitals: number;
+            /** Format: int64 */
+            activeHospitals: number;
+            /** Format: int64 */
+            trialHospitals: number;
+            /** Format: int64 */
+            pastDueHospitals: number;
+            /** Format: int64 */
+            totalBeds: number;
+            /** Format: int64 */
+            totalMrrXaf: number;
+        };
+        CpImpersonationRequest: {
+            /** @description Required */
+            reason: string;
+            /** @description Placeholder default 30, maximum 120; larger values are rejected, never clamped */
+            ttlMinutes?: number | null;
+        };
+        CpImpersonationGrant: {
+            sessionId: string;
+            tenantId: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            grantedRoles: string[];
         };
         SyncChange: {
             opId: string;
@@ -11728,6 +12388,191 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Roles with permissions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setRolePermission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleKey: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RolePermissionChange"];
+            };
+        };
+        responses: {
+            /** @description Updated role */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleView"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRolePermissionHistory: {
+        parameters: {
+            query?: {
+                roleKey?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolePermissionEventList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRoleAssignments: {
+        parameters: {
+            query: {
+                subjectId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active roles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAssignments"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    grantRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleAssignmentChange"];
+            };
+        };
+        responses: {
+            /** @description Active roles of the subject */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAssignments"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleAssignmentChange"];
+            };
+        };
+        responses: {
+            /** @description Active roles of the subject */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAssignments"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRoleAssignmentHistory: {
+        parameters: {
+            query?: {
+                subjectId?: string;
+                roleKey?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAssignmentEventList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listWebhookEventTypes: {
         parameters: {
             query?: never;
@@ -11967,6 +12812,379 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WebhookDelivery"];
                 };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runCashMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runOperationsMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperationsMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runWorkforceMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkforceMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runGovernanceMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GovernanceMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runEngagementMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpTenants: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    provisionCpTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpProvisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Provisioned */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeCpSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plans */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlan"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setCpPlanPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPlanPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlan"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Metrics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpMetrics"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startCpImpersonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpImpersonationRequest"];
+            };
+        };
+        responses: {
+            /** @description Started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpImpersonationGrant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endCpImpersonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];

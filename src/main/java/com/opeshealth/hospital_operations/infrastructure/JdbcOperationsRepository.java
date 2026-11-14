@@ -99,8 +99,8 @@ public class JdbcOperationsRepository implements OperationsRepository {
 
     @Override
     public void insertBooking(String t, Booking b) {
-        jdbc.update("insert into hospital_operations.booking (tenant_id, id, facility_id, resource_id, purpose, patient_id, start_time, end_time, booked_by_actor, status, created_at, version) values (?,?,?,?,?,?,?,?,?,?,?,?)",
-                t, b.id(), b.facilityId(), b.resourceId(), b.purpose(), b.patientId(), ts(b.startTime()), ts(b.endTime()), b.bookedByActor(), b.status().db(), ts(b.createdAt()), b.version());
+        jdbc.update("insert into hospital_operations.booking (tenant_id, id, facility_id, resource_id, purpose, patient_id, start_time, end_time, booked_by_actor, status, cancel_reason, created_at, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, b.id(), b.facilityId(), b.resourceId(), b.purpose(), b.patientId(), ts(b.startTime()), ts(b.endTime()), b.bookedByActor(), b.status().db(), b.cancelReason(), ts(b.createdAt()), b.version());
     }
 
     @Override
