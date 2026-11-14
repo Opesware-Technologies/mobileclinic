@@ -47,6 +47,17 @@ public class JdbcTariffRepository implements TariffRepository {
         return used;
     }
 
+    @Override
+    public void ensureSequenceAtLeast(String t, String name, int year, long nextValue) {
+        jdbc.update("insert into revenue_cycle.sequence_counter (tenant_id, facility_id, name, year, next_value) values (?,'',?,?,?) "
+                + "on conflict (tenant_id, facility_id, name, year) do update set next_value = greatest(revenue_cycle.sequence_counter.next_value, excluded.next_value)", t, name, year, nextValue);
+    }
+
+    @Override
+    public boolean voucherNumberTaken(String t, String voucher) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.accounting_journal_entry where tenant_id = ? and voucher_number = ?)", Boolean.class, t, voucher));
+    }
+
     // ---- tariffs ---------------------------------------------------------------------------------------------------------
     private static final String TAR = "id, category, minsante_tariff_code, name, standard_price_xaf, cnps_co_pay_pct, subsidized_price_xaf, ledger_account_code, ledger_account_name, is_tax_exempt, last_modified_at, last_modified_by_actor, version";
 

@@ -1,12 +1,13 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 9 operations.
+Product slug: `patient-messaging`. 10 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/patient-engagement/messages` | listChatMessages |
 | POST | `/api/v1/patient-engagement/messages` | sendChatMessage |
 | POST | `/api/v1/patient-engagement/migrations` | runEngagementMigration |
+| POST | `/api/v1/patient-engagement/migrations/chat-messages` | runChatMigration |
 | GET | `/api/v1/patient-engagement/notification-templates` | listNotificationTemplates |
 | POST | `/api/v1/patient-engagement/notification-templates` | registerNotificationTemplate |
 | GET | `/api/v1/patient-engagement/notification-templates/{id}` | getNotificationTemplate |
@@ -63,6 +64,27 @@ Tag: patient_engagement
 Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.
 
 Request body: `EngagementMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/migrations/chat-messages`
+
+Operation: `runChatMigration`  
+Tag: patient_engagement
+
+Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.
+
+Request body: `ChatMigrationRequest`
 
 | Field | Type | Required |
 |---|---|---|

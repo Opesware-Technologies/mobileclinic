@@ -1,0 +1,65 @@
+# Production profile overlay (profile "prod"). Lives OUTSIDE src/main/resources on purpose: the shipped default application.yml (H2, ddl-auto update,
+# H2 console, permit-all) is unchanged; this file is copied next to the jar by the Dockerfile (/app/config/) and only loaded when
+# SPRING_PROFILES_ACTIVE=prod. Every ${...} without a default is REQUIRED: the application refuses to start when it is missing (fail closed).
+# No value in this file is a secret; secrets arrive only as environment variables (see docs/GO_LIVE_RUNBOOK.md section 4).
+spring:
+  datasource:
+    url: ${OPES_DB_URL}
+    username: ${OPES_DB_USER}
+    password: ${OPES_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+  flyway:
+    enabled: false        # schema is migrated by a separate step with the OWNER role (runbook section 3); the app login role cannot create schema
+  h2:
+    console:
+      enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OPES_JWT_ISSUER_URI}
+
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+opes:
+  security:
+    mode: keycloak
+    environment: production
+    header-auth-enabled: false
+    step-up-secret: ${OPES_SECURITY_STEP_UP_SECRET}
+  api:
+    v1:
+      enabled: true
+  platform:
+    hmac-master-secret: ${EXPORT_HMAC_MASTER_SECRET}
+    strict-firebase-auth: true
+  jobs:
+    enabled: false
+  sandbox:
+    seed:
+      enabled: false
