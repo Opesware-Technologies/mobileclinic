@@ -1,3 +1,4 @@
+7E-2: global signed-out / access-refused banner for API 401/403 (D262).
 7D-6: intake wizard switched with resumable server steps (D228).
 7D-5: coverage-map van dispatch books on the server (D227).
 7D-4: mobile quick triage switched; fabricated offline triage values not sent in API mode (D226).
