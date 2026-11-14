@@ -21,13 +21,20 @@ let browser;
 
 export async function startServer() {
   server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], {
-    env: { ...process.env, VITE_OPES_API_BASE_URL: API, DISABLE_HMR: 'true' },
+    // NO_COLOR: picocolors enables ANSI colours when CI and GITHUB_ACTIONS are set, even on a pipe; Vite then prints the port in bold and the
+    // ready line no longer contains the plain text `localhost:<port>` (the 'vite did not start within 60 s' failure seen only in GitHub Actions).
+    env: { ...process.env, VITE_OPES_API_BASE_URL: API, DISABLE_HMR: 'true', NO_COLOR: '1', FORCE_COLOR: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true, // own process group so stopServer can stop npx AND vite
   });
   await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('vite did not start within 60 s')), 60_000);
-    const onData = (d) => { if (String(d).includes(`localhost:${PORT}`)) { clearTimeout(timer); resolve(); } };
+    let seen = '';
+    const timer = setTimeout(() => reject(new Error(`vite did not start within 60 s; output so far:\n${seen.slice(-2000)}`)), 60_000);
+    // match on the text with ANSI escape sequences removed, so a coloured ready line is recognised as well
+    const onData = (d) => {
+      seen += String(d).replace(/\x1b\[[0-9;]*m/g, '');
+      if (seen.includes(`localhost:${PORT}`)) { clearTimeout(timer); resolve(); }
+    };
     server.stdout.on('data', onData);
     server.stderr.on('data', onData);
     server.once('exit', (code) => reject(new Error(`vite exited (${code})`)));
