@@ -59,7 +59,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             "GET /api/v1/platform/webhooks/event-types", "static catalogue of event names (no tenant data); the subscription routes themselves are admin only");
     /** GET-by-id routes whose id is not a record of the other tenant (a facility, a subject, a parent with a list) and that answer 200 with the CALLER's own (empty) data. */
     static final Set<String> OWN_SCOPE_GET = Set.of("GET /api/v1/patient-access/numbering/{id}", "GET /api/v1/governance/forms/{id}/submissions", "GET /api/v1/platform/user-memberships/{subjectId}/history",
-            "GET /api/v1/platform/user-memberships/{subjectId}/claims");
+            "GET /api/v1/platform/user-memberships/{subjectId}/claims", "GET /api/v1/orders-medication/stock-summaries/{id}");
     static final Path TABLE = Path.of("src/test/resources/authz/expected-roles.json");
     static final Path DOC = Path.of("docs/AUTHORIZATION_MATRIX.md");
     static final boolean REGEN = Boolean.getBoolean("authz.regen");

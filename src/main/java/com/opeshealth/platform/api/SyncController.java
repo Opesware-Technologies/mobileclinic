@@ -32,9 +32,18 @@ public class SyncController {
         this.mapper = mapper;
     }
 
+    /** D292: offline sync moves clinical and financial records both ways, so only staff roles (admin, clinician) may use it; a patient or partner token gets 403. */
+    static final java.util.Set<String> SYNC_ROLES = java.util.Set.of("admin", "clinician");
+
+    private static com.opeshealth.platform.domain.TenantContext staff() {
+        var ctx = TenantContextHolder.require();
+        if (ctx.roles().stream().noneMatch(SYNC_ROLES::contains)) throw new RoleNotPermittedException();
+        return ctx;
+    }
+
     @PostMapping("/push")
     public List<SyncService.Result> push(@RequestBody PushRequest req) {
-        var ctx = TenantContextHolder.require();
+        var ctx = staff();
         List<SyncService.Change> changes = req.changes().stream()
                 .map(c -> new SyncService.Change(c.opId(), c.entity(), c.recordId(), c.facilityId(), c.baseVersion(),
                         c.action(), mapper.writeValueAsString(c.payload() == null ? Map.of() : c.payload())))
@@ -45,6 +54,6 @@ public class SyncController {
     @GetMapping("/pull")
     public SyncService.PullPage pull(@RequestParam(defaultValue = "0") long cursor,
                                      @RequestParam(defaultValue = "100") int limit) {
-        return sync.pull(TenantContextHolder.require(), cursor, limit);
+        return sync.pull(staff(), cursor, limit);
     }
 }

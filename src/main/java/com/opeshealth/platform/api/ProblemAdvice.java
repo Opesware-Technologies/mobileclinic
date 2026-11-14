@@ -36,6 +36,14 @@ public class ProblemAdvice {
         return p;
     }
 
+    @ExceptionHandler(RoleNotPermittedException.class)
+    ProblemDetail role(RoleNotPermittedException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "role not permitted");
+        p.setType(URI.create("https://opeshealth.example/problems/forbidden"));
+        p.setTitle("FORBIDDEN");
+        return p;
+    }
+
     @ExceptionHandler(TenantContextMissingException.class)
     ProblemDetail noTenant(TenantContextMissingException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "no verified tenant context");
