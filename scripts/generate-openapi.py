@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("workforce", "staff-shifts"), ("research_ctms", "pipelines"), ("research_ctms", "licensing-agreements"), ("research_ctms", "scrubbing-logs")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions"), ("research_ctms", "licensing-agreements"), ("research_ctms", "pipelines"), ("research_ctms", "scrubbing-logs"), ("workforce", "staff-shifts")}
 
 
 def pascal(s):
@@ -825,36 +825,64 @@ def typed_hospital_operations(paths, schemas):
         "requestBody": jbody("BookingCancelRequest"), "responses": {**jok("200", "Cancelled", ref("ResourceBooking")), **bad, **forb, **nf, **err}}}
 
 
-def typed_staff_shifts(paths, schemas):
-    """Typed staff shift roster (Pass 4A, D45). Flag api.workforce (default OFF). Reads: admin/clinician; writes: admin (placeholder)."""
+def typed_audit_and_ai(paths, schemas):
+    """Typed audit trail (governance, flag api.governance) and AI decision log / NER scrub (analytics_ai, flag api.analytics_ai); Pass 4B. Both default OFF.
+    The audit trail is read-only over HTTP: it is written only by services through the AuditTrail port."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
-    sst = ["scheduled", "active", "completed", "absent"]
-    schemas["StaffShiftRequest"] = {"type": "object", "required": ["userId", "userName", "startTime", "endTime", "role", "assignedArea"], "properties": {"facilityId": nul("string"), "userId": s_("string", minLength=1, description="The person the shift is for (TypeScript invented staff-NNNN in the UI)"),
-        "userName": s_("string", minLength=1), "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time", description="Must be after startTime"), "role": s_("string", minLength=1), "assignedArea": s_("string", minLength=1)}}
-    schemas["StaffShift"] = {"type": "object", "required": ["id", "userId", "userName", "startTime", "endTime", "role", "assignedArea", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "userId": s_("string"), "userName": s_("string"),
-        "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time"), "role": s_("string"), "assignedArea": s_("string"), "status": s_("string", enum=sst), "version": s_("integer", format="int64")}}
-    schemas["StaffShiftPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StaffShift")), "nextCursor": nul("string")}}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    tenant_actions = ["LOGIN", "LOGOUT", "CREATE_PATIENT", "UPDATE_PATIENT", "DELETE_PATIENT", "GENERATE_DOCUMENT", "CREATE_ENCOUNTER", "CREATE_TRIAGE", "EXPORT_DATA", "IMPORT_DATA", "UPDATE_SYSTEM_CONFIG",
+        "RESTOCK_INVENTORY", "DISPENSE_INVENTORY", "VERIFY_INSURANCE", "ENROLL_INSURANCE", "BOOK_RESOURCE", "CREATE_SHIFT", "CREATE_LAB_ORDER", "UPDATE_LAB_ORDER", "DELETE_LAB_ORDER", "CREATE_INVOICE", "RECORD_PAYMENT",
+        "UPDATE_FACILITY", "CREATE_STAFF", "UPDATE_STAFF", "DELETE_STAFF", "UPDATE_TARIFF", "UPDATE_RBAC", "CREATE_TENANT", "UPDATE_TENANT", "DELETE_TENANT", "IMPERSONATE_TENANT", "ISSUE_PRISE_EN_CHARGE",
+        "CREATE_PAYER_CONVENTION", "OPEN_CASHIER_SHIFT", "CLOSE_CASHIER_SHIFT", "GENERATE_PAYSLIP", "DECLARE_CNPS_DIPE", "CREATE_FORM_VERSION", "SUBMIT_VERSIONED_FORM", "UPDATE_WORKFLOW_RULE",
+        "ADD_TERMINOLOGY_CONCEPT", "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST"]
+    platform_actions = ["FACILITY_PROVISIONED", "CONFIG_UPDATED", "ADMIN_LOGIN", "SUBSCRIPTION_CHANGE", "STATUS_TOGGLED", "CLINICAL_ACCESS", "SCHEMA_MIGRATION", "DISPENSATION_AUDIT"]
+    schemas["AuditEntry"] = {"type": "object", "required": ["id", "sequence", "timestamp", "actorId", "actorRoles", "action", "details", "status", "previousHash", "entryHash"], "properties": {
+        "id": s_("string", format="uuid"), "sequence": s_("integer", format="int64", description="Position in the tenant's chain, starting at 1"), "timestamp": s_("string", format="date-time"),
+        "facilityId": nul("string"), "facilityName": nul("string", description="Platform entries only"), "actorId": s_("string", description="The authenticated actor; never client-supplied"),
+        "actorRoles": s_("string"), "action": s_("string", enum=tenant_actions + platform_actions, description="Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType"),
+        "entityId": nul("string"), "details": s_("string", maxLength=1000), "status": s_("string", enum=["success", "failure"]),
+        "previousHash": s_("string", description="entryHash of the previous entry (64 zeros for the first)"), "entryHash": s_("string", description="SHA-256 over previousHash and the canonical entry content")}}
+    page("AuditEntryPage", "AuditEntry")
+    schemas["AuditChainVerification"] = {"type": "object", "required": ["intact", "entries"], "properties": {"intact": s_("boolean"), "entries": s_("integer", format="int64"),
+        "firstBrokenSequence": nul("integer", format="int64"), "reason": nul("string")}}
     err = {"default": {"$ref": "#/components/responses/Problem"}}
     bad = {"400": {"$ref": "#/components/responses/Problem"}}
     nf = {"404": {"$ref": "#/components/responses/Problem"}}
-    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
-    tag, prod = ["workforce"], "workforce-roster"
-    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
-    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string", format="uuid")}
     cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
-    base = "/api/v1/workforce/staff-shifts"
-    paths[base] = {
-        "get": {"tags": tag, "operationId": "listStaffShifts", "x-opes-product": prod, "description": "Admin or clinician. Ordered by start time, newest first. from/to select shifts overlapping the window.", "parameters": [{"name": "userId", "in": "query", "schema": s_("string")},
-                {"name": "status", "in": "query", "schema": s_("string", enum=sst)}, {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}] + cl,
-                "responses": {**jok("200", "Page", ref("StaffShiftPage")), **bad, **err}},
-        "post": {"tags": tag, "operationId": "scheduleStaffShift", "x-opes-product": prod, "description": "Admin only (placeholder). Created as scheduled. 409 when the person already has a non-absent shift overlapping the period (TypeScript allowed it).",
-                 "parameters": [idp], "requestBody": jbody("StaffShiftRequest"), "responses": {**jok("201", "Scheduled", ref("StaffShift")), **bad, **forb, **err}}}
-    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getStaffShift", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StaffShift")), **nf, **err}}}
-    for seg, op, desc in [("start", "startStaffShift", "scheduled -> active."), ("completion", "completeStaffShift", "active -> completed."),
-                          ("absence", "markStaffShiftAbsent", "scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.")]:
-        paths[base + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("StaffShift")), **bad, **forb, **nf, **err}}}
+    filt = [{"name": "action", "in": "query", "schema": s_("string", enum=tenant_actions + platform_actions)}, {"name": "status", "in": "query", "schema": s_("string", enum=["success", "failure"])},
+            {"name": "actorId", "in": "query", "schema": s_("string")}, {"name": "entityId", "in": "query", "schema": s_("string")}]
+    tag, prod = ["governance"], "platform-governance"
+    for base, who, name in (("/api/v1/governance/audit-log-entries", "admin only (placeholder)", "AuditLog"), ("/api/v1/governance/platform-audit-entries", "saas_admin only (placeholder)", "PlatformAudit")):
+        paths[base] = {"get": {"tags": tag, "operationId": f"list{name}Entries", "x-opes-product": prod, "description": f"Append-only trail, newest first; {who}. Read-only: entries are written by the services, never over HTTP.",
+                               "parameters": filt + cl, "responses": {**jok("200", "Page", ref("AuditEntryPage")), **bad, **forb, **err}}}
+        paths[base + "/verifications"] = {"post": {"tags": tag, "operationId": f"verify{name}Chain", "x-opes-product": prod, "description": f"Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; {who}. Tenant chain needs access to every facility.",
+                                                 "responses": {**jok("200", "Result", ref("AuditChainVerification")), **forb, **err}}}
+        paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": f"get{name}Entry", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("AuditEntry")), **forb, **nf, **err}}}
+
+    decisions = ["ACCEPTED", "REJECTED", "EDITED"]
+    schemas["NerScrubRequest"] = {"type": "object", "required": ["rawText"], "properties": {"rawText": s_("string", minLength=1), "patientNameHint": nul("string"), "facilityId": nul("string")}}
+    schemas["NerScrubOutcome"] = {"type": "object", "required": ["auditId", "scrubbedInput", "suggestion", "redactionCount"], "properties": {"auditId": s_("string", format="uuid"),
+        "scrubbedInput": s_("string", description="Stage-1 regex scrub of the input; the only text a model ever sees"), "suggestion": s_("string", description="Model output, re-scrubbed"), "redactionCount": s_("integer")}}
+    schemas["AiDecisionRequest"] = {"type": "object", "required": ["decision"], "properties": {"decision": s_("string", enum=decisions)}}
+    schemas["AiDecision"] = {"type": "object", "required": ["id", "actorId", "model", "requestHash", "redactionCount", "humanDecision", "createdAt"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"),
+        "actorId": s_("string"), "model": s_("string", description="Configured model name (OPES_AI_MODEL)"), "requestHash": s_("string", description="SHA-256 of the scrubbed prompt; no text is stored"),
+        "redactionCount": s_("integer"), "responseHash": nul("string"), "humanDecision": s_("string", enum=["PENDING_HUMAN_REVIEW"] + decisions, description="One-way: PENDING_HUMAN_REVIEW to a final decision, recorded once"),
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "createdAt": s_("string", format="date-time")}}
+    page("AiDecisionPage", "AiDecision")
+    tag, prod = ["analytics_ai"], "analytics-ai"
+    base = "/api/v1/analytics-ai"
+    paths[base + "/ner-scrub-requests"] = {"post": {"tags": tag, "operationId": "requestNerScrub", "x-opes-product": prod, "description": "Admin or clinician (placeholder). 403 when the tenant has not enabled AI. Regex scrub first, model sees scrubbed text only, "
+        "output re-scrubbed, one audit row (hashes only). Fails closed when no model is configured.", "requestBody": jbody("NerScrubRequest"), "responses": {**jok("200", "Suggestion awaiting human review", ref("NerScrubOutcome")), **bad, **forb, **err}}}
+    paths[base + "/ai-decisions"] = {"get": {"tags": tag, "operationId": "listAiDecisions", "x-opes-product": prod, "description": "Admin only (placeholder).", "parameters": [{"name": "humanDecision", "in": "query", "schema": s_("string", enum=["PENDING_HUMAN_REVIEW"] + decisions)}] + cl,
+        "responses": {**jok("200", "Page", ref("AiDecisionPage")), **bad, **forb, **err}}}
+    paths[base + "/ai-decisions/{id}"] = {
+        "get": {"tags": tag, "operationId": "getAiDecision", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("AiDecision")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "recordAiDecision", "x-opes-product": prod, "description": "Records the human decision once; a second attempt is rejected (the database seals the row).", "parameters": [pid], "requestBody": jbody("AiDecisionRequest"),
+                "responses": {"204": {"description": "Recorded"}, **bad, **forb, **nf, **err}}}
 
 
 def typed_research(paths, schemas):
@@ -971,6 +999,38 @@ def typed_research(paths, schemas):
         "responses": {**jok("200", "Retired", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
 
 
+def typed_staff_shifts(paths, schemas):
+    """Typed staff shift roster (Pass 4A, D45). Flag api.workforce (default OFF). Reads: admin/clinician; writes: admin (placeholder)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    sst = ["scheduled", "active", "completed", "absent"]
+    schemas["StaffShiftRequest"] = {"type": "object", "required": ["userId", "userName", "startTime", "endTime", "role", "assignedArea"], "properties": {"facilityId": nul("string"), "userId": s_("string", minLength=1, description="The person the shift is for (TypeScript invented staff-NNNN in the UI)"),
+        "userName": s_("string", minLength=1), "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time", description="Must be after startTime"), "role": s_("string", minLength=1), "assignedArea": s_("string", minLength=1)}}
+    schemas["StaffShift"] = {"type": "object", "required": ["id", "userId", "userName", "startTime", "endTime", "role", "assignedArea", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "userId": s_("string"), "userName": s_("string"),
+        "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time"), "role": s_("string"), "assignedArea": s_("string"), "status": s_("string", enum=sst), "version": s_("integer", format="int64")}}
+    schemas["StaffShiftPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StaffShift")), "nextCursor": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["workforce"], "workforce-roster"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/workforce/staff-shifts"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listStaffShifts", "x-opes-product": prod, "description": "Admin or clinician. Ordered by start time, newest first. from/to select shifts overlapping the window.", "parameters": [{"name": "userId", "in": "query", "schema": s_("string")},
+                {"name": "status", "in": "query", "schema": s_("string", enum=sst)}, {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}] + cl,
+                "responses": {**jok("200", "Page", ref("StaffShiftPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "scheduleStaffShift", "x-opes-product": prod, "description": "Admin only (placeholder). Created as scheduled. 409 when the person already has a non-absent shift overlapping the period (TypeScript allowed it).",
+                 "parameters": [idp], "requestBody": jbody("StaffShiftRequest"), "responses": {**jok("201", "Scheduled", ref("StaffShift")), **bad, **forb, **err}}}
+    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getStaffShift", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StaffShift")), **nf, **err}}}
+    for seg, op, desc in [("start", "startStaffShift", "scheduled -> active."), ("completion", "completeStaffShift", "active -> completed."),
+                          ("absence", "markStaffShiftAbsent", "scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.")]:
+        paths[base + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("StaffShift")), **bad, **forb, **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -1053,8 +1113,9 @@ def build():
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
-    typed_staff_shifts(paths, schemas)
+    typed_audit_and_ai(paths, schemas)
     typed_research(paths, schemas)
+    typed_staff_shifts(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -1149,13 +1210,15 @@ def build():
     events["modules"]["governance"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("governance.form.published", "form"), ("governance.form.submitted", "form_submission"), ("governance.rule.toggled", "workflow_rule"),
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
-        ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip"),
-        ("workforce.shift.scheduled", "staff_shift"), ("workforce.shift.started", "staff_shift"), ("workforce.shift.completed", "staff_shift"), ("workforce.shift.absent", "staff_shift")]]
+        ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
     events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),
         ("research_ctms.licence.signed", "licensing_agreement"), ("research_ctms.licence.accrued", "licensing_agreement"), ("research_ctms.licence.cash_payout_recorded", "licensing_agreement"),
         ("research_ctms.licence.in_kind_claimed", "licensing_agreement"), ("research_ctms.scrubbing_log.recorded", "scrubbing_log"), ("research_ctms.pipeline.saved", "deid_pipeline"), ("research_ctms.pipeline.retired", "deid_pipeline")]]
+    events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
+        ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip"),
+        ("workforce.shift.scheduled", "staff_shift"), ("workforce.shift.started", "staff_shift"), ("workforce.shift.completed", "staff_shift"), ("workforce.shift.absent", "staff_shift")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

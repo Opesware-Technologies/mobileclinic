@@ -314,6 +314,41 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "workforce.employee.onboarded",
+        "aggregateType": "staff_employee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.employee.updated",
+        "aggregateType": "staff_employee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.employee.offboarded",
+        "aggregateType": "staff_employee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.payslip.generated",
+        "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.payslip.approved",
+        "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.payslip.paid",
+        "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.payslip.dipe_declared",
+        "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "workforce.shift.scheduled",
         "aggregateType": "staff_shift",
         "schemaVersion": 1
@@ -335,11 +370,6 @@
       }
     ],
     "governance": [
-      {
-        "eventType": "governance.audit-log-entry.recorded",
-        "aggregateType": "audit-log-entry",
-        "schemaVersion": 1
-      },
       {
         "eventType": "governance.form.published",
         "aggregateType": "form",
@@ -433,23 +463,7 @@
         "schemaVersion": 1
       }
     ],
-    "analytics_ai": [
-      {
-        "eventType": "analytics_ai.ner-scrub-request.created",
-        "aggregateType": "ner-scrub-request",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "analytics_ai.ner-scrub-request.updated",
-        "aggregateType": "ner-scrub-request",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "analytics_ai.ai-decision.recorded",
-        "aggregateType": "ai-decision",
-        "schemaVersion": 1
-      }
-    ],
+    "analytics_ai": [],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

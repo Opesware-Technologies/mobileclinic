@@ -1,0 +1,31 @@
+package com.opeshealth.analytics_ai.infrastructure;
+
+import com.opeshealth.analytics_ai.application.AiNerScrubService;
+import com.opeshealth.analytics_ai.application.AiPorts.AiAuditPort;
+import com.opeshealth.analytics_ai.application.AiPorts.AiModelPort;
+import com.opeshealth.platform.application.TenantFeatureFlags;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * Wiring. No model is ever called from this repository: unless a deployment supplies its own {@link AiModelPort} bean the default port fails closed, and the
+ * model name comes from OPES_AI_MODEL (TypeScript hard-coded a model id). Real model integration is an owner decision (docs/CLINICAL_REVIEW_TODO.md).
+ */
+@Configuration
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class AnalyticsAiConfig {
+    @Bean @ConditionalOnMissingBean(AiAuditPort.class) AiAuditPort aiAuditPort(TenantScopedTransactions tx, JdbcTemplate jdbc) { return new JdbcAiAudit(tx, jdbc); }
+
+    @Bean @ConditionalOnMissingBean(AiModelPort.class)
+    AiModelPort aiModelPort() { return (model, prompt) -> { throw new IllegalStateException("no AI model integration is configured"); }; }
+
+    @Bean @ConditionalOnMissingBean
+    AiNerScrubService aiNerScrubService(TenantFeatureFlags flags, AiModelPort model, AiAuditPort audit, @Value("${OPES_AI_MODEL:}") String modelName) {
+        return new AiNerScrubService(flags, model, audit, modelName);
+    }
+}
