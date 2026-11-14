@@ -220,3 +220,12 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+
+## Pass 11a group C, specialty clinic modules 25-28 (D524-D535): nothing below is clinically validated
+- **No form fields exist.** The blueprint names each form (2.14, 2.19, 2.22, 2.23) without fields; records store a free JSON `answers` object checked for shape only. The clinic/owner must supply the field list per form (then a typed schema can replace the free object without losing data).
+- **No status workflow.** The Part 16 module flows (e.g. ENT "assessment -> audiogram or endoscopy -> diagnosis -> treatment or hearing-aid fitting -> follow-up") are not modelled as record states; confirm whether any form needs states (draft/signed, etc.).
+- **Roles are placeholders** (record = clinician, read/report = admin|clinician); audiologist, optometrist, dentist, oncologist, oncology pharmacist and nurse roles wait for the RBAC work.
+- **Revisions are allowed** (If-Match) with no sign-off/lock rule; decide whether a signed clinical form must become read-only.
+- **Activity report** counts records per form and distinct patients only; no procedure/session definition was invented.
+- 27 ENT: no audiogram thresholds, hearing-loss grading or tympanogram classification is implemented or seeded.
+

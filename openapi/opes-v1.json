@@ -62,6 +62,9 @@
       "name": "analytics_ai"
     },
     {
+      "name": "ent"
+    },
+    {
       "name": "platform"
     }
   ],
@@ -14034,6 +14037,281 @@
         "summary": "exchangeIdentityToken"
       }
     },
+    "/api/v1/specialties/ent/records": {
+      "get": {
+        "tags": [
+          "ent"
+        ],
+        "operationId": "listEntFormRecords",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician; newest first, in the caller's facility scope.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pure_tone_audiogram_tympanometry",
+                "nasal_endoscopy_laryngoscopy",
+                "hearing_aid_fitting"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntFormRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEntFormRecords"
+      },
+      "post": {
+        "tags": [
+          "ent"
+        ],
+        "operationId": "createEntFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Emits specialties.ent.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntFormRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createEntFormRecord"
+      }
+    },
+    "/api/v1/specialties/ent/records/{id}": {
+      "get": {
+        "tags": [
+          "ent"
+        ],
+        "operationId": "getEntFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntFormRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEntFormRecord"
+      },
+      "put": {
+        "tags": [
+          "ent"
+        ],
+        "operationId": "updateEntFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Revises notes and answers; emits specialties.ent.record_updated. Records are never deleted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency); 412 when stale"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntFormRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntFormRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateEntFormRecord"
+      }
+    },
+    "/api/v1/specialties/ent/reports/activity": {
+      "get": {
+        "tags": [
+          "ent"
+        ],
+        "operationId": "getEntActivityReport",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician. Inclusive dates (UTC), at most 366 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtyActivityReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEntActivityReport"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -27533,6 +27811,203 @@
           "expiresIn": {
             "type": "integer",
             "description": "Seconds"
+          }
+        }
+      },
+      "SpecialtyTypeCount": {
+        "type": "object",
+        "required": [
+          "formType",
+          "count"
+        ],
+        "properties": {
+          "formType": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SpecialtyActivityReport": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "byFormType",
+          "distinctPatients"
+        ],
+        "description": "Blueprint staff report 'patients seen, procedures or sessions completed': record counts per form and distinct patients, in the caller's facility scope. Counts only.",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "byFormType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyTypeCount"
+            }
+          },
+          "distinctPatients": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EntFormRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required except for facility-level forms"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Facility-level forms only; patient forms take the patient's facility"
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "pure_tone_audiogram_tympanometry",
+              "nasal_endoscopy_laryngoscopy",
+              "hearing_aid_fitting"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form."
+          }
+        }
+      },
+      "EntFormRevision": {
+        "type": "object",
+        "description": "Full replace of notes and answers; the form code and patient never change.",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form."
+          }
+        }
+      },
+      "EntFormRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "recordedBy",
+          "recordedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "pure_tone_audiogram_tympanometry",
+              "nasal_endoscopy_laryngoscopy",
+              "hearing_aid_fitting"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "regimenId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Always null for this module"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EntFormRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntFormRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

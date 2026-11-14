@@ -275,6 +275,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/tariff-prices` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/tariff-prices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/tariff-prices/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/specialties/ent/records` | specialty-programs | api.ent | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/ent/records` | specialty-programs | api.ent | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/ent/records/{id}` | specialty-programs | api.ent | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/ent/records/{id}` | specialty-programs | api.ent | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/ent/reports/activity` | specialty-programs | api.ent | admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/specialties/hiv-program-records` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/hiv-program-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/hiv-program-records/{id}` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
@@ -306,10 +311,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 288
-- research_officer: 17 of 288
-- admin: 261 of 288
-- clinician: 142 of 288
-- patient: 4 of 288
-- fhir_partner: 4 of 288
-- platform_admin: 22 of 288
+- saas_admin: 93 of 293
+- research_officer: 17 of 293
+- admin: 264 of 293
+- clinician: 147 of 293
+- patient: 4 of 293
+- fhir_partner: 4 of 293
+- platform_admin: 22 of 293

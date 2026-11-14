@@ -1,9 +1,14 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 7 operations.
+Product slug: `specialty-programs`. 12 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/specialties/ent/records` | listEntFormRecords |
+| POST | `/api/v1/specialties/ent/records` | createEntFormRecord |
+| GET | `/api/v1/specialties/ent/records/{id}` | getEntFormRecord |
+| PUT | `/api/v1/specialties/ent/records/{id}` | updateEntFormRecord |
+| GET | `/api/v1/specialties/ent/reports/activity` | getEntActivityReport |
 | GET | `/api/v1/specialties/hiv-program-records` | listHivProgramRecords |
 | POST | `/api/v1/specialties/hiv-program-records` | createHivProgramRecord |
 | GET | `/api/v1/specialties/hiv-program-records/{id}` | getHivProgramRecord |
@@ -11,6 +16,124 @@ Product slug: `specialty-programs`. 7 operations.
 | GET | `/api/v1/specialties/pregnancy-records` | listPregnancyRecords |
 | POST | `/api/v1/specialties/pregnancy-records` | createPregnancyRecord |
 | GET | `/api/v1/specialties/pregnancy-records/{id}` | getPregnancyRecord |
+
+### `GET /api/v1/specialties/ent/records`
+
+Operation: `listEntFormRecords`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (pure_tone_audiogram_tympanometry, nasal_endoscopy_laryngoscopy, hearing_aid_fitting) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | EntFormRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/ent/records`
+
+Operation: `createEntFormRecord`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Emits specialties.ent.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EntFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (pure_tone_audiogram_tympanometry, nasal_endoscopy_laryngoscopy, hearing_aid_fitting) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | EntFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ent/records/{id}`
+
+Operation: `getEntFormRecord`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EntFormRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/ent/records/{id}`
+
+Operation: `updateEntFormRecord`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Revises notes and answers; emits specialties.ent.record_updated. Records are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `EntFormRevision`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | EntFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ent/reports/activity`
+
+Operation: `getEntActivityReport`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician. Inclusive dates (UTC), at most 366 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | SpecialtyActivityReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/hiv-program-records`
 

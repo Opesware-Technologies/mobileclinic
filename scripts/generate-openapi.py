@@ -1906,6 +1906,61 @@ def typed_platform_ops_6n(paths, schemas):
         "description": who + "Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.",
         "parameters": [pid], "responses": {**jok("200", "Health", ref("CpTenantHealth")), "403": pr, "404": pr, "default": pr}}}
 
+# Pass 11a group C (D524-D535): specialty clinic modules on the shared form-record engine. key -> (title, blueprint form codes, facility-level codes)
+SPECIALTY_11A_C = {
+    "ent": ("Module 27 ENT & audiology (blueprint 2.23)", ["pure_tone_audiogram_tympanometry", "nasal_endoscopy_laryngoscopy", "hearing_aid_fitting"], []),
+}
+
+
+def typed_11a_c(paths, schemas, tags):
+    """Pass 11a group C: specialty clinic form records (D524-D535). Each module: flag api.<key> (default OFF => 404), tag <key>, product specialty-programs.
+    The blueprint names the forms but lists no fields: a record holds the form code, notes and a JSON-object answers payload validated for shape only. No clinical rule is defined."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency); 412 when stale"}
+    prod = "specialty-programs"
+    schemas["SpecialtyTypeCount"] = {"type": "object", "required": ["formType", "count"], "properties": {"formType": s_("string"), "count": s_("integer", format="int64")}}
+    schemas["SpecialtyActivityReport"] = {"type": "object", "required": ["from", "to", "byFormType", "distinctPatients"],
+        "description": "Blueprint staff report 'patients seen, procedures or sessions completed': record counts per form and distinct patients, in the caller's facility scope. Counts only.",
+        "properties": {"from": s_("string", format="date"), "to": s_("string", format="date"), "byFormType": {"type": "array", "items": ref("SpecialtyTypeCount")}, "distinctPatients": s_("integer", format="int64")}}
+    for key, (title, codes, facility_codes) in SPECIALTY_11A_C.items():
+        tags.append({"name": key})
+        P = "".join(w.capitalize() for w in key.split("_"))
+        req, rev, rec, page = f"{P}FormRequest", f"{P}FormRevision", f"{P}FormRecord", f"{P}FormRecordPage"
+        answers = s_("object", additionalProperties=True, description="Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form.")
+        regimen = {"regimenId": nul("string", description="Id of an ACTIVE entry of the clinic-configured regimen catalogue (empty by default); a reference only, nothing is computed from it")} if key == "oncology" else {}
+        schemas[req] = {"type": "object", "required": ["formType"], "properties": {
+            "patientId": nul("string", description="Required except for facility-level forms" + (f" ({', '.join(facility_codes)})" if facility_codes else "")),
+            "facilityId": nul("string", description="Facility-level forms only; patient forms take the patient's facility"),
+            "formType": s_("string", enum=codes), "notes": nul("string", maxLength=4000), "answers": answers, **regimen}}
+        schemas[rev] = {"type": "object", "description": "Full replace of notes and answers; the form code and patient never change.", "properties": {"notes": nul("string", maxLength=4000), "answers": answers, **regimen}}
+        schemas[rec] = {"type": "object", "required": ["id", "formType", "answers", "recordedBy", "recordedAt", "version"], "properties": {
+            "id": s_("string"), "facilityId": nul("string"), "patientId": nul("string"), "formType": s_("string", enum=codes), "notes": nul("string"), "answers": s_("object", additionalProperties=True),
+            **({"regimenId": nul("string")} if key == "oncology" else {"regimenId": nul("string", description="Always null for this module")}),
+            "recordedBy": s_("string"), "recordedAt": s_("string", format="date-time"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        schemas[page] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref(rec)}, "nextCursor": nul("string")}}
+        base = f"/api/v1/specialties/{key}"
+        tag = [key]
+        who = f"{title}; flag api.{key}. "
+        paths[base + "/records"] = {
+            "get": {"tags": tag, "operationId": f"list{P}FormRecords", "x-opes-product": prod, "description": who + "admin|clinician; newest first, in the caller's facility scope.",
+                    "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "formType", "in": "query", "schema": s_("string", enum=codes)}] + cl,
+                    "responses": {**jok("200", "Page", ref(page)), "400": pr, "403": pr, "404": pr, "default": pr}},
+            "post": {"tags": tag, "operationId": f"create{P}FormRecord", "x-opes-product": prod, "description": who + "clinician. Emits specialties." + key + ".record_created (ids only); audited CREATE_ENCOUNTER for patient forms.",
+                     "parameters": [idp], "requestBody": jbody(req), "responses": {**jok("201", "Created", ref(rec)), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+        paths[base + "/records/{id}"] = {
+            "get": {"tags": tag, "operationId": f"get{P}FormRecord", "x-opes-product": prod, "description": who + "admin|clinician.", "parameters": [pid],
+                    "responses": {**jok("200", "OK", ref(rec)), "403": pr, "404": pr, "default": pr}},
+            "put": {"tags": tag, "operationId": f"update{P}FormRecord", "x-opes-product": prod, "description": who + "clinician. Revises notes and answers; emits specialties." + key + ".record_updated. Records are never deleted.",
+                    "parameters": [pid, ifm], "requestBody": jbody(rev), "responses": {**jok("200", "Updated", ref(rec)), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+        paths[base + "/reports/activity"] = {"get": {"tags": tag, "operationId": f"get{P}ActivityReport", "x-opes-product": prod, "description": who + "admin|clinician. Inclusive dates (UTC), at most 366 days.",
+            "parameters": [{"name": "from", "in": "query", "required": True, "schema": s_("string", format="date")}, {"name": "to", "in": "query", "required": True, "schema": s_("string", format="date")}],
+            "responses": {**jok("200", "Report", ref("SpecialtyActivityReport")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+
 
 def build():
     paths, schemas, tags = {}, {}, []
@@ -2016,6 +2071,7 @@ def build():
     typed_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
+    typed_11a_c(paths, schemas, tags)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

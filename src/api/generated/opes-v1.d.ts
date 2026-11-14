@@ -4300,6 +4300,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/ent/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEntFormRecords
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listEntFormRecords"];
+        put?: never;
+        /**
+         * createEntFormRecord
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Emits specialties.ent.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+         */
+        post: operations["createEntFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ent/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEntFormRecord
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician.
+         */
+        get: operations["getEntFormRecord"];
+        /**
+         * updateEntFormRecord
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Revises notes and answers; emits specialties.ent.record_updated. Records are never deleted.
+         */
+        put: operations["updateEntFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ent/reports/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEntActivityReport
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician. Inclusive dates (UTC), at most 366 days.
+         */
+        get: operations["getEntActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -8050,6 +8118,67 @@ export interface components {
             tokenType: "Bearer";
             /** @description Seconds */
             expiresIn: number;
+        };
+        SpecialtyTypeCount: {
+            formType: string;
+            /** Format: int64 */
+            count: number;
+        };
+        /** @description Blueprint staff report 'patients seen, procedures or sessions completed': record counts per form and distinct patients, in the caller's facility scope. Counts only. */
+        SpecialtyActivityReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            byFormType: components["schemas"]["SpecialtyTypeCount"][];
+            /** Format: int64 */
+            distinctPatients: number;
+        };
+        EntFormRequest: {
+            /** @description Required except for facility-level forms */
+            patientId?: string | null;
+            /** @description Facility-level forms only; patient forms take the patient's facility */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "pure_tone_audiogram_tympanometry" | "nasal_endoscopy_laryngoscopy" | "hearing_aid_fitting";
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Full replace of notes and answers; the form code and patient never change. */
+        EntFormRevision: {
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        EntFormRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "pure_tone_audiogram_tympanometry" | "nasal_endoscopy_laryngoscopy" | "hearing_aid_fitting";
+            notes?: string | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            /** @description Always null for this module */
+            regimenId?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EntFormRecordPage: {
+            items: components["schemas"]["EntFormRecord"][];
+            nextCursor?: string | null;
         };
         SyncChange: {
             opId: string;
@@ -15938,6 +16067,152 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEntFormRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "pure_tone_audiogram_tympanometry" | "nasal_endoscopy_laryngoscopy" | "hearing_aid_fitting";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntFormRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEntFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEntFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntFormRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateEntFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency); 412 when stale */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntFormRevision"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEntActivityReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyActivityReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
