@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 18 operations.
+Product slug: `platform`. 34 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,6 +13,22 @@ Product slug: `platform`. 18 operations.
 | POST | `/api/v1/platform/api-keys/{id}/revoke` | revokeApiKey |
 | POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
 | GET | `/api/v1/platform/api-usage` | getApiUsage |
+| POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
+| GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
+| GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
+| PUT | `/api/v1/platform/control-plane/plans/{id}/price` | setCpPlanPrice |
+| GET | `/api/v1/platform/control-plane/tenants` | listCpTenants |
+| POST | `/api/v1/platform/control-plane/tenants` | provisionCpTenant |
+| GET | `/api/v1/platform/control-plane/tenants/{id}` | getCpTenant |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
+| PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/roles` | listRoles |
+| GET | `/api/v1/platform/roles/assignment-history` | listRoleAssignmentHistory |
+| GET | `/api/v1/platform/roles/assignments` | getRoleAssignments |
+| POST | `/api/v1/platform/roles/assignments/grant` | grantRole |
+| POST | `/api/v1/platform/roles/assignments/revoke` | revokeRole |
+| GET | `/api/v1/platform/roles/permission-history` | listRolePermissionHistory |
+| PUT | `/api/v1/platform/roles/{roleKey}/permissions/{code}` | setRolePermission |
 | GET | `/api/v1/platform/webhooks/deliveries` | listWebhookDeliveries |
 | GET | `/api/v1/platform/webhooks/deliveries/{id}` | getWebhookDelivery |
 | POST | `/api/v1/platform/webhooks/deliveries/{id}/redeliver` | redeliverWebhook |
@@ -212,6 +228,358 @@ The caller's own tenant, aggregated per day, key and product (UTC days, at most 
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/impersonations/{id}/end`
+
+Operation: `endCpImpersonation`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. Idempotent; only the administrator who started it.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Ended |  |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/metrics`
+
+Operation: `getCpMetrics`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. 
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Metrics | CpMetrics |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/plans`
+
+Operation: `listCpPlans`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. 
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Plans | array of CpPlan |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/plans/{id}/price`
+
+Operation: `setCpPlanPrice`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpPlanPriceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `monthlyFeeXaf` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CpPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants`
+
+Operation: `listCpTenants`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. Cross-tenant registry.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CpTenantPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants`
+
+Operation: `provisionCpTenant`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates tenant, first facility, profile and subscription in one transaction; audited (FACILITY_PROVISIONED).
+
+Request body: `CpProvisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `activeModules` | array of string | no |
+| `address` | string | yes |
+| `adminEmail` | string | yes |
+| `adminName` | string | yes |
+| `bedCapacity` | integer | yes |
+| `billingCycle` | string or null (monthly, annual, None) | no |
+| `category` | string (National Referral, Regional Hospital, District Hospital, Sub-Divisional (CMA), Integrated Health Centre (CSI), Mobile Outreach Fleet, Faith-Based Mission) | yes |
+| `demo` | boolean | no |
+| `directorEmail` | string or null | no |
+| `directorName` | string or null | no |
+| `directorPhone` | string or null | no |
+| `displayName` | string | yes |
+| `district` | string | yes |
+| `facilityId` | string | no |
+| `facilityLevel` | string or null | no |
+| `facilityName` | string or null | no |
+| `legalEntity` | string or null | no |
+| `minsanteCode` | string | yes |
+| `monthlyFeeXaf` | integer or null (int64) | no |
+| `planId` | string | yes |
+| `region` | string | yes |
+| `status` | string or null (active, trial, pending, None) | no |
+| `tenantId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Provisioned | CpTenant |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}`
+
+Operation: `getCpTenant`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CpTenant |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/impersonations`
+
+Operation: `startCpImpersonation`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. Reason required, time-boxed. Writes the platform audit chain (CLINICAL_ACCESS) and the target tenant's own chain (IMPERSONATE_TENANT) before returning; the grant is not yet honoured by the request filter (owner decision).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpImpersonationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+| `ttlMinutes` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Started | CpImpersonationGrant |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/tenants/{id}/subscription`
+
+Operation: `changeCpSubscription`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. Status change audited as STATUS_TOGGLED, plan/fee/cycle as SUBSCRIPTION_CHANGE. Replaces the TypeScript hard delete with the final 'deprovisioned' status.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpSubscriptionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `billingCycle` | string or null (monthly, annual, None) | no |
+| `monthlyFeeXaf` | integer or null (int64) | no |
+| `planId` | string or null | no |
+| `reason` | string or null | no |
+| `status` | string or null (active, suspended, pending, trial, past_due, deprovisioned, None) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CpTenant |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/roles`
+
+Operation: `listRoles`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Roles with permissions | RoleList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/roles/assignment-history`
+
+Operation: `listRoleAssignmentHistory`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | query | no | string |
+| `roleKey` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Newest first | RoleAssignmentEventList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/roles/assignments`
+
+Operation: `getRoleAssignments`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | query | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Active roles | RoleAssignments |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/roles/assignments/grant`
+
+Operation: `grantRole`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Idempotent; appends an event only when the state changes. Never deletes.
+
+Request body: `RoleAssignmentChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+| `roleKey` | string | yes |
+| `subjectId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Active roles of the subject | RoleAssignments |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/roles/assignments/revoke`
+
+Operation: `revokeRole`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Idempotent; appends an event only when the state changes. Never deletes.
+
+Request body: `RoleAssignmentChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+| `roleKey` | string | yes |
+| `subjectId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Active roles of the subject | RoleAssignments |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/roles/permission-history`
+
+Operation: `listRolePermissionHistory`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `roleKey` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Newest first | RolePermissionEventList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/roles/{roleKey}/permissions/{code}`
+
+Operation: `setRolePermission`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `roleKey` | path | yes | string |
+| `code` | path | yes | string |
+
+Request body: `RolePermissionChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `allowed` | boolean | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated role | RoleView |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/webhooks/deliveries`

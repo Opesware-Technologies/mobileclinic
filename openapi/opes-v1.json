@@ -10025,6 +10025,366 @@
         "summary": "getApiUsage"
       }
     },
+    "/api/v1/platform/roles": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listRoles",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.",
+        "responses": {
+          "200": {
+            "description": "Roles with permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRoles"
+      }
+    },
+    "/api/v1/platform/roles/{roleKey}/permissions/{code}": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setRolePermission",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event.",
+        "parameters": [
+          {
+            "name": "roleKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolePermissionChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setRolePermission"
+      }
+    },
+    "/api/v1/platform/roles/permission-history": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listRolePermissionHistory",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.",
+        "parameters": [
+          {
+            "name": "roleKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolePermissionEventList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRolePermissionHistory"
+      }
+    },
+    "/api/v1/platform/roles/assignments": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getRoleAssignments",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active roles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleAssignments"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRoleAssignments"
+      }
+    },
+    "/api/v1/platform/roles/assignments/grant": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "grantRole",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Idempotent; appends an event only when the state changes. Never deletes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleAssignmentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Active roles of the subject",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleAssignments"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "grantRole"
+      }
+    },
+    "/api/v1/platform/roles/assignments/revoke": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "revokeRole",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Idempotent; appends an event only when the state changes. Never deletes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleAssignmentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Active roles of the subject",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleAssignments"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeRole"
+      }
+    },
+    "/api/v1/platform/roles/assignment-history": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listRoleAssignmentHistory",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "roleKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleAssignmentEventList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRoleAssignmentHistory"
+      }
+    },
     "/api/v1/platform/webhooks/event-types": {
       "get": {
         "tags": [
@@ -10644,6 +11004,458 @@
           }
         },
         "summary": "runEngagementMigration"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTenants",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Cross-tenant registry.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenantPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTenants"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "provisionCpTenant",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates tenant, first facility, profile and subscription in one transaction; audited (FACILITY_PROVISIONED).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpProvisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Provisioned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "provisionCpTenant"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpTenant",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenant"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpTenant"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/subscription": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "changeCpSubscription",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Status change audited as STATUS_TOGGLED, plan/fee/cycle as SUBSCRIPTION_CHANGE. Replaces the TypeScript hard delete with the final 'deprovisioned' status.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpSubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "changeCpSubscription"
+      }
+    },
+    "/api/v1/platform/control-plane/plans": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpPlans",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. ",
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpPlan"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpPlans"
+      }
+    },
+    "/api/v1/platform/control-plane/plans/{id}/price": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setCpPlanPrice",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpPlanPriceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setCpPlanPrice"
+      }
+    },
+    "/api/v1/platform/control-plane/metrics": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpMetrics",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. ",
+        "responses": {
+          "200": {
+            "description": "Metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpMetrics"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpMetrics"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/impersonations": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "startCpImpersonation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Reason required, time-boxed. Writes the platform audit chain (CLINICAL_ACCESS) and the target tenant's own chain (IMPERSONATE_TENANT) before returning; the grant is not yet honoured by the request filter (owner decision).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpImpersonationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpImpersonationGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "startCpImpersonation"
+      }
+    },
+    "/api/v1/platform/control-plane/impersonations/{id}/end": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "endCpImpersonation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Idempotent; only the administrator who started it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ended"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "endCpImpersonation"
       }
     },
     "/api/v1/sync/push": {
@@ -20537,6 +21349,236 @@
           }
         }
       },
+      "RolePermissionState": {
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "allowed"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "allowed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoleView": {
+        "type": "object",
+        "required": [
+          "roleKey",
+          "name",
+          "badge",
+          "description",
+          "permissions"
+        ],
+        "properties": {
+          "roleKey": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "badge": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionState"
+            }
+          }
+        }
+      },
+      "RoleList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleView"
+            }
+          }
+        }
+      },
+      "RolePermissionChange": {
+        "type": "object",
+        "required": [
+          "allowed"
+        ],
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "RoleAssignmentChange": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "roleKey"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "roleKey": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "RoleAssignments": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "roles"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RoleAssignmentEvent": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "subjectId",
+          "roleKey",
+          "action",
+          "actorId",
+          "occurredAt"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "roleKey": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "grant",
+              "revoke"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RoleAssignmentEventList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleAssignmentEvent"
+            }
+          }
+        }
+      },
+      "RolePermissionEvent": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "roleKey",
+          "permissionCode",
+          "allowed",
+          "actorId",
+          "occurredAt"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "roleKey": {
+            "type": "string"
+          },
+          "permissionCode": {
+            "type": "string"
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RolePermissionEventList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionEvent"
+            }
+          }
+        }
+      },
       "WebhookSubscriptionRequest": {
         "type": "object",
         "required": [
@@ -21040,6 +22082,470 @@
           "facilityId": {
             "type": "string",
             "description": "Facility the exported browser data belongs to"
+          }
+        }
+      },
+      "CpTenant": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "displayName",
+          "demo",
+          "facilityIds"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "suspended",
+              "pending",
+              "trial",
+              "past_due",
+              "deprovisioned",
+              null
+            ]
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Whole XAF"
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "annual",
+              null
+            ]
+          },
+          "legalEntity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minsanteCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "district": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bedCapacity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "activeModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CpTenantPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpTenant"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CpProvisionRequest": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "displayName",
+          "minsanteCode",
+          "category",
+          "region",
+          "district",
+          "address",
+          "adminEmail",
+          "adminName",
+          "bedCapacity",
+          "planId"
+        ],
+        "description": "No password is accepted or stored: the facility administrator identity is created in the identity provider. Tenant feature flags start OFF.",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{2,62}$"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "facilityId": {
+            "type": "string",
+            "description": "Default 'main'"
+          },
+          "facilityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityLevel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legalEntity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minsanteCode": {
+            "type": "string",
+            "description": "Unique (case-insensitive)"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "National Referral",
+              "Regional Hospital",
+              "District Hospital",
+              "Sub-Divisional (CMA)",
+              "Integrated Health Centre (CSI)",
+              "Mobile Outreach Fleet",
+              "Faith-Based Mission"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "directorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "directorEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "directorPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "adminEmail": {
+            "type": "string"
+          },
+          "adminName": {
+            "type": "string"
+          },
+          "bedCapacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "planId": {
+            "type": "string"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "trial",
+              "pending",
+              null
+            ]
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF. Required unless the plan has a configured price (no silent default)"
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "annual",
+              null
+            ]
+          }
+        }
+      },
+      "CpSubscriptionRequest": {
+        "type": "object",
+        "description": "At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept).",
+        "properties": {
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "suspended",
+              "pending",
+              "trial",
+              "past_due",
+              "deprovisioned",
+              null
+            ]
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "annual",
+              null
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "CpPlan": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "null = not configured (owner decision); no price is shipped"
+          }
+        }
+      },
+      "CpPlanPriceRequest": {
+        "type": "object",
+        "required": [
+          "monthlyFeeXaf"
+        ],
+        "properties": {
+          "monthlyFeeXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "CpMetrics": {
+        "type": "object",
+        "required": [
+          "totalHospitals",
+          "activeHospitals",
+          "trialHospitals",
+          "pastDueHospitals",
+          "totalBeds",
+          "totalMrrXaf"
+        ],
+        "description": "Port of getPlatformMetrics for stored fields; like TypeScript the fee total sums every non-deprovisioned tenant whatever its status (owner decision).",
+        "properties": {
+          "totalHospitals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activeHospitals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trialHospitals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pastDueHospitals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalBeds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalMrrXaf": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CpImpersonationRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 300,
+            "description": "Required"
+          },
+          "ttlMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Placeholder default 30, maximum 120; larger values are rejected, never clamped"
+          }
+        }
+      },
+      "CpImpersonationGrant": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "tenantId",
+          "startedAt",
+          "expiresAt",
+          "grantedRoles"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grantedRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

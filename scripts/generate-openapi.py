@@ -1227,6 +1227,45 @@ def typed_api_keys(paths, schemas):
         "responses": {**jok("200", "Page", ref("ApiUsagePage")), **bad, **forb, **err}}}
 
 
+def typed_roles(paths, schemas):
+    """Role and permission catalogue (module 87, D140-D144). Kernel (no flag). Admin login only, default deny; product 'platform' (no API-key access)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    schemas["RolePermissionState"] = {"type": "object", "required": ["code", "label", "allowed"], "properties": {"code": s_("string"), "label": s_("string"), "allowed": s_("boolean")}}
+    schemas["RoleView"] = {"type": "object", "required": ["roleKey", "name", "badge", "description", "permissions"], "properties": {"roleKey": s_("string"), "name": s_("string"), "badge": s_("string"),
+        "description": s_("string"), "permissions": arr(ref("RolePermissionState"))}}
+    schemas["RoleList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RoleView"))}}
+    schemas["RolePermissionChange"] = {"type": "object", "required": ["allowed"], "properties": {"allowed": s_("boolean"), "reason": nul("string", maxLength=500)}}
+    schemas["RoleAssignmentChange"] = {"type": "object", "required": ["subjectId", "roleKey"], "properties": {"subjectId": s_("string", maxLength=120), "roleKey": s_("string"), "reason": nul("string", maxLength=500)}}
+    schemas["RoleAssignments"] = {"type": "object", "required": ["subjectId", "roles"], "properties": {"subjectId": s_("string"), "roles": arr(s_("string"))}}
+    schemas["RoleAssignmentEvent"] = {"type": "object", "required": ["eventId", "subjectId", "roleKey", "action", "actorId", "occurredAt"], "properties": {"eventId": s_("string"), "subjectId": s_("string"), "roleKey": s_("string"),
+        "action": s_("string", enum=["grant", "revoke"]), "actorId": s_("string"), "reason": nul("string"), "occurredAt": s_("string", format="date-time")}}
+    schemas["RoleAssignmentEventList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RoleAssignmentEvent"))}}
+    schemas["RolePermissionEvent"] = {"type": "object", "required": ["eventId", "roleKey", "permissionCode", "allowed", "actorId", "occurredAt"], "properties": {"eventId": s_("string"), "roleKey": s_("string"),
+        "permissionCode": s_("string"), "allowed": s_("boolean"), "actorId": s_("string"), "reason": nul("string"), "occurredAt": s_("string", format="date-time")}}
+    schemas["RolePermissionEventList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RolePermissionEvent"))}}
+    P = {"$ref": "#/components/responses/Problem"}
+    bad, forb, nf, err = {"400": P}, {"403": P}, {"404": P}, {"default": P}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    adm = "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds."
+    base = "/api/v1/platform/roles"
+    lim = {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=200)}
+    paths[base] = {"get": {"tags": tag, "operationId": "listRoles", "x-opes-product": prod, "security": sec, "description": adm, "responses": {**jok("200", "Roles with permissions", ref("RoleList")), **forb, **err}}}
+    paths[base + "/{roleKey}/permissions/{code}"] = {"put": {"tags": tag, "operationId": "setRolePermission", "x-opes-product": prod, "security": sec, "description": adm + " Appends a permission-history event.",
+        "parameters": [{"name": "roleKey", "in": "path", "required": True, "schema": s_("string")}, {"name": "code", "in": "path", "required": True, "schema": s_("string")}], "requestBody": jbody("RolePermissionChange"),
+        "responses": {**jok("200", "Updated role", ref("RoleView")), **bad, **forb, **nf, **err}}}
+    paths[base + "/permission-history"] = {"get": {"tags": tag, "operationId": "listRolePermissionHistory", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [{"name": "roleKey", "in": "query", "schema": s_("string")}, lim],
+        "responses": {**jok("200", "Newest first", ref("RolePermissionEventList")), **forb, **err}}}
+    paths[base + "/assignments"] = {"get": {"tags": tag, "operationId": "getRoleAssignments", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [{"name": "subjectId", "in": "query", "required": True, "schema": s_("string")}],
+        "responses": {**jok("200", "Active roles", ref("RoleAssignments")), **bad, **forb, **err}}}
+    for op, name in (("grant", "grantRole"), ("revoke", "revokeRole")):
+        paths[base + "/assignments/" + op] = {"post": {"tags": tag, "operationId": name, "x-opes-product": prod, "security": sec, "description": adm + " Idempotent; appends an event only when the state changes. Never deletes.",
+            "requestBody": jbody("RoleAssignmentChange"), "responses": {**jok("200", "Active roles of the subject", ref("RoleAssignments")), **bad, **forb, **nf, **err}}}
+    paths[base + "/assignment-history"] = {"get": {"tags": tag, "operationId": "listRoleAssignmentHistory", "x-opes-product": prod, "security": sec, "description": adm,
+        "parameters": [{"name": "subjectId", "in": "query", "schema": s_("string")}, {"name": "roleKey", "in": "query", "schema": s_("string")}, lim], "responses": {**jok("200", "Newest first", ref("RoleAssignmentEventList")), **forb, **err}}}
+
+
 def typed_webhooks(paths, schemas):
     """Outbound webhooks (Pass 7.3, API as a product). Flag api.webhooks (default OFF => 404). Admin only (placeholder). The signing secret appears only in create/rotate responses."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1310,6 +1349,66 @@ def typed_migrations_5c(paths, schemas):
     route("/api/v1/workforce/migrations", "runWorkforceMigration", "workforce", "hr-payroll", "WorkforceMigrationRequest", "Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.")
     route("/api/v1/governance/migrations", "runGovernanceMigration", "governance", "platform-governance", "GovernanceMigrationRequest", "Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.")
     route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-messaging", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
+
+
+def typed_control_plane(paths, schemas):
+    """Platform control plane (module 85, D130-D134): tenants, subscriptions, provisioning, time-boxed impersonation. Product 'platform' (no API key access).
+    Tenant flag api.platform_admin (default OFF => 404) on the caller's tenant, then the platform_admin role (placeholder)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    cats = ["National Referral", "Regional Hospital", "District Hospital", "Sub-Divisional (CMA)", "Integrated Health Centre (CSI)", "Mobile Outreach Fleet", "Faith-Based Mission"]
+    sts = ["active", "suspended", "pending", "trial", "past_due", "deprovisioned"]
+    schemas["CpTenant"] = {"type": "object", "required": ["tenantId", "displayName", "demo", "facilityIds"], "properties": {"tenantId": s_("string"), "displayName": s_("string"), "demo": s_("boolean"),
+        "createdAt": s_("string", format="date-time"), "planId": nul("string"), "status": nul("string", enum=sts + [None]), "monthlyFeeXaf": nul("integer", format="int64", description="Whole XAF"),
+        "billingCycle": nul("string", enum=["monthly", "annual", None]), "legalEntity": nul("string"), "minsanteCode": nul("string"), "category": nul("string"), "region": nul("string"),
+        "district": nul("string"), "address": nul("string"), "bedCapacity": nul("integer"), "activeModules": arr(s_("string")), "facilityIds": arr(s_("string"))}}
+    schemas["CpTenantPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("CpTenant")), "nextCursor": nul("string")}}
+    schemas["CpProvisionRequest"] = {"type": "object", "required": ["tenantId", "displayName", "minsanteCode", "category", "region", "district", "address", "adminEmail", "adminName", "bedCapacity", "planId"],
+        "description": "No password is accepted or stored: the facility administrator identity is created in the identity provider. Tenant feature flags start OFF.",
+        "properties": {"tenantId": s_("string", pattern="^[a-z0-9][a-z0-9_-]{2,62}$"), "displayName": s_("string"), "demo": s_("boolean"), "facilityId": s_("string", description="Default 'main'"),
+        "facilityName": nul("string"), "facilityLevel": nul("string"), "legalEntity": nul("string"), "minsanteCode": s_("string", description="Unique (case-insensitive)"),
+        "category": s_("string", enum=cats), "region": s_("string"), "district": s_("string"), "address": s_("string"), "directorName": nul("string"), "directorEmail": nul("string"),
+        "directorPhone": nul("string"), "adminEmail": s_("string"), "adminName": s_("string"), "bedCapacity": s_("integer", minimum=0), "activeModules": arr(s_("string")),
+        "planId": s_("string"), "status": nul("string", enum=["active", "trial", "pending", None]), "monthlyFeeXaf": nul("integer", format="int64", minimum=0, description="Whole XAF. Required unless the plan has a configured price (no silent default)"),
+        "billingCycle": nul("string", enum=["monthly", "annual", None])}}
+    schemas["CpSubscriptionRequest"] = {"type": "object", "description": "At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept).", "properties": {"planId": nul("string"),
+        "status": nul("string", enum=sts + [None]), "monthlyFeeXaf": nul("integer", format="int64", minimum=0), "billingCycle": nul("string", enum=["monthly", "annual", None]), "reason": nul("string", maxLength=300)}}
+    schemas["CpPlan"] = {"type": "object", "required": ["id", "name"], "properties": {"id": s_("string"), "name": s_("string"), "monthlyFeeXaf": nul("integer", format="int64", description="null = not configured (owner decision); no price is shipped")}}
+    schemas["CpPlanPriceRequest"] = {"type": "object", "required": ["monthlyFeeXaf"], "properties": {"monthlyFeeXaf": s_("integer", format="int64", minimum=0)}}
+    schemas["CpMetrics"] = {"type": "object", "required": ["totalHospitals", "activeHospitals", "trialHospitals", "pastDueHospitals", "totalBeds", "totalMrrXaf"],
+        "description": "Port of getPlatformMetrics for stored fields; like TypeScript the fee total sums every non-deprovisioned tenant whatever its status (owner decision).",
+        "properties": {k: s_("integer", format="int64") for k in ["totalHospitals", "activeHospitals", "trialHospitals", "pastDueHospitals", "totalBeds", "totalMrrXaf"]}}
+    schemas["CpImpersonationRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=10, maxLength=300, description="Required"),
+        "ttlMinutes": nul("integer", minimum=1, description="Placeholder default 30, maximum 120; larger values are rejected, never clamped")}}
+    schemas["CpImpersonationGrant"] = {"type": "object", "required": ["sessionId", "tenantId", "startedAt", "expiresAt", "grantedRoles"], "properties": {"sessionId": s_("string"), "tenantId": s_("string"),
+        "startedAt": s_("string", format="date-time"), "expiresAt": s_("string", format="date-time"), "grantedRoles": arr(s_("string"))}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    who = "platform_admin only (placeholder role); MFA step-up needed to impersonate. "
+    base = "/api/v1/platform/control-plane"
+    paths[base + "/tenants"] = {
+        "get": {"tags": tag, "operationId": "listCpTenants", "x-opes-product": prod, "security": sec, "description": who + "Cross-tenant registry.", "parameters": cl, "responses": {**jok("200", "Page", ref("CpTenantPage")), **forb, **err}},
+        "post": {"tags": tag, "operationId": "provisionCpTenant", "x-opes-product": prod, "security": sec, "description": who + "Creates tenant, first facility, profile and subscription in one transaction; audited (FACILITY_PROVISIONED).",
+                 "requestBody": jbody("CpProvisionRequest"), "responses": {**jok("201", "Provisioned", ref("CpTenant")), **bad, **forb, **err}}}
+    paths[base + "/tenants/{id}"] = {"get": {"tags": tag, "operationId": "getCpTenant", "x-opes-product": prod, "security": sec, "description": who, "parameters": [pid], "responses": {**jok("200", "OK", ref("CpTenant")), **forb, **nf, **err}}}
+    paths[base + "/tenants/{id}/subscription"] = {"put": {"tags": tag, "operationId": "changeCpSubscription", "x-opes-product": prod, "security": sec,
+        "description": who + "Status change audited as STATUS_TOGGLED, plan/fee/cycle as SUBSCRIPTION_CHANGE. Replaces the TypeScript hard delete with the final 'deprovisioned' status.", "parameters": [pid],
+        "requestBody": jbody("CpSubscriptionRequest"), "responses": {**jok("200", "Updated", ref("CpTenant")), **bad, **forb, **nf, **err}}}
+    paths[base + "/plans"] = {"get": {"tags": tag, "operationId": "listCpPlans", "x-opes-product": prod, "security": sec, "description": who, "responses": {**jok("200", "Plans", arr(ref("CpPlan"))), **forb, **err}}}
+    paths[base + "/plans/{id}/price"] = {"put": {"tags": tag, "operationId": "setCpPlanPrice", "x-opes-product": prod, "security": sec, "description": who + "Owner configures the price (whole XAF); audited as CONFIG_UPDATED.",
+        "parameters": [pid], "requestBody": jbody("CpPlanPriceRequest"), "responses": {**jok("200", "Updated", ref("CpPlan")), **bad, **forb, **nf, **err}}}
+    paths[base + "/metrics"] = {"get": {"tags": tag, "operationId": "getCpMetrics", "x-opes-product": prod, "security": sec, "description": who, "responses": {**jok("200", "Metrics", ref("CpMetrics")), **forb, **err}}}
+    paths[base + "/tenants/{id}/impersonations"] = {"post": {"tags": tag, "operationId": "startCpImpersonation", "x-opes-product": prod, "security": sec,
+        "description": who + "Reason required, time-boxed. Writes the platform audit chain (CLINICAL_ACCESS) and the target tenant's own chain (IMPERSONATE_TENANT) before returning; the grant is not yet honoured by the request filter (owner decision).",
+        "parameters": [pid], "requestBody": jbody("CpImpersonationRequest"), "responses": {**jok("201", "Started", ref("CpImpersonationGrant")), **bad, **forb, **nf, **err}}}
+    paths[base + "/impersonations/{id}/end"] = {"post": {"tags": tag, "operationId": "endCpImpersonation", "x-opes-product": prod, "security": sec, "description": who + "Idempotent; only the administrator who started it.",
+        "parameters": [pid], "responses": {"200": {"description": "Ended"}, **forb, **nf, **err}}}
 
 
 def build():
@@ -1402,8 +1501,10 @@ def build():
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
     typed_api_keys(paths, schemas)
+    typed_roles(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
+    typed_control_plane(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
