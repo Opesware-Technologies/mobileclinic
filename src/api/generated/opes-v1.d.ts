@@ -3038,6 +3038,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/migrations/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runCashMigration
+         * @description Admin only. Whole XAF; ledger rebuilt; shift variance recomputed; counters raised past imported numbers.
+         */
+        post: operations["runCashMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runOperationsMigration
+         * @description Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.
+         */
+        post: operations["runOperationsMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runWorkforceMigration
+         * @description Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.
+         */
+        post: operations["runWorkforceMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runGovernanceMigration
+         * @description Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.
+         */
+        post: operations["runGovernanceMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runEngagementMigration
+         * @description Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.
+         */
+        post: operations["runEngagementMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -5207,7 +5307,8 @@ export interface components {
             runId: string;
             module: string;
             dryRun: boolean;
-            facilityId: string;
+            /** @description Null for tenant-wide imports (governance) */
+            facilityId: string | null;
             entities: components["schemas"]["ReconciliationEntityReport"][];
             /** @description True when every entity's counts add up and source and target checksums match */
             reconciled: boolean;
@@ -5898,6 +5999,87 @@ export interface components {
         };
         WebhookEventTypes: {
             eventTypes: string[];
+        };
+        CashMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Payer conventions, letters of guarantee (consumed total rebuilt as ONE ledger entry) and CLOSED cashier shifts; an open shift is rejected */
+            data: {
+                conventions?: Record<string, never>[];
+                letters?: Record<string, never>[];
+                shifts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+        };
+        OperationsMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Resources and bookings; an overlapping non-cancelled booking or an end before the start is rejected */
+            data: {
+                resources?: Record<string, never>[];
+                bookings?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+        };
+        WorkforceMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Staff records and payslips. Payslips are RECOMPUTED with the ported statutory rule and rejected on any mismatch; only drafts are imported */
+            data: {
+                staffEmployees?: Record<string, never>[];
+                payrollSlips?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+        };
+        GovernanceMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Tenant-wide governance data; every record of formTemplates with one id is one version of that form; change requests are imported as draft or pending only */
+            data: {
+                terminologyConcepts?: Record<string, never>[];
+                formTemplates?: Record<string, never>[];
+                workflowRules?: Record<string, never>[];
+                changeRequests?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        EngagementMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Templates and the SMS log; no imported log is ever 'delivered' (queued, or failed when the legacy record failed) */
+            data: {
+                notificationTemplates?: Record<string, never>[];
+                smsLogs?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
         };
         SyncChange: {
             opId: string;
@@ -11897,6 +12079,136 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runCashMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runOperationsMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperationsMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runWorkforceMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkforceMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runGovernanceMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GovernanceMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runEngagementMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngagementMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

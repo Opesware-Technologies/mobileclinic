@@ -246,6 +246,11 @@
         "eventType": "patient_engagement.notification.queued",
         "aggregateType": "notification",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "revenue_cycle": [
@@ -303,6 +308,11 @@
         "eventType": "revenue_cycle.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.cash_migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "hospital_operations": [
@@ -334,6 +344,11 @@
       {
         "eventType": "hospital_operations.booking.cancelled",
         "aggregateType": "booking",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
@@ -372,6 +387,11 @@
         "eventType": "workforce.payslip.dipe_declared",
         "aggregateType": "payslip",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "governance": [
@@ -408,6 +428,11 @@
       {
         "eventType": "governance.change_request.rolled_back",
         "aggregateType": "change_request",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
