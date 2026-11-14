@@ -5026,6 +5026,565 @@
         "summary": "getPublicHealthAlert"
       }
     },
+    "/api/v1/specialties/tb-dots-records": {
+      "get": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "listTbDotsRecords",
+        "x-opes-product": "specialty-programs",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "completed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TbDotsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTbDotsRecords"
+      },
+      "post": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "createTbDotsRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no edit, scoring or schedule (phase/GeneXpert/status are its literals verbatim).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TbDotsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TbDotsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createTbDotsRecord"
+      }
+    },
+    "/api/v1/specialties/tb-dots-records/{id}": {
+      "get": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "getTbDotsRecord",
+        "x-opes-product": "specialty-programs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TbDotsRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTbDotsRecord"
+      }
+    },
+    "/api/v1/specialties/migrations/tb-dots": {
+      "post": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "runTbDotsMigration",
+        "x-opes-product": "specialty-programs",
+        "description": "Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Patients resolve through patient_access and must belong to facilityId. enrolledAt is the import time.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TbDotsMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runTbDotsMigration"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "listEmergencyBroadcasts",
+        "x-opes-product": "emergency-response",
+        "description": "Newest first (history; the TypeScript kept only the last 30).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "acknowledged",
+                "resolved"
+              ]
+            }
+          },
+          {
+            "name": "codeType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "code_blue",
+                "code_red",
+                "code_yellow",
+                "code_black",
+                "code_pink",
+                "trauma"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcastPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEmergencyBroadcasts"
+      },
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "triggerEmergencyBroadcast",
+        "x-opes-product": "emergency-response",
+        "description": "Admin or clinician (placeholder). Starts active with the initiator as first acknowledger and the code's default checklist (TypeScript text, CLINICAL-REVIEW). Delivery stays 'queued'. Audited as UPDATE_SYSTEM_CONFIG.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyTriggerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Triggered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "triggerEmergencyBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "getEmergencyBroadcast",
+        "x-opes-product": "emergency-response",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmergencyBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "acknowledgeEmergencyBroadcast",
+        "x-opes-product": "emergency-response",
+        "description": "A responder already listed (same name) changes nothing; a new one is appended and the status becomes acknowledged. 409 when resolved.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyAcknowledgeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acknowledgeEmergencyBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "toggleEmergencyChecklistItem",
+        "x-opes-product": "emergency-response",
+        "description": "Flips the item (checking records who and when). Unknown item: 400 (the TypeScript ignored it). A retried Idempotency-Key does not flip it back.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyToggleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "toggleEmergencyChecklistItem"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "standDownEmergencyBroadcast",
+        "x-opes-product": "emergency-response",
+        "description": "Resolves the broadcast with who and when. 409 when already resolved.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyStandDownRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "standDownEmergencyBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/migrations/emergency-broadcasts": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "runEmergencyBroadcastMigration",
+        "x-opes-product": "emergency-response",
+        "description": "Admin only; flag api.hospital_operations. Idempotent (existing ids skipped). All records take facilityId; delivery is always queued; patient names and notes are never echoed in rejection reasons.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runEmergencyBroadcastMigration"
+      }
+    },
     "/api/v1/patient-engagement/messages": {
       "get": {
         "tags": [
@@ -19303,6 +19862,493 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "TbDotsRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "phase",
+          "geneXpertStatus"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "enrollmentDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Defaults to today (TypeScript)"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "Intensive (2HRZE)",
+              "Continuation (4HR)"
+            ]
+          },
+          "geneXpertStatus": {
+            "type": "string",
+            "enum": [
+              "MTB Detected / RIF Sensitive",
+              "Smear Negative / Clinical TB"
+            ]
+          },
+          "adherencePct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 100,
+            "description": "TypeScript default 100"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed"
+            ],
+            "default": "active"
+          }
+        }
+      },
+      "TbDotsRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "enrollmentDate",
+          "phase",
+          "geneXpertStatus",
+          "adherencePct",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "enrollmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "Intensive (2HRZE)",
+              "Continuation (4HR)"
+            ]
+          },
+          "geneXpertStatus": {
+            "type": "string",
+            "enum": [
+              "MTB Detected / RIF Sensitive",
+              "Smear Negative / Clinical TB"
+            ]
+          },
+          "adherencePct": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed"
+            ]
+          },
+          "enrolledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TbDotsRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TbDotsRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TbDotsMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy TB list (localStorage mobileemr_tb_dots_v1) under tbRecords",
+            "additionalProperties": true,
+            "properties": {
+              "tbRecords": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "EmergencyTriggerRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "codeType",
+          "title",
+          "location",
+          "initiatorName",
+          "initiatorRole"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "codeType": {
+            "type": "string",
+            "enum": [
+              "code_blue",
+              "code_red",
+              "code_yellow",
+              "code_black",
+              "code_pink",
+              "trauma"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1
+          },
+          "wardId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "initiatorName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "initiatorRole": {
+            "type": "string",
+            "minLength": 1
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EmergencyAcknowledgeRequest": {
+        "type": "object",
+        "required": [
+          "responderName",
+          "role"
+        ],
+        "properties": {
+          "responderName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "EmergencyToggleRequest": {
+        "type": "object",
+        "required": [
+          "responderName"
+        ],
+        "properties": {
+          "responderName": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "EmergencyStandDownRequest": {
+        "type": "object",
+        "required": [
+          "resolverName"
+        ],
+        "properties": {
+          "resolverName": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "EmergencyBroadcast": {
+        "type": "object",
+        "required": [
+          "id",
+          "codeType",
+          "title",
+          "location",
+          "initiatorName",
+          "initiatorRole",
+          "initiatedAt",
+          "status",
+          "acknowledgedBy",
+          "checklist",
+          "delivery",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "codeType": {
+            "type": "string",
+            "enum": [
+              "code_blue",
+              "code_red",
+              "code_yellow",
+              "code_black",
+              "code_pink",
+              "trauma"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "wardId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "initiatorName": {
+            "type": "string"
+          },
+          "initiatorRole": {
+            "type": "string"
+          },
+          "initiatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "acknowledged",
+              "resolved"
+            ]
+          },
+          "acknowledgedBy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "role",
+                "timestamp"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "timestamp": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "checked"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "checked": {
+                  "type": "boolean"
+                },
+                "checkedBy": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "checkedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivery": {
+            "type": "string",
+            "enum": [
+              "queued"
+            ],
+            "description": "Server-owned delivery state. Always 'queued': there is no push channel, so a broadcast is never reported as delivered"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EmergencyBroadcastPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyBroadcast"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EmergencyMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          },
+          "data": {
+            "type": "object",
+            "description": "Legacy broadcasts (localStorage mobileemr_emergency_broadcast_history, with the active one) under emergencyBroadcasts",
+            "additionalProperties": true,
+            "properties": {
+              "emergencyBroadcasts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
           }
         }
       },

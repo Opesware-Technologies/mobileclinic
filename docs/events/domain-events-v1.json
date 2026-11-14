@@ -239,6 +239,11 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "specialties.tb_dots.enrolled",
+        "aggregateType": "tb_dots_record",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "specialties.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
@@ -364,6 +369,26 @@
       {
         "eventType": "hospital_operations.booking.cancelled",
         "aggregateType": "booking",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.emergency_broadcast.triggered",
+        "aggregateType": "emergency_broadcast",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.emergency_broadcast.acknowledged",
+        "aggregateType": "emergency_broadcast",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.emergency_broadcast.checklist_toggled",
+        "aggregateType": "emergency_broadcast",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.emergency_broadcast.resolved",
+        "aggregateType": "emergency_broadcast",
         "schemaVersion": 1
       },
       {
