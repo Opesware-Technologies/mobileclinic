@@ -27,7 +27,7 @@ describe("OpenAPI v1 contract", () => {
   });
   it("lists are cursor-paginated", () => {
     for (const [p, v] of Object.entries<any>(spec.paths)) {
-      if (v.get && !p.endsWith("{id}") && p !== "/api/v1/sync/pull") {
+      if (v.get && !/\}$/.test(p) && p !== "/api/v1/sync/pull" && p !== "/api/v1/platform/api-flags") { // api-flags is a single-object read, not a list
         expect(v.get.parameters.map((x: any) => x.$ref)).toContain("#/components/parameters/Cursor");
       }
     }

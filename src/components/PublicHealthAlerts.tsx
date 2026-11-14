@@ -26,6 +26,9 @@ import {
 } from 'lucide-react';
 import { Language, PublicHealthAlert } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { createPublicHealthApi } from '../api/publicHealthApi';
+import { collectAll } from '../api/apiCommon';
 
 interface PublicHealthAlertsProps {
   language: Language;
@@ -35,9 +38,19 @@ interface PublicHealthAlertsProps {
 export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
   onDataMutated,
 }) => {
-  const [alerts, setAlerts] = useState<PublicHealthAlert[]>(() =>
+  const [offlineAlerts, setAlerts] = useState<PublicHealthAlert[]>(() =>
     offlineDb.getPublicHealthAlerts()
   );
+  // api.public_health ON => typed client; OFF => exactly the old offline path. Read errors: banner + offline copy.
+  const api = useModuleApi('public_health', createPublicHealthApi);
+  const read = useApiRead(api, async (a) =>
+    (await collectAll((cursor) => a.listPublicHealthAlerts({ cursor, limit: 200 }))).map((x): PublicHealthAlert => ({
+      id: x.id, title: x.title, category: x.category, severity: x.severity, publishedDate: x.publishedDate,
+      description: x.description, region: x.region ?? undefined, actionRequired: x.actionRequired ?? undefined,
+    })));
+  const alerts = read.items ?? offlineAlerts;
+  const idemWrite = useIdempotentWrite();
+  const [writeError, setWriteError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<
     'all' | 'epidemic' | 'vaccination' | 'ministry_notice'
   >('all');
@@ -76,9 +89,30 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
     (a) => a.severity === 'critical'
   ).length;
 
-  const handlePublishAlert = (e: React.FormEvent) => {
+  const handlePublishAlert = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newDescription.trim()) return;
+
+    if (api) {
+      const input = {
+        title: newTitle.trim(), category: newCategory, severity: newSeverity,
+        region: newRegion.trim() || 'National', description: newDescription.trim(),
+        actionRequired: newActionRequired.trim() || null,
+      };
+      try {
+        setWriteError(null);
+        const created = await idemWrite(input, (key) => api.createPublicHealthAlert(input, key));
+        read.reload();
+        setIsPublishModalOpen(false);
+        setNewTitle(''); setNewDescription(''); setNewActionRequired('');
+        setToastMessage(`Published advisory [${created.id.toUpperCase()}] to the server`);
+        setTimeout(() => setToastMessage(null), 4000);
+        onDataMutated?.();
+      } catch (err) {
+        setWriteError(problemMessage(err)); // visible; never falls back to the offline store
+      }
+      return;
+    }
 
     const created = offlineDb.createPublicHealthAlert({
       title: newTitle.trim(),
@@ -104,6 +138,12 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
   };
 
   const handleAcknowledgeProtocol = (alert: PublicHealthAlert) => {
+    if (api) {
+      // No server contract for acknowledgements yet: refused visibly instead of writing to the offline audit log.
+      setWriteError('Acknowledging a protocol is not available in server mode yet.');
+      setSelectedAlert(null);
+      return;
+    }
     if (!acknowledgedIds.includes(alert.id)) {
       setAcknowledgedIds((prev) => [...prev, alert.id]);
     }
@@ -124,6 +164,17 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
         <div className="fixed top-20 right-6 z-50 px-4 py-3 rounded-xl bg-teal-800 text-white border border-teal-600 shadow-lg flex items-center gap-2 text-xs font-bold">
           <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {read.loadError && (
+        <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+          Could not load alerts from the server: {read.loadError}. Showing the offline copy.
+        </div>
+      )}
+      {writeError && (
+        <div role="alert" className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">
+          {writeError}
         </div>
       )}
 

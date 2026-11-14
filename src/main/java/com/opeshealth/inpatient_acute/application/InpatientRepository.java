@@ -19,6 +19,9 @@ public interface InpatientRepository {
     Page<Bed> beds(String tenantId, String wardId, BedStatus status, Set<String> facilityScope, String cursor, int limit);
 
     void insertAdmission(String tenantId, Admission a);
+    /** Migration: writes the admission exactly as given (status, discharge fields) at version 1. */
+    void importAdmission(String tenantId, Admission a);
+    boolean bedLabelExists(String tenantId, String wardId, String label);
     Optional<Admission> findAdmission(String tenantId, String id, boolean forUpdate);
     boolean saveAdmission(String tenantId, Admission before, Admission after);
     Page<Admission> admissions(String tenantId, String patientId, AdmissionStatus status, Set<String> facilityScope, String cursor, int limit);

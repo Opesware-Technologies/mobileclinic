@@ -48,6 +48,8 @@ import {
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+import { useDiagnosticsSource, isCriticalOrder } from '../api/diagnosticsSource';
+import { toProblemInfo } from '../api/apiCommon';
 
 interface LabManagementDashboardProps {
   language: Language;
@@ -191,9 +193,25 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   const [collectorName, setCollectorName] = useState(currentUser?.fullName || 'Phlebotomist / Nurse');
   const [containerBarcode, setContainerBarcode] = useState('');
 
-  const labOrders = offlineDb.getLabOrders();
-  const patients = offlineDb.getPatients();
-  const radiologyStudies = offlineDb.getRadiologyStudies();
+  // DataSource switch: flag api.diagnostics OFF => source rows are null and the old offline path below is untouched.
+  const source = useDiagnosticsSource();
+  const apiMode = source.mode === 'api';
+  const [actionError, setActionError] = useState<string | null>(null);
+  /** Runs an API write; the error is shown (never a silent offline fallback). Resolves true on success. */
+  const runApiWrite = async (label: string, fn: () => Promise<unknown>): Promise<boolean> => {
+    try {
+      await fn();
+      setActionError(null);
+      onDataMutated?.();
+      return true;
+    } catch (err) {
+      setActionError(`${label}: ${toProblemInfo(err).message}`);
+      return false;
+    }
+  };
+  const labOrders: Array<ReturnType<typeof offlineDb.getLabOrders>[number] & { hasCriticalResult?: boolean }> = source.labOrders ?? offlineDb.getLabOrders();
+  const patients = apiMode ? [] : offlineDb.getPatients();
+  const radiologyStudies: Array<RadiologyStudy & { patientName?: string }> = source.radiologyStudies ?? offlineDb.getRadiologyStudies();
 
   // Statistics calculation
   const stats = useMemo(() => {
@@ -203,9 +221,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
       (o) => o.specimenStatus === 'collected' || o.specimenStatus === 'received' || o.specimenStatus === 'processing'
     ).length;
     const completed = labOrders.filter((o) => o.status === 'completed').length;
-    const criticalFlags = labOrders.filter((o) =>
-      o.results?.some((r) => r.flag === 'critical')
-    ).length;
+    const criticalFlags = labOrders.filter((o) => isCriticalOrder(o)).length;
 
     return { total, pendingCollection, inProcessing, completed, criticalFlags };
   }, [labOrders]);
@@ -241,7 +257,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
       } else if (selectedStatusTab === 'completed') {
         matchesStatus = order.status === 'completed';
       } else if (selectedStatusTab === 'critical') {
-        matchesStatus = !!order.results?.some((r) => r.flag === 'critical');
+        matchesStatus = isCriticalOrder(order);
       }
 
       return matchesSearch && matchesCategory && matchesUrgency && matchesStatus;
@@ -270,6 +286,15 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   const handleCreateRadiologyOrder = (e: React.FormEvent) => {
     e.preventDefault();
     if (!radPatientId || !radBodyPart.trim()) return;
+    if (apiMode) {
+      if (radFindings.trim() || radInterpretation.trim()) {
+        setActionError('Findings and interpretation cannot be sent with the order in server mode: order the study, then use "Record Radiology Report".');
+        return;
+      }
+      void runApiWrite('Radiology order was not placed', () => source.orderRadiology({ patientId: radPatientId.trim(), studyType: radType, bodyPart: radBodyPart.trim() }))
+        .then((ok) => { if (ok) setIsRadiologyOrderOpen(false); });
+      return;
+    }
     offlineDb.orderRadiology({
       patientId: radPatientId,
       type: radType,
@@ -286,6 +311,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   const handleSaveRadiologyReport = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingRadStudy) return;
+    if (apiMode) {
+      void runApiWrite('Radiology report was not saved', () => source.completeRadiology(editingRadStudy.id, radFindings.trim(), radInterpretation.trim()))
+        .then((ok) => { if (ok) setEditingRadStudy(null); });
+      return;
+    }
     offlineDb.updateRadiologyStudy(
       editingRadStudy.id,
       radFindings.trim(),
@@ -299,6 +329,18 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   const handleCreateOrder = (e: React.FormEvent) => {
     e.preventDefault();
     if (!orderPatientId) return;
+    if (apiMode) {
+      void runApiWrite('Lab order was not placed', () => source.orderLab({
+        patientId: orderPatientId.trim(),
+        testCategory: orderCategory,
+        testName: orderTestName,
+        specimenType: orderSpecimenType,
+        urgency: orderUrgency,
+        clinicalIndication: orderIndication || null,
+        requestedBy: currentUser?.fullName || null,
+      })).then((ok) => { if (ok) { setIsOrderModalOpen(false); setOrderIndication(''); } });
+      return;
+    }
     const patient = patients.find((p) => p.id === orderPatientId);
     if (!patient) return;
 
@@ -331,6 +373,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   // Confirm Specimen Collection
   const handleConfirmCollection = () => {
     if (!collectingOrder) return;
+    if (apiMode) {
+      void runApiWrite('Specimen collection was not saved', () => source.updateSpecimen(collectingOrder.id, 'collected', `Collected by ${collectorName} [Barcode: ${containerBarcode}]`))
+        .then((ok) => { if (ok) setCollectingOrder(null); });
+      return;
+    }
     offlineDb.updateSpecimenStatus(
       collectingOrder.id,
       'collected',
@@ -342,6 +389,10 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
   // Transition from Collected to Received
   const handleReceiveInLab = (order: LabOrderRequest) => {
+    if (apiMode) {
+      void runApiWrite('Specimen receipt was not saved', () => source.updateSpecimen(order.id, 'received', 'Accepted by Central Lab Bench'));
+      return;
+    }
     offlineDb.updateSpecimenStatus(order.id, 'received', `Accepted by Central Lab Bench`);
     onDataMutated?.();
   };
@@ -403,6 +454,12 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
     e.preventDefault();
     if (!recordingOrder) return;
 
+    if (apiMode) {
+      void runApiWrite('Results were not saved', () => source.recordResults(recordingOrder.id, resultItems, interpretationText, technicianName))
+        .then((ok) => { if (ok) setRecordingOrder(null); });
+      return;
+    }
+
     offlineDb.recordLabResult(
       recordingOrder.id,
       resultItems,
@@ -417,6 +474,17 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {source.loadError && (
+        <div role="alert" className="p-3 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
+          Could not load lab and radiology data from the server ({source.loadError}). Showing the offline copy, which may be out of date.
+        </div>
+      )}
+      {actionError && (
+        <div role="alert" className="fixed top-4 inset-x-4 z-[60] p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 text-xs font-bold shadow-lg flex items-start justify-between gap-3">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} aria-label="Dismiss error" className="shrink-0 cursor-pointer">x</button>
+        </div>
+      )}
       {/* Top Banner & Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div>
@@ -466,7 +534,8 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
           <button
             onClick={() => {
-              if (patients.length > 0) setOrderPatientId(patients[0].id);
+              if (apiMode) setOrderPatientId(''); // no hard-coded patient in server mode
+              else if (patients.length > 0) setOrderPatientId(patients[0].id);
               setIsOrderModalOpen(true);
             }}
             className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-xs transition flex items-center gap-2 cursor-pointer active:scale-95"
@@ -683,7 +752,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                     </tr>
                   ) : (
                     filteredOrders.map((order) => {
-                      const hasCritical = order.results?.some((r) => r.flag === 'critical');
+                      const hasCritical = isCriticalOrder(order);
                       return (
                         <tr
                           key={order.id}
@@ -828,6 +897,20 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                                 </button>
                               )}
 
+                              {apiMode && (order.status === 'pending' || order.status === 'in_progress') && (
+                                <button
+                                  onClick={() => {
+                                    const reason = window.prompt('Reason for cancelling this lab order (optional):');
+                                    if (reason === null) return;
+                                    void runApiWrite('Lab order was not cancelled', () => source.cancelLab(order.id, reason.trim() || undefined));
+                                  }}
+                                  className="px-2.5 py-1.5 border border-rose-300 text-rose-700 hover:bg-rose-50 rounded-lg text-xs font-bold transition cursor-pointer"
+                                  title="Cancel lab order"
+                                >
+                                  Cancel
+                                </button>
+                              )}
+
                               {order.status === 'completed' && (
                                 <>
                                   <button
@@ -872,7 +955,8 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
             </div>
             <button
               onClick={() => {
-                if (patients.length > 0) setRadPatientId(patients[0].id);
+                if (apiMode) setRadPatientId('');
+                else if (patients.length > 0) setRadPatientId(patients[0].id);
                 setIsRadiologyOrderOpen(true);
               }}
               className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
@@ -923,7 +1007,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                           {study.type.toUpperCase()} · {study.bodyPart}
                         </h4>
                         <p className="text-xs font-bold text-teal-700 dark:text-teal-400">
-                          {pat?.fullName || 'Patient Record'} ({pat?.clinicNumber})
+                          {pat?.fullName || study.patientName || 'Patient Record'} ({pat?.clinicNumber})
                         </p>
                         <span className="text-[10px] text-slate-400 font-mono">
                           Ordered: {new Date(study.orderedAt).toLocaleDateString()}
@@ -988,6 +1072,15 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                       Patient *
                     </label>
+                    {apiMode ? (
+                      <input
+                        aria-label="Radiology patient ID"
+                        value={radPatientId}
+                        onChange={(e) => setRadPatientId(e.target.value)}
+                        placeholder="Patient ID from the patient registry"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      />
+                    ) : (
                     <select
                       value={radPatientId}
                       onChange={(e) => setRadPatientId(e.target.value)}
@@ -999,6 +1092,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                         </option>
                       ))}
                     </select>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -1148,6 +1242,16 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
                   Select Patient *
                 </label>
+                {apiMode ? (
+                  <input
+                    aria-label="Patient ID"
+                    value={orderPatientId}
+                    onChange={(e) => setOrderPatientId(e.target.value)}
+                    required
+                    placeholder="Patient ID from the patient registry"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                  />
+                ) : (
                 <select
                   value={orderPatientId}
                   onChange={(e) => setOrderPatientId(e.target.value)}
@@ -1160,6 +1264,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                     </option>
                   ))}
                 </select>
+                )}
               </div>
 
               {/* Standard Test Presets Picker */}

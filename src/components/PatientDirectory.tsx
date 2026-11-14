@@ -54,6 +54,10 @@ import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
 import { CameraBarcodeScannerModal } from './CameraBarcodeScannerModal.tsx';
 import { PatientHistoryPdfModal } from './PatientHistoryPdfModal.tsx';
 import { PatientOverview } from './PatientOverview.tsx';
+import { usePatientDirectorySource } from '../api/patientDataSource';
+import { useOutpatientApi } from '../api/outpatientDataSource';
+import { toProblemInfo } from '../api/apiCommon';
+import { ClinicNumberSettings } from './ClinicNumberSettings.tsx';
 
 interface PatientDirectoryProps {
   language: Language;
@@ -73,7 +77,10 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   const t = translations[language];
 
   // Raw data from SQLite engine
-  const patients = offlineDb.getPatients();
+  // DataSource switch: offline engine unless api.patient_access is ON for the tenant (default OFF).
+  const dataSource = usePatientDirectorySource();
+  const outpatientApi = useOutpatientApi();
+  const patients = dataSource.patients ?? offlineDb.getPatients();
   const encounters = offlineDb.getEncounters();
   const followups = offlineDb.getFollowUps();
   const preconsultQueue = offlineDb.getPreconsultQueue();
@@ -118,6 +125,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
   // Notification state
   const [notification, setNotification] = useState<string | null>(null);
+  const [apiWriteError, setApiWriteError] = useState<string | null>(null);
 
   const handlePatientDetectedFromBarcode = (patient: Patient) => {
     setSearchQuery(patient.clinicNumber);
@@ -172,6 +180,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   };
 
   const handleExecuteBulkDelete = () => {
+    if (dataSource.mode === 'api') {
+      // Patients live on the server now; removal is replaced by archiving (not in this slice). Never touch the offline copy.
+      setShowBulkDeleteModal(false);
+      setApiWriteError('Deleting patients is not available while the server patient API is on. Records are archived with a reason instead (coming in a later release).');
+      return;
+    }
     const ids = Array.from(selectedPatientIds);
     const res = offlineDb.deletePatients(ids);
     setSelectedPatientIds(new Set());
@@ -185,8 +199,36 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     }, 4500);
   };
 
-  const handleExecuteBulkFollowUp = (e: React.FormEvent) => {
+  const handleExecuteBulkFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (outpatientApi) {
+      // api.outpatient_clinical ON: the campaign is created by the server; an error is shown and nothing is written offline.
+      // (The bulk endpoint takes no Idempotency-Key: check the follow-up list before submitting again after an error.)
+      try {
+        const res = await outpatientApi.bulkAssignFollowUps({
+          patientIds: Array.from(selectedPatientIds),
+          dueDate: bulkFollowUpDate,
+          reason: bulkFollowUpReason.trim(),
+          assignedStaff: bulkFollowUpStaff,
+          groupName: bulkGroupName.trim() || null,
+          note: bulkFollowUpNote.trim() || null,
+        });
+        setSelectedPatientIds(new Set());
+        setShowBulkFollowUpModal(false);
+        onDataMutated();
+        setNotification(`Bulk assignment complete: ${res.items.length} follow-ups created (Due: ${bulkFollowUpDate}).`);
+        setTimeout(() => setNotification(null), 4500);
+      } catch (err) {
+        setShowBulkFollowUpModal(false);
+        setApiWriteError(`Follow-up campaign was not saved: ${toProblemInfo(err).message}`);
+      }
+      return;
+    }
+    if (dataSource.mode === 'api') {
+      setShowBulkFollowUpModal(false);
+      setApiWriteError('Follow-up campaigns are not yet connected to the server API; nothing was saved.');
+      return;
+    }
     const ids = Array.from(selectedPatientIds);
     const res = offlineDb.bulkAssignFollowUp(ids, {
       dueDate: bulkFollowUpDate,
@@ -495,6 +537,32 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     e.preventDefault();
     if (!newName.trim()) return;
 
+    if (dataSource.mode === 'api') {
+      // API mode: the server assigns the clinic number. A failure is shown and NEVER falls back to the offline engine.
+      setApiWriteError(null);
+      dataSource
+        .register({
+          fullName: newName.trim(),
+          age: Number(newAge) || 30,
+          gender: newGender,
+          phone: newPhone.trim(),
+          village: newVillage.trim(),
+          emergencyContact: newEmergencyContact.trim() || undefined,
+          knownAllergies: newAllergies.split(',').map((s) => s.trim()).filter(Boolean),
+          chronicConditions: newConditions.split(',').map((s) => s.trim()).filter(Boolean),
+        })
+        .then((created) => {
+          setShowNewPatientModal(false);
+          setNewName('');
+          setNewAllergies('');
+          setNewConditions('');
+          setNotification(`Patient registered: ${created.fullName} (${created.clinicNumber})`);
+          setTimeout(() => setNotification(null), 3500);
+        })
+        .catch((err) => setApiWriteError(toProblemInfo(err).message));
+      return;
+    }
+
     const allergiesArr = newAllergies
       .split(',')
       .map((s) => s.trim())
@@ -638,7 +706,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
           <button
             type="button"
-            onClick={() => setShowNewPatientModal(true)}
+            onClick={() => { setApiWriteError(null); setShowNewPatientModal(true); }}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
@@ -653,6 +721,21 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           <CheckCircle className="w-4 h-4 text-teal-600 shrink-0" />
           <span>{notification}</span>
         </div>
+      )}
+
+      {apiWriteError && !showNewPatientModal && (
+        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
+          <span>{apiWriteError}</span>
+          <button type="button" onClick={() => setApiWriteError(null)} className="font-semibold underline">Dismiss</button>
+        </div>
+      )}
+      {dataSource.mode === 'api' && dataSource.loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+          Could not load patients from the server ({dataSource.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
+      {dataSource.mode === 'api' && dataSource.api && offlineDb.getCurrentUser().role === 'admin' && (
+        <ClinicNumberSettings api={dataSource.api} />
       )}
 
       {/* Metrics Stat Strip */}
@@ -1758,6 +1841,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {apiWriteError && (
+              <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+                {apiWriteError}
+              </div>
+            )}
 
             <form onSubmit={handleRegisterNewPatient} className="space-y-4 text-xs">
               <div>

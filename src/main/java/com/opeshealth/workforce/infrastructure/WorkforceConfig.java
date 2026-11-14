@@ -3,6 +3,7 @@ package com.opeshealth.workforce.infrastructure;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.workforce.application.ShiftService;
 import com.opeshealth.workforce.application.StaffService;
 import com.opeshealth.workforce.application.WorkforceEvents;
 import com.opeshealth.workforce.application.WorkforceRepository;
@@ -32,5 +33,7 @@ public class WorkforceConfig {
 
     @Bean
     StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new StaffService(tx, repo, events, idem, clock); }
-}
 
+    @Bean
+    ShiftService shiftService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new ShiftService(tx, repo, events, idem, clock); }
+}

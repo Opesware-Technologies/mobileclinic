@@ -4,6 +4,8 @@ import com.opeshealth.patient_access.application.PatientService;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.governance.application.AuditRepository;
+import com.opeshealth.governance.application.AuditService;
 import com.opeshealth.governance.application.FormService;
 import com.opeshealth.governance.application.GovernanceService;
 import com.opeshealth.governance.application.PatientDirectory;
@@ -34,6 +36,12 @@ public class GovernanceConfig {
             com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
         return new com.opeshealth.governance.application.GovernanceMigrationService(tx, repo, events, runs, clock);
     }
+
+    @Bean AuditRepository auditRepository(JdbcTemplate jdbc) { return new JdbcAuditRepository(jdbc); }
+
+    /** The reusable audit port other modules inject ({@code AuditTrail}). */
+    @Bean
+    AuditService auditService(TenantScopedTransactions tx, AuditRepository repo, Clock clock) { return new AuditService(tx, repo, clock); }
 
     @Bean
     FormService formService(TenantScopedTransactions tx, GovernanceRepository repo, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock) {
