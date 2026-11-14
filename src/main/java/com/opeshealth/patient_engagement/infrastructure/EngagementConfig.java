@@ -42,9 +42,9 @@ public class EngagementConfig {
     /** Sync handler: the same service joined to the sync batch's transaction (see CallerTransaction). */
     @Bean
     com.opeshealth.platform.application.EntitySyncHandler chatMessageSyncHandler(EngagementRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir, EngagementEvents events, IdempotencyKeys idem, Clock clock,
-                                                                                 tools.jackson.databind.json.JsonMapper mapper) {
+                                                                                 tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.patient_engagement.infrastructure.sync.EngagementSyncHandlers.of(new EngagementService(joined, repo, dir, events, idem, clock), mapper).get(0);
+        return com.opeshealth.patient_engagement.infrastructure.sync.EngagementSyncHandlers.of(new EngagementService(joined, repo, dir, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc)).get(0);
     }
 }
 

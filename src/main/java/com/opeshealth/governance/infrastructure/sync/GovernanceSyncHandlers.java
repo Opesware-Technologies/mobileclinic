@@ -23,18 +23,20 @@ public final class GovernanceSyncHandlers {
     /** Wire format of a synced submission (the REST path carries formId in the URL; offline it is part of the payload). */
     public record SubmissionPayload(String formId, String patientId, Map<String, Object> values) {}
 
-    public static List<EntitySyncHandler> of(FormService forms, JsonMapper mapper) { return List.of(new SubmissionHandler(forms, mapper)); }
+    public static List<EntitySyncHandler> of(FormService forms, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { return List.of(new SubmissionHandler(forms, mapper, flags)); }
 
     static final class SubmissionHandler implements EntitySyncHandler {
         private final FormService forms;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        SubmissionHandler(FormService forms, JsonMapper mapper) { this.forms = forms; this.mapper = mapper; }
+        SubmissionHandler(FormService forms, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.forms = forms; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "form_submission"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.governance");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("clinical records cannot be deleted");
             SubmissionPayload in = SyncPayloads.parse(mapper, c.payloadJson(), SubmissionPayload.class);
             if (in.formId() == null || in.formId().isBlank()) throw new SyncRejectedException("formId is required");

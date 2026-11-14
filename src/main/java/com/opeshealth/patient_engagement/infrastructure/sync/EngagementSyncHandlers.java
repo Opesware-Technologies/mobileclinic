@@ -20,18 +20,20 @@ import tools.jackson.databind.json.JsonMapper;
 public final class EngagementSyncHandlers {
     private EngagementSyncHandlers() {}
 
-    public static List<EntitySyncHandler> of(EngagementService service, JsonMapper mapper) { return List.of(new ChatMessageHandler(service, mapper)); }
+    public static List<EntitySyncHandler> of(EngagementService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { return List.of(new ChatMessageHandler(service, mapper, flags)); }
 
     static final class ChatMessageHandler implements EntitySyncHandler {
         private final EngagementService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        ChatMessageHandler(EngagementService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        ChatMessageHandler(EngagementService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "chat_message"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.patient_engagement");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("chat messages are append-only and cannot be deleted");
             MessageRequest in = SyncPayloads.parse(mapper, c.payloadJson(), MessageRequest.class);
             // the change's facility (already access-checked by SyncService) wins over a payload facility so a message cannot be filed elsewhere
