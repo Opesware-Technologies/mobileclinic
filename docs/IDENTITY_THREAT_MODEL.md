@@ -17,6 +17,6 @@ Trust boundaries: browser or device (untrusted) | Firebase Auth and Google JWKS 
 | T9 | DoS | JWKS fetch on every request | Nimbus caches the key set; no network in tests | design |
 | T10 | Info disclosure | Token or claims logged | not logged by this code; 401/403 banner stores status/path only | review |
 | T11 | Config | Firebase mode without a project id, or permit-all in prod | startup fails; preflight script flags `disabled` mode | validator test; scripts/preflight-check.sh |
-| T12 | Provisioning | Wrong or stale membership in claims | claims set only by server-side provisioning | NOT IMPLEMENTED (needs live Admin SDK), see decision doc |
+| T12 | Provisioning | Wrong or stale membership in claims | authoritative `user_memberships` + role assignments; claims derived server-side only; suspend yields empty disabled claims; unique identity per tenant | UserMembershipTest; the Admin SDK publisher is NOT implemented (needs live credentials) |
 
 Residual risks to accept or fix before launch: T5 (revocation latency), T12 (provisioning), JWKS availability (fail closed: no key means no access).

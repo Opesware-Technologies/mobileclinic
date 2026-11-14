@@ -22,7 +22,7 @@ Recommendation: A for the 3 month, 4 clinic trial (least moving parts), with B o
 - Startup fails closed in firebase mode without `opes.security.firebase-project-id`.
 
 ## Still to do (not done, needs owner input or a live project)
-1. Provisioning: a server-side step that sets the custom claims (Admin SDK) from an authoritative user to tenant to facility membership record. The control plane (V1070) and role catalogue (V1087) are the natural source; the Admin SDK call itself needs live credentials and is therefore NOT implemented here.
+1. Provisioning: the authoritative membership record, its admin API and the server-side claim derivation now EXIST (D232: `/api/v1/platform/user-memberships`, `GET .../claims`). What is NOT done is the last hop: a `ClaimsPublisher` adapter that calls the Firebase Admin SDK to set the custom claims. It needs live credentials, so the default adapter publishes nothing and says so (`published=false`).
 2. Revocation policy and refresh behaviour for offline devices (see threat model T5).
 3. Frontend: attach `Authorization: Bearer <Firebase ID token>` in the typed client (the 401/403 banner from #96 already surfaces refusals).
 4. Role mapping per module (docs/ROLE_MIGRATION_PLAN.md).
