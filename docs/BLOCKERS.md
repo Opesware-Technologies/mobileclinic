@@ -24,6 +24,8 @@ patient_access `PatientService.summary` opens its own transaction; an exception 
 - E2E-4: the OpenAPI document declares 4 research `export-jobs` operations (D49 placeholder) that no controller implements: callers get 404 for every tenant.
 - (7B, D192) `GET /api/v1/platform/api-flags` (ApiFlagsController.MODULES) does not report `platform_admin`, `keys`, `webhooks`; the frontend switches for the control plane, API keys and webhooks therefore always resolve OFF. Needs a backend change (add the three keys). Coordinator informed.
 - (7B) `/api/v1/research-ctms/deid-exports` is not in openapi/opes-v1.json on main: the de-identified export screen (7B item 4) cannot be switched until the endpoint lands.
+- (7C) Sync review queue: the API exposes only `/api/v1/sync/push` and `/api/v1/sync/pull`; there are no review-queue endpoints, so SyncHealthMonitor/SyncQueueDashboard were not switched.
+- (7D, D229) SaasProgressAuditor server counters need a per-module counts/summary endpoint; none exists (list endpoints return pages without totals).
 
 - (6J, D213) Legacy offline-state collections (`src/db/offlineSqlEngine.ts` state) with NO typed Java home, so no importer can be built yet. Each needs an owner-owned module or decision first:
   - `pharmacyRecords` (IngestedPharmacyRecord: raw identified dispensation feed incl. patient demographics for research ingestion). There's no target table, and it is PHI egress territory; needs the research ingestion design and de-identification policy.
