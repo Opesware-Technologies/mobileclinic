@@ -78,6 +78,7 @@ public class AuditService implements AuditTrail {
         requireRole(ctx, chain == Chain.TENANT ? READ_ROLES : PLATFORM_READ_ROLES);
         if (chain == Chain.TENANT && !ctx.allowedFacilityIds().contains(TenantContext.ALL_FACILITIES)) throw new GovernanceException(Kind.FACILITY_FORBIDDEN, "verification needs access to every facility");
         return tx.execute(ctx, () -> {
+            repo.lockHead(ctx.tenantId(), chain); // same lock appenders take: consistent view of chain and head
             String prev = AuditEntries.GENESIS_HASH;
             long expectedSeq = 1, count = 0;
             while (true) {

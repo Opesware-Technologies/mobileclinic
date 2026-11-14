@@ -26,6 +26,6 @@ public final class AiPorts {
         Optional<AiDecisionRow> find(String tenantId, UUID auditId);
 
         /** Newest first; {@code before} is the createdAt of the last row of the previous page (null = first page). */
-        List<AiDecisionRow> list(String tenantId, String humanDecision, Instant before, int limit);
+        List<AiDecisionRow> list(String tenantId, String humanDecision, Instant before, java.util.UUID beforeId, int limit);
     }
 }

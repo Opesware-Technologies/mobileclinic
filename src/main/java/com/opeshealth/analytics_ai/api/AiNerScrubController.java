@@ -102,14 +102,15 @@ public class AiNerScrubController {
         requireRole(ctx, READ_ROLES);
         if (humanDecision != null && !humanDecision.equals("PENDING_HUMAN_REVIEW") && !AiNerScrubService.DECISIONS.contains(humanDecision)) throw new DocumentStoreException(Kind.INVALID, "invalid humanDecision");
         java.time.Instant before = null;
+        UUID beforeId = null;
         if (cursor != null && !cursor.isBlank()) {
-            try { before = java.time.Instant.parse(cursor); } catch (java.time.format.DateTimeParseException e) { throw new DocumentStoreException(Kind.INVALID, "invalid cursor"); }
+            try { int bar = cursor.indexOf('|'); before = java.time.Instant.parse(cursor.substring(0, bar)); beforeId = UUID.fromString(cursor.substring(bar + 1)); } catch (RuntimeException e) { throw new DocumentStoreException(Kind.INVALID, "invalid cursor"); }
         }
         int n = Math.max(1, Math.min(limit, 200));
-        var rows = new java.util.ArrayList<>(audit.list(ctx.tenantId(), humanDecision, before, n + 1));
+        var rows = new java.util.ArrayList<>(audit.list(ctx.tenantId(), humanDecision, before, beforeId, n + 1));
         String next = null;
-        if (rows.size() > n) { rows = new java.util.ArrayList<>(rows.subList(0, n)); next = rows.get(n - 1).createdAt().toString(); }
-        return new DecisionPage(rows.stream().map(AiNerScrubController::view).toList(), next);
+        if (rows.size() > n) { rows = new java.util.ArrayList<>(rows.subList(0, n)); next = rows.get(n - 1).createdAt() + "|" + rows.get(n - 1).auditId(); }
+        return new DecisionPage(rows.stream().filter(r -> ctx.canAccessFacility(r.facilityId())).map(AiNerScrubController::view).toList(), next);
     }
 
     @GetMapping("/ai-decisions/{id}")
@@ -118,6 +119,6 @@ public class AiNerScrubController {
         requireRole(ctx, READ_ROLES);
         UUID uuid;
         try { uuid = UUID.fromString(id); } catch (IllegalArgumentException e) { throw new DocumentStoreException(Kind.NOT_FOUND, "AI decision not found"); }
-        return audit.find(ctx.tenantId(), uuid).map(AiNerScrubController::view).orElseThrow(() -> new DocumentStoreException(Kind.NOT_FOUND, "AI decision not found"));
+        return audit.find(ctx.tenantId(), uuid).filter(r -> ctx.canAccessFacility(r.facilityId())).map(AiNerScrubController::view).orElseThrow(() -> new DocumentStoreException(Kind.NOT_FOUND, "AI decision not found"));
     }
 }

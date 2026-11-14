@@ -56,9 +56,9 @@ public class JdbcAiAudit implements AiAuditPort {
     }
 
     @Override
-    public List<AiDecisionRow> list(String tenantId, String humanDecision, Instant before, int limit) {
+    public List<AiDecisionRow> list(String tenantId, String humanDecision, Instant before, UUID beforeId, int limit) {
         return tx.execute(sys(tenantId), () -> jdbc.query("select " + COLS + " from analytics_ai.ai_decision_audit_log where tenant_id = ? and (?::text is null or human_decision = ?) "
-                + "and (?::timestamptz is null or created_at < ?) order by created_at desc, audit_id desc limit ?", MAP, tenantId, humanDecision, humanDecision,
-                before == null ? null : Timestamp.from(before), before == null ? null : Timestamp.from(before), limit));
+                + "and (?::timestamptz is null or (created_at, audit_id) < (?::timestamptz, ?::uuid)) order by created_at desc, audit_id desc limit ?", MAP, tenantId, humanDecision, humanDecision,
+                before == null ? null : Timestamp.from(before), before == null ? null : Timestamp.from(before), beforeId == null ? null : beforeId.toString(), limit));
     }
 }
