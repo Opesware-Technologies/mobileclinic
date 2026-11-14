@@ -27,3 +27,12 @@ Scope: `src/main/java/com/opeshealth/**` (excluding the legacy `mobileclinic` pa
 
 ## Addendum: audit-chain legacy import (D212, reviewed in D234)
 Result: canonicalisation unambiguous; `appendLegacy` is package-private and uses the locked live append path; the importing admin was not in the chain, now is (live `IMPORT_DATA` / `SCHEMA_MIGRATION` marker per real run). Residual: historical timestamps are not monotonic with seq; legacy content authenticity is unverifiable. Severity: low after the fix.
+## Addendum 8A part 2 (2026-11-14): membership-enforced identity bridge (D237-D249)
+| # | Area | Finding | Sev | Status |
+|---|------|---------|-----|--------|
+| 15 | Finding 1 follow-up | Permit-all (`opes.security.mode` other than keycloak/firebase) now refuses to start under profiles prod/production/staging/preprod (`ProductionSecurityGuard`), and `scripts/preflight-check.sh` fails unless the overlay pins a verified-bearer mode, the guard is wired and `anyRequest().permitAll()` exists only in the legacy branch. The unprofiled local default is still permit-all (demo). | H | Mitigated for production profiles; owner still must run preflight in the pipeline |
+| 16 | Token acceptance (bridge verifier) | See `docs/IDENTITY_THREAT_MODEL.md` part 2, M1-M11: alg allow-list, header hygiene, pinned issuer/audience, bounded time, JWKS fail-closed with a host allow-list. 36 unit tests with synthetic keys, mutation-checked. | - | OK, not proven against a real provider (R8) |
+| 17 | Tenant binding (membership mode) | Tenant/facilities/roles from `platform.user_memberships` only, per request (M12-M20); RLS read+write; pre-tenant lookup exposes one row (accepted R6). | - | OK |
+| 18 | New unauthenticated route | `POST /api/v1/platform/identity/token-exchange` exists and is open ONLY with `exchange.enabled=true`; it accepts nothing but a verifiable upstream token. No rate limit (R9). | M | Open if option B is chosen |
+| 19 | Shared secret | Option B signs with an HMAC secret from configuration. | M | Open if option B is chosen: move to an asymmetric KMS key |
+| 20 | Claim mode (D230-D232) | Findings of the threat model 2.5. F1: the `roles` claim would carry catalogue keys the converter drops (left to the coordinator). F2 facility ids not checked for existence and F3 JWKS host not allow-listed in code: fixed in this PR. | M | F1 open (coordinator); F2, F3 fixed |

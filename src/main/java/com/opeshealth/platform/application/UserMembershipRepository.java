@@ -17,4 +17,7 @@ public interface UserMembershipRepository {
     boolean update(Membership before, String displayName, String status, List<String> facilityIds, Instant now, String by);
     void insertEvent(String tenantId, Event e);
     List<Event> history(String subjectId, int limit);
+
+    /** The ids among {@code ids} that are facilities of the bound tenant (platform.facilities, RLS). */
+    java.util.Set<String> existingFacilities(List<String> ids);
 }

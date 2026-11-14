@@ -26,3 +26,68 @@ Recommendation: A for the 3 month, 4 clinic trial (least moving parts), with B o
 2. Revocation policy and refresh behaviour for offline devices (see threat model T5).
 3. Frontend: attach `Authorization: Bearer <Firebase ID token>` in the typed client (the 401/403 banner from #96 already surfaces refusals).
 4. Role mapping per module (docs/ROLE_MIGRATION_PLAN.md).
+
+---
+
+# Part 2 (8A part 2, D237-D249): membership-enforced bridge, options B and C as adapters - OWNER DECISION STILL PENDING
+
+**Nothing here is decided and nothing above is changed.** With no extra configuration the behaviour is exactly part 1 (`keycloak`, or `firebase` with custom
+claims). Part 2 adds opt-in settings under `opes.security.identity.*`, a threat model (`IDENTITY_THREAT_MODEL.md` part 2), the offline protocol
+(`OFFLINE_AUTH_PROTOCOL.md`) and the SPA flag.
+
+## Why a second variant of option A
+Option A as merged derives tenant, facilities and roles from Firebase **custom claims**. That needs (1) a `ClaimsPublisher` adapter with live Admin SDK
+credentials, which does not exist, so today no real token can carry a tenant; and (2) accepts that a suspended user, a changed facility scope or a
+deprovisioned tenant stays effective until the ID token expires (up to 1 hour; residual T5/T12). The membership-enforced variant removes both: the token
+only proves WHO the user is, and the D232 membership row is read on every request.
+
+## The seam
+```
+bearer token --> IdentityBridge.authenticate(token) --> TenantContext        (application port)
+                  |-- TokenVerifier        : token -> ExternalIdentity(issuer, subject, second factor)   [crypto, per option]
+                  '-- IdentityClaimMapper  : ExternalIdentity -> TenantContext                           [authority for tenant/facility/role]
+                         |-- MembershipClaimMapper : platform.user_memberships (D232) + login_roles (V1230), read per request
+                         '-- SignedClaimMapper     : claims signed by an issuer the owner controls (Keycloak tenant_id claim)
+```
+
+| `opes.security.mode` | `identity.claim-source` | `identity.exchange.enabled` | Option | Bearer verified by | Tenant / facilities / roles from | Status |
+|---|---|---|---|---|---|---|
+| keycloak | token (default) | - | Keycloak, also C when it brokers the sign-in | Spring resource server | signed Keycloak claims | unchanged |
+| keycloak | membership | - | C hardened | Spring resource server | membership row; the token's `tenant_id` must agree | adapter, tested, no realm configured |
+| firebase | token (default) | false | A with custom claims (part 1) | Spring decoder (D230) | Firebase custom claims | unchanged; needs a claims publisher |
+| firebase | membership | false | **A membership-enforced** | `FirebaseTokenVerifier` (JWKS behind a port) | membership row, every request | **implemented and tested** |
+| firebase | (ignored) | true | B token exchange | `BackendTokenService` (5 min HS256) after one Firebase verification | membership row, every request | adapter, tested, no staging proof |
+
+Any other mode is permit-all and cannot start under a production profile; a typo in these settings refuses to start.
+
+## Comparison
+| Criterion | A custom claims (part 1) | A membership-enforced | B exchange | C brokering |
+|---|---|---|---|---|
+| New infrastructure | Admin SDK credentials + publisher adapter | none | none (one secret) | Keycloak cluster + database |
+| SPA change | `VITE_OPES_API_AUTH_MODE=firebase` (D264) | same flag | same flag + `VITE_OPES_IDENTITY_BRIDGE=exchange` | new login flow |
+| Replay window of a stolen bearer | <= 1 h | <= 1 h | <= 5 min | realm setting (typ. 5 min) |
+| Suspension / scope change takes effect | token expiry (<= 1 h) or session revocation | next request | next request | with `claim-source=membership`: next request; otherwise token lifetime |
+| Deprovisioned tenant refused | not checked | yes | yes | with `claim-source=membership` |
+| Database work per request | none | one membership lookup | one membership lookup | none, or one lookup |
+| Works after long offline | yes (refresh on reconnect) | yes | exchange on reconnect | refresh/offline tokens: to design |
+| Standards / future partners | proprietary issuer | proprietary issuer | proprietary token | OIDC |
+| Effort to a staging proof | publisher adapter + days | days | days + secret custody | weeks |
+
+Costs of the membership-enforced variant: one indexed lookup per request (no cache, on purpose: R3), trust in Google's keys and in the Firebase project
+administrators stays (R2), a stolen ID token still lives up to 1 h unless the membership is suspended (R1).
+
+## Recommendation (not a decision)
+**Trial (4 clinics): option A, membership-enforced** (`mode=firebase`, `claim-source=membership`): the only variant that works end to end without new
+infrastructure or live Admin SDK credentials, and the only A variant in which suspending a user is immediate. **Target: option C with
+`claim-source=membership`** once Keycloak is operated for other reasons (partners, MFA policy, a separate `platform_admin` realm): the mapper and the
+table stay, the switch is configuration. Option B is worth choosing only if the owner wants a 5-minute bearer without running Keycloak; its shared
+secret should become an asymmetric KMS key first. This refines, and does not contradict, the recommendation of part 1 (A for the trial).
+
+## What the owner must decide
+1. A (custom claims or membership-enforced), B or C for the trial; and the target.
+2. The Firebase project id per environment (configuration, not a secret) and confirmation that staff MFA is enforced in Firebase.
+3. Whether a suspended tenant is blocked (R11) and the grantable login roles (placeholder `admin`, `clinician`; blocker I3).
+4. `platform_admin` (I6, D200/D245): name the platform operator's tenant (`opes.security.identity.platform-admin-tenant-id`).
+5. What the `roles` custom claim should carry if claim mode is kept (finding F1 of the threat model).
+6. Offline rules O-1..O-4 in `OFFLINE_AUTH_PROTOCOL.md`.
+7. Exit criterion of I1: a staging proof with a synthetic account (never done here: no live system was touched).
