@@ -20,12 +20,20 @@ import tools.jackson.databind.node.ObjectNode;
  * re-run, key fields read back from the typed tables, and tenant isolation. The expected rejection counts are the recorded, reviewed findings of the audit.
  */
 class ImportParityE2eTest extends E2eBase {
-    private final RequestPostProcessor admin = login(A, "admin");
-    private final RequestPostProcessor saas = loginRoles(A, List.of("admin", "saas_admin"));   // platform audit entries need this role
+    private final RequestPostProcessor admin = login(P, "admin");
+    private final RequestPostProcessor saas = loginRoles(P, List.of("admin", "saas_admin"));   // platform audit entries need this role
     private static RequestPostProcessor loginRoles(String tenant, List<String> roles) {
         org.springframework.security.oauth2.jwt.Jwt jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t").header("alg", "none").subject("u-multi-" + tenant)
                 .claim("tenant_id", tenant).claim("realm_access", Map.of("roles", roles)).claim("allowed_facility_ids", List.of("*")).build();
         return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jwt, com.opeshealth.platform.infrastructure.security.KeycloakJwtConverter.authorities(jwt)));
+    }
+
+    /** A tenant of its own so the imported seed cannot interfere with the other end-to-end suites that share this database. */
+    private static final String P = "ten_p";
+
+    static {
+        OWNER.update("INSERT INTO platform.tenants (tenant_id, display_name) VALUES (?, 'Tenant P (import parity)') ON CONFLICT DO NOTHING", P);
+        for (String f : MODULE_FLAGS) OWNER.update("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES (?, ?, true) ON CONFLICT DO NOTHING", P, f);
     }
 
     private static final String FAC = "fac-1";   // the facility id the TypeScript seed carries on its wards and agreements
@@ -103,7 +111,7 @@ class ImportParityE2eTest extends E2eBase {
         assertThat(missing).isEmpty();
 
         Map<String, int[]> dry = run(admin, true);
-        assertThat(owned("select count(*) from patient_access.patient where tenant_id = 'ten_a' and facility_id = ?", FAC)).isZero();   // a dry run writes nothing
+        assertThat(owned("select count(*) from patient_access.patient where tenant_id = 'ten_p' and facility_id = ?", FAC)).isZero();   // a dry run writes nothing
         Map<String, int[]> real = run(admin, false);
         assertThat(real.keySet()).isEqualTo(dry.keySet());
         for (String e : real.keySet()) {
@@ -131,7 +139,7 @@ class ImportParityE2eTest extends E2eBase {
 
         // another tenant sees none of it, and a non-admin may not import
         for (Importer imp : IMPORTERS) post(imp.url(), login(B, "admin"), body(imp, false), null).andExpect(status().isNotFound());
-        post(IMPORTERS.get(0).url(), login(A, "clinician"), body(IMPORTERS.get(0), true), null).andExpect(status().isForbidden());
+        post(IMPORTERS.get(0).url(), login(P, "clinician"), body(IMPORTERS.get(0), true), null).andExpect(status().isForbidden());
         assertThat(owned("select count(*) from patient_access.patient where tenant_id = 'ten_b'")).isZero();
     }
 
@@ -156,13 +164,13 @@ class ImportParityE2eTest extends E2eBase {
 
     private void keyFieldsAreStoredAsExported() {
         JsonNode p = first("patients");
-        assertThat(OWNER.queryForObject("select full_name || '|' || clinic_number from patient_access.patient where tenant_id = 'ten_a' and id = ?", String.class, p.get("id").asString()))
+        assertThat(OWNER.queryForObject("select full_name || '|' || clinic_number from patient_access.patient where tenant_id = 'ten_p' and id = ?", String.class, p.get("id").asString()))
                 .isEqualTo(p.get("fullName").asString() + "|" + p.get("clinicNumber").asString());
         JsonNode inv = first("invoices");
-        assertThat(OWNER.queryForObject("select total_amount from revenue_cycle.invoice where tenant_id = 'ten_a' and id = ?", Long.class, inv.get("id").asString()))
+        assertThat(OWNER.queryForObject("select total_amount from revenue_cycle.invoice where tenant_id = 'ten_p' and id = ?", Long.class, inv.get("id").asString()))
                 .isEqualTo(inv.get("totalAmount").asLong());
         JsonNode lot = first("inventory");
-        assertThat(OWNER.queryForObject("select name || '|' || batch_number from orders_medication.stock_lot where tenant_id = 'ten_a' and id = ?", String.class, lot.get("id").asString()))
+        assertThat(OWNER.queryForObject("select name || '|' || batch_number from orders_medication.stock_lot where tenant_id = 'ten_p' and id = ?", String.class, lot.get("id").asString()))
                 .isEqualTo(lot.get("name").asString() + "|" + lot.get("batchNumber").asString());
     }
 
