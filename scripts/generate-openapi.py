@@ -577,6 +577,54 @@ def typed_cash(paths, schemas):
         "parameters": [pid], "requestBody": jbody("CloseCashierShiftRequest"), "responses": {**jok("200", "Closed", ref("CashierShift")), **bad, **forb, **nf, **err}}}
 
 
+def typed_tariff_ledger(paths, schemas):
+    """Typed tariff price list (checklist 50) and append-only journal (checklist 55), Pass 5i. Flag api.revenue_cycle (default OFF). CLINICAL-RISK flag: billing amounts. Whole XAF."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items: {"type": "array", "items": items}
+    xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    cats = ["consultation", "laboratory", "pharmacy", "inpatient_bed", "procedure"]
+    types = ["patient_billing", "momo_collection", "tariff_adjustment", "cnps_subsidy"]
+    pct = lambda: s_("integer", minimum=0, maximum=100)
+    schemas["TariffPriceRequest"] = {"type": "object", "required": ["category", "minsanteTariffCode", "name", "standardPriceXaf", "cnpsCoPayPercentage", "subsidizedPriceXaf", "ledgerAccountCode", "ledgerAccountName", "isTaxExempt"], "properties": {
+        "category": s_("string", enum=cats), "minsanteTariffCode": s_("string", minLength=1, description="Unique per tenant"), "name": s_("string", minLength=1), "standardPriceXaf": xaf(), "cnpsCoPayPercentage": pct(), "subsidizedPriceXaf": xaf(),
+        "ledgerAccountCode": s_("string", minLength=1), "ledgerAccountName": s_("string", minLength=1), "isTaxExempt": s_("boolean")}}
+    schemas["TariffPriceUpdateRequest"] = {"type": "object", "required": ["version"], "properties": {"version": s_("integer", format="int64", description="Current version (optimistic concurrency)"), "name": nul("string"), "standardPriceXaf": nul("integer", format="int64", minimum=0),
+        "cnpsCoPayPercentage": nul("integer", minimum=0, maximum=100), "subsidizedPriceXaf": nul("integer", format="int64", minimum=0), "ledgerAccountCode": nul("string"), "ledgerAccountName": nul("string"), "isTaxExempt": nul("boolean")}}
+    schemas["TariffPrice"] = {"type": "object", "required": ["id", "category", "minsanteTariffCode", "name", "standardPriceXaf", "version"], "properties": {"id": s_("string"), "category": s_("string", enum=cats), "minsanteTariffCode": s_("string"), "name": s_("string"),
+        "standardPriceXaf": xaf(), "cnpsCoPayPercentage": pct(), "subsidizedPriceXaf": xaf(), "ledgerAccountCode": s_("string"), "ledgerAccountName": s_("string"), "isTaxExempt": s_("boolean"), "lastModifiedAt": s_("string", format="date-time"),
+        "lastModifiedBy": s_("string"), "version": s_("integer", format="int64")}}
+    page("TariffPricePage", "TariffPrice")
+    schemas["JournalEntryRequest"] = {"type": "object", "required": ["transactionType", "accountDebitCode", "accountDebitName", "accountCreditCode", "accountCreditName", "amountXaf", "referenceId", "description"], "properties": {
+        "transactionType": s_("string", enum=types), "accountDebitCode": s_("string", minLength=1), "accountDebitName": s_("string", minLength=1), "accountCreditCode": s_("string", minLength=1), "accountCreditName": s_("string", minLength=1),
+        "amountXaf": {**xaf(), "minimum": 1}, "referenceId": s_("string", minLength=1, description="Invoice, payment or tariff id"), "description": s_("string", minLength=1)}}
+    schemas["JournalEntry"] = {"type": "object", "required": ["id", "voucherNumber", "transactionType", "amountXaf"], "properties": {"id": s_("string"), "entryDate": s_("string", format="date-time"), "voucherNumber": s_("string", description="JRN-YYYY-MM-NNN, per tenant and month from 1"),
+        "transactionType": s_("string", enum=types), "accountDebitCode": s_("string"), "accountDebitName": s_("string"), "accountCreditCode": s_("string"), "accountCreditName": s_("string"), "amountXaf": xaf(), "referenceId": s_("string"),
+        "description": s_("string"), "recordedBy": s_("string", description="The authenticated actor")}}
+    page("JournalEntryPage", "JournalEntry")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["revenue_cycle"], "billing-payments"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/revenue-cycle"
+    paths[base + "/tariff-prices"] = {
+        "get": {"tags": tag, "operationId": "listTariffPrices", "x-opes-product": prod, "parameters": [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}] + cl, "responses": {**jok("200", "Page", ref("TariffPricePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createTariffPrice", "x-opes-product": prod, "description": "CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.", "parameters": [idp], "requestBody": jbody("TariffPriceRequest"), "responses": {**jok("201", "Created", ref("TariffPrice")), **bad, **forb, **err}}}
+    paths[base + "/tariff-prices/{id}"] = {
+        "get": {"tags": tag, "operationId": "getTariffPrice", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("TariffPrice")), **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateTariffPrice", "x-opes-product": prod, "description": "CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.",
+                "parameters": [pid], "requestBody": jbody("TariffPriceUpdateRequest"), "responses": {**jok("200", "Updated", ref("TariffPrice")), **bad, **forb, **nf, **err}}}
+    paths[base + "/journal-entries"] = {
+        "get": {"tags": tag, "operationId": "listJournalEntries", "x-opes-product": prod, "description": "Admin or saas_admin (placeholder).", "parameters": [{"name": "transactionType", "in": "query", "schema": s_("string", enum=types)}] + cl, "responses": {**jok("200", "Page", ref("JournalEntryPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "recordJournalEntry", "x-opes-product": prod, "description": "CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.", "parameters": [idp], "requestBody": jbody("JournalEntryRequest"), "responses": {**jok("201", "Recorded", ref("JournalEntry")), **bad, **forb, **err}}}
+    paths[base + "/journal-entries/{id}"] = {"get": {"tags": tag, "operationId": "getJournalEntry", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("JournalEntry")), **forb, **nf, **err}}}
+
+
 def typed_patient_engagement(paths, schemas):
     """Typed staff chat, notification templates and dispatch log (Pass 3D-1). Flag api.patient_engagement (default OFF)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -962,6 +1010,7 @@ def build():
     typed_inpatient_acute(paths, schemas)
     typed_revenue_cycle(paths, schemas)
     typed_cash(paths, schemas)
+    typed_tariff_ledger(paths, schemas)
     typed_programs_and_alerts(paths, schemas)
     typed_patient_engagement(paths, schemas)
     typed_governance(paths, schemas)
@@ -1055,7 +1104,7 @@ def build():
         ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
         ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
-    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift")]]
+    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
     events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}]

@@ -104,3 +104,8 @@ All module resources currently store free-form JSON (data). Required before enab
 - API mode refuses discharge auto-billing (client prices removed); the owner must decide the real inpatient billing rule (D96/D99).
 - The insurance co-pay discount in the new-invoice modal is still a client calculation from the policy tier text; it must move server-side or be confirmed by finance before `api.revenue_cycle` is switched ON (D97).
 - Nursing vitals in API mode are sent exactly as entered; the offline defaults (120/80/76/37.0/98) were fabricated values and are not used.
+
+## Pass 5i tariff price list and accounting journal (BILLING AMOUNTS; NOT validated)
+- Tariffs: the accountant must confirm that a price change posts |new - old| to the tariff's ledger account against 311000 regardless of direction (kept from TypeScript), and whether increases and decreases need different accounts; whether `subsidizedPriceXaf` and `cnpsCoPayPercentage` are independent inputs or derived (TypeScript stores both, computes neither); which price applies to an invoice line (not wired yet: lines still carry a caller-supplied unit price).
+- Roles are placeholders (write = admin; journal read = admin|saas_admin); a finance role and segregation of duties (who may change prices vs who may post entries) need owner approval.
+- Journal vouchers are numbered per tenant per month (JRN-YYYY-MM-NNN); confirm this matches the statutory numbering the accountant needs (OHADA/SYSCOHADA journal conventions were not applied; none existed in TypeScript).

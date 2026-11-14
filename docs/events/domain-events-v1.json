@@ -243,6 +243,21 @@
         "eventType": "revenue_cycle.shift.closed",
         "aggregateType": "cashier_shift",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.tariff.created",
+        "aggregateType": "tariff_price",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.tariff.updated",
+        "aggregateType": "tariff_price",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.journal.recorded",
+        "aggregateType": "journal_entry",
+        "schemaVersion": 1
       }
     ],
     "hospital_operations": [
