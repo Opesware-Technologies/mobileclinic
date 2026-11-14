@@ -1081,6 +1081,49 @@ def typed_research(paths, schemas):
         "responses": {**jok("200", "Retired", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
 
 
+def typed_deid_exports(paths, schemas):
+    """Typed de-identified export jobs (Pass 6C, D135-D139). Flag api.research_ctms (default OFF). CLINICAL-RISK. Produces the payload artefact RECORD and checksum only: no payload, download or release route exists."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    schemas["DeidExportRequest"] = {"type": "object", "required": ["pipelineId", "irbProtocol", "intendedUse", "kAnonymityThreshold", "facilityIds"], "properties": {
+        "pipelineId": s_("string", description="A live (not retired) de-identification pipeline; every standard rule must be on. Its version is recorded on the job."),
+        "irbProtocol": s_("string", minLength=1, maxLength=120, description="Required; there is no default protocol (TypeScript silently used IRB-2026-MINSANTE-084)"),
+        "intendedUse": s_("string", minLength=1, maxLength=300),
+        "kAnonymityThreshold": s_("integer", minimum=5, description="Required, at least 5; there is no default"),
+        "facilityIds": {**arr(s_("string", minLength=1)), "minItems": 1, "maxItems": 100, "description": "More than one facility needs a research role; then only facilities with an active licensing agreement (consent) are included and the rest are listed as excluded."}}}
+    schemas["DeidExportArtefact"] = {"type": "object", "required": ["filename", "mimeType", "recordCount", "sourceRecordCount", "removedByKAnonymity", "recordsByFacility", "checksumSha256", "byteSize", "zeroPhiAttested", "residualPhiHits", "certificateId", "certificateStatus", "scrubbingLogId", "createdAt"],
+        "description": "The payload artefact RECORD. The payload itself is never returned and there is no download or release route (owner decision).", "properties": {
+        "filename": s_("string"), "mimeType": s_("string"), "recordCount": s_("integer", format="int64", description="Records actually in the payload (attested; the database re-checks it against the payload)"),
+        "sourceRecordCount": s_("integer", format="int64"), "removedByKAnonymity": s_("integer", format="int64"),
+        "recordsByFacility": {"type": "object", "additionalProperties": s_("integer", format="int64"), "description": "Adds up to recordCount"},
+        "checksumSha256": s_("string", pattern="^[0-9a-f]{64}$"), "byteSize": s_("integer", format="int64"),
+        "zeroPhiAttested": s_("boolean", description="True only when the residual identifier scan found nothing"), "residualPhiHits": s_("integer", format="int64"),
+        "certificateId": s_("string"), "certificateStatus": s_("string", enum=["COMPLIANT_ZERO_PHI", "NOT_ATTESTED"]), "scrubbingLogId": s_("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["DeidExportJob"] = {"type": "object", "required": ["id", "status", "pipelineId", "pipelineVersion", "irbProtocol", "intendedUse", "kAnonymityThreshold", "requestedFacilityIds", "includedFacilityIds", "excludedFacilityIds", "crossFacility", "requestedBy", "requestedAt", "version"], "properties": {
+        "id": s_("string"), "status": s_("string", enum=["queued", "running", "completed", "failed"]), "pipelineId": s_("string"), "pipelineVersion": s_("integer", format="int64"), "irbProtocol": s_("string"), "intendedUse": s_("string"),
+        "kAnonymityThreshold": s_("integer"), "requestedFacilityIds": arr(s_("string")), "includedFacilityIds": arr(s_("string")), "excludedFacilityIds": arr(s_("string")), "crossFacility": s_("boolean"), "requestedBy": s_("string"),
+        "requestedAt": s_("string", format="date-time"), "startedAt": nul("string", format="date-time"), "finishedAt": nul("string", format="date-time"),
+        "errorCode": nul("string", enum=["NO_ELIGIBLE_FACILITY", "NO_RECORDS", "K_ANONYMITY_REMOVED_ALL", "PHI_RESIDUAL_DETECTED", "RULE_BUDGET_EXCEEDED"]), "errorMessage": nul("string"),
+        "artefact": {"oneOf": [ref("DeidExportArtefact"), {"type": "null"}], "description": "Present on a completed job (not in list pages)"}, "version": s_("integer", format="int64")}}
+    schemas["DeidExportJobPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("DeidExportJob")), "nextCursor": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["research_ctms"], "de-identified-research-data"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/research-ctms/deid-exports"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listDeidExports", "x-opes-product": prod, "description": "Holders of RESEARCH_DEID_EXPORT. Only jobs whose facilities the caller may access.",
+                "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["queued", "running", "completed", "failed"])}] + cl, "responses": {**jok("200", "Page", ref("DeidExportJobPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createDeidExport", "x-opes-product": prod, "description": "CLINICAL-RISK. Runs the de-identification, consent gate, k-anonymity and residual-identifier scan in one transaction and records the payload artefact and its checksum. Never transmits or releases data. A gate that fails after acceptance leaves a failed job with a code and stores no payload.",
+                 "parameters": [idp], "requestBody": jbody("DeidExportRequest"), "responses": {**jok("201", "Created (completed or failed)", ref("DeidExportJob")), **bad, **forb, **nf, **err}}}
+    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getDeidExport", "x-opes-product": prod, "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}],
+        "responses": {**jok("200", "OK", ref("DeidExportJob")), **nf, **err}}}
+
+
 def typed_staff_shifts(paths, schemas):
     """Typed staff shift roster (Pass 4A, D45). Flag api.workforce (default OFF). Reads: admin/clinician; writes: admin (placeholder)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1408,6 +1451,46 @@ def typed_migrations_5c(paths, schemas):
     route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-messaging", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
 
 
+def typed_mpi_duplicates(paths, schemas):
+    """Duplicate detection (read only) and merge-REQUEST records, patient_access (D180-D184). Nothing merges or moves data."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["patient_access"], "patient-health-id"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    schemas["DuplicateSide"] = {"type": "object", "required": ["patientId", "clinicNumber", "fullName"], "properties": {
+        "patientId": s_("string"), "facilityId": nul("string"), "clinicNumber": s_("string"), "fullName": s_("string")}}
+    schemas["DuplicateCandidate"] = {"type": "object", "required": ["a", "b", "matchedFields"], "properties": {
+        "a": ref("DuplicateSide"), "b": ref("DuplicateSide"),
+        "matchedFields": {"type": "array", "items": s_("string", enum=["nationalHealthId", "phone"]), "description": "Exact-equality rule ported from offlineSqlEngine.importMpiPatientToLocal; no score, no threshold"}}}
+    schemas["DuplicateCandidatePage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("DuplicateCandidate")}, "nextCursor": nul("string")}}
+    schemas["MergeRequestInput"] = {"type": "object", "required": ["patientIdA", "patientIdB", "reason"], "properties": {
+        "patientIdA": s_("string"), "patientIdB": s_("string"), "reason": s_("string", maxLength=500)}}
+    schemas["MergeDecisionInput"] = {"type": "object", "required": ["decision", "note"], "properties": {"decision": s_("string", enum=["approved", "rejected"]), "note": s_("string", maxLength=500)}}
+    schemas["MergeRequest"] = {"type": "object", "required": ["id", "a", "b", "matchedFields", "reason", "requestedBy", "requestedAt", "status"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "a": ref("DuplicateSide"), "b": ref("DuplicateSide"), "matchedFields": {"type": "array", "items": s_("string")},
+        "reason": s_("string"), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"),
+        "status": s_("string", enum=["pending_review", "approved", "rejected"], description="A decision is a record only: no patient data is merged or moved"),
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string")}}
+    schemas["MergeRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("MergeRequest")}, "nextCursor": nul("string")}}
+    cur, lim = {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}
+    idpath = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    base = "/api/v1/patient-access"
+    paths[base + "/duplicate-candidates"] = {"get": {"tags": tag, "operationId": "listDuplicateCandidates", "x-opes-product": prod, "parameters": [cur, lim],
+        "description": "Read only. admin|clinician. Only pairs where BOTH patients are inside the caller's facility scope; unarchived patients only.",
+        "responses": {**jok("200", "Page of candidate pairs", ref("DuplicateCandidatePage")), "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests"] = {
+        "get": {"tags": tag, "operationId": "listMergeRequests", "x-opes-product": prod, "parameters": [
+            {"name": "status", "in": "query", "schema": s_("string", enum=["pending_review", "approved", "rejected"])}, cur, lim],
+                "responses": {**jok("200", "Page", ref("MergeRequestPage")), **err}},
+        "post": {"tags": tag, "operationId": "requestPatientMerge", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("MergeRequestInput"),
+                 "description": "Records a pending_review request for a matching pair (re-verified server-side). No data is merged. Idempotent by Idempotency-Key; one request per pair.",
+                 "responses": {**jok("201", "Recorded", ref("MergeRequest")), "400": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests/{id}"] = {"get": {"tags": tag, "operationId": "getMergeRequest", "x-opes-product": prod, "parameters": [idpath],
+        "responses": {**jok("200", "OK", ref("MergeRequest")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests/{id}/decision"] = {"post": {"tags": tag, "operationId": "decideMergeRequest", "x-opes-product": prod, "parameters": [idpath], "requestBody": jbody("MergeDecisionInput"),
+        "description": "Admin only; never the requester (separation of duties). Records the decision; merge execution is an owner decision and is not implemented.",
+        "responses": {**jok("200", "Decided", ref("MergeRequest")), "400": {"$ref": "#/components/responses/Problem"}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
 def typed_control_plane(paths, schemas):
     """Platform control plane (module 85, D130-D134): tenants, subscriptions, provisioning, time-boxed impersonation. Product 'platform' (no API key access).
     Tenant flag api.platform_admin (default OFF => 404) on the caller's tenant, then the platform_admin role (placeholder)."""
@@ -1554,6 +1637,7 @@ def build():
     typed_audit_and_ai(paths, schemas)
     typed_migrations(paths, schemas)
     typed_research(paths, schemas)
+    typed_deid_exports(paths, schemas)
     typed_staff_shifts(paths, schemas)
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
@@ -1564,6 +1648,7 @@ def build():
     typed_roles(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
+    typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
@@ -1645,7 +1730,8 @@ def build():
         {"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
             ("patient_access.patient.registered", "patient"), ("patient_access.patient.updated", "patient"), ("patient_access.patient.archived", "patient"),
             ("patient_access.patient.clinic_number_changed", "patient"), ("patient_access.migration.completed", "migration"), ("patient_access.numbering.updated", "numbering"),
-            ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy")]]
+            ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy"),
+            ("patient_access.merge_request.created", "merge_request"), ("patient_access.merge_request.decided", "merge_request")]]
     events["modules"]["outpatient_clinical"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
         ("outpatient_clinical.preconsult.recorded", "preconsult"), ("outpatient_clinical.encounter.recorded", "encounter"), ("outpatient_clinical.follow_up.created", "follow_up"),
         ("outpatient_clinical.follow_up.status_changed", "follow_up")]]
@@ -1669,6 +1755,7 @@ def build():
     events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),
         ("research_ctms.licence.signed", "licensing_agreement"), ("research_ctms.licence.accrued", "licensing_agreement"), ("research_ctms.licence.cash_payout_recorded", "licensing_agreement"),
         ("research_ctms.licence.in_kind_claimed", "licensing_agreement"), ("research_ctms.scrubbing_log.recorded", "scrubbing_log"), ("research_ctms.pipeline.saved", "deid_pipeline"), ("research_ctms.pipeline.retired", "deid_pipeline")]]
+    events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": "export_job", "schemaVersion": 1} for e in ["research_ctms.export_job.completed", "research_ctms.export_job.failed"]]
     events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
         ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["diagnostics"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [

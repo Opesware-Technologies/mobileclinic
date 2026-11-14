@@ -3,6 +3,9 @@ package com.opeshealth.research_ctms.infrastructure;
 import com.opeshealth.platform.domain.TenantContext;
 import com.opeshealth.research_ctms.application.ResearchRepository;
 import com.opeshealth.research_ctms.domain.DeidPipelines.*;
+import com.opeshealth.research_ctms.domain.ExportJobs;
+import com.opeshealth.research_ctms.domain.ExportJobs.Artefact;
+import com.opeshealth.research_ctms.domain.ExportJobs.Job;
 import com.opeshealth.research_ctms.domain.Licensing.*;
 import com.opeshealth.research_ctms.domain.ScrubbingLogs.Category;
 import com.opeshealth.research_ctms.domain.ScrubbingLogs.Entry;
@@ -16,6 +19,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -256,5 +261,88 @@ public class JdbcResearchRepository implements ResearchRepository {
         if (origin != null) { sql.append(" and preset_origin = ?"); args.add(origin.db()); }
         if (!includeRetired) sql.append(" and retired_at is null");
         return page(sql, args, "created_at", "id", cursor, limit, JdbcResearchRepository::pipeline, Pipeline::id, Pipeline::createdAt);
+    }
+
+    // ---- de-identified export jobs and payload artefacts ----------------------------------------------------------------------
+    @Override
+    public Map<String, String> consentByFacility(String t, Set<String> facilityIds) {
+        if (facilityIds.isEmpty()) return Map.of();
+        Map<String, String> out = new LinkedHashMap<>();
+        jdbc.query("select facility_id, consent_status from research_ctms.licensing_agreements where tenant_id = ? and facility_id in (" + String.join(",", Collections.nCopies(facilityIds.size(), "?")) + ")",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> { out.put(rs.getString(1), rs.getString(2)); }, concat(t, facilityIds));
+        return out;
+    }
+
+    private static Object[] concat(String first, Set<String> rest) {
+        List<Object> a = new ArrayList<>();
+        a.add(first);
+        a.addAll(new TreeSet<>(rest));
+        return a.toArray();
+    }
+
+    private static final String JB = "id, pipeline_id, pipeline_version, irb_protocol, intended_use, k_threshold, requested_facility_ids, included_facility_ids, excluded_facility_ids, cross_facility, requested_by_actor, requested_at, status, started_at, "
+            + "finished_at, error_code, error_message, version";
+
+    private static List<String> strings(String jsonArray) {
+        List<String> out = new ArrayList<>();
+        tree(jsonArray).forEach(x -> out.add(x.asString()));
+        return out;
+    }
+
+    private static Job exportJob(ResultSet rs, int n) throws SQLException {
+        var request = new ExportJobs.Request(rs.getString("pipeline_id"), rs.getString("irb_protocol"), rs.getString("intended_use"), rs.getInt("k_threshold"), new TreeSet<>(strings(rs.getString("requested_facility_ids"))));
+        return new Job(rs.getString("id"), request, rs.getLong("pipeline_version"), strings(rs.getString("included_facility_ids")), strings(rs.getString("excluded_facility_ids")), rs.getBoolean("cross_facility"),
+                rs.getString("requested_by_actor"), rs.getTimestamp("requested_at").toInstant(), ExportJobs.Status.fromDb(rs.getString("status")), inst(rs.getTimestamp("started_at")), inst(rs.getTimestamp("finished_at")),
+                rs.getString("error_code"), rs.getString("error_message"), rs.getLong("version"));
+    }
+
+    @Override
+    public void insertExportJob(String t, Job j) {
+        jdbc.update("insert into research_ctms.export_job (tenant_id, id, pipeline_id, pipeline_version, irb_protocol, intended_use, k_threshold, requested_facility_ids, included_facility_ids, excluded_facility_ids, cross_facility, requested_by_actor, "
+                        + "requested_at, status, started_at, finished_at, error_code, error_message, version) values (?,?,?,?,?,?,?,?::jsonb,?::jsonb,?::jsonb,?,?,?,?,?,?,?,?,?)",
+                t, j.id(), j.request().pipelineId(), j.pipelineVersion(), j.request().irbProtocol(), j.request().intendedUse(), j.request().kAnonymityThreshold(), json(new TreeSet<>(j.request().facilityIds())), json(j.includedFacilityIds()),
+                json(j.excludedFacilityIds()), j.crossFacility(), j.requestedBy(), ts(j.requestedAt()), j.status().db(), ts(j.startedAt()), ts(j.finishedAt()), j.errorCode(), j.errorMessage(), j.version());
+    }
+
+    @Override
+    public Optional<Job> findExportJob(String t, String id, boolean forUpdate) {
+        return jdbc.query("select " + JB + " from research_ctms.export_job where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), JdbcResearchRepository::exportJob, t, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean saveExportJob(String t, Job before, Job a) {
+        return jdbc.update("update research_ctms.export_job set status = ?, included_facility_ids = ?::jsonb, excluded_facility_ids = ?::jsonb, started_at = ?, finished_at = ?, error_code = ?, error_message = ?, version = version + 1 "
+                        + "where tenant_id = ? and id = ? and version = ?", a.status().db(), json(a.includedFacilityIds()), json(a.excludedFacilityIds()), ts(a.startedAt()), ts(a.finishedAt()), a.errorCode(), a.errorMessage(), t, a.id(), before.version()) > 0;
+    }
+
+    @Override
+    public Page<Job> exportJobs(String t, ExportJobsStatusFilter status, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + JB + " from research_ctms.export_job where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (status != null && status != ExportJobsStatusFilter.ANY) { sql.append(" and status = ?"); args.add(status.name().toLowerCase()); }
+        return page(sql, args, "requested_at", "id", cursor, limit, JdbcResearchRepository::exportJob, Job::id, Job::requestedAt);
+    }
+
+    private static final String AF = "job_id, filename, mime_type, record_count, source_record_count, removed_by_k_anonymity, records_by_facility, checksum_sha256, byte_size, zero_phi_attested, residual_phi_hits, certificate_id, certificate_status, scrubbing_log_id, created_at";
+
+    private static Artefact artefact(ResultSet rs, int n) throws SQLException {
+        Map<String, Long> byFacility = new LinkedHashMap<>();
+        tree(rs.getString("records_by_facility")).properties().forEach(e -> byFacility.put(e.getKey(), e.getValue().asLong()));
+        return new Artefact(rs.getString("job_id"), rs.getString("filename"), rs.getString("mime_type"), rs.getLong("record_count"), rs.getLong("source_record_count"), rs.getLong("removed_by_k_anonymity"), byFacility,
+                rs.getString("checksum_sha256"), rs.getLong("byte_size"), rs.getBoolean("zero_phi_attested"), rs.getLong("residual_phi_hits"), rs.getString("certificate_id"), rs.getString("certificate_status"),
+                rs.getString("scrubbing_log_id"), rs.getTimestamp("created_at").toInstant());
+    }
+
+    @Override
+    public void insertArtefact(String t, Artefact a, String payload) {
+        jdbc.update("insert into research_ctms.export_payload (tenant_id, job_id, filename, mime_type, record_count, source_record_count, removed_by_k_anonymity, records_by_facility, checksum_sha256, byte_size, payload, zero_phi_attested, "
+                        + "residual_phi_hits, certificate_id, certificate_status, scrubbing_log_id, created_at) values (?,?,?,?,?,?,?,?::jsonb,?,?,?,?,?,?,?,?,?)",
+                t, a.jobId(), a.filename(), a.mimeType(), a.recordCount(), a.sourceRecordCount(), a.removedByKAnonymity(), json(new java.util.TreeMap<>(a.recordsByFacility())), a.checksumSha256(), a.byteSize(), payload, a.zeroPhiAttested(),
+                a.residualPhiHits(), a.certificateId(), a.certificateStatus(), a.scrubbingLogId(), ts(a.createdAt()));
+    }
+
+    @Override
+    public Optional<Artefact> findArtefact(String t, String jobId) {
+        return jdbc.query("select " + AF + " from research_ctms.export_payload where tenant_id = ? and job_id = ?", JdbcResearchRepository::artefact, t, jobId).stream().findFirst();
     }
 }
