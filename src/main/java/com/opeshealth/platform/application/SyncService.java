@@ -15,7 +15,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 public class SyncService {
 
-    public static final Set<String> DEFAULT_REVIEW_ENTITIES = Set.of("medication_order", "medication_administration");
+    /** Never auto-merged: medication (D28) plus financial and stock-ledger entities (D124): a version mismatch goes to the human review queue. */
+    public static final Set<String> DEFAULT_REVIEW_ENTITIES = Set.of("medication_order", "medication_administration", "invoice", "payment", "stock_receipt");
 
     public record Change(String opId, String entity, String recordId, String facilityId, long baseVersion,
                          String action, String payloadJson) {}

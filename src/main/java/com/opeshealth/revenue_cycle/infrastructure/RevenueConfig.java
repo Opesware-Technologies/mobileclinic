@@ -51,6 +51,28 @@ public class RevenueConfig {
         return new BillingService(tx, repo, dir, events, idem, clock, invoiceStart, paymentStart, cash);
     }
 
+    /** Invoice + payment sync handlers (D123-D125): the billing service joined to the sync batch's transaction (CallerTransaction); gated by api.revenue_cycle. */
+    private static java.util.List<com.opeshealth.platform.application.EntitySyncHandler> revenueSync(RevenueRepository repo, PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,
+            long invoiceStart, long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash, tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return com.opeshealth.revenue_cycle.infrastructure.sync.RevenueSyncHandlers.of(new BillingService(joined, repo, dir, events, idem, clock, invoiceStart, paymentStart, cash), mapper,
+                new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
+    }
+
+    @Bean
+    com.opeshealth.platform.application.EntitySyncHandler invoiceSyncHandler(RevenueRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,
+            @Value("${opes.revenue.invoice-start:81}") long invoiceStart, @Value("${opes.revenue.payment-start:101}") long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash,
+            tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
+        return revenueSync(repo, dir, events, idem, clock, invoiceStart, paymentStart, cash, mapper, jdbc).get(0);
+    }
+
+    @Bean
+    com.opeshealth.platform.application.EntitySyncHandler paymentSyncHandler(RevenueRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,
+            @Value("${opes.revenue.invoice-start:81}") long invoiceStart, @Value("${opes.revenue.payment-start:101}") long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash,
+            tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
+        return revenueSync(repo, dir, events, idem, clock, invoiceStart, paymentStart, cash, mapper, jdbc).get(1);
+    }
+
     @Bean
     com.opeshealth.revenue_cycle.application.CashService cashService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.CashRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir,
                                                                       RevenueEvents events, IdempotencyKeys idem, Clock clock) {

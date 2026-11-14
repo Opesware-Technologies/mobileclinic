@@ -1,0 +1,404 @@
+# de-identified-research-data
+
+Product slug: `de-identified-research-data`. 15 operations.
+
+| Method | Path | Operation |
+|---|---|---|
+| GET | `/api/v1/research-ctms/licensing-agreements` | listLicensingAgreements |
+| POST | `/api/v1/research-ctms/licensing-agreements` | createLicensingAgreement |
+| GET | `/api/v1/research-ctms/licensing-agreements/{facilityId}` | getLicensingAgreement |
+| PUT | `/api/v1/research-ctms/licensing-agreements/{facilityId}` | updateLicensingAgreement |
+| POST | `/api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts` | recordCashPayout |
+| POST | `/api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims` | claimInKindCompensation |
+| GET | `/api/v1/research-ctms/licensing-agreements/{facilityId}/ledger` | listLicensingLedger |
+| POST | `/api/v1/research-ctms/licensing-agreements/{facilityId}/signature` | signLicensingAgreement |
+| GET | `/api/v1/research-ctms/pipelines` | listDeidPipelines |
+| POST | `/api/v1/research-ctms/pipelines` | createDeidPipeline |
+| GET | `/api/v1/research-ctms/pipelines/{id}` | getDeidPipeline |
+| PUT | `/api/v1/research-ctms/pipelines/{id}` | updateDeidPipeline |
+| POST | `/api/v1/research-ctms/pipelines/{id}/retirement` | retireDeidPipeline |
+| GET | `/api/v1/research-ctms/scrubbing-logs` | listScrubbingLogs |
+| POST | `/api/v1/research-ctms/scrubbing-logs` | recordScrubbingLog |
+
+### `GET /api/v1/research-ctms/licensing-agreements`
+
+Operation: `listLicensingAgreements`  
+Tag: research_ctms
+
+Admin, research officer, platform admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LicensingAgreementPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/licensing-agreements`
+
+Operation: `createLicensingAgreement`  
+Tag: research_ctms
+
+FINANCE/LEGAL-RISK. Admin only. Starts pending_signature with zero balance (TypeScript invented 4,200 records and 21,000 XAF). One agreement per facility.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `LicensingAgreementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `cashPerHundredRecordsXaf` | integer (int64) | yes |
+| `compensationModel` | string (cash_xaf, medication_shipment, hospital_beds, diagnostic_equipment, hybrid_split) | yes |
+| `complianceStandard` | string (HIPAA_SAFE_HARBOR, AU_DATA_CONVENTION_MINSANTE, GDPR_HEALTH_COMPLIANT) | yes |
+| `enforceSafeHarborDeidentification` | boolean | no |
+| `facilityCode` | string | yes |
+| `facilityId` | string | yes |
+| `facilityName` | string | yes |
+| `hybridCashPercentage` | integer or null | no |
+| `hybridInKindPercentage` | integer or null | no |
+| `licenseType` | string (Academic & Clinical Research License, Public Health & Epidemiological Surveillance License, Commercial Life Sciences & AI Training License, Enterprise Research & Public Health License, Academic Non-Profit Grant, Restricted Surveillance Only) | yes |
+| `preferredInKindCategory` | string or null (Medications, Beds & Furniture, Diagnostic Equipment) | no |
+| `preferredPartnerId` | string or null | no |
+| `prohibitReidentificationClause` | boolean | no |
+| `purposesAllowed` | array of string (epidemiological_surveillance, pharmacovigilance_amr, academic_clinical_research, supply_chain_logistics, commercial_ai_training) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | LicensingAgreement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/licensing-agreements/{facilityId}`
+
+Operation: `getLicensingAgreement`  
+Tag: research_ctms
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LicensingAgreement |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/research-ctms/licensing-agreements/{facilityId}`
+
+Operation: `updateLicensingAgreement`  
+Tag: research_ctms
+
+Admin only. Partial update; the sealed terms of an active agreement are frozen.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | path | yes | string |
+
+Request body: `LicensingAgreementUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `compensationModel` | string or null (cash_xaf, medication_shipment, hospital_beds, diagnostic_equipment, hybrid_split) | no |
+| `complianceStandard` | string or null (HIPAA_SAFE_HARBOR, AU_DATA_CONVENTION_MINSANTE, GDPR_HEALTH_COMPLIANT) | no |
+| `hybridCashPercentage` | integer or null | no |
+| `hybridInKindPercentage` | integer or null | no |
+| `licenseType` | string or null (Academic & Clinical Research License, Public Health & Epidemiological Surveillance License, Commercial Life Sciences & AI Training License, Enterprise Research & Public Health License, Academic Non-Profit Grant, Restricted Surveillance Only) | no |
+| `preferredInKindCategory` | string or null (Medications, Beds & Furniture, Diagnostic Equipment) | no |
+| `preferredPartnerId` | string or null | no |
+| `purposesAllowed` | array of string (epidemiological_surveillance, pharmacovigilance_amr, academic_clinical_research, supply_chain_logistics, commercial_ai_training) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | LicensingAgreement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts`
+
+Operation: `recordCashPayout`  
+Tag: research_ctms
+
+FINANCE-RISK. Admin only, active agreements only. Records the payout instruction against the balance; NO payment is executed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CashPayoutRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `accountDetails` | string | yes |
+| `amountXaf` | integer (int64) | yes |
+| `payoutMethod` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | LicensingLedgerEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims`
+
+Operation: `claimInKindCompensation`  
+Tag: research_ctms
+
+FINANCE-RISK. Admin only, active agreements only. Deducts the catalogue value; out-of-stock products and non-positive quantities are rejected.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `InKindClaimRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `productId` | string | yes |
+| `quantity` | integer | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Claimed | LicensingLedgerEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/licensing-agreements/{facilityId}/ledger`
+
+Operation: `listLicensingLedger`  
+Tag: research_ctms
+
+Insert-only trail of accruals, payouts and in-kind claims, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LicensingLedgerPage |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/signature`
+
+Operation: `signLicensingAgreement`  
+Tag: research_ctms
+
+Admin only. pending_signature -> active; seals the terms with a real SHA-256 hash.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | path | yes | string |
+
+Request body: `LicensingSignRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `signatoryDirectorName` | string | yes |
+| `signatoryTitle` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Signed | LicensingAgreement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/pipelines`
+
+Operation: `listDeidPipelines`  
+Tag: research_ctms
+
+Configuration only. Retired pipelines are hidden unless includeRetired.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `presetOrigin` | query | no | string (hipaa_safe_harbor, strict_ai_corpus, pharmacovigilance_regional, custom) |
+| `includeRetired` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DeidPipelinePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/pipelines`
+
+Operation: `createDeidPipeline`  
+Tag: research_ctms
+
+Admin or research officer. Configuration only: running a pipeline is not part of this API.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DeidPipelineRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `ageStrategy` | string (safe_harbor_5yr_90plus, decade_10yr_90plus, broad_lifecycle_strata, suppress_age) | yes |
+| `customRules` | array of object | no |
+| `description` | string or null | no |
+| `geoStrategy` | string (region_only, country_only, redact_all_geo) | yes |
+| `name` | string | yes |
+| `presetOrigin` | string (hipaa_safe_harbor, strict_ai_corpus, pharmacovigilance_regional, custom) | yes |
+| `pseudonymPrefix` | string | yes |
+| `pseudonymSalt` | string or null | no |
+| `standardRules` | object | yes |
+| `temporalStrategy` | string (year_quarter_offset, year_only, epi_week, redact_all_dates) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DeidPipeline |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/pipelines/{id}`
+
+Operation: `getDeidPipeline`  
+Tag: research_ctms
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DeidPipeline |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/research-ctms/pipelines/{id}`
+
+Operation: `updateDeidPipeline`  
+Tag: research_ctms
+
+Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `DeidPipelineRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `ageStrategy` | string (safe_harbor_5yr_90plus, decade_10yr_90plus, broad_lifecycle_strata, suppress_age) | yes |
+| `customRules` | array of object | no |
+| `description` | string or null | no |
+| `geoStrategy` | string (region_only, country_only, redact_all_geo) | yes |
+| `name` | string | yes |
+| `presetOrigin` | string (hipaa_safe_harbor, strict_ai_corpus, pharmacovigilance_regional, custom) | yes |
+| `pseudonymPrefix` | string | yes |
+| `pseudonymSalt` | string or null | no |
+| `standardRules` | object | yes |
+| `temporalStrategy` | string (year_quarter_offset, year_only, epi_week, redact_all_dates) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DeidPipeline |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/pipelines/{id}/retirement`
+
+Operation: `retireDeidPipeline`  
+Tag: research_ctms
+
+Replaces the TypeScript hard delete. Only custom pipelines can be retired.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Retired | DeidPipeline |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/scrubbing-logs`
+
+Operation: `listScrubbingLogs`  
+Tag: research_ctms
+
+Holders of the RESEARCH_DEID_EXPORT permission. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `category` | query | no | string (clinical_medicine_research, ai_machine_learning_training, drug_betterment_pharmacology, epidemiological_surveillance, health_economics_supply_chain, pharmacy_safe_harbor, pharmacy_authorized_identified, batch_custom_pipeline) |
+| `operationType` | query | no | string (RESEARCH_EXPORT_DOWNLOAD, RESEARCH_EXPORT_CLIPBOARD, PHARMACY_DATASET_DOWNLOAD, BATCH_PIPELINE_DOWNLOAD) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ScrubbingLogPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/scrubbing-logs`
+
+Operation: `recordScrubbingLog`  
+Tag: research_ctms
+
+Appends a non-sensitive audit entry; entries are never changed or removed. No PHI is stored.
+
+Request body: `ScrubbingLogRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `categoryLabel` | string | yes |
+| `certificateDigestShort` | string | yes |
+| `complianceStandard` | string | yes |
+| `operationType` | string (RESEARCH_EXPORT_DOWNLOAD, RESEARCH_EXPORT_CLIPBOARD, PHARMACY_DATASET_DOWNLOAD, BATCH_PIPELINE_DOWNLOAD) | yes |
+| `outputFormat` | string (json, csv, sql, jsonl, fhir_json) | yes |
+| `piiFieldsScrubbedCount` | integer (int64) | yes |
+| `recordCount` | integer (int64) | yes |
+| `rulesApplied` | array of string | no |
+| `schemaValidationStatus` | string (VERIFIED, NOT_APPLICABLE) | yes |
+| `selectedCategory` | string (clinical_medicine_research, ai_machine_learning_training, drug_betterment_pharmacology, epidemiological_surveillance, health_economics_supply_chain, pharmacy_safe_harbor, pharmacy_authorized_identified, batch_custom_pipeline) | yes |
+| `timestamp` | string or null (date-time) | no |
+| `zeroPhiAttested` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | ScrubbingLogEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
