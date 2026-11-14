@@ -38,9 +38,18 @@ public class WebhookDispatcher {
     private final Duration lease;
     private final Duration httpTimeout;
     private final int batch;
+    private final OpesMetrics metrics;
 
     public WebhookDispatcher(TenantScopedTransactions tx, WebhookRepository repo, WebhookHttpClient http, SecretCipher cipher, WebhookUrlPolicy urlPolicy,
             WebhookRetryPolicy retry, TenantFeatureFlags flags, Clock clock, Duration fanOutLag, Duration lease, Duration httpTimeout, int batch) {
+        this(tx, repo, http, cipher, urlPolicy, retry, flags, clock, fanOutLag, lease, httpTimeout, batch, OpesMetrics.NOOP);
+    }
+
+    /** With metrics (D270): each delivery attempt counted as success, retry (will be retried) or failure (dead letter); no other tag. */
+    public WebhookDispatcher(TenantScopedTransactions tx, WebhookRepository repo, WebhookHttpClient http, SecretCipher cipher, WebhookUrlPolicy urlPolicy,
+            WebhookRetryPolicy retry, TenantFeatureFlags flags, Clock clock, Duration fanOutLag, Duration lease, Duration httpTimeout, int batch,
+            OpesMetrics metrics) {
+        this.metrics = metrics == null ? OpesMetrics.NOOP : metrics;
         this.tx = tx;
         this.repo = repo;
         this.http = http;
@@ -97,9 +106,9 @@ public class WebhookDispatcher {
         int dead = 0;
         for (Due d : due) {
             switch (deliverOne(ctx, d)) {
-                case DELIVERED -> ok++;
-                case DEAD -> { fail++; dead++; }
-                default -> fail++;
+                case DELIVERED -> { ok++; metrics.webhookDelivery(OpesMetrics.WebhookOutcome.SUCCESS); }
+                case DEAD -> { fail++; dead++; metrics.webhookDelivery(OpesMetrics.WebhookOutcome.FAILURE); }
+                default -> { fail++; metrics.webhookDelivery(OpesMetrics.WebhookOutcome.RETRY); }
             }
         }
         return new Result(0, ok, fail, dead);

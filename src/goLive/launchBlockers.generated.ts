@@ -1,7 +1,7 @@
 /* AUTO-GENERATED from docs/LAUNCH_BLOCKERS.md by scripts/generate-launch-blockers.ts. Do not edit by hand. */
 import type { LaunchBlocker } from './launchBlockersParser';
 
-export const LAUNCH_BLOCKERS_SOURCE_HASH = 'd449ce1d';
+export const LAUNCH_BLOCKERS_SOURCE_HASH = '5c5b12d7';
 export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
   {
     "key": "I1",
@@ -562,6 +562,16 @@ export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
     "owner": "Product owner",
     "why": "Behaviour of the frontend default fabricated values in the offline path (120/80/72/37.0 vitals)",
     "decision": "Decide whether to remove the offline defaults; API mode does not use them"
+  },
+  {
+    "key": "O13",
+    "section": "F. Operations",
+    "priority": "W",
+    "level": "W",
+    "flags": [],
+    "owner": "Platform owner",
+    "why": "Metrics (D270-D272) are collected in-process but not exported from prod; readiness checks failed migrations only, because the app role cannot read flyway_schema_history: choose a metrics export (private scrape port or OTLP/Cloud Monitoring) and whether to grant SELECT on the Flyway history so opes.health.migrations.required=true can be set",
+    "decision": "Pick the export path; decide the grant"
   },
   {
     "key": "M1",

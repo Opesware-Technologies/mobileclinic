@@ -23,7 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class GovernanceConfig {
     @Bean @ConditionalOnMissingBean Clock governanceClock() { return Clock.systemUTC(); }
-    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys governanceIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys governanceIdempotencyKeys(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) { return new JdbcIdempotencyKeys(jdbc, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)); }
     @Bean GovernanceRepository governanceRepository(JdbcTemplate jdbc) { return new JdbcGovernanceRepository(jdbc); }
     @Bean GovernanceEvents governanceEvents(JdbcTemplate jdbc) { return new OutboxGovernanceEvents(jdbc); }
     @Bean(name = "governancePatientDirectory") PatientDirectory governancePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }

@@ -24,9 +24,10 @@ public class PlatformPersistenceConfig {
     @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.sync.enabled", havingValue = "true")
     com.opeshealth.platform.application.SyncService syncService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
-            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.EntitySyncHandler> handlers) {
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.EntitySyncHandler> handlers, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) {
         return new com.opeshealth.platform.application.SyncService(
-                tx, jdbcTemplate, com.opeshealth.platform.application.SyncService.DEFAULT_REVIEW_ENTITIES, 100, handlers.orderedStream().toList());
+                tx, jdbcTemplate, com.opeshealth.platform.application.SyncService.DEFAULT_REVIEW_ENTITIES, 100, handlers.orderedStream().toList(),
+                metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP));
     }
 
     @Bean
