@@ -81,7 +81,7 @@ public class LabService {
                 throw new DiagnosticsException(Kind.INVALID, e.getMessage());
             }
             repo.insertLab(ctx.tenantId(), o);
-            events.publish(ctx, o.facilityId(), o.id(), "lab_order", "diagnostics.lab_order.ordered", "{\"labOrderId\":\"" + o.id() + "\",\"accession\":\"" + accession + "\",\"patientId\":\"" + pt.id() + "\"}");
+            events.publish(ctx, o.facilityId(), o.id(), "lab_order", "diagnostics.lab_order.ordered", "{\"labOrderId\":\"" + o.id() + "\",\"accession\":\"" + accession + "\",\"patientId\":\"" + pt.id() + "\",\"testName\":\"" + com.opeshealth.platform.application.JsonText.esc(o.testName()) + "\",\"category\":\"" + o.category().db() + "\",\"urgency\":\"" + o.urgency().db() + "\"}");
             audit.record(ctx, o.facilityId(), "CREATE_LAB_ORDER", o.id(), "Ordered lab test " + o.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, o.id());
             return o;
@@ -118,7 +118,7 @@ public class LabService {
             LabOrder before = load(ctx, id, true);
             LabOrder after = transition(() -> before.withResults(results, interpretation, performedBy == null || performedBy.isBlank() ? ctx.actorId() : performedBy, ctx.actorId(), ctx.actorId(), now()));
             save(ctx, before, after);
-            events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_result.recorded", "{\"labOrderId\":\"" + id + "\",\"accession\":\"" + after.accessionNumber() + "\",\"critical\":" + after.hasCritical() + "}");
+            events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_result.recorded", "{\"labOrderId\":\"" + id + "\",\"accession\":\"" + after.accessionNumber() + "\",\"critical\":" + after.hasCritical() + ",\"patientId\":\"" + after.patientId() + "\",\"testName\":\"" + com.opeshealth.platform.application.JsonText.esc(after.testName()) + "\"}");
             audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, "Recorded lab results for lab order " + id);
             if (after.hasCritical()) {
                 events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_result.critical", "{\"labOrderId\":\"" + id + "\",\"accession\":\"" + after.accessionNumber() + "\",\"patientId\":\"" + after.patientId() + "\"}");

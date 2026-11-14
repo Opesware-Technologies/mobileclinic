@@ -1,9 +1,16 @@
 # Clinical records
 
-Product slug: `clinical-records`. 17 operations.
+Product slug: `clinical-records`. 24 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| POST | `/api/v1/hospital-operations/administrations` | recordAdministration |
+| POST | `/api/v1/hospital-operations/admission-requests` | requestAdmission |
+| POST | `/api/v1/hospital-operations/check-ins` | checkInPatient |
+| GET | `/api/v1/hospital-operations/queues/{queue}` | listWorkQueue |
+| GET | `/api/v1/hospital-operations/worklist-items/{id}` | getWorkItem |
+| POST | `/api/v1/hospital-operations/worklist-items/{id}/complete` | completeWorkItem |
+| POST | `/api/v1/hospital-operations/worklist-items/{id}/dispense` | dispenseWorkItem |
 | POST | `/api/v1/outpatient-clinical/decision-support/alerts` | evaluateClinicalAlerts |
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
@@ -21,6 +28,170 @@ Product slug: `clinical-records`. 17 operations.
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
 | POST | `/api/v1/outpatient-clinical/remote-consults/{id}/status` | updateRemoteConsultStatus |
+
+### `POST /api/v1/hospital-operations/administrations`
+
+Operation: `recordAdministration`  
+Tag: hospital_operations
+
+CLINICAL-RISK (billing). A treatment/procedure/service/medication given is charged automatically on the open invoice at the clinic tariff (no tariff => flagged unpriced line). Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AdministrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `description` | string or null | no |
+| `itemRef` | string | yes |
+| `kind` | string (treatment, procedure, service, medication) | yes |
+| `patientId` | string | yes |
+| `quantity` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | Administration |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/admission-requests`
+
+Operation: `requestAdmission`  
+Tag: hospital_operations
+
+The doctor's admission order: appears in the admission queue until the patient is admitted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AdmissionRequestRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `patientId` | string | yes |
+| `provisionalDiagnosis` | string | yes |
+| `wardCategory` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Queued | WorkItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/check-ins`
+
+Operation: `checkInPatient`  
+Tag: hospital_operations
+
+A returning patient joins the triage queue (first registration does it automatically).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CheckInRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Queued | WorkItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/hospital-operations/queues/{queue}`
+
+Operation: `listWorkQueue`  
+Tag: hospital_operations
+
+Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `queue` | path | yes | string (triage, doctor, pharmacy, lab, imaging, admission, cashier) |
+| `status` | query | no | string (open, done, cancelled) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | WorkItemPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/hospital-operations/worklist-items/{id}`
+
+Operation: `getWorkItem`  
+Tag: hospital_operations
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | WorkItem |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/worklist-items/{id}/complete`
+
+Operation: `completeWorkItem`  
+Tag: hospital_operations
+
+Admin or clinician. Pharmacy items are completed by dispensing.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Done | WorkItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/worklist-items/{id}/dispense`
+
+Operation: `dispenseWorkItem`  
+Tag: hospital_operations
+
+CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dispensed | DispenseResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/outpatient-clinical/decision-support/alerts`
 

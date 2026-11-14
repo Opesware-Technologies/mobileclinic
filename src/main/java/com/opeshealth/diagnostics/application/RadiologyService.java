@@ -64,7 +64,7 @@ public class RadiologyService {
                 throw new DiagnosticsException(Kind.INVALID, e.getMessage());
             }
             repo.insertStudy(ctx.tenantId(), s);
-            events.publish(ctx, s.facilityId(), s.id(), "radiology_study", "diagnostics.radiology_study.ordered", "{\"studyId\":\"" + s.id() + "\",\"studyNumber\":\"" + s.studyNumber() + "\"}");
+            events.publish(ctx, s.facilityId(), s.id(), "radiology_study", "diagnostics.radiology_study.ordered", "{\"studyId\":\"" + s.id() + "\",\"studyNumber\":\"" + s.studyNumber() + "\",\"patientId\":\"" + pt.id() + "\",\"type\":\"" + s.type().db() + "\",\"bodyPart\":\"" + com.opeshealth.platform.application.JsonText.esc(s.bodyPart()) + "\"}");
             audit.record(ctx, s.facilityId(), "CREATE_LAB_ORDER", s.id(), "Ordered radiology study " + s.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, s.id());
             return s;
@@ -82,7 +82,7 @@ public class RadiologyService {
                 throw new DiagnosticsException(Kind.INVALID, e.getMessage());
             }
             if (!repo.saveStudy(ctx.tenantId(), before, after)) throw new DiagnosticsException(Kind.VERSION_CONFLICT, "version mismatch");
-            events.publish(ctx, after.facilityId(), id, "radiology_study", "diagnostics.radiology_study.completed", "{\"studyId\":\"" + id + "\"}");
+            events.publish(ctx, after.facilityId(), id, "radiology_study", "diagnostics.radiology_study.completed", "{\"studyId\":\"" + id + "\",\"patientId\":\"" + after.patientId() + "\",\"type\":\"" + after.type().db() + "\",\"bodyPart\":\"" + com.opeshealth.platform.application.JsonText.esc(after.bodyPart()) + "\"}");
             audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, "Verified radiology report " + id);
             return load(ctx, id, false);
         });

@@ -99,7 +99,9 @@ public class EncounterService {
             StringBuilder items = new StringBuilder();
             for (Encounter.PrescribedItem rx : e.prescriptions()) {
                 if (items.length() > 0) items.append(',');
-                items.append("{\"medicationId\":\"").append(rx.medicationId()).append("\",\"quantity\":").append(rx.quantityDispensed()).append('}');
+                items.append("{\"medicationId\":\"").append(rx.medicationId()).append("\",\"quantity\":").append(rx.quantityDispensed())
+                        .append(",\"medicationName\":\"").append(com.opeshealth.platform.application.JsonText.esc(rx.medicationName())).append("\",\"dosage\":\"").append(com.opeshealth.platform.application.JsonText.esc(rx.dosage()))
+                        .append("\",\"frequency\":\"").append(com.opeshealth.platform.application.JsonText.esc(rx.frequency())).append("\",\"durationDays\":").append(rx.durationDays()).append('}');
             }
             events.publish(ctx, pt.facilityId(), e.id(), "encounter", "outpatient_clinical.encounter.recorded",
                     "{\"encounterId\":\"" + e.id() + "\",\"patientId\":\"" + pt.id() + "\",\"prescriptions\":[" + items + "]}");
