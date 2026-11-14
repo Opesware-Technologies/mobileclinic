@@ -320,6 +320,11 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "revenue_cycle.charge.posted",
+        "aggregateType": "invoice",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "revenue_cycle.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
@@ -359,6 +364,21 @@
       {
         "eventType": "hospital_operations.booking.cancelled",
         "aggregateType": "booking",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.worklist.completed",
+        "aggregateType": "worklist_item",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.worklist.dispensed",
+        "aggregateType": "worklist_item",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.administration.recorded",
+        "aggregateType": "administration",
         "schemaVersion": 1
       },
       {
