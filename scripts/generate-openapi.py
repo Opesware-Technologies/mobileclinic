@@ -1270,6 +1270,65 @@ def typed_api_keys(paths, schemas):
         "responses": {**jok("200", "Page", ref("ApiUsagePage")), **bad, **forb, **err}}}
 
 
+def typed_webhooks(paths, schemas):
+    """Outbound webhooks (Pass 7.3, API as a product). Flag api.webhooks (default OFF => 404). Admin only (placeholder). The signing secret appears only in create/rotate responses."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    sst = ["active", "paused", "disabled"]
+    dst = ["pending", "delivered", "retrying", "dead"]
+    schemas["WebhookSubscriptionRequest"] = {"type": "object", "required": ["url", "eventTypes"], "properties": {
+        "url": s_("string", format="uri", description="HTTPS only; no private, loopback or link-local targets (SSRF-safe); re-checked before every delivery"),
+        "eventTypes": {**arr(s_("string")), "minItems": 1, "description": "Event types from the catalogue (GET .../event-types); no wildcards"},
+        "description": nul("string", maxLength=500), "status": s_("string", enum=sst, description="Used by PUT only (absent = active)")}}
+    schemas["WebhookSubscription"] = {"type": "object", "required": ["id", "url", "eventTypes", "status", "secretFingerprint", "version"], "properties": {
+        "id": s_("string", format="uuid"), "url": s_("string"), "eventTypes": arr(s_("string")), "description": nul("string"), "status": s_("string", enum=sst),
+        "secretFingerprint": s_("string", description="First 8 hex of SHA-256 of the secret: identifies which secret is active, reveals nothing"), "version": s_("integer", format="int64"),
+        "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
+    schemas["WebhookSubscriptionCreated"] = {"type": "object", "required": ["subscription"], "properties": {"subscription": ref("WebhookSubscription"),
+        "secret": nul("string", description="Signing secret, shown ONCE (create or rotate). null on an idempotent replay.")}}
+    page("WebhookSubscriptionPage", "WebhookSubscription")
+    schemas["WebhookDelivery"] = {"type": "object", "required": ["id", "subscriptionId", "eventId", "eventType", "status", "attemptCount"], "properties": {
+        "id": s_("string", format="uuid"), "subscriptionId": s_("string", format="uuid"), "eventId": s_("string"), "eventType": s_("string"), "status": s_("string", enum=dst),
+        "attemptCount": s_("integer"), "nextAttemptAt": nul("string", format="date-time"), "lastStatusCode": nul("integer"), "lastError": nul("string"),
+        "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
+    page("WebhookDeliveryPage", "WebhookDelivery")
+    schemas["WebhookDeliveryAttempt"] = {"type": "object", "required": ["attemptNo", "outcome"], "properties": {"attemptNo": s_("integer"), "attemptedAt": s_("string", format="date-time"),
+        "outcome": s_("string", enum=["success", "failure", "blocked"]), "statusCode": nul("integer"), "error": nul("string"), "durationMs": nul("integer")}}
+    schemas["WebhookDeliveryDetail"] = {"type": "object", "required": ["delivery", "attempts"], "properties": {"delivery": ref("WebhookDelivery"), "attempts": arr(ref("WebhookDeliveryAttempt"))}}
+    schemas["WebhookEventTypes"] = {"type": "object", "required": ["eventTypes"], "properties": {"eventTypes": arr(s_("string"))}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["platform"], "platform"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/platform/webhooks"
+    sig = ("Deliveries are POSTed as JSON with headers Opes-Signature (t=<unix>,v1=<hex HMAC-SHA256(secret, t + '.' + body)>), Opes-Event-Id, Opes-Event-Type, Opes-Delivery-Id. "
+           "Bodies carry the event envelope and the aggregate id only (no clinical or personal values). At-least-once: dedupe on Opes-Event-Id.")
+    paths[base + "/event-types"] = {"get": {"tags": tag, "operationId": "listWebhookEventTypes", "x-opes-product": prod, "description": "The subscribable event types (the event catalogue).",
+        "responses": {**jok("200", "Event types", ref("WebhookEventTypes")), **nf, **err}}}
+    paths[base + "/subscriptions"] = {
+        "get": {"tags": tag, "operationId": "listWebhookSubscriptions", "x-opes-product": prod, "parameters": cl, "responses": {**jok("200", "Page", ref("WebhookSubscriptionPage")), **bad, **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "createWebhookSubscription", "x-opes-product": prod, "description": "Admin only (placeholder). " + sig, "parameters": [idp], "requestBody": jbody("WebhookSubscriptionRequest"),
+                 "responses": {**jok("201", "Created; the secret is returned once", ref("WebhookSubscriptionCreated")), **bad, **forb, **nf, **err}}}
+    paths[base + "/subscriptions/{id}"] = {
+        "get": {"tags": tag, "operationId": "getWebhookSubscription", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("WebhookSubscription")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateWebhookSubscription", "x-opes-product": prod, "description": "Replaces url, eventTypes, description and status. There is no hard delete: set status to disabled.", "parameters": [pid],
+                "requestBody": jbody("WebhookSubscriptionRequest"), "responses": {**jok("200", "Updated", ref("WebhookSubscription")), **bad, **forb, **nf, **err}}}
+    paths[base + "/subscriptions/{id}/rotate-secret"] = {"post": {"tags": tag, "operationId": "rotateWebhookSecret", "x-opes-product": prod, "description": "The old secret stops signing immediately; the new one is returned once.", "parameters": [pid],
+        "responses": {**jok("200", "New secret", ref("WebhookSubscriptionCreated")), **forb, **nf, **err}}}
+    paths[base + "/deliveries"] = {"get": {"tags": tag, "operationId": "listWebhookDeliveries", "x-opes-product": prod, "description": "Newest first.", "parameters": [{"name": "subscriptionId", "in": "query", "schema": s_("string")},
+        {"name": "status", "in": "query", "schema": s_("string", enum=dst)}] + cl, "responses": {**jok("200", "Page", ref("WebhookDeliveryPage")), **bad, **forb, **nf, **err}}}
+    paths[base + "/deliveries/{id}"] = {"get": {"tags": tag, "operationId": "getWebhookDelivery", "x-opes-product": prod, "description": "Includes the append-only attempt log.", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("WebhookDeliveryDetail")), **forb, **nf, **err}}}
+    paths[base + "/deliveries/{id}/redeliver"] = {"post": {"tags": tag, "operationId": "redeliverWebhook", "x-opes-product": prod, "description": "Requeues a dead or delivered delivery for a fresh retry cycle (409 when already queued).", "parameters": [pid],
+        "responses": {**jok("202", "Queued", ref("WebhookDelivery")), **forb, **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -1361,6 +1420,7 @@ def build():
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
     typed_api_keys(paths, schemas)
+    typed_webhooks(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -1474,6 +1534,12 @@ def build():
         ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["outpatient_clinical"] += [{"eventType": t, "aggregateType": "remote_consult", "schemaVersion": 1} for t in ["outpatient_clinical.remote_consult.requested", "outpatient_clinical.remote_consult.status_changed"]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
+    for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
+        seen, uniq = set(), []
+        for e in evs:
+            if e["eventType"] not in seen:
+                seen.add(e["eventType"]); uniq.append(e)
+        events["modules"][m] = uniq
     return spec, events
 
 

@@ -1,0 +1,189 @@
+# Patient messaging
+
+Product slug: `patient-messaging`. 8 operations.
+
+| Method | Path | Operation |
+|---|---|---|
+| GET | `/api/v1/patient-engagement/messages` | listChatMessages |
+| POST | `/api/v1/patient-engagement/messages` | sendChatMessage |
+| GET | `/api/v1/patient-engagement/notification-templates` | listNotificationTemplates |
+| POST | `/api/v1/patient-engagement/notification-templates` | registerNotificationTemplate |
+| GET | `/api/v1/patient-engagement/notification-templates/{id}` | getNotificationTemplate |
+| GET | `/api/v1/patient-engagement/notifications` | listNotifications |
+| POST | `/api/v1/patient-engagement/notifications` | dispatchNotification |
+| GET | `/api/v1/patient-engagement/notifications/{id}` | getNotification |
+
+### `GET /api/v1/patient-engagement/messages`
+
+Operation: `listChatMessages`  
+Tag: patient_engagement
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `channelId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page (newest first) | ChatMessagePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/messages`
+
+Operation: `sendChatMessage`  
+Tag: patient_engagement
+
+Admin or clinician. Messages are never edited or deleted.
+
+Request body: `ChatMessageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `channelId` | string | no |
+| `facilityId` | string or null | no |
+| `senderName` | string or null | no |
+| `text` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Sent | ChatMessage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/notification-templates`
+
+Operation: `listNotificationTemplates`  
+Tag: patient_engagement
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `category` | query | no | string (Appointments, Before & after care, Results & medicines, Prevention, Billing, Feedback, Account & security, Staff-facing) |
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | NotificationTemplatePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/notification-templates`
+
+Operation: `registerNotificationTemplate`  
+Tag: patient_engagement
+
+Admin only. The template code is unique per tenant.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `NotificationTemplateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `bodyEn` | string | yes |
+| `bodyFr` | string | yes |
+| `category` | string (Appointments, Before & after care, Results & medicines, Prevention, Billing, Feedback, Account & security, Staff-facing) | yes |
+| `channels` | array of string (sms, whatsapp, email, push, voice_ivr) | yes |
+| `isActive` | boolean | no |
+| `isVerifiedBilingual` | boolean | no |
+| `nameEn` | string | yes |
+| `nameFr` | string | yes |
+| `subjectEn` | string | yes |
+| `subjectFr` | string | yes |
+| `templateCode` | string | yes |
+| `variables` | array of string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Registered | NotificationTemplate |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/notification-templates/{id}`
+
+Operation: `getNotificationTemplate`  
+Tag: patient_engagement
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | NotificationTemplate |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/notifications`
+
+Operation: `listNotifications`  
+Tag: patient_engagement
+
+Dispatch log. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `status` | query | no | string (queued, sent, delivered, failed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | NotificationLogPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/notifications`
+
+Operation: `dispatchNotification`  
+Tag: patient_engagement
+
+Renders the template for the patient (bilingual, patient language) and QUEUES it. The template must be active and support the channel.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `NotificationDispatchRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `channel` | string (sms, whatsapp, email, push, voice_ivr) | yes |
+| `facilityName` | string | yes |
+| `overrideLanguage` | string or null (en, fr) | no |
+| `patientId` | string | yes |
+| `templateId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Queued | NotificationLog |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/notifications/{id}`
+
+Operation: `getNotification`  
+Tag: patient_engagement
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | NotificationLog |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |

@@ -1,0 +1,160 @@
+# Event catalogue
+
+Event types that domain modules publish through the transactional outbox; the subscribable set for webhooks. Source: `docs/events/domain-events-v1.json`.
+
+Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersion`, `occurredAt`, `aggregateType`, `aggregateId`, `payload`.
+
+## diagnostics
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `diagnostics.lab_order.cancelled` | lab_order | 1 |
+| `diagnostics.lab_order.ordered` | lab_order | 1 |
+| `diagnostics.lab_order.specimen_updated` | lab_order | 1 |
+| `diagnostics.lab_result.critical` | lab_order | 1 |
+| `diagnostics.lab_result.recorded` | lab_order | 1 |
+| `diagnostics.migration.completed` | migration_run | 1 |
+| `diagnostics.radiology_study.completed` | radiology_study | 1 |
+| `diagnostics.radiology_study.ordered` | radiology_study | 1 |
+
+## governance
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `governance.change_request.approved_deployed` | change_request | 1 |
+| `governance.change_request.logged` | change_request | 1 |
+| `governance.change_request.pending_approval` | change_request | 1 |
+| `governance.change_request.rolled_back` | change_request | 1 |
+| `governance.form.published` | form | 1 |
+| `governance.form.submitted` | form_submission | 1 |
+| `governance.rule.toggled` | workflow_rule | 1 |
+
+## hospital_operations
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `hospital_operations.booking.cancelled` | booking | 1 |
+| `hospital_operations.booking.confirmed` | booking | 1 |
+| `hospital_operations.inventory-item.created` | inventory-item | 1 |
+| `hospital_operations.inventory-item.updated` | inventory-item | 1 |
+| `hospital_operations.resource.created` | resource | 1 |
+| `hospital_operations.resource.updated` | resource | 1 |
+
+## inpatient_acute
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `inpatient_acute.admission.admitted` | admission | 1 |
+| `inpatient_acute.admission.discharged` | admission | 1 |
+| `inpatient_acute.migration.completed` | migration_run | 1 |
+
+## orders_medication
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `orders_medication.dispensation.created` | dispensation | 1 |
+| `orders_medication.dispensation.updated` | dispensation | 1 |
+| `orders_medication.medication-order.created` | medication-order | 1 |
+| `orders_medication.medication-order.updated` | medication-order | 1 |
+| `orders_medication.migration.completed` | migration_run | 1 |
+| `orders_medication.prescription.created` | prescription | 1 |
+| `orders_medication.prescription.updated` | prescription | 1 |
+| `orders_medication.stock.received` | stock_lot | 1 |
+| `orders_medication.stock.shortfall_recorded` | stock_shortfall | 1 |
+| `orders_medication.stock.shortfall_resolved` | stock_shortfall | 1 |
+
+## outpatient_clinical
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `outpatient_clinical.encounter.recorded` | encounter | 1 |
+| `outpatient_clinical.follow_up.created` | follow_up | 1 |
+| `outpatient_clinical.follow_up.status_changed` | follow_up | 1 |
+| `outpatient_clinical.migration.completed` | migration_run | 1 |
+| `outpatient_clinical.preconsult.recorded` | preconsult | 1 |
+| `outpatient_clinical.remote_consult.requested` | remote_consult | 1 |
+| `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |
+
+## patient_access
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `patient_access.appointment.created` | appointment | 1 |
+| `patient_access.appointment.updated` | appointment | 1 |
+| `patient_access.insurance_policy.enrolled` | insurance_policy | 1 |
+| `patient_access.insurance_policy.verified` | insurance_policy | 1 |
+| `patient_access.migration.completed` | migration | 1 |
+| `patient_access.numbering.updated` | numbering | 1 |
+| `patient_access.patient.archived` | patient | 1 |
+| `patient_access.patient.clinic_number_changed` | patient | 1 |
+| `patient_access.patient.registered` | patient | 1 |
+| `patient_access.patient.updated` | patient | 1 |
+
+## patient_engagement
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `patient_engagement.notification.queued` | notification | 1 |
+
+## platform
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `platform.sync.review_queued` | sync_review | 1 |
+
+## public_health
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `public_health.alert.published` | alert | 1 |
+
+## research_ctms
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `research_ctms.export-job.created` | export-job | 1 |
+| `research_ctms.export-job.updated` | export-job | 1 |
+| `research_ctms.licence.accrued` | licensing_agreement | 1 |
+| `research_ctms.licence.cash_payout_recorded` | licensing_agreement | 1 |
+| `research_ctms.licence.created` | licensing_agreement | 1 |
+| `research_ctms.licence.in_kind_claimed` | licensing_agreement | 1 |
+| `research_ctms.licence.signed` | licensing_agreement | 1 |
+| `research_ctms.licence.updated` | licensing_agreement | 1 |
+| `research_ctms.pipeline.retired` | deid_pipeline | 1 |
+| `research_ctms.pipeline.saved` | deid_pipeline | 1 |
+| `research_ctms.scrubbing_log.recorded` | scrubbing_log | 1 |
+
+## revenue_cycle
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `revenue_cycle.convention.registered` | payer_convention | 1 |
+| `revenue_cycle.invoice.issued` | invoice | 1 |
+| `revenue_cycle.journal.recorded` | journal_entry | 1 |
+| `revenue_cycle.migration.completed` | migration_run | 1 |
+| `revenue_cycle.payment.recorded` | payment | 1 |
+| `revenue_cycle.pec.consumed` | letter_of_guarantee | 1 |
+| `revenue_cycle.pec.issued` | letter_of_guarantee | 1 |
+| `revenue_cycle.shift.closed` | cashier_shift | 1 |
+| `revenue_cycle.shift.opened` | cashier_shift | 1 |
+| `revenue_cycle.tariff.created` | tariff_price | 1 |
+| `revenue_cycle.tariff.updated` | tariff_price | 1 |
+
+## specialties
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `specialties.hiv_program.enrolled` | hiv_program_record | 1 |
+| `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
+
+## workforce
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `workforce.employee.offboarded` | staff_employee | 1 |
+| `workforce.employee.onboarded` | staff_employee | 1 |
+| `workforce.employee.updated` | staff_employee | 1 |
+| `workforce.payslip.approved` | payslip | 1 |
+| `workforce.payslip.dipe_declared` | payslip | 1 |
+| `workforce.payslip.generated` | payslip | 1 |
+| `workforce.payslip.paid` | payslip | 1 |
