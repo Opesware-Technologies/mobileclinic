@@ -24,9 +24,16 @@ public class TenantJobRunner {
 
     private final TenantDirectory tenants;
     private final List<TenantJob> jobs;
+    private final OpesMetrics metrics;
     private volatile boolean stopping;
 
     public TenantJobRunner(TenantDirectory tenants, List<TenantJob> jobs) {
+        this(tenants, jobs, OpesMetrics.NOOP);
+    }
+
+    /** With metrics (D270): per-job run/failure counters and a duration timer, tagged by job name only (never the tenant). */
+    public TenantJobRunner(TenantDirectory tenants, List<TenantJob> jobs, OpesMetrics metrics) {
+        this.metrics = metrics == null ? OpesMetrics.NOOP : metrics;
         this.tenants = tenants;
         this.jobs = List.copyOf(jobs);
     }
@@ -49,11 +56,14 @@ public class TenantJobRunner {
             TenantContext ctx = new TenantContext(tenantId, Set.of(TenantContext.ALL_FACILITIES), SYSTEM_ACTOR, Set.of(SYSTEM_ROLE), false);
             for (TenantJob j : jobs) {
                 int[] t = totals.get(j.name());
+                long t0 = System.nanoTime();
                 try {
                     int n = j.run(ctx);
+                    metrics.jobRun(j.name(), System.nanoTime() - t0, false);
                     t[0]++; t[2] += n;
                     if (n > 0) LOG.info("tenant job ok job={} tenant={} processed={}", j.name(), tenantId, n);
                 } catch (RuntimeException e) {
+                    metrics.jobRun(j.name(), System.nanoTime() - t0, true);
                     t[1]++;
                     // exception class only: messages can embed row data
                     LOG.warn("tenant job failed job={} tenant={} error={}", j.name(), tenantId, e.getClass().getSimpleName());

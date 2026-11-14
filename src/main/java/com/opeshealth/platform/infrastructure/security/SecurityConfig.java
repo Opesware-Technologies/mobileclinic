@@ -36,7 +36,8 @@ public class SecurityConfig {
             org.springframework.beans.factory.ObjectProvider<IdentityDirectory> directory,
             org.springframework.beans.factory.ObjectProvider<JwksFetcher> jwksFetcher,
             org.springframework.beans.factory.ObjectProvider<BackendTokens> backendTokens,
-            org.springframework.beans.factory.ObjectProvider<Clock> clock) throws Exception {
+            org.springframework.beans.factory.ObjectProvider<Clock> clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) throws Exception {
         // Refuses header auth outside demo/test AND permit-all under a production-like profile (threat M32).
         ProductionSecurityGuard.check(props, env.getActiveProfiles());
         http.csrf(AbstractHttpConfigurer::disable);
@@ -112,7 +113,7 @@ public class SecurityConfig {
                 .addFilterAfter(new TenantContextFilter(mapper), BearerTokenAuthenticationFilter.class);
         // API keys (flag opes.api-keys.enabled, default OFF): an extra, independent path that only handles "Authorization: ApiKey ...".
         // The bearer/JWT chain above is unchanged and runs for everything else.
-        if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway), BearerTokenAuthenticationFilter.class);
+        if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

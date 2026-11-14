@@ -52,6 +52,14 @@ management:
   endpoint:
     health:
       show-details: always
+      probes:
+        enabled: true
+      # D272: liveness = the process only (never the DB, so a DB outage cannot trigger restarts); readiness = DB reachable + migrations state.
+      group:
+        liveness:
+          include: livenessState,ping
+        readiness:
+          include: readinessState,db,migrations
 
 opes:
   http:
