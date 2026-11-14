@@ -49,6 +49,15 @@ public class DocumentStore {
         requireFacility(ctx, facilityId);
         String newId = id == null || id.isBlank() ? UUID.randomUUID().toString() : id;
         if (!newId.matches("[A-Za-z0-9_-]{1,120}")) throw new DocumentStoreException(Kind.INVALID, "invalid id");
+        try {
+            return createIn(ctx, r, newId, facilityId, dataJson, idempotencyKey);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // D291: an existing client-supplied id (or a concurrent replay of the same Idempotency-Key) is a conflict, never a 500 or a SQL message
+            throw new DocumentStoreException(Kind.IDEMPOTENCY_CONFLICT, "a record with this id already exists");
+        }
+    }
+
+    private Doc createIn(TenantContext ctx, Resource r, String newId, String facilityId, String dataJson, String idempotencyKey) {
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null) {
