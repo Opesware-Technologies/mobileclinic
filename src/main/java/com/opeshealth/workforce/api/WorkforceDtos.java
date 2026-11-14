@@ -35,4 +35,12 @@ public final class WorkforceDtos {
                 (long) c.tdlTaxXaf(), (long) c.totalEmployeeDeductionsXaf(), (long) c.cnpsFamilyAllowanceEmployerXaf(), (long) c.cnpsPvidEmployerXaf(), (long) c.cnpsWorkInjuryEmployerXaf(), (long) c.totalEmployerCnpsXaf(),
                 (long) c.netPayableXaf(), p.paymentMethod(), p.dipeDeclared(), p.status().db(), p.approvedByActor(), s(p.paidAt()), s(p.generatedAt()), p.version());
     }
+
+    public record ShiftRequest(String facilityId, String userId, String userName, String startTime, String endTime, String role, String assignedArea) {}
+    public record ShiftView(String id, String facilityId, String userId, String userName, String startTime, String endTime, String role, String assignedArea, String status, long version) {}
+    public record ShiftPage(List<ShiftView> items, String nextCursor) {}
+
+    public static ShiftView view(com.opeshealth.workforce.domain.Shifts.Shift s) {
+        return new ShiftView(s.id(), s.facilityId(), s.userId(), s.userName(), s.startTime().toString(), s.endTime().toString(), s.role(), s.assignedArea(), s.status().db(), s.version());
+    }
 }

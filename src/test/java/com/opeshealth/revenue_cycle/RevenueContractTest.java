@@ -6,7 +6,9 @@ import com.opeshealth.revenue_cycle.api.CashierShiftsController;
 import com.opeshealth.revenue_cycle.api.InvoicesController;
 import com.opeshealth.revenue_cycle.api.LettersOfGuaranteeController;
 import com.opeshealth.revenue_cycle.api.PayerConventionsController;
+import com.opeshealth.revenue_cycle.api.JournalEntriesController;
 import com.opeshealth.revenue_cycle.api.PaymentsController;
+import com.opeshealth.revenue_cycle.api.TariffPricesController;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +17,7 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -23,11 +26,12 @@ import tools.jackson.databind.json.JsonMapper;
 class RevenueContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {InvoicesController.class, PaymentsController.class, PayerConventionsController.class, LettersOfGuaranteeController.class, CashierShiftsController.class}) {
+        for (Class<?> c : new Class<?>[] {InvoicesController.class, PaymentsController.class, PayerConventionsController.class, LettersOfGuaranteeController.class, CashierShiftsController.class, TariffPricesController.class, JournalEntriesController.class, com.opeshealth.revenue_cycle.api.MigrationController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
                 if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + join(base, m.getAnnotation(PostMapping.class).value()));
+                if (m.getAnnotation(PutMapping.class) != null) routes.add("PUT " + join(base, m.getAnnotation(PutMapping.class).value()));
             }
         }
         return routes;
@@ -47,8 +51,8 @@ class RevenueContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(18);
-        for (String create : new String[] {"/api/v1/revenue-cycle/invoices", "/api/v1/revenue-cycle/invoices/{id}/payments", "/api/v1/revenue-cycle/payer-conventions", "/api/v1/revenue-cycle/letters-of-guarantee", "/api/v1/revenue-cycle/cashier-shifts"}) {
+        assertThat(declared).hasSize(26);   // incl. the legacy-export importer
+        for (String create : new String[] {"/api/v1/revenue-cycle/invoices", "/api/v1/revenue-cycle/invoices/{id}/payments", "/api/v1/revenue-cycle/payer-conventions", "/api/v1/revenue-cycle/letters-of-guarantee", "/api/v1/revenue-cycle/cashier-shifts", "/api/v1/revenue-cycle/tariff-prices", "/api/v1/revenue-cycle/journal-entries"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
     }

@@ -1,6 +1,9 @@
 package com.opeshealth.workforce.application;
 
+import com.opeshealth.workforce.domain.Shifts.Shift;
+import com.opeshealth.workforce.domain.Shifts.ShiftStatus;
 import com.opeshealth.workforce.domain.Staff.*;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -22,4 +25,12 @@ public interface WorkforceRepository {
     Optional<Payslip> findPayslip(String tenantId, String id, boolean forUpdate);
     boolean savePayslip(String tenantId, Payslip before, Payslip after);
     Page<Payslip> payslips(String tenantId, String employeeId, String periodMonth, PayslipStatus status, String cursor, int limit);
+
+    void insertShift(String tenantId, Shift s);
+    Optional<Shift> findShift(String tenantId, String id, boolean forUpdate);
+    /** Status is the only column a shift may change; false = version mismatch. */
+    boolean saveShift(String tenantId, Shift before, Shift after);
+    /** Whether the person already holds a non-absent shift overlapping [start, end). */
+    boolean overlappingShiftExists(String tenantId, String userId, Instant start, Instant end);
+    Page<Shift> shifts(String tenantId, String userId, ShiftStatus status, Instant from, Instant to, Set<String> facilityScope, String cursor, int limit);
 }

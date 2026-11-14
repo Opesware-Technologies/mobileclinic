@@ -184,42 +184,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workforce/staff-shifts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listStaffShifts */
-        get: operations["listStaffShifts"];
-        put?: never;
-        /** createStaffShift */
-        post: operations["createStaffShift"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workforce/staff-shifts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getStaffShift */
-        get: operations["getStaffShift"];
-        /** updateStaffShift */
-        put: operations["updateStaffShift"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/research-ctms/export-jobs": {
         parameters: {
             query?: never;
@@ -249,114 +213,6 @@ export interface paths {
         get: operations["getExportJob"];
         /** updateExportJob */
         put: operations["updateExportJob"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/research-ctms/pipelines": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listPipelines */
-        get: operations["listPipelines"];
-        put?: never;
-        /** createPipeline */
-        post: operations["createPipeline"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/research-ctms/pipelines/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getPipeline */
-        get: operations["getPipeline"];
-        /** updatePipeline */
-        put: operations["updatePipeline"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/research-ctms/licensing-agreements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listLicensingAgreements */
-        get: operations["listLicensingAgreements"];
-        put?: never;
-        /** createLicensingAgreement */
-        post: operations["createLicensingAgreement"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/research-ctms/licensing-agreements/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getLicensingAgreement */
-        get: operations["getLicensingAgreement"];
-        /** updateLicensingAgreement */
-        put: operations["updateLicensingAgreement"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/research-ctms/scrubbing-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listScrubbingLogs */
-        get: operations["listScrubbingLogs"];
-        put?: never;
-        /** createScrubbingLog */
-        post: operations["createScrubbingLog"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/research-ctms/scrubbing-logs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getScrubbingLog */
-        get: operations["getScrubbingLog"];
-        /** updateScrubbingLog */
-        put: operations["updateScrubbingLog"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1381,6 +1237,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/tariff-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listTariffPrices */
+        get: operations["listTariffPrices"];
+        put?: never;
+        /**
+         * createTariffPrice
+         * @description CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.
+         */
+        post: operations["createTariffPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-prices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getTariffPrice */
+        get: operations["getTariffPrice"];
+        /**
+         * updateTariffPrice
+         * @description CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.
+         */
+        put: operations["updateTariffPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/journal-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listJournalEntries
+         * @description Admin or saas_admin (placeholder).
+         */
+        get: operations["listJournalEntries"];
+        put?: never;
+        /**
+         * recordJournalEntry
+         * @description CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.
+         */
+        post: operations["recordJournalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/journal-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getJournalEntry */
+        get: operations["getJournalEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/pregnancy-records": {
         parameters: {
             query?: never;
@@ -2296,6 +2235,381 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runOutpatientMigration
+         * @description Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.
+         */
+        post: operations["runOutpatientMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runStockMigration
+         * @description Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
+         */
+        post: operations["runStockMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runBillingMigration
+         * @description Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.
+         */
+        post: operations["runBillingMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/licensing-agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLicensingAgreements
+         * @description Admin, research officer, platform admin.
+         */
+        get: operations["listLicensingAgreements"];
+        put?: never;
+        /**
+         * createLicensingAgreement
+         * @description FINANCE/LEGAL-RISK. Admin only. Starts pending_signature with zero balance (TypeScript invented 4,200 records and 21,000 XAF). One agreement per facility.
+         */
+        post: operations["createLicensingAgreement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getLicensingAgreement */
+        get: operations["getLicensingAgreement"];
+        /**
+         * updateLicensingAgreement
+         * @description Admin only. Partial update; the sealed terms of an active agreement are frozen.
+         */
+        put: operations["updateLicensingAgreement"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signLicensingAgreement
+         * @description Admin only. pending_signature -> active; seals the terms with a real SHA-256 hash.
+         */
+        post: operations["signLicensingAgreement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * recordCashPayout
+         * @description FINANCE-RISK. Admin only, active agreements only. Records the payout instruction against the balance; NO payment is executed.
+         */
+        post: operations["recordCashPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * claimInKindCompensation
+         * @description FINANCE-RISK. Admin only, active agreements only. Deducts the catalogue value; out-of-stock products and non-positive quantities are rejected.
+         */
+        post: operations["claimInKindCompensation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLicensingLedger
+         * @description Insert-only trail of accruals, payouts and in-kind claims, newest first.
+         */
+        get: operations["listLicensingLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/scrubbing-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listScrubbingLogs
+         * @description Holders of the RESEARCH_DEID_EXPORT permission. Newest first.
+         */
+        get: operations["listScrubbingLogs"];
+        put?: never;
+        /**
+         * recordScrubbingLog
+         * @description Appends a non-sensitive audit entry; entries are never changed or removed. No PHI is stored.
+         */
+        post: operations["recordScrubbingLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pipelines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDeidPipelines
+         * @description Configuration only. Retired pipelines are hidden unless includeRetired.
+         */
+        get: operations["listDeidPipelines"];
+        put?: never;
+        /**
+         * createDeidPipeline
+         * @description Admin or research officer. Configuration only: running a pipeline is not part of this API.
+         */
+        post: operations["createDeidPipeline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pipelines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getDeidPipeline */
+        get: operations["getDeidPipeline"];
+        /**
+         * updateDeidPipeline
+         * @description Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.
+         */
+        put: operations["updateDeidPipeline"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pipelines/{id}/retirement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * retireDeidPipeline
+         * @description Replaces the TypeScript hard delete. Only custom pipelines can be retired.
+         */
+        post: operations["retireDeidPipeline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStaffShifts
+         * @description Admin or clinician. Ordered by start time, newest first. from/to select shifts overlapping the window.
+         */
+        get: operations["listStaffShifts"];
+        put?: never;
+        /**
+         * scheduleStaffShift
+         * @description Admin only (placeholder). Created as scheduled. 409 when the person already has a non-absent shift overlapping the period (TypeScript allowed it).
+         */
+        post: operations["scheduleStaffShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-shifts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStaffShift */
+        get: operations["getStaffShift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-shifts/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * startStaffShift
+         * @description Admin only. scheduled -> active.
+         */
+        post: operations["startStaffShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-shifts/{id}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * completeStaffShift
+         * @description Admin only. active -> completed.
+         */
+        post: operations["completeStaffShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-shifts/{id}/absence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markStaffShiftAbsent
+         * @description Admin only. scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.
+         */
+        post: operations["markStaffShiftAbsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/remote-consults": {
         parameters: {
             query?: never;
@@ -2368,6 +2682,46 @@ export interface paths {
          * @description Queues a video consult (urgent when the follow-up requires a visit, otherwise routine) and marks the follow-up contacted, in one transaction.
          */
         post: operations["escalateFollowUpToConsult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runDiagnosticsMigration
+         * @description Admin only; flag api.diagnostics. Idempotent (existing ids skipped, never overwritten). Legacy accession and study numbers, status and timestamps are kept; a completed order must carry results, completion time and verifier or it is rejected; the numbering counters are raised past the imported numbers. CLINICAL-RISK: a completed legacy radiology study has no completion time, so completedAt = orderedAt is used and reported as a warning.
+         */
+        post: operations["runDiagnosticsMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runInpatientMigration
+         * @description Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.
+         */
+        post: operations["runInpatientMigration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2540,26 +2894,6 @@ export interface components {
             items: components["schemas"]["InventoryItem"][];
             nextCursor?: string | null;
         };
-        StaffShift: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        StaffShiftPage: {
-            items: components["schemas"]["StaffShift"][];
-            nextCursor?: string | null;
-        };
         ExportJob: {
             id: string;
             tenantId: string;
@@ -2578,66 +2912,6 @@ export interface components {
         };
         ExportJobPage: {
             items: components["schemas"]["ExportJob"][];
-            nextCursor?: string | null;
-        };
-        Pipeline: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        PipelinePage: {
-            items: components["schemas"]["Pipeline"][];
-            nextCursor?: string | null;
-        };
-        LicensingAgreement: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        LicensingAgreementPage: {
-            items: components["schemas"]["LicensingAgreement"][];
-            nextCursor?: string | null;
-        };
-        ScrubbingLog: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        ScrubbingLogPage: {
-            items: components["schemas"]["ScrubbingLog"][];
             nextCursor?: string | null;
         };
         PatientInput: {
@@ -3707,6 +3981,115 @@ export interface components {
             supervisorSignOff: string;
             notes?: string | null;
         };
+        TariffPriceRequest: {
+            /** @enum {string} */
+            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+            /** @description Unique per tenant */
+            minsanteTariffCode: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            standardPriceXaf: number;
+            cnpsCoPayPercentage: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            subsidizedPriceXaf: number;
+            ledgerAccountCode: string;
+            ledgerAccountName: string;
+            isTaxExempt: boolean;
+        };
+        TariffPriceUpdateRequest: {
+            /**
+             * Format: int64
+             * @description Current version (optimistic concurrency)
+             */
+            version: number;
+            name?: string | null;
+            /** Format: int64 */
+            standardPriceXaf?: number | null;
+            cnpsCoPayPercentage?: number | null;
+            /** Format: int64 */
+            subsidizedPriceXaf?: number | null;
+            ledgerAccountCode?: string | null;
+            ledgerAccountName?: string | null;
+            isTaxExempt?: boolean | null;
+        };
+        TariffPrice: {
+            id: string;
+            /** @enum {string} */
+            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+            minsanteTariffCode: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            standardPriceXaf: number;
+            cnpsCoPayPercentage?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            subsidizedPriceXaf?: number;
+            ledgerAccountCode?: string;
+            ledgerAccountName?: string;
+            isTaxExempt?: boolean;
+            /** Format: date-time */
+            lastModifiedAt?: string;
+            lastModifiedBy?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        TariffPricePage: {
+            items: components["schemas"]["TariffPrice"][];
+            nextCursor?: string | null;
+        };
+        JournalEntryRequest: {
+            /** @enum {string} */
+            transactionType: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+            accountDebitCode: string;
+            accountDebitName: string;
+            accountCreditCode: string;
+            accountCreditName: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amountXaf: number;
+            /** @description Invoice, payment or tariff id */
+            referenceId: string;
+            description: string;
+        };
+        JournalEntry: {
+            id: string;
+            /** Format: date-time */
+            entryDate?: string;
+            /** @description JRN-YYYY-MM-NNN, per tenant and month from 1 */
+            voucherNumber: string;
+            /** @enum {string} */
+            transactionType: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+            accountDebitCode?: string;
+            accountDebitName?: string;
+            accountCreditCode?: string;
+            accountCreditName?: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amountXaf: number;
+            referenceId?: string;
+            description?: string;
+            /** @description The authenticated actor */
+            recordedBy?: string;
+        };
+        JournalEntryPage: {
+            items: components["schemas"]["JournalEntry"][];
+            nextCursor?: string | null;
+        };
         PregnancyRequest: {
             patientId: string;
             /** Format: date */
@@ -4492,6 +4875,424 @@ export interface components {
             items: components["schemas"]["AiDecision"][];
             nextCursor?: string | null;
         };
+        ReconciliationEntityReport: {
+            entity: string;
+            source: number;
+            imported: number;
+            skippedExisting: number;
+            /** @description source = imported + skippedExisting + rejected: nothing is silently dropped */
+            rejected: number;
+            /** @description First 200, each with the reason */
+            rejections?: {
+                id?: string | null;
+                reason?: string;
+            }[];
+            /** @description Order-independent SHA-256 over the canonical source records */
+            sourceChecksum: string;
+            /** @description Same checksum recomputed from the database (a dry run reconciles the parsed records with themselves) */
+            targetChecksum: string;
+            checksumMatch: boolean;
+        };
+        ReconciliationReport: {
+            runId: string;
+            module: string;
+            dryRun: boolean;
+            facilityId: string;
+            entities: components["schemas"]["ReconciliationEntityReport"][];
+            /** @description True when every entity's counts add up and source and target checksums match */
+            reconciled: boolean;
+            /** @description Cross-record findings that are not a per-record rejection, e.g. an invoice whose payments do not add up to the legacy balance; nothing is adjusted */
+            warnings?: string[];
+        };
+        OutpatientMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only preconsults, vitals, encounters and followups are read, other keys are ignored */
+            data: {
+                preconsults?: Record<string, never>[];
+                vitals?: Record<string, never>[];
+                encounters?: Record<string, never>[];
+                followups?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        StockMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only inventory is read */
+            data: {
+                inventory?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        BillingMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only invoices and payments are read. Money must be whole XAF */
+            data: {
+                invoices?: Record<string, never>[];
+                payments?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        LicensingAgreementRequest: {
+            /** @description One agreement per facility; the agreement is addressed by this id */
+            facilityId: string;
+            facilityName: string;
+            facilityCode: string;
+            /** @enum {string} */
+            licenseType: "Academic & Clinical Research License" | "Public Health & Epidemiological Surveillance License" | "Commercial Life Sciences & AI Training License" | "Enterprise Research & Public Health License" | "Academic Non-Profit Grant" | "Restricted Surveillance Only";
+            purposesAllowed: ("epidemiological_surveillance" | "pharmacovigilance_amr" | "academic_clinical_research" | "supply_chain_logistics" | "commercial_ai_training")[];
+            /** @enum {string} */
+            complianceStandard: "HIPAA_SAFE_HARBOR" | "AU_DATA_CONVENTION_MINSANTE" | "GDPR_HEALTH_COMPLIANT";
+            /** @default true */
+            enforceSafeHarborDeidentification: boolean;
+            /** @default true */
+            prohibitReidentificationClause: boolean;
+            /** @enum {string} */
+            compensationModel: "cash_xaf" | "medication_shipment" | "hospital_beds" | "diagnostic_equipment" | "hybrid_split";
+            /**
+             * Format: int64
+             * @description Price per hundred records in whole XAF; must be stated explicitly (TypeScript defaulted to 500)
+             */
+            cashPerHundredRecordsXaf: number;
+            hybridCashPercentage?: number | null;
+            /** @description For hybrid_split the two percentages must add up to 100 */
+            hybridInKindPercentage?: number | null;
+            preferredPartnerId?: string | null;
+            /** @enum {string|null} */
+            preferredInKindCategory?: "Medications" | "Beds & Furniture" | "Diagnostic Equipment" | null;
+        };
+        /** @description Only the given fields change. licenseType, purposesAllowed and complianceStandard are sealed by the signature and cannot change on an active agreement. */
+        LicensingAgreementUpdate: {
+            /** @enum {string|null} */
+            licenseType?: "Academic & Clinical Research License" | "Public Health & Epidemiological Surveillance License" | "Commercial Life Sciences & AI Training License" | "Enterprise Research & Public Health License" | "Academic Non-Profit Grant" | "Restricted Surveillance Only" | null;
+            purposesAllowed?: ("epidemiological_surveillance" | "pharmacovigilance_amr" | "academic_clinical_research" | "supply_chain_logistics" | "commercial_ai_training")[];
+            /** @enum {string|null} */
+            complianceStandard?: "HIPAA_SAFE_HARBOR" | "AU_DATA_CONVENTION_MINSANTE" | "GDPR_HEALTH_COMPLIANT" | null;
+            /** @enum {string|null} */
+            compensationModel?: "cash_xaf" | "medication_shipment" | "hospital_beds" | "diagnostic_equipment" | "hybrid_split" | null;
+            hybridCashPercentage?: number | null;
+            hybridInKindPercentage?: number | null;
+            preferredPartnerId?: string | null;
+            /** @enum {string|null} */
+            preferredInKindCategory?: "Medications" | "Beds & Furniture" | "Diagnostic Equipment" | null;
+        };
+        LicensingAgreement: {
+            id: string;
+            facilityId: string;
+            facilityName?: string;
+            facilityCode?: string;
+            /** @enum {string} */
+            status: "active" | "pending_signature" | "suspended";
+            /** @enum {string} */
+            licenseType: "Academic & Clinical Research License" | "Public Health & Epidemiological Surveillance License" | "Commercial Life Sciences & AI Training License" | "Enterprise Research & Public Health License" | "Academic Non-Profit Grant" | "Restricted Surveillance Only";
+            purposesAllowed?: ("epidemiological_surveillance" | "pharmacovigilance_amr" | "academic_clinical_research" | "supply_chain_logistics" | "commercial_ai_training")[];
+            /** @enum {string} */
+            complianceStandard?: "HIPAA_SAFE_HARBOR" | "AU_DATA_CONVENTION_MINSANTE" | "GDPR_HEALTH_COMPLIANT";
+            enforceSafeHarborDeidentification?: boolean;
+            prohibitReidentificationClause?: boolean;
+            /** @enum {string} */
+            compensationModel?: "cash_xaf" | "medication_shipment" | "hospital_beds" | "diagnostic_equipment" | "hybrid_split";
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            cashPerHundredRecordsXaf: number;
+            hybridCashPercentage?: number | null;
+            hybridInKindPercentage?: number | null;
+            preferredPartnerId?: string | null;
+            /** @enum {string|null} */
+            preferredInKindCategory?: "Medications" | "Beds & Furniture" | "Diagnostic Equipment" | null;
+            /** Format: int64 */
+            totalRecordsContributed?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            accruedCompensationBalanceXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            totalCashDisbursedXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            totalInKindClaimedValueXaf?: number;
+            signatoryDirectorName?: string | null;
+            signatoryTitle?: string | null;
+            /** Format: date-time */
+            signedDate?: string | null;
+            /** @description SHA-256 seal of the signed terms (SHA256:<64 hex>); null until signed */
+            legalContractHash?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        LicensingAgreementPage: {
+            items: components["schemas"]["LicensingAgreement"][];
+            nextCursor?: string | null;
+        };
+        LicensingSignRequest: {
+            signatoryDirectorName: string;
+            signatoryTitle: string;
+        };
+        CashPayoutRequest: {
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amountXaf: number;
+            payoutMethod: string;
+            /** @description Only the last four characters are stored */
+            accountDetails: string;
+        };
+        InKindClaimRequest: {
+            /** @description A product of the in-kind catalogue */
+            productId: string;
+            /** @default 1 */
+            quantity: number;
+        };
+        LicensingLedgerEntry: {
+            id: string;
+            facilityId: string;
+            /** @enum {string} */
+            kind: "accrual" | "cash_payout" | "in_kind_claim";
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amountXaf: number;
+            /** Format: int64 */
+            records?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            balanceAfterXaf: number;
+            /** @description Ledger reference. A cash payout is an instruction only: no payment gateway is called */
+            reference: string;
+            payoutMethod?: string | null;
+            accountHint?: string | null;
+            productId?: string | null;
+            productName?: string | null;
+            partnerName?: string | null;
+            quantity?: number | null;
+            /** @enum {string|null} */
+            deliveryStatus?: "pending_dispatch" | "in_transit" | "delivered" | null;
+            /** Format: date-time */
+            estimatedArrival?: string | null;
+            actor?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        LicensingLedgerPage: {
+            items: components["schemas"]["LicensingLedgerEntry"][];
+            nextCursor?: string | null;
+        };
+        ScrubbingLogRequest: {
+            /** @enum {string} */
+            operationType: "RESEARCH_EXPORT_DOWNLOAD" | "RESEARCH_EXPORT_CLIPBOARD" | "PHARMACY_DATASET_DOWNLOAD" | "BATCH_PIPELINE_DOWNLOAD";
+            /** @enum {string} */
+            selectedCategory: "clinical_medicine_research" | "ai_machine_learning_training" | "drug_betterment_pharmacology" | "epidemiological_surveillance" | "health_economics_supply_chain" | "pharmacy_safe_harbor" | "pharmacy_authorized_identified" | "batch_custom_pipeline";
+            categoryLabel: string;
+            /** @enum {string} */
+            outputFormat: "json" | "csv" | "sql" | "jsonl" | "fhir_json";
+            /** Format: int64 */
+            recordCount: number;
+            /** Format: int64 */
+            piiFieldsScrubbedCount: number;
+            complianceStandard: string;
+            rulesApplied?: string[];
+            /** @enum {string} */
+            schemaValidationStatus: "VERIFIED" | "NOT_APPLICABLE";
+            certificateDigestShort: string;
+            /** @description Cannot be true for pharmacy_authorized_identified */
+            zeroPhiAttested: boolean;
+            /** Format: date-time */
+            timestamp?: string | null;
+        };
+        ScrubbingLogEntry: {
+            /** @description SCRUB-YYYYMMDD-NNN, counted per tenant and day from 101 */
+            logId: string;
+            /** Format: date-time */
+            timestamp: string;
+            /** @enum {string} */
+            operationType: "RESEARCH_EXPORT_DOWNLOAD" | "RESEARCH_EXPORT_CLIPBOARD" | "PHARMACY_DATASET_DOWNLOAD" | "BATCH_PIPELINE_DOWNLOAD";
+            /** @enum {string} */
+            selectedCategory: "clinical_medicine_research" | "ai_machine_learning_training" | "drug_betterment_pharmacology" | "epidemiological_surveillance" | "health_economics_supply_chain" | "pharmacy_safe_harbor" | "pharmacy_authorized_identified" | "batch_custom_pipeline";
+            categoryLabel?: string;
+            /** @enum {string} */
+            outputFormat?: "json" | "csv" | "sql" | "jsonl" | "fhir_json";
+            /** Format: int64 */
+            recordCount: number;
+            /** Format: int64 */
+            piiFieldsScrubbedCount?: number;
+            complianceStandard?: string;
+            rulesApplied?: string[];
+            /** @enum {string} */
+            schemaValidationStatus?: "VERIFIED" | "NOT_APPLICABLE";
+            certificateDigestShort?: string;
+            zeroPhiAttested: boolean;
+            recordedBy?: string;
+        };
+        ScrubbingLogPage: {
+            items: components["schemas"]["ScrubbingLogEntry"][];
+            nextCursor?: string | null;
+        };
+        DeidPipelineRequest: {
+            /** @description Unique among live pipelines (case-insensitive) */
+            name: string;
+            description?: string | null;
+            /**
+             * @description Fixed at creation
+             * @enum {string}
+             */
+            presetOrigin: "hipaa_safe_harbor" | "strict_ai_corpus" | "pharmacovigilance_regional" | "custom";
+            /** @description Write-only secret; a random one is generated when omitted on creation, the stored one is kept when omitted on update */
+            pseudonymSalt?: string | null;
+            pseudonymPrefix: string;
+            /** @enum {string} */
+            ageStrategy: "safe_harbor_5yr_90plus" | "decade_10yr_90plus" | "broad_lifecycle_strata" | "suppress_age";
+            /** @enum {string} */
+            temporalStrategy: "year_quarter_offset" | "year_only" | "epi_week" | "redact_all_dates";
+            /** @enum {string} */
+            geoStrategy: "region_only" | "country_only" | "redact_all_geo";
+            standardRules: {
+                scrubNames: boolean;
+                scrubPhones: boolean;
+                scrubEmails: boolean;
+                scrubDates: boolean;
+                scrubNationalIds: boolean;
+                scrubLocations: boolean;
+                clampOver89: boolean;
+            };
+            customRules?: {
+                /** @description Server-generated when omitted */
+                id?: string | null;
+                name: string;
+                description?: string | null;
+                /** @enum {string} */
+                ruleType: "regex" | "keyword_list" | "field_suppress" | "hash_pseudonymize";
+                /** @description A regex rule must compile */
+                pattern: string;
+                replacement: string;
+                /** @enum {string} */
+                scope: "free_text" | "structured_fields" | "all";
+                /** @default false */
+                caseSensitive: boolean;
+                /** @default true */
+                enabled: boolean;
+            }[];
+        };
+        DeidPipeline: {
+            id: string;
+            name: string;
+            description?: string;
+            /** @enum {string} */
+            presetOrigin: "hipaa_safe_harbor" | "strict_ai_corpus" | "pharmacovigilance_regional" | "custom";
+            /** @description The salt itself is never returned */
+            hasPseudonymSalt: boolean;
+            pseudonymPrefix?: string;
+            /** @enum {string} */
+            ageStrategy?: "safe_harbor_5yr_90plus" | "decade_10yr_90plus" | "broad_lifecycle_strata" | "suppress_age";
+            /** @enum {string} */
+            temporalStrategy?: "year_quarter_offset" | "year_only" | "epi_week" | "redact_all_dates";
+            /** @enum {string} */
+            geoStrategy?: "region_only" | "country_only" | "redact_all_geo";
+            standardRules?: {
+                scrubNames: boolean;
+                scrubPhones: boolean;
+                scrubEmails: boolean;
+                scrubDates: boolean;
+                scrubNationalIds: boolean;
+                scrubLocations: boolean;
+                clampOver89: boolean;
+            };
+            customRules?: {
+                /** @description Server-generated when omitted */
+                id: string | null;
+                name: string;
+                description?: string | null;
+                /** @enum {string} */
+                ruleType: "regex" | "keyword_list" | "field_suppress" | "hash_pseudonymize";
+                /** @description A regex rule must compile */
+                pattern: string;
+                replacement: string;
+                /** @enum {string} */
+                scope: "free_text" | "structured_fields" | "all";
+                /** @default false */
+                caseSensitive: boolean;
+                /** @default true */
+                enabled: boolean;
+            }[];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: date-time */
+            retiredAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        DeidPipelinePage: {
+            items: components["schemas"]["DeidPipeline"][];
+            nextCursor?: string | null;
+        };
+        StaffShiftRequest: {
+            facilityId?: string | null;
+            /** @description The person the shift is for (TypeScript invented staff-NNNN in the UI) */
+            userId: string;
+            userName: string;
+            /** Format: date-time */
+            startTime: string;
+            /**
+             * Format: date-time
+             * @description Must be after startTime
+             */
+            endTime: string;
+            role: string;
+            assignedArea: string;
+        };
+        StaffShift: {
+            id: string;
+            facilityId?: string | null;
+            userId: string;
+            userName: string;
+            /** Format: date-time */
+            startTime: string;
+            /** Format: date-time */
+            endTime: string;
+            role: string;
+            assignedArea: string;
+            /** @enum {string} */
+            status: "scheduled" | "active" | "completed" | "absent";
+            /** Format: int64 */
+            version: number;
+        };
+        StaffShiftPage: {
+            items: components["schemas"]["StaffShift"][];
+            nextCursor?: string | null;
+        };
         RemoteConsultRequest: {
             patientId: string;
             /** @description Defaults to the authenticated actor */
@@ -4549,6 +5350,40 @@ export interface components {
         FollowUpEscalation: {
             consult: components["schemas"]["RemoteConsult"];
             followUp: components["schemas"]["FollowUp"];
+        };
+        DiagnosticsMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only labOrders and radiologyStudies are read, other keys are ignored */
+            data: {
+                labOrders?: Record<string, never>[];
+                radiologyStudies?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        InpatientMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only wards, beds, admissions and nursingNotes are read */
+            data: {
+                wards?: Record<string, never>[];
+                beds?: Record<string, never>[];
+                admissions?: Record<string, never>[];
+                nursingNotes?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
         };
         SyncChange: {
             opId: string;
@@ -5141,114 +5976,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listStaffShifts: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffShiftPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createStaffShift: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StaffShift"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffShift"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getStaffShift: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffShift"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateStaffShift: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StaffShift"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffShift"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
     listExportJobs: {
         parameters: {
             query?: {
@@ -5350,330 +6077,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportJob"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPipelines: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PipelinePage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createPipeline: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Pipeline"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pipeline"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPipeline: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pipeline"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updatePipeline: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Pipeline"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pipeline"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listLicensingAgreements: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicensingAgreementPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createLicensingAgreement: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LicensingAgreement"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicensingAgreement"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getLicensingAgreement: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicensingAgreement"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateLicensingAgreement: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LicensingAgreement"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicensingAgreement"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listScrubbingLogs: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrubbingLogPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createScrubbingLog: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScrubbingLog"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrubbingLog"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getScrubbingLog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrubbingLog"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateScrubbingLog: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScrubbingLog"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScrubbingLog"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -7607,6 +8010,201 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listTariffPrices: {
+        parameters: {
+            query?: {
+                category?: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPricePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTariffPrice: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTariffPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateTariffPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffPriceUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listJournalEntries: {
+        parameters: {
+            query?: {
+                transactionType?: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordJournalEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listPregnancyRecords: {
         parameters: {
             query?: {
@@ -9388,6 +9986,676 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    runOutpatientMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutpatientMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runStockMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runBillingMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLicensingAgreements: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingAgreementPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createLicensingAgreement: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicensingAgreementRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingAgreement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLicensingAgreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingAgreement"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateLicensingAgreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicensingAgreementUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingAgreement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signLicensingAgreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicensingSignRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingAgreement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordCashPayout: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashPayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingLedgerEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    claimInKindCompensation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InKindClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description Claimed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingLedgerEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLicensingLedger: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingLedgerPage"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listScrubbingLogs: {
+        parameters: {
+            query?: {
+                category?: "clinical_medicine_research" | "ai_machine_learning_training" | "drug_betterment_pharmacology" | "epidemiological_surveillance" | "health_economics_supply_chain" | "pharmacy_safe_harbor" | "pharmacy_authorized_identified" | "batch_custom_pipeline";
+                operationType?: "RESEARCH_EXPORT_DOWNLOAD" | "RESEARCH_EXPORT_CLIPBOARD" | "PHARMACY_DATASET_DOWNLOAD" | "BATCH_PIPELINE_DOWNLOAD";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScrubbingLogPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordScrubbingLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScrubbingLogRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScrubbingLogEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDeidPipelines: {
+        parameters: {
+            query?: {
+                presetOrigin?: "hipaa_safe_harbor" | "strict_ai_corpus" | "pharmacovigilance_regional" | "custom";
+                includeRetired?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeidPipelinePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDeidPipeline: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeidPipelineRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeidPipeline"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDeidPipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeidPipeline"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDeidPipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeidPipelineRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeidPipeline"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    retireDeidPipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retired */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeidPipeline"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStaffShifts: {
+        parameters: {
+            query?: {
+                userId?: string;
+                status?: "scheduled" | "active" | "completed" | "absent";
+                from?: string;
+                to?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffShiftPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    scheduleStaffShift: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffShiftRequest"];
+            };
+        };
+        responses: {
+            /** @description Scheduled */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStaffShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffShift"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startStaffShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    completeStaffShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markStaffShiftAbsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listRemoteConsults: {
         parameters: {
             query?: {
@@ -9527,6 +10795,58 @@ export interface operations {
             400: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runDiagnosticsMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagnosticsMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runInpatientMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InpatientMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

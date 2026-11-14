@@ -49,6 +49,49 @@ public class JdbcDiagnosticsRepository implements DiagnosticsRepository {
         return used;
     }
 
+    @Override
+    public void raiseSequence(String t, String facilityId, String name, int year, long start, long nextAtLeast) {
+        jdbc.update("insert into diagnostics.sequence_counter (tenant_id, facility_id, name, year, next_value) values (?,?,?,?,?) "
+                + "on conflict (tenant_id, facility_id, name, year) do update set next_value = greatest(diagnostics.sequence_counter.next_value, excluded.next_value)",
+                t, facilityId == null ? "" : facilityId, name, year, Math.max(start, nextAtLeast));
+    }
+
+    @Override
+    public void importLab(String t, LabOrder o) {
+        jdbc.update("insert into diagnostics.lab_order (tenant_id, id, facility_id, accession_number, patient_id, patient_name, clinic_number, test_category, test_name, specimen_type, specimen_status, urgency, "
+                        + "clinical_indication, requested_by, requested_by_actor, requested_at, collected_at, received_at, completed_at, status, interpretation, performed_by, performed_by_actor, verified_by_actor, "
+                        + "has_critical, cancel_reason, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, o.id(), o.facilityId(), o.accessionNumber(), o.patientId(), o.patientName(), o.clinicNumber(), o.category().db(), o.testName(), o.specimenType().db(), o.specimenStatus().db(), o.urgency().db(),
+                o.clinicalIndication(), o.requestedBy(), o.requestedByActor(), ts(o.requestedAt()), ts(o.collectedAt()), ts(o.receivedAt()), ts(o.completedAt()), o.status().db(), o.interpretation(),
+                o.performedBy(), o.performedByActor(), o.verifiedByActor(), o.hasCritical(), o.cancelReason(), 1L);
+        for (int i = 0; i < o.results().size(); i++) {
+            var r = o.results().get(i);
+            jdbc.update("insert into diagnostics.lab_result (tenant_id, lab_order_id, position, facility_id, parameter, value, unit, reference_range, flag) values (?,?,?,?,?,?,?,?,?)",
+                    t, o.id(), i, o.facilityId(), r.parameter(), r.value(), r.unit(), r.referenceRange(), r.flag() == null ? null : r.flag().db());
+        }
+        for (var n : o.notes()) {
+            jdbc.update("insert into diagnostics.lab_order_note (tenant_id, lab_order_id, facility_id, note, noted_by, noted_at) values (?,?,?,?,?,?)", t, o.id(), o.facilityId(), n.text(), n.notedBy(), ts(n.notedAt()));
+        }
+    }
+
+    @Override
+    public Optional<LabOrder> findLabByAccession(String t, String facilityId, String accession) {
+        return jdbc.query("select " + LAB + " from diagnostics.lab_order where tenant_id = ? and coalesce(facility_id, '') = ? and accession_number = ?", (rs, i) -> lab(rs, t), t, facilityId == null ? "" : facilityId, accession).stream().findFirst();
+    }
+
+    @Override
+    public void importStudy(String t, RadiologyStudy s) {
+        jdbc.update("insert into diagnostics.radiology_study (tenant_id, id, facility_id, study_number, patient_id, patient_name, study_type, body_part, ordered_at, ordered_by_actor, status, findings, interpretation, "
+                        + "completed_by_actor, completed_at, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, s.id(), s.facilityId(), s.studyNumber(), s.patientId(), s.patientName(), s.type().db(), s.bodyPart(), ts(s.orderedAt()), s.orderedByActor(), s.status().db(), s.findings(), s.interpretation(),
+                s.completedByActor(), ts(s.completedAt()), 1L);
+    }
+
+    @Override
+    public Optional<RadiologyStudy> findStudyByNumber(String t, String facilityId, String number) {
+        return jdbc.query("select " + RAD + " from diagnostics.radiology_study where tenant_id = ? and coalesce(facility_id, '') = ? and study_number = ?", (rs, i) -> study(rs), t, facilityId == null ? "" : facilityId, number).stream().findFirst();
+    }
+
     // ---- lab -------------------------------------------------------------------------------------------------------------
     @Override
     public void insertLab(String t, LabOrder o) {

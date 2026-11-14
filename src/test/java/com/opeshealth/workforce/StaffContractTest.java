@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.opeshealth.workforce.api.PayslipsController;
 import com.opeshealth.workforce.api.StaffEmployeesController;
+import com.opeshealth.workforce.api.StaffShiftsController;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 class StaffContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {StaffEmployeesController.class, PayslipsController.class}) {
+        for (Class<?> c : new Class<?>[] {StaffEmployeesController.class, PayslipsController.class, StaffShiftsController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -39,15 +40,15 @@ class StaffContractTest {
         JsonNode spec = JsonMapper.builder().build().readTree(Files.readString(Path.of("openapi/opes-v1.json")));
         Set<String> declared = new TreeSet<>();
         for (var e : spec.get("paths").properties()) {
-            if (!e.getKey().startsWith("/api/v1/workforce") || e.getKey().contains("staff-shifts")) continue;
+            if (!e.getKey().startsWith("/api/v1/workforce")) continue;
             for (var op : e.getValue().properties()) {
                 declared.add(op.getKey().toUpperCase() + " " + e.getKey());
                 assertThat(op.getValue().path("x-opes-product").asString("")).as(op.getValue().path("operationId").asString()).isNotBlank();
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(11);
-        for (String create : new String[] {"/api/v1/workforce/staff-employees", "/api/v1/workforce/payslips"}) {
+        assertThat(declared).hasSize(17);
+        for (String create : new String[] {"/api/v1/workforce/staff-employees", "/api/v1/workforce/payslips", "/api/v1/workforce/staff-shifts"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
     }
