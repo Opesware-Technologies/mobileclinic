@@ -511,6 +511,11 @@
         "eventType": "research_ctms.export_job.failed",
         "aggregateType": "export_job",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "analytics_ai": [],

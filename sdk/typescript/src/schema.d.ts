@@ -2889,6 +2889,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research-ctms/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runResearchMigration
+         * @description Admin only; flag api.research_ctms. Idempotent (existing ids skipped, never overwritten). Licensing: whole XAF only (fractional or negative rejected, never rounded); a signed agreement's seal is re-computed with the server algorithm and a mismatch is rejected ('seal mismatch'), never re-sealed; deliveries become insert-only ledger rows. Scrubbing log: insert-only; reasons name fields, never free text. Pipelines: a pipeline without a storable salt is rejected, no salt is generated; salts never appear in reasons, events or the report.
+         */
+        post: operations["runResearchMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-clients": {
         parameters: {
             query?: never;
@@ -6462,6 +6482,23 @@ export interface components {
             /** @description The legacy offline state; only staffShifts is read */
             data: {
                 staffShifts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        ResearchMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only licensingAgreements, scrubbingLogs and deidentificationPipelines are read, other keys are ignored. Money must be whole XAF */
+            data: {
+                licensingAgreements?: Record<string, never>[];
+                scrubbingLogs?: Record<string, never>[];
+                deidentificationPipelines?: Record<string, never>[];
             } & {
                 [key: string]: unknown;
             };
@@ -12640,6 +12677,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ShiftMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runResearchMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchMigrationRequest"];
             };
         };
         responses: {
