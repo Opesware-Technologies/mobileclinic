@@ -35,14 +35,30 @@ public final class KeycloakJwtConverter {
         return amr != null && (amr.contains("otp") || amr.contains("mfa"));
     }
 
-    /** Fails closed: missing tenant_id claim throws. Staff without MFA claim get mfaVerified=false. */
-    public static TenantContext toContext(Jwt jwt) {
+    /** Control-plane role (blocker I6). Never in KNOWN_ROLES: it is honoured only for the configured platform tenant, see toContext(jwt, tenant). */
+    public static final String PLATFORM_ADMIN = "platform_admin";
+
+    /** Fails closed: missing tenant_id claim throws. Staff without MFA claim get mfaVerified=false. platform_admin is always dropped. */
+    public static TenantContext toContext(Jwt jwt) { return toContext(jwt, null); }
+
+    /**
+     * Same, and additionally keeps the realm role {@code platform_admin} when (and only when) the token's tenant is
+     * {@code platformAdminTenantId} (opes.security.identity.platform-admin-tenant-id; null/blank = never). A tenant realm that hands
+     * out a role named platform_admin therefore gains nothing.
+     */
+    @SuppressWarnings("unchecked")
+    public static TenantContext toContext(Jwt jwt, String platformAdminTenantId) {
         String tenant = jwt.getClaimAsString("tenant_id");
         if (tenant == null || tenant.isBlank()) throw new IllegalArgumentException("JWT has no tenant_id claim");
         List<String> fac = jwt.getClaimAsStringList("allowed_facility_ids");
         Set<String> facilities = fac == null ? Set.of() : new LinkedHashSet<>(fac);
         Set<String> roles = roles(jwt);
-        boolean mfa = mfaVerified(jwt) && roles.stream().anyMatch(STAFF::contains);
+        if (platformAdminTenantId != null && !platformAdminTenantId.isBlank() && platformAdminTenantId.equals(tenant)
+                && jwt.getClaim("realm_access") instanceof Map<?, ?> ra && ra.get("roles") instanceof Collection<?> c && c.contains(PLATFORM_ADMIN)) {
+            roles = new LinkedHashSet<>(roles);
+            roles.add(PLATFORM_ADMIN);
+        }
+        boolean mfa = mfaVerified(jwt) && roles.stream().anyMatch(r -> STAFF.contains(r) || PLATFORM_ADMIN.equals(r));
         return new TenantContext(tenant, facilities, jwt.getSubject(), roles, mfa);
     }
 }

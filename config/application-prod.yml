@@ -52,6 +52,16 @@ opes:
     environment: production
     header-auth-enabled: false
     step-up-secret: ${OPES_SECURITY_STEP_UP_SECRET}
+    # Identity bridge (docs/IDENTITY_BRIDGE_DECISION.md, OWNER DECISION PENDING). mode above stays keycloak for EVERY option: it means
+    # "a verified bearer is required"; any other mode is permit-all and refuses to start under this profile. The provider selects who
+    # verifies the bearer: keycloak (default, unchanged) | firebase (option A) | exchange (option B). Unknown value = startup failure.
+    identity:
+      provider: ${OPES_IDENTITY_PROVIDER:keycloak}
+      claim-source: ${OPES_IDENTITY_CLAIM_SOURCE:token}     # provider keycloak only: token | membership (server-side table decides)
+      firebase:
+        project-id: ${OPES_FIREBASE_PROJECT_ID:}            # not a secret; required for firebase and exchange
+      exchange:
+        signing-secret: ${OPES_IDENTITY_EXCHANGE_SECRET:}   # secret manager only; required (>= 32 bytes) for exchange
   api:
     v1:
       enabled: true

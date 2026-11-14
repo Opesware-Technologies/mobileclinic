@@ -12,6 +12,7 @@
 #
 # Usage:  scripts/preflight-check.sh [--env-file FILE] [--profile prod] [--root DIR]
 # Exit:   0 = no FAIL (warnings may remain), 1 = at least one FAIL, 2 = usage error.
+# Self-test of this script (synthetic values only): scripts/preflight-selftest.sh
 set -u
 
 ENV_FILE=""; PROFILE="prod"; ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -144,6 +145,71 @@ iss = require_set("spring.security.oauth2.resourceserver.jwt.issuer-uri", "the r
 if iss and not iss.lower().startswith("https://"):
     fail("spring.security.oauth2.resourceserver.jwt.issuer-uri must be https")
 require_set("opes.security.step-up-secret", "step-up MFA signing secret (value only via secret manager)")
+# --- 1b. identity bridge and "permit-all can never be reached" (docs/IDENTITY_THREAT_MODEL.md T32, T33) -----------------------------------------
+# (i) the overlay itself must pin the mode as a literal: then the only way to another mode is an explicit override, which check 1 above
+#     catches here and ProductionSecurityGuard catches again at startup.
+raw_mode = prof.get("opes.security.mode")
+if raw_mode != "keycloak":
+    fail(f"config/application-{profile}.yml must pin opes.security.mode: keycloak as a literal (found '{raw_mode}'); a placeholder or a missing line lets permit-all in")
+else:
+    ok(f"config/application-{profile}.yml pins opes.security.mode literally")
+# (ii) the startup guard exists, is wired into the filter chain, and covers this profile.
+guard = os.path.join(root, "src/main/java/com/opeshealth/platform/infrastructure/security/ProductionSecurityGuard.java")
+chain = os.path.join(root, "src/main/java/com/opeshealth/platform/infrastructure/security/SecurityConfig.java")
+if os.path.isfile(guard) and os.path.isfile(chain):
+    g, c = open(guard, encoding="utf-8").read(), open(chain, encoding="utf-8").read()
+    m = re.search(r"STRICT_PROFILES\s*=\s*Set\.of\(([^)]*)\)", g)
+    strict = set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+    if not m or "!p.keycloak()" not in g:
+        fail("ProductionSecurityGuard no longer refuses permit-all under production profiles")
+    elif "ProductionSecurityGuard.check(props, env.getActiveProfiles())" not in c:
+        fail("SecurityConfig no longer calls ProductionSecurityGuard.check(props, env.getActiveProfiles()) before building the chain")
+    elif profile.lower() not in strict:
+        fail(f"profile '{profile}' is not covered by the startup guard (covered: {', '.join(sorted(strict))}); permit-all could start under it")
+    else:
+        ok(f"startup guard refuses permit-all under profile '{profile}'")
+    legacy_branch = c.split("if (!props.keycloak())", 1)[-1].split("}", 1)[0] if "if (!props.keycloak())" in c else ""
+    if c.count("anyRequest().permitAll()") != 1 or "anyRequest().permitAll()" not in legacy_branch or c.count("permitAll()") != 4:
+        fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route); review before deploying")
+    else:
+        ok("SecurityConfig: anyRequest().permitAll() exists only inside the non-keycloak branch")
+else:
+    warn("Java sources not found under --root: the startup-guard check was skipped (run preflight from a source checkout)")
+# (iii) the identity provider is a known one and completely configured.
+prov, psrc = get("opes.security.identity.provider")
+prov = prov or "keycloak"
+if prov not in ("keycloak", "firebase", "exchange"):
+    fail(f"opes.security.identity.provider must be keycloak, firebase or exchange, effective '{prov}' from {psrc} (the application refuses to start)")
+else:
+    ok(f"identity provider = {prov}")
+cs, cssrc = get("opes.security.identity.claim-source")
+if (cs or "token") not in ("token", "membership"):
+    fail(f"opes.security.identity.claim-source must be token or membership, effective '{cs}' from {cssrc}")
+if prov in ("firebase", "exchange"):
+    pid = require_set("opes.security.identity.firebase.project-id", "the Firebase project id pins issuer and audience of accepted tokens", secret=False)
+    if pid and not re.fullmatch(r"[a-z0-9][a-z0-9-]{4,62}", pid):
+        fail("opes.security.identity.firebase.project-id is not a valid project id")
+    if pid and iss and iss.rstrip("/") != "https://securetoken.google.com/" + pid:
+        fail("spring.security.oauth2.resourceserver.jwt.issuer-uri must equal https://securetoken.google.com/<project-id> when the provider is firebase/exchange")
+    ju, jsrc = get("opes.security.identity.firebase.jwks-uri")
+    if ju and not ju.startswith("https://www.googleapis.com/"):
+        fail(f"opes.security.identity.firebase.jwks-uri must be on https://www.googleapis.com/ (from {jsrc})")
+    sk, _ = get("opes.security.identity.clock-skew-seconds")
+    if sk and (not sk.isdigit() or int(sk) > 300):
+        fail("opes.security.identity.clock-skew-seconds must be between 0 and 300")
+    warn("identity provider is not keycloak: every staff member needs a row in platform.identity_users before sign-in works (first admin by owner SQL, runbook 6b); "
+         "this option was never proven against a real identity provider (docs/IDENTITY_THREAT_MODEL.md R8)")
+if prov == "exchange":
+    xs = require_set("opes.security.identity.exchange.signing-secret", "backend token signing secret (secret manager only)")
+    if xs and len(xs.encode("utf-8")) < 32:
+        fail("opes.security.identity.exchange.signing-secret must be at least 32 bytes")
+bl, blsrc = get("opes.security.identity.blocked-tenant-statuses")
+if bl and "deprovisioned" not in [x.strip() for x in bl.split(",")]:
+    fail(f"opes.security.identity.blocked-tenant-statuses must include deprovisioned (from {blsrc})")
+pt, _ = get("opes.security.identity.platform-admin-tenant-id")
+if pt:
+    warn("opes.security.identity.platform-admin-tenant-id is set: identities of that tenant may carry platform_admin (control plane, blocker I6); confirm the owner decided this")
+
 require_set("opes.platform.hmac-master-secret", "export HMAC master secret; the shipped fallback literal must never run in production",
             bad_values=("OPES-SERVER-KMS-SECRET-2026",))
 v, src = get("opes.platform.strict-firebase-auth")
