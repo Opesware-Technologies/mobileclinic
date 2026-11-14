@@ -38,6 +38,44 @@ class FlagOffSweepE2eTest extends E2eBase {
         return param;
     }
 
+    /** A body that binds: every property of the operation's schema filled with a type-correct placeholder (first enum value, 1, false, "x", [], nested objects). */
+    private static JsonNode sample(JsonNode spec, JsonNode schema, int depth) {
+        var f = JSON.getNodeFactory();
+        if (schema == null || schema.isMissingNode()) return f.objectNode();
+        if (schema.has("$ref")) return sample(spec, spec.at("/" + schema.get("$ref").asString().substring(2)), depth);
+        if (schema.has("enum")) return schema.get("enum").get(0);
+        if (schema.has("allOf")) return sample(spec, schema.get("allOf").get(0), depth);
+        if (schema.has("oneOf")) return sample(spec, schema.get("oneOf").get(0), depth);
+        if (schema.has("anyOf")) {
+            for (JsonNode alt : schema.get("anyOf")) if (!"null".equals(alt.path("type").asString(""))) return sample(spec, alt, depth);
+            return f.nullNode();
+        }
+        JsonNode t = schema.path("type");
+        String type = "object";
+        if (t.isArray()) { for (JsonNode x : t) if (!"null".equals(x.asString())) { type = x.asString(); break; } }
+        else if (t.isString()) type = t.asString();
+        switch (type) {
+            case "integer": return f.numberNode(Math.max(1, schema.path("minimum").asInt(1)));
+            case "number": return f.numberNode(Math.max(1, schema.path("minimum").asInt(1)));
+            case "boolean": return f.booleanNode(false);
+            case "string":
+                return f.stringNode(switch (schema.path("format").asString("")) {
+                    case "date-time" -> "2030-01-01T00:00:00Z";
+                    case "date" -> "2030-01-01";
+                    case "uuid" -> "00000000-0000-0000-0000-000000000000";
+                    default -> "x";
+                });
+            case "array": return f.arrayNode();
+            default:
+                var o = f.objectNode();
+                if (depth < 3 && schema.has("properties")) for (var e : schema.get("properties").properties()) o.set(e.getKey(), sample(spec, e.getValue(), depth + 1));
+                return o;
+        }
+    }
+
+    /** Operations the spec declares but no controller implements (research export-jobs stay a placeholder, D49): they must stay plain 404s for everyone. */
+    private static boolean specOnly(String path) { return path.startsWith("/api/v1/research-ctms/export-jobs"); }
+
     @Test
     void everyFlagGatedOperationIs404ForATenantWithTheFlagOff() throws Exception {
         JsonNode spec = JSON.readTree(Files.readString(Path.of("openapi/opes-v1.json")));
@@ -61,12 +99,17 @@ class FlagOffSweepE2eTest extends E2eBase {
                     }
                 }
                 r.header("Idempotency-Key", "sweep-" + (n++)).header("If-Match", "1");
-                if (op.has("requestBody")) r.contentType(MediaType.APPLICATION_JSON).content("{}");
+                String sent = "";
+                if (op.has("requestBody")) {
+                    sent = JSON.writeValueAsString(sample(spec, op.at("/requestBody/content/application~1json/schema"), 0));
+                    r.contentType(MediaType.APPLICATION_JSON).content(sent);
+                }
                 r.with(login(B, "admin"));
-                MockHttpServletResponse res = mvc.perform(r).andReturn().getResponse();
+                var mr = mvc.perform(r).andReturn();
+                MockHttpServletResponse res = mr.getResponse();
                 swept.add(method.toUpperCase() + " " + path.getKey());
-                if (res.getStatus() != 404) failures.put(method.toUpperCase() + " " + path.getKey(), res.getStatus() + " " + res.getContentAsString());
-                else if (!res.getContentAsString().contains("not enabled")) failures.put(method.toUpperCase() + " " + path.getKey(), "404 without the flag-off problem (route missing?): " + res.getContentAsString());
+                if (res.getStatus() != 404) failures.put(method.toUpperCase() + " " + path.getKey(), res.getStatus() + " " + res.getContentAsString() + " body=" + sent + " ex=" + mr.getResolvedException());
+                else if (!specOnly(path.getKey()) && !res.getContentAsString().contains("not enabled")) failures.put(method.toUpperCase() + " " + path.getKey(), "404 without the flag-off problem (route missing?): " + res.getContentAsString());
             }
         }
         assertThat(swept.size()).as("operations swept").isGreaterThan(150);

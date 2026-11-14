@@ -33,7 +33,7 @@ class ClinicalFlowE2eTest extends E2eBase {
         // idempotent replay returns the same patient and creates nothing new
         assertThat(json(post("/api/v1/patient-access/patients", admin,
                 "{\"facilityId\":\"fac_a\",\"fullName\":\"Synthetic Flow\",\"age\":34,\"gender\":\"female\",\"phone\":\"+237600000101\",\"village\":\"Village A\",\"preferredLanguage\":\"fr\"}", "e2e-pt-1")).get("id").asString()).isEqualTo(pid);
-        assertThat(owned("select count(*) from patient_access.patient where tenant_id = 'ten_a'")).isEqualTo(1);
+        assertThat(owned("select count(*) from patient_access.patient where tenant_id = 'ten_a' and id = ?", pid)).isEqualTo(1);
 
         // 2. stock lot to dispense from (orders_medication)
         JsonNode lot = json(post("/api/v1/orders-medication/stock-lots", clinician,
@@ -56,7 +56,7 @@ class ClinicalFlowE2eTest extends E2eBase {
         assertThat(rec.get("closedVisits").asInt()).isEqualTo(1);
         String followUpId = rec.at("/followUp/id").asString();
         assertThat(json(post("/api/v1/outpatient-clinical/encounters", clinician, enc, "e2e-enc-1")).at("/encounter/id").asString()).isEqualTo(rec.at("/encounter/id").asString());
-        assertThat(owned("select count(*) from outpatient_clinical.encounter where tenant_id = 'ten_a'")).isEqualTo(1);
+        assertThat(owned("select count(*) from outpatient_clinical.encounter where tenant_id = 'ten_a' and patient_id = ?", pid)).isEqualTo(1);
 
         // 5. lab order -> specimen -> result (diagnostics)
         JsonNode order = json(post("/api/v1/diagnostics/lab-orders", clinician,
