@@ -1,6 +1,6 @@
 # Platform flag administration and the `platform_admin` role (D200-D204)
 
-Status: built, flags default OFF. PR #82 (`docs/LAUNCH_BLOCKERS.md`, `docs/GO_LIVE_RUNBOOK.md`) had not merged when this was written, so those files are NOT edited here; the coordinator should reconcile as listed at the end.
+Status: built, flags default OFF. `docs/LAUNCH_BLOCKERS.md` (I6, O8) and `docs/GO_LIVE_RUNBOOK.md` (sections 1 and 7) are updated to match.
 
 ## 1. The role reaches the control plane (blocker I6, part a)
 - `KeycloakJwtConverter.KNOWN_ROLES` now contains `platform_admin`. A token whose `realm_access.roles` contains it gets authority `ROLE_platform_admin` and nothing else; every other role maps exactly as before and an unknown role (`root`, `platform`, `PLATFORM_ADMIN`, `platform_admin_x`) is still dropped (`SecurityTest.platformAdminRealmRoleMapsToThatRoleOnlyAndOtherRolesAreUnchanged`).
@@ -28,7 +28,3 @@ Guarantees (`TenantFlagAdminTest`, 9 tests on real PostgreSQL as the NOBYPASSRLS
 - No two-person approval or change ticket; the audit row is the only record. The runbook rule "two-person review for flag changes" (O8) remains a process decision.
 - The SPA is not wired to these endpoints (no UI); use any HTTP client with a `platform_admin` token. Owner-SQL flag changes remain possible and are not audited.
 - Granting a flag does not check module prerequisites (for example whether the tenant's roles or facility ids are ready); see the launch blockers for each module.
-
-## 4. For the coordinator when PR #82 merges
-- `LAUNCH_BLOCKERS.md` I6: part (a) done (converter), identity issuance still open; O8: the "no flag endpoint" half is closed once the identity side exists.
-- `GO_LIVE_RUNBOOK.md`: the owner-SQL flag steps can become `PUT .../api-flags/{module}` calls (with an `Idempotency-Key`) once a `platform_admin` token can be issued.

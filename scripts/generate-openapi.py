@@ -1394,6 +1394,46 @@ def typed_migrations_5c(paths, schemas):
     route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-messaging", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
 
 
+def typed_mpi_duplicates(paths, schemas):
+    """Duplicate detection (read only) and merge-REQUEST records, patient_access (D180-D184). Nothing merges or moves data."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["patient_access"], "patient-health-id"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    schemas["DuplicateSide"] = {"type": "object", "required": ["patientId", "clinicNumber", "fullName"], "properties": {
+        "patientId": s_("string"), "facilityId": nul("string"), "clinicNumber": s_("string"), "fullName": s_("string")}}
+    schemas["DuplicateCandidate"] = {"type": "object", "required": ["a", "b", "matchedFields"], "properties": {
+        "a": ref("DuplicateSide"), "b": ref("DuplicateSide"),
+        "matchedFields": {"type": "array", "items": s_("string", enum=["nationalHealthId", "phone"]), "description": "Exact-equality rule ported from offlineSqlEngine.importMpiPatientToLocal; no score, no threshold"}}}
+    schemas["DuplicateCandidatePage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("DuplicateCandidate")}, "nextCursor": nul("string")}}
+    schemas["MergeRequestInput"] = {"type": "object", "required": ["patientIdA", "patientIdB", "reason"], "properties": {
+        "patientIdA": s_("string"), "patientIdB": s_("string"), "reason": s_("string", maxLength=500)}}
+    schemas["MergeDecisionInput"] = {"type": "object", "required": ["decision", "note"], "properties": {"decision": s_("string", enum=["approved", "rejected"]), "note": s_("string", maxLength=500)}}
+    schemas["MergeRequest"] = {"type": "object", "required": ["id", "a", "b", "matchedFields", "reason", "requestedBy", "requestedAt", "status"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "a": ref("DuplicateSide"), "b": ref("DuplicateSide"), "matchedFields": {"type": "array", "items": s_("string")},
+        "reason": s_("string"), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"),
+        "status": s_("string", enum=["pending_review", "approved", "rejected"], description="A decision is a record only: no patient data is merged or moved"),
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string")}}
+    schemas["MergeRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("MergeRequest")}, "nextCursor": nul("string")}}
+    cur, lim = {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}
+    idpath = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    base = "/api/v1/patient-access"
+    paths[base + "/duplicate-candidates"] = {"get": {"tags": tag, "operationId": "listDuplicateCandidates", "x-opes-product": prod, "parameters": [cur, lim],
+        "description": "Read only. admin|clinician. Only pairs where BOTH patients are inside the caller's facility scope; unarchived patients only.",
+        "responses": {**jok("200", "Page of candidate pairs", ref("DuplicateCandidatePage")), "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests"] = {
+        "get": {"tags": tag, "operationId": "listMergeRequests", "x-opes-product": prod, "parameters": [
+            {"name": "status", "in": "query", "schema": s_("string", enum=["pending_review", "approved", "rejected"])}, cur, lim],
+                "responses": {**jok("200", "Page", ref("MergeRequestPage")), **err}},
+        "post": {"tags": tag, "operationId": "requestPatientMerge", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("MergeRequestInput"),
+                 "description": "Records a pending_review request for a matching pair (re-verified server-side). No data is merged. Idempotent by Idempotency-Key; one request per pair.",
+                 "responses": {**jok("201", "Recorded", ref("MergeRequest")), "400": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests/{id}"] = {"get": {"tags": tag, "operationId": "getMergeRequest", "x-opes-product": prod, "parameters": [idpath],
+        "responses": {**jok("200", "OK", ref("MergeRequest")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests/{id}/decision"] = {"post": {"tags": tag, "operationId": "decideMergeRequest", "x-opes-product": prod, "parameters": [idpath], "requestBody": jbody("MergeDecisionInput"),
+        "description": "Admin only; never the requester (separation of duties). Records the decision; merge execution is an owner decision and is not implemented.",
+        "responses": {**jok("200", "Decided", ref("MergeRequest")), "400": {"$ref": "#/components/responses/Problem"}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
 def typed_control_plane(paths, schemas):
     """Platform control plane (module 85, D130-D134): tenants, subscriptions, provisioning, time-boxed impersonation. Product 'platform' (no API key access).
     Tenant flag api.platform_admin (default OFF => 404) on the caller's tenant, then the platform_admin role (placeholder)."""
@@ -1578,6 +1618,7 @@ def build():
     typed_roles(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
+    typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)
     # platform sync
@@ -1660,7 +1701,8 @@ def build():
         {"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
             ("patient_access.patient.registered", "patient"), ("patient_access.patient.updated", "patient"), ("patient_access.patient.archived", "patient"),
             ("patient_access.patient.clinic_number_changed", "patient"), ("patient_access.migration.completed", "migration"), ("patient_access.numbering.updated", "numbering"),
-            ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy")]]
+            ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy"),
+            ("patient_access.merge_request.created", "merge_request"), ("patient_access.merge_request.decided", "merge_request")]]
     events["modules"]["outpatient_clinical"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
         ("outpatient_clinical.preconsult.recorded", "preconsult"), ("outpatient_clinical.encounter.recorded", "encounter"), ("outpatient_clinical.follow_up.created", "follow_up"),
         ("outpatient_clinical.follow_up.status_changed", "follow_up")]]
