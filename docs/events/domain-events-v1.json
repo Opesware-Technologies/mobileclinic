@@ -388,33 +388,48 @@
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.pipeline.created",
-        "aggregateType": "pipeline",
+        "eventType": "research_ctms.licence.created",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.pipeline.updated",
-        "aggregateType": "pipeline",
+        "eventType": "research_ctms.licence.updated",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.licensing-agreement.created",
-        "aggregateType": "licensing-agreement",
+        "eventType": "research_ctms.licence.signed",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.licensing-agreement.updated",
-        "aggregateType": "licensing-agreement",
+        "eventType": "research_ctms.licence.accrued",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.scrubbing-log.created",
-        "aggregateType": "scrubbing-log",
+        "eventType": "research_ctms.licence.cash_payout_recorded",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.scrubbing-log.updated",
-        "aggregateType": "scrubbing-log",
+        "eventType": "research_ctms.licence.in_kind_claimed",
+        "aggregateType": "licensing_agreement",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.scrubbing_log.recorded",
+        "aggregateType": "scrubbing_log",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.pipeline.saved",
+        "aggregateType": "deid_pipeline",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.pipeline.retired",
+        "aggregateType": "deid_pipeline",
         "schemaVersion": 1
       }
     ],

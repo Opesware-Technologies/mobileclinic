@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("workforce", "staff-shifts")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("workforce", "staff-shifts"), ("research_ctms", "pipelines"), ("research_ctms", "licensing-agreements"), ("research_ctms", "scrubbing-logs")}
 
 
 def pascal(s):
@@ -857,6 +857,120 @@ def typed_staff_shifts(paths, schemas):
         paths[base + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("StaffShift")), **bad, **forb, **nf, **err}}}
 
 
+def typed_research(paths, schemas):
+    """Typed data-licensing agreements, scrubbing log and de-identification pipeline configuration (Pass 4A, D46-D48). Flag api.research_ctms (default OFF). FINANCE/LEGAL-RISK. Whole XAF. export-jobs stays generic (D49)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    lic = ["Academic & Clinical Research License", "Public Health & Epidemiological Surveillance License", "Commercial Life Sciences & AI Training License", "Enterprise Research & Public Health License", "Academic Non-Profit Grant", "Restricted Surveillance Only"]
+    purposes = ["epidemiological_surveillance", "pharmacovigilance_amr", "academic_clinical_research", "supply_chain_logistics", "commercial_ai_training"]
+    standards = ["HIPAA_SAFE_HARBOR", "AU_DATA_CONVENTION_MINSANTE", "GDPR_HEALTH_COMPLIANT"]
+    models = ["cash_xaf", "medication_shipment", "hospital_beds", "diagnostic_equipment", "hybrid_split"]
+    kinds = ["Medications", "Beds & Furniture", "Diagnostic Equipment"]
+    cats = ["clinical_medicine_research", "ai_machine_learning_training", "drug_betterment_pharmacology", "epidemiological_surveillance", "health_economics_supply_chain", "pharmacy_safe_harbor", "pharmacy_authorized_identified", "batch_custom_pipeline"]
+    ops = ["RESEARCH_EXPORT_DOWNLOAD", "RESEARCH_EXPORT_CLIPBOARD", "PHARMACY_DATASET_DOWNLOAD", "BATCH_PIPELINE_DOWNLOAD"]
+    fmts = ["json", "csv", "sql", "jsonl", "fhir_json"]
+    origins = ["hipaa_safe_harbor", "strict_ai_corpus", "pharmacovigilance_regional", "custom"]
+    ages = ["safe_harbor_5yr_90plus", "decade_10yr_90plus", "broad_lifecycle_strata", "suppress_age"]
+    temporals = ["year_quarter_offset", "year_only", "epi_week", "redact_all_dates"]
+    geos = ["region_only", "country_only", "redact_all_geo"]
+    rtypes = ["regex", "keyword_list", "field_suppress", "hash_pseudonymize"]
+    scopes = ["free_text", "structured_fields", "all"]
+    pur = arr(s_("string", enum=purposes))
+    schemas["LicensingAgreementRequest"] = {"type": "object", "required": ["facilityId", "facilityName", "facilityCode", "licenseType", "purposesAllowed", "complianceStandard", "compensationModel", "cashPerHundredRecordsXaf"], "properties": {
+        "facilityId": s_("string", description="One agreement per facility; the agreement is addressed by this id"), "facilityName": s_("string", minLength=1), "facilityCode": s_("string", minLength=1), "licenseType": s_("string", enum=lic),
+        "purposesAllowed": {**pur, "minItems": 1}, "complianceStandard": s_("string", enum=standards), "enforceSafeHarborDeidentification": s_("boolean", default=True), "prohibitReidentificationClause": s_("boolean", default=True),
+        "compensationModel": s_("string", enum=models), "cashPerHundredRecordsXaf": xaf(minimum=1, description="Price per hundred records in whole XAF; must be stated explicitly (TypeScript defaulted to 500)"),
+        "hybridCashPercentage": nul("integer", minimum=0, maximum=100), "hybridInKindPercentage": nul("integer", minimum=0, maximum=100, description="For hybrid_split the two percentages must add up to 100"),
+        "preferredPartnerId": nul("string"), "preferredInKindCategory": nul("string", enum=kinds)}}
+    schemas["LicensingAgreementUpdate"] = {"type": "object", "properties": {"licenseType": nul("string", enum=lic), "purposesAllowed": {**pur, "minItems": 1}, "complianceStandard": nul("string", enum=standards), "compensationModel": nul("string", enum=models),
+        "hybridCashPercentage": nul("integer", minimum=0, maximum=100), "hybridInKindPercentage": nul("integer", minimum=0, maximum=100), "preferredPartnerId": nul("string"), "preferredInKindCategory": nul("string", enum=kinds)},
+        "description": "Only the given fields change. licenseType, purposesAllowed and complianceStandard are sealed by the signature and cannot change on an active agreement."}
+    schemas["LicensingAgreement"] = {"type": "object", "required": ["id", "facilityId", "status", "licenseType", "cashPerHundredRecordsXaf", "accruedCompensationBalanceXaf", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "facilityName": s_("string"),
+        "facilityCode": s_("string"), "status": s_("string", enum=["active", "pending_signature", "suspended"]), "licenseType": s_("string", enum=lic), "purposesAllowed": pur, "complianceStandard": s_("string", enum=standards),
+        "enforceSafeHarborDeidentification": s_("boolean"), "prohibitReidentificationClause": s_("boolean"), "compensationModel": s_("string", enum=models), "cashPerHundredRecordsXaf": xaf(), "hybridCashPercentage": nul("integer"),
+        "hybridInKindPercentage": nul("integer"), "preferredPartnerId": nul("string"), "preferredInKindCategory": nul("string", enum=kinds), "totalRecordsContributed": s_("integer", format="int64"), "accruedCompensationBalanceXaf": xaf(),
+        "totalCashDisbursedXaf": xaf(), "totalInKindClaimedValueXaf": xaf(), "signatoryDirectorName": nul("string"), "signatoryTitle": nul("string"), "signedDate": nul("string", format="date-time"),
+        "legalContractHash": nul("string", description="SHA-256 seal of the signed terms (SHA256:<64 hex>); null until signed"), "version": s_("integer", format="int64")}}
+    page("LicensingAgreementPage", "LicensingAgreement")
+    schemas["LicensingSignRequest"] = {"type": "object", "required": ["signatoryDirectorName", "signatoryTitle"], "properties": {"signatoryDirectorName": s_("string", minLength=1), "signatoryTitle": s_("string", minLength=1)}}
+    schemas["CashPayoutRequest"] = {"type": "object", "required": ["amountXaf", "payoutMethod", "accountDetails"], "properties": {"amountXaf": xaf(minimum=1), "payoutMethod": s_("string", minLength=1, maxLength=40),
+        "accountDetails": s_("string", minLength=1, description="Only the last four characters are stored")}}
+    schemas["InKindClaimRequest"] = {"type": "object", "required": ["productId"], "properties": {"productId": s_("string", description="A product of the in-kind catalogue"), "quantity": s_("integer", minimum=1, default=1)}}
+    schemas["LicensingLedgerEntry"] = {"type": "object", "required": ["id", "facilityId", "kind", "amountXaf", "balanceAfterXaf", "reference"], "properties": {"id": s_("string"), "facilityId": s_("string"), "kind": s_("string", enum=["accrual", "cash_payout", "in_kind_claim"]),
+        "amountXaf": xaf(), "records": s_("integer", format="int64"), "balanceAfterXaf": xaf(), "reference": s_("string", description="Ledger reference. A cash payout is an instruction only: no payment gateway is called"), "payoutMethod": nul("string"),
+        "accountHint": nul("string"), "productId": nul("string"), "productName": nul("string"), "partnerName": nul("string"), "quantity": nul("integer"), "deliveryStatus": nul("string", enum=["pending_dispatch", "in_transit", "delivered"]),
+        "estimatedArrival": nul("string", format="date-time"), "actor": s_("string"), "createdAt": s_("string", format="date-time")}}
+    page("LicensingLedgerPage", "LicensingLedgerEntry")
+    schemas["ScrubbingLogRequest"] = {"type": "object", "required": ["operationType", "selectedCategory", "categoryLabel", "outputFormat", "recordCount", "piiFieldsScrubbedCount", "complianceStandard", "schemaValidationStatus", "certificateDigestShort", "zeroPhiAttested"],
+        "properties": {"operationType": s_("string", enum=ops), "selectedCategory": s_("string", enum=cats), "categoryLabel": s_("string", minLength=1), "outputFormat": s_("string", enum=fmts), "recordCount": s_("integer", format="int64", minimum=0),
+                       "piiFieldsScrubbedCount": s_("integer", format="int64", minimum=0), "complianceStandard": s_("string", minLength=1), "rulesApplied": arr(s_("string")), "schemaValidationStatus": s_("string", enum=["VERIFIED", "NOT_APPLICABLE"]),
+                       "certificateDigestShort": s_("string", minLength=1), "zeroPhiAttested": s_("boolean", description="Cannot be true for pharmacy_authorized_identified"), "timestamp": nul("string", format="date-time")}}
+    schemas["ScrubbingLogEntry"] = {"type": "object", "required": ["logId", "timestamp", "operationType", "selectedCategory", "recordCount", "zeroPhiAttested"], "properties": {"logId": s_("string", description="SCRUB-YYYYMMDD-NNN, counted per tenant and day from 101"),
+        "timestamp": s_("string", format="date-time"), "operationType": s_("string", enum=ops), "selectedCategory": s_("string", enum=cats), "categoryLabel": s_("string"), "outputFormat": s_("string", enum=fmts), "recordCount": s_("integer", format="int64"),
+        "piiFieldsScrubbedCount": s_("integer", format="int64"), "complianceStandard": s_("string"), "rulesApplied": arr(s_("string")), "schemaValidationStatus": s_("string", enum=["VERIFIED", "NOT_APPLICABLE"]), "certificateDigestShort": s_("string"),
+        "zeroPhiAttested": s_("boolean"), "recordedBy": s_("string")}}
+    page("ScrubbingLogPage", "ScrubbingLogEntry")
+    std = {"type": "object", "required": ["scrubNames", "scrubPhones", "scrubEmails", "scrubDates", "scrubNationalIds", "scrubLocations", "clampOver89"], "properties": {k: s_("boolean") for k in ["scrubNames", "scrubPhones", "scrubEmails", "scrubDates", "scrubNationalIds", "scrubLocations", "clampOver89"]}}
+    rule = {"type": "object", "required": ["name", "ruleType", "pattern", "replacement", "scope"], "properties": {"id": nul("string", description="Server-generated when omitted"), "name": s_("string", minLength=1), "description": nul("string"), "ruleType": s_("string", enum=rtypes),
+            "pattern": s_("string", minLength=1, maxLength=500, description="A regex rule must compile"), "replacement": s_("string"), "scope": s_("string", enum=scopes), "caseSensitive": s_("boolean", default=False), "enabled": s_("boolean", default=True)}}
+    schemas["DeidPipelineRequest"] = {"type": "object", "required": ["name", "presetOrigin", "pseudonymPrefix", "ageStrategy", "temporalStrategy", "geoStrategy", "standardRules"], "properties": {"name": s_("string", minLength=1, description="Unique among live pipelines (case-insensitive)"),
+        "description": nul("string"), "presetOrigin": s_("string", enum=origins, description="Fixed at creation"), "pseudonymSalt": nul("string", writeOnly=True, description="Write-only secret; a random one is generated when omitted on creation, the stored one is kept when omitted on update"),
+        "pseudonymPrefix": s_("string", minLength=1), "ageStrategy": s_("string", enum=ages), "temporalStrategy": s_("string", enum=temporals), "geoStrategy": s_("string", enum=geos), "standardRules": std, "customRules": arr(rule)}}
+    schemas["DeidPipeline"] = {"type": "object", "required": ["id", "name", "presetOrigin", "hasPseudonymSalt", "version"], "properties": {"id": s_("string"), "name": s_("string"), "description": s_("string"), "presetOrigin": s_("string", enum=origins),
+        "hasPseudonymSalt": s_("boolean", description="The salt itself is never returned"), "pseudonymPrefix": s_("string"), "ageStrategy": s_("string", enum=ages), "temporalStrategy": s_("string", enum=temporals), "geoStrategy": s_("string", enum=geos),
+        "standardRules": std, "customRules": arr({**rule, "required": ["id", "name", "ruleType", "pattern", "replacement", "scope", "caseSensitive", "enabled"]}), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"),
+        "retiredAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("DeidPipelinePage", "DeidPipeline")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["research_ctms"], "de-identified-research-data"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    fid = {"name": "facilityId", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/research-ctms"
+    la = base + "/licensing-agreements"
+    paths[la] = {
+        "get": {"tags": tag, "operationId": "listLicensingAgreements", "x-opes-product": prod, "description": "Admin, research officer, platform admin.", "parameters": cl, "responses": {**jok("200", "Page", ref("LicensingAgreementPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createLicensingAgreement", "x-opes-product": prod, "description": "FINANCE/LEGAL-RISK. Admin only. Starts pending_signature with zero balance (TypeScript invented 4,200 records and 21,000 XAF). One agreement per facility.",
+                 "parameters": [idp], "requestBody": jbody("LicensingAgreementRequest"), "responses": {**jok("201", "Created", ref("LicensingAgreement")), **bad, **forb, **err}}}
+    paths[la + "/{facilityId}"] = {
+        "get": {"tags": tag, "operationId": "getLicensingAgreement", "x-opes-product": prod, "parameters": [fid], "responses": {**jok("200", "OK", ref("LicensingAgreement")), **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateLicensingAgreement", "x-opes-product": prod, "description": "Admin only. Partial update; the sealed terms of an active agreement are frozen.", "parameters": [fid], "requestBody": jbody("LicensingAgreementUpdate"),
+                "responses": {**jok("200", "Updated", ref("LicensingAgreement")), **bad, **forb, **nf, **err}}}
+    paths[la + "/{facilityId}/signature"] = {"post": {"tags": tag, "operationId": "signLicensingAgreement", "x-opes-product": prod, "description": "Admin only. pending_signature -> active; seals the terms with a real SHA-256 hash.", "parameters": [fid],
+        "requestBody": jbody("LicensingSignRequest"), "responses": {**jok("200", "Signed", ref("LicensingAgreement")), **bad, **forb, **nf, **err}}}
+    paths[la + "/{facilityId}/cash-payouts"] = {"post": {"tags": tag, "operationId": "recordCashPayout", "x-opes-product": prod, "description": "FINANCE-RISK. Admin only, active agreements only. Records the payout instruction against the balance; NO payment is executed.",
+        "parameters": [fid, idp], "requestBody": jbody("CashPayoutRequest"), "responses": {**jok("201", "Recorded", ref("LicensingLedgerEntry")), **bad, **forb, **nf, **err}}}
+    paths[la + "/{facilityId}/in-kind-claims"] = {"post": {"tags": tag, "operationId": "claimInKindCompensation", "x-opes-product": prod, "description": "FINANCE-RISK. Admin only, active agreements only. Deducts the catalogue value; out-of-stock products and non-positive quantities are rejected.",
+        "parameters": [fid, idp], "requestBody": jbody("InKindClaimRequest"), "responses": {**jok("201", "Claimed", ref("LicensingLedgerEntry")), **bad, **forb, **nf, **err}}}
+    paths[la + "/{facilityId}/ledger"] = {"get": {"tags": tag, "operationId": "listLicensingLedger", "x-opes-product": prod, "description": "Insert-only trail of accruals, payouts and in-kind claims, newest first.", "parameters": [fid] + cl,
+        "responses": {**jok("200", "Page", ref("LicensingLedgerPage")), **nf, **err}}}
+    sl = base + "/scrubbing-logs"
+    paths[sl] = {
+        "get": {"tags": tag, "operationId": "listScrubbingLogs", "x-opes-product": prod, "description": "Holders of the RESEARCH_DEID_EXPORT permission. Newest first.", "parameters": [{"name": "category", "in": "query", "schema": s_("string", enum=cats)},
+                {"name": "operationType", "in": "query", "schema": s_("string", enum=ops)}] + cl, "responses": {**jok("200", "Page", ref("ScrubbingLogPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "recordScrubbingLog", "x-opes-product": prod, "description": "Appends a non-sensitive audit entry; entries are never changed or removed. No PHI is stored.", "requestBody": jbody("ScrubbingLogRequest"),
+                 "responses": {**jok("201", "Recorded", ref("ScrubbingLogEntry")), **bad, **forb, **err}}}
+    pl = base + "/pipelines"
+    paths[pl] = {
+        "get": {"tags": tag, "operationId": "listDeidPipelines", "x-opes-product": prod, "description": "Configuration only. Retired pipelines are hidden unless includeRetired.", "parameters": [{"name": "presetOrigin", "in": "query", "schema": s_("string", enum=origins)},
+                {"name": "includeRetired", "in": "query", "schema": s_("boolean", default=False)}] + cl, "responses": {**jok("200", "Page", ref("DeidPipelinePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createDeidPipeline", "x-opes-product": prod, "description": "Admin or research officer. Configuration only: running a pipeline is not part of this API.", "parameters": [idp], "requestBody": jbody("DeidPipelineRequest"),
+                 "responses": {**jok("201", "Created", ref("DeidPipeline")), **bad, **forb, **err}}}
+    paths[pl + "/{id}"] = {
+        "get": {"tags": tag, "operationId": "getDeidPipeline", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("DeidPipeline")), **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateDeidPipeline", "x-opes-product": prod, "description": "Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.", "parameters": [pid],
+                "requestBody": jbody("DeidPipelineRequest"), "responses": {**jok("200", "Updated", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
+    paths[pl + "/{id}/retirement"] = {"post": {"tags": tag, "operationId": "retireDeidPipeline", "x-opes-product": prod, "description": "Replaces the TypeScript hard delete. Only custom pipelines can be retired.", "parameters": [pid],
+        "responses": {**jok("200", "Retired", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -940,6 +1054,7 @@ def build():
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
     typed_staff_shifts(paths, schemas)
+    typed_research(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -1033,6 +1148,9 @@ def build():
         ("workforce.shift.scheduled", "staff_shift"), ("workforce.shift.started", "staff_shift"), ("workforce.shift.completed", "staff_shift"), ("workforce.shift.absent", "staff_shift")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
+    events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),
+        ("research_ctms.licence.signed", "licensing_agreement"), ("research_ctms.licence.accrued", "licensing_agreement"), ("research_ctms.licence.cash_payout_recorded", "licensing_agreement"),
+        ("research_ctms.licence.in_kind_claimed", "licensing_agreement"), ("research_ctms.scrubbing_log.recorded", "scrubbing_log"), ("research_ctms.pipeline.saved", "deid_pipeline"), ("research_ctms.pipeline.retired", "deid_pipeline")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

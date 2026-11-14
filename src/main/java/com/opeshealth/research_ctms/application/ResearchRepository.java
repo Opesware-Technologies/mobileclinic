@@ -1,0 +1,40 @@
+package com.opeshealth.research_ctms.application;
+
+import com.opeshealth.research_ctms.domain.DeidPipelines.Origin;
+import com.opeshealth.research_ctms.domain.DeidPipelines.Pipeline;
+import com.opeshealth.research_ctms.domain.Licensing.Agreement;
+import com.opeshealth.research_ctms.domain.ScrubbingLogs.Category;
+import com.opeshealth.research_ctms.domain.ScrubbingLogs.Entry;
+import com.opeshealth.research_ctms.domain.ScrubbingLogs.Operation;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** Port; every method runs inside the service's tenant-scoped transaction (RLS binds the tenant). Saves are optimistic (version) and bump it; false = mismatch. */
+public interface ResearchRepository {
+    record Page<T>(List<T> items, String nextCursor) {}
+
+    /** One balance movement or in-kind order of an agreement; the table is insert-only. */
+    record LedgerEntry(String id, String facilityId, String agreementId, String kind, long amountXaf, long records, long balanceAfterXaf, String reference, String payoutMethod, String accountHint, String productId,
+                       String productName, String partnerName, Integer quantity, String deliveryStatus, Instant estimatedArrival, String actor, Instant createdAt) {}
+
+    /** Atomically returns the current value and increments it; initialises at {@code start}. */
+    long nextSequence(String tenantId, String name, String scope, long start);
+
+    void insertAgreement(String tenantId, Agreement a);
+    Optional<Agreement> findAgreement(String tenantId, String facilityId, boolean forUpdate);
+    boolean saveAgreement(String tenantId, Agreement before, Agreement after);
+    Page<Agreement> agreements(String tenantId, Set<String> facilityScope, String cursor, int limit);
+    void insertLedger(String tenantId, LedgerEntry e);
+    Page<LedgerEntry> ledger(String tenantId, String facilityId, String cursor, int limit);
+
+    void insertScrubbing(String tenantId, Entry e);
+    Page<Entry> scrubbing(String tenantId, Category category, Operation operation, String cursor, int limit);
+
+    void insertPipeline(String tenantId, Pipeline p);
+    Optional<Pipeline> findPipeline(String tenantId, String id, boolean forUpdate);
+    boolean savePipeline(String tenantId, Pipeline before, Pipeline after);
+    boolean liveNameTaken(String tenantId, String name, String exceptId);
+    Page<Pipeline> pipelines(String tenantId, Origin origin, boolean includeRetired, String cursor, int limit);
+}
