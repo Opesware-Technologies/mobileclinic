@@ -53,5 +53,16 @@ public interface ResearchRepository {
     void insertArtefact(String tenantId, Artefact a, String payload);
     Optional<Artefact> findArtefact(String tenantId, String jobId);
 
+    // ---- legacy import (Pass 6J, D214-D216): additive, insert-only -------------------------------------------------------------
+    /** Typed agreement with this id anywhere in the tenant (ids are unique per tenant). */
+    Optional<Agreement> findAgreementById(String tenantId, String id);
+    /** Inserts a legacy agreement with its balances and signature exactly as given (fills a V13000 row with no typed id, never a typed one); false = a typed row exists. */
+    boolean importAgreement(String tenantId, Agreement a);
+    /** True when a ledger entry with this id or reference already exists. */
+    boolean ledgerIdOrReferenceTaken(String tenantId, String id, String reference);
+    /** All ledger entries of an agreement (read-back for reconciliation). */
+    List<LedgerEntry> ledgerOfAgreement(String tenantId, String agreementId);
+    Optional<Entry> findScrubbing(String tenantId, String logId);
+
     enum ExportJobsStatusFilter { ANY, QUEUED, RUNNING, COMPLETED, FAILED }
 }

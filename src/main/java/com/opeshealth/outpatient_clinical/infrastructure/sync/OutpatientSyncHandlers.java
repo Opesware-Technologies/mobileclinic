@@ -25,8 +25,8 @@ import tools.jackson.databind.json.JsonMapper;
 public final class OutpatientSyncHandlers {
     private OutpatientSyncHandlers() {}
 
-    public static List<EntitySyncHandler> of(TriageService triage, EncounterService encounters, FollowUpService followUps, JsonMapper mapper) {
-        return List.of(new PreconsultHandler(triage, mapper), new EncounterHandler(encounters, mapper), new FollowUpHandler(followUps, mapper));
+    public static List<EntitySyncHandler> of(TriageService triage, EncounterService encounters, FollowUpService followUps, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) {
+        return List.of(new PreconsultHandler(triage, mapper, flags), new EncounterHandler(encounters, mapper, flags), new FollowUpHandler(followUps, mapper, flags));
     }
 
     private static <T> T parse(JsonMapper mapper, String json, Class<T> type) {
@@ -50,13 +50,15 @@ public final class OutpatientSyncHandlers {
     static final class PreconsultHandler implements EntitySyncHandler {
         private final TriageService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        PreconsultHandler(TriageService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        PreconsultHandler(TriageService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "preconsult"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.outpatient_clinical");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("clinical records cannot be deleted");
             TriageRequest in = parse(mapper, c.payloadJson(), TriageRequest.class);
             run(() -> service.record(ctx, OutpatientDtos.triage(in), "sync:preconsult:" + c.recordId()));
@@ -66,13 +68,15 @@ public final class OutpatientSyncHandlers {
     static final class EncounterHandler implements EntitySyncHandler {
         private final EncounterService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        EncounterHandler(EncounterService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        EncounterHandler(EncounterService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "encounter"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.outpatient_clinical");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("clinical records cannot be deleted");
             EncounterRequest in = parse(mapper, c.payloadJson(), EncounterRequest.class);
             run(() -> service.record(ctx, OutpatientDtos.encounter(in), "sync:encounter:" + c.recordId()));
@@ -82,14 +86,16 @@ public final class OutpatientSyncHandlers {
     static final class FollowUpHandler implements EntitySyncHandler {
         private final FollowUpService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        FollowUpHandler(FollowUpService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        FollowUpHandler(FollowUpService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "follow_up"; }
 
         /** Only status updates sync (follow-ups are created by encounters or the bulk endpoint). The recordId is the server follow-up id. */
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.outpatient_clinical");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("follow-ups cannot be deleted");
             StatusRequest in = parse(mapper, c.payloadJson(), StatusRequest.class);
             if (in.status() == null || in.status().isBlank()) throw new SyncRejectedException("status is required");
