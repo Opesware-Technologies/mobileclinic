@@ -150,9 +150,9 @@ tenant (or a 200,000 row table) per page; after, every page is an ordered index 
 | revenue_cycle V10490 | `invoice_page_idx`, `invoice_status_page_idx`, `invoice_patient_page_idx` (`..., issued_at DESC, id DESC`); `payment_page_idx (tenant_id, paid_at DESC, id DESC)` | invoices by patient/status/all, payments |
 | platform V1790 | `outbox_tenant_feed_idx (tenant_id, occurred_at, event_id)`; `outbox_tenant_type_feed_idx (tenant_id, event_type, occurred_at, event_id)`; `outbox_tenant_unpublished_idx (tenant_id, occurred_at) WHERE published_at IS NULL` | webhook feed, event-type readers, relay |
 | | `webhook_deliveries_due_page_idx (tenant_id, next_attempt_at, id) WHERE status IN ('pending','retrying')` | webhook pick-up |
-| platform V1791 (D390) | `sync_review_queue_page_idx (tenant_id, created_at, review_id)` | sync review list without status filter (tenant from RLS) |
+| platform V1795 (D390) | `sync_review_queue_page_idx (tenant_id, created_at, review_id)` | sync review list without status filter (tenant from RLS) |
 | workforce V12290 (D390) | `payslip_page_idx (tenant_id, generated_at DESC, id DESC)` | payslip list, keyset, status filter |
-| hospital_operations V11190 (D390) | `resource_page_idx (tenant_id, created_at DESC, id DESC)`; `booking_page_idx (tenant_id, start_time, id)` | resource list; booking list / keyset (ascending) |
+| hospital_operations V11210 (D390) | `resource_page_idx (tenant_id, created_at DESC, id DESC)`; `booking_page_idx (tenant_id, start_time, id)` | resource list; booking list / keyset (ascending) |
 | specialties V7190 (D390) | `pregnancy_page_idx`, `hiv_page_idx (tenant_id, enrolled_at DESC, id DESC)`; `pregnancy_status_page_idx`, `hiv_status_page_idx (tenant_id, status, enrolled_at DESC, id DESC)` | programme lists, keyset, by status |
 | patient_engagement V9190 (D390) | `sms_log_page_idx (tenant_id, created_at DESC, id DESC)` | SMS log list / keyset |
 | inpatient_acute V6190 (D390) | `admission_page_idx (tenant_id, admitted_at DESC, id DESC)` | admissions list / keyset |
