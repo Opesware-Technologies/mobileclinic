@@ -11006,6 +11006,223 @@
         "summary": "runEngagementMigration"
       }
     },
+    "/api/v1/patient-access/duplicate-candidates": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listDuplicateCandidates",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Read only. admin|clinician. Only pairs where BOTH patients are inside the caller's facility scope; unarchived patients only.",
+        "responses": {
+          "200": {
+            "description": "Page of candidate pairs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateCandidatePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDuplicateCandidates"
+      }
+    },
+    "/api/v1/patient-access/merge-requests": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listMergeRequests",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_review",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequestPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMergeRequests"
+      },
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "requestPatientMerge",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequestInput"
+              }
+            }
+          }
+        },
+        "description": "Records a pending_review request for a matching pair (re-verified server-side). No data is merged. Idempotent by Idempotency-Key; one request per pair.",
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestPatientMerge"
+      }
+    },
+    "/api/v1/patient-access/merge-requests/{id}": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getMergeRequest",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMergeRequest"
+      }
+    },
+    "/api/v1/patient-access/merge-requests/{id}/decision": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "decideMergeRequest",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeDecisionInput"
+              }
+            }
+          }
+        },
+        "description": "Admin only; never the requester (separation of duties). Records the decision; merge execution is an owner decision and is not implemented.",
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decideMergeRequest"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -21630,6 +21847,212 @@
           "facilityId": {
             "type": "string",
             "description": "Facility the exported browser data belongs to"
+          }
+        }
+      },
+      "DuplicateSide": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "clinicNumber",
+          "fullName"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clinicNumber": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        }
+      },
+      "DuplicateCandidate": {
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "matchedFields"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "b": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "matchedFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "nationalHealthId",
+                "phone"
+              ]
+            },
+            "description": "Exact-equality rule ported from offlineSqlEngine.importMpiPatientToLocal; no score, no threshold"
+          }
+        }
+      },
+      "DuplicateCandidatePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateCandidate"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MergeRequestInput": {
+        "type": "object",
+        "required": [
+          "patientIdA",
+          "patientIdB",
+          "reason"
+        ],
+        "properties": {
+          "patientIdA": {
+            "type": "string"
+          },
+          "patientIdB": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "MergeDecisionInput": {
+        "type": "object",
+        "required": [
+          "decision",
+          "note"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "MergeRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "a",
+          "b",
+          "matchedFields",
+          "reason",
+          "requestedBy",
+          "requestedAt",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "a": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "b": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "matchedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_review",
+              "approved",
+              "rejected"
+            ],
+            "description": "A decision is a record only: no patient data is merged or moved"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MergeRequestPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeRequest"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

@@ -62,6 +62,16 @@
         "eventType": "patient_access.insurance_policy.verified",
         "aggregateType": "insurance_policy",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.merge_request.created",
+        "aggregateType": "merge_request",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.merge_request.decided",
+        "aggregateType": "merge_request",
+        "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [

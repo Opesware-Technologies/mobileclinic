@@ -51,6 +51,14 @@ public class PatientAccessConfig {
         return new com.opeshealth.patient_access.application.MigrationService(tx, patients, insurance, events, clock);
     }
 
+    @Bean com.opeshealth.patient_access.application.DuplicateRepository duplicateRepository(JdbcTemplate jdbc) { return new JdbcDuplicateRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.patient_access.application.DuplicateService duplicateService(TenantScopedTransactions tx, com.opeshealth.patient_access.application.DuplicateRepository repo,
+                                                                                PatientRepository patients, IdempotencyStore idem, Clock clock) {
+        return new com.opeshealth.patient_access.application.DuplicateService(tx, repo, patients, idem, clock);
+    }
+
     @Bean @ConditionalOnMissingBean(InsurerEligibilityPort.class)
     InsurerEligibilityPort insurerEligibilityPort() { return InsurerEligibilityPort.unconfigured(); }
 

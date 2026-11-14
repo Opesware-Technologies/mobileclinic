@@ -33,7 +33,7 @@ public final class ApiProducts {
     static {
         String api = "/api/v1/";
         PREFIXES.put(api + "patient-access/insurance-policies", "billing-claims");
-        for (String r : new String[] {"patients", "numbering", "migrations"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
+        for (String r : new String[] {"patients", "numbering", "migrations", "duplicate-candidates", "merge-requests"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
         PREFIXES.put(api + "analytics-ai", "analytics-ai");
         for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
         PREFIXES.put(api + "outpatient-clinical", "clinical-records");
