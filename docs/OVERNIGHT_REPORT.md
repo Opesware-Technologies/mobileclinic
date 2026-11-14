@@ -133,3 +133,4 @@ Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity
 3. Run `scripts/configure-branch-protection.sh` once machine bot credentials are provided.
 4. Set the `saas_admin` claim on the owner account before approving and deploying PR #6 and PR #7.
 5. Review and approve the offline sync protocol in [`docs/SYNC_PROTOCOL.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/SYNC_PROTOCOL.md).
+# SESSION UPDATE (4A, 2026-11-14): workforce staff shifts typed (D45) and research_ctms licensing agreements + compensation ledger, scrubbing log and pipeline configuration typed (D46-D48) on `agent/4a-shifts-research`; export-jobs deliberately left generic (D49, defects recorded). Owner decisions needed: shift status transitions and roles; finance/legal review of the licensing money flow; a withdrawal-of-consent workflow.

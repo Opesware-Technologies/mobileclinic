@@ -893,172 +893,6 @@
         "summary": "updateInventoryItem"
       }
     },
-    "/api/v1/workforce/staff-shifts": {
-      "get": {
-        "tags": [
-          "workforce"
-        ],
-        "operationId": "listStaffShifts",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaffShiftPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listStaffShifts"
-      },
-      "post": {
-        "tags": [
-          "workforce"
-        ],
-        "operationId": "createStaffShift",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaffShift"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaffShift"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createStaffShift"
-      }
-    },
-    "/api/v1/workforce/staff-shifts/{id}": {
-      "get": {
-        "tags": [
-          "workforce"
-        ],
-        "operationId": "getStaffShift",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaffShift"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getStaffShift"
-      },
-      "put": {
-        "tags": [
-          "workforce"
-        ],
-        "operationId": "updateStaffShift",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaffShift"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaffShift"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateStaffShift"
-      }
-    },
     "/api/v1/research-ctms/export-jobs": {
       "get": {
         "tags": [
@@ -1223,504 +1057,6 @@
           }
         },
         "summary": "updateExportJob"
-      }
-    },
-    "/api/v1/research-ctms/pipelines": {
-      "get": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "listPipelines",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PipelinePage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listPipelines"
-      },
-      "post": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "createPipeline",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Pipeline"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Pipeline"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createPipeline"
-      }
-    },
-    "/api/v1/research-ctms/pipelines/{id}": {
-      "get": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "getPipeline",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Pipeline"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getPipeline"
-      },
-      "put": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "updatePipeline",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Pipeline"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Pipeline"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updatePipeline"
-      }
-    },
-    "/api/v1/research-ctms/licensing-agreements": {
-      "get": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "listLicensingAgreements",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LicensingAgreementPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listLicensingAgreements"
-      },
-      "post": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "createLicensingAgreement",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LicensingAgreement"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LicensingAgreement"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createLicensingAgreement"
-      }
-    },
-    "/api/v1/research-ctms/licensing-agreements/{id}": {
-      "get": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "getLicensingAgreement",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LicensingAgreement"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getLicensingAgreement"
-      },
-      "put": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "updateLicensingAgreement",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LicensingAgreement"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LicensingAgreement"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateLicensingAgreement"
-      }
-    },
-    "/api/v1/research-ctms/scrubbing-logs": {
-      "get": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "listScrubbingLogs",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScrubbingLogPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listScrubbingLogs"
-      },
-      "post": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "createScrubbingLog",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScrubbingLog"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScrubbingLog"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createScrubbingLog"
-      }
-    },
-    "/api/v1/research-ctms/scrubbing-logs/{id}": {
-      "get": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "getScrubbingLog",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScrubbingLog"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getScrubbingLog"
-      },
-      "put": {
-        "tags": [
-          "research_ctms"
-        ],
-        "operationId": "updateScrubbingLog",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScrubbingLog"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScrubbingLog"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateScrubbingLog"
       }
     },
     "/api/v1/patient-access/patients": {
@@ -8824,6 +8160,1071 @@
         "summary": "runBillingMigration"
       }
     },
+    "/api/v1/research-ctms/licensing-agreements": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "listLicensingAgreements",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin, research officer, platform admin.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingAgreementPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLicensingAgreements"
+      },
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "createLicensingAgreement",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FINANCE/LEGAL-RISK. Admin only. Starts pending_signature with zero balance (TypeScript invented 4,200 records and 21,000 XAF). One agreement per facility.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicensingAgreementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingAgreement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createLicensingAgreement"
+      }
+    },
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "getLicensingAgreement",
+        "x-opes-product": "de-identified-research-data",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingAgreement"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getLicensingAgreement"
+      },
+      "put": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "updateLicensingAgreement",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin only. Partial update; the sealed terms of an active agreement are frozen.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicensingAgreementUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingAgreement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateLicensingAgreement"
+      }
+    },
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}/signature": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "signLicensingAgreement",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin only. pending_signature -> active; seals the terms with a real SHA-256 hash.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicensingSignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingAgreement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "signLicensingAgreement"
+      }
+    },
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "recordCashPayout",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FINANCE-RISK. Admin only, active agreements only. Records the payout instruction against the balance; NO payment is executed.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashPayoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingLedgerEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordCashPayout"
+      }
+    },
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "claimInKindCompensation",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FINANCE-RISK. Admin only, active agreements only. Deducts the catalogue value; out-of-stock products and non-positive quantities are rejected.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InKindClaimRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Claimed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingLedgerEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "claimInKindCompensation"
+      }
+    },
+    "/api/v1/research-ctms/licensing-agreements/{facilityId}/ledger": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "listLicensingLedger",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Insert-only trail of accruals, payouts and in-kind claims, newest first.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensingLedgerPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLicensingLedger"
+      }
+    },
+    "/api/v1/research-ctms/scrubbing-logs": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "listScrubbingLogs",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of the RESEARCH_DEID_EXPORT permission. Newest first.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "clinical_medicine_research",
+                "ai_machine_learning_training",
+                "drug_betterment_pharmacology",
+                "epidemiological_surveillance",
+                "health_economics_supply_chain",
+                "pharmacy_safe_harbor",
+                "pharmacy_authorized_identified",
+                "batch_custom_pipeline"
+              ]
+            }
+          },
+          {
+            "name": "operationType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RESEARCH_EXPORT_DOWNLOAD",
+                "RESEARCH_EXPORT_CLIPBOARD",
+                "PHARMACY_DATASET_DOWNLOAD",
+                "BATCH_PIPELINE_DOWNLOAD"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrubbingLogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listScrubbingLogs"
+      },
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "recordScrubbingLog",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Appends a non-sensitive audit entry; entries are never changed or removed. No PHI is stored.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScrubbingLogRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrubbingLogEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordScrubbingLog"
+      }
+    },
+    "/api/v1/research-ctms/pipelines": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "listDeidPipelines",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Configuration only. Retired pipelines are hidden unless includeRetired.",
+        "parameters": [
+          {
+            "name": "presetOrigin",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hipaa_safe_harbor",
+                "strict_ai_corpus",
+                "pharmacovigilance_regional",
+                "custom"
+              ]
+            }
+          },
+          {
+            "name": "includeRetired",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidPipelinePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDeidPipelines"
+      },
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "createDeidPipeline",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin or research officer. Configuration only: running a pipeline is not part of this API.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeidPipelineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidPipeline"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDeidPipeline"
+      }
+    },
+    "/api/v1/research-ctms/pipelines/{id}": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "getDeidPipeline",
+        "x-opes-product": "de-identified-research-data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidPipeline"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDeidPipeline"
+      },
+      "put": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "updateDeidPipeline",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeidPipelineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidPipeline"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateDeidPipeline"
+      }
+    },
+    "/api/v1/research-ctms/pipelines/{id}/retirement": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "retireDeidPipeline",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Replaces the TypeScript hard delete. Only custom pipelines can be retired.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidPipeline"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "retireDeidPipeline"
+      }
+    },
+    "/api/v1/workforce/staff-shifts": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listStaffShifts",
+        "x-opes-product": "workforce-roster",
+        "description": "Admin or clinician. Ordered by start time, newest first. from/to select shifts overlapping the window.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "active",
+                "completed",
+                "absent"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffShiftPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStaffShifts"
+      },
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "scheduleStaffShift",
+        "x-opes-product": "workforce-roster",
+        "description": "Admin only (placeholder). Created as scheduled. 409 when the person already has a non-absent shift overlapping the period (TypeScript allowed it).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Scheduled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "scheduleStaffShift"
+      }
+    },
+    "/api/v1/workforce/staff-shifts/{id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getStaffShift",
+        "x-opes-product": "workforce-roster",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffShift"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffShift"
+      }
+    },
+    "/api/v1/workforce/staff-shifts/{id}/start": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "startStaffShift",
+        "x-opes-product": "workforce-roster",
+        "description": "Admin only. scheduled -> active.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "startStaffShift"
+      }
+    },
+    "/api/v1/workforce/staff-shifts/{id}/completion": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "completeStaffShift",
+        "x-opes-product": "workforce-roster",
+        "description": "Admin only. active -> completed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "completeStaffShift"
+      }
+    },
+    "/api/v1/workforce/staff-shifts/{id}/absence": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "markStaffShiftAbsent",
+        "x-opes-product": "workforce-roster",
+        "description": "Admin only. scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markStaffShiftAbsent"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -9306,66 +9707,6 @@
           }
         }
       },
-      "StaffShift": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "StaffShiftPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StaffShift"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
       "ExportJob": {
         "type": "object",
         "required": [
@@ -9416,186 +9757,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExportJob"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "Pipeline": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "PipelinePage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Pipeline"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "LicensingAgreement": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "LicensingAgreementPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LicensingAgreement"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "ScrubbingLog": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "ScrubbingLogPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ScrubbingLog"
             }
           },
           "nextCursor": {
@@ -16949,6 +17110,1299 @@
                 "maxItems": 10000
               }
             }
+          }
+        }
+      },
+      "LicensingAgreementRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "facilityName",
+          "facilityCode",
+          "licenseType",
+          "purposesAllowed",
+          "complianceStandard",
+          "compensationModel",
+          "cashPerHundredRecordsXaf"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "One agreement per facility; the agreement is addressed by this id"
+          },
+          "facilityName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "facilityCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "licenseType": {
+            "type": "string",
+            "enum": [
+              "Academic & Clinical Research License",
+              "Public Health & Epidemiological Surveillance License",
+              "Commercial Life Sciences & AI Training License",
+              "Enterprise Research & Public Health License",
+              "Academic Non-Profit Grant",
+              "Restricted Surveillance Only"
+            ]
+          },
+          "purposesAllowed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "epidemiological_surveillance",
+                "pharmacovigilance_amr",
+                "academic_clinical_research",
+                "supply_chain_logistics",
+                "commercial_ai_training"
+              ]
+            },
+            "minItems": 1
+          },
+          "complianceStandard": {
+            "type": "string",
+            "enum": [
+              "HIPAA_SAFE_HARBOR",
+              "AU_DATA_CONVENTION_MINSANTE",
+              "GDPR_HEALTH_COMPLIANT"
+            ]
+          },
+          "enforceSafeHarborDeidentification": {
+            "type": "boolean",
+            "default": true
+          },
+          "prohibitReidentificationClause": {
+            "type": "boolean",
+            "default": true
+          },
+          "compensationModel": {
+            "type": "string",
+            "enum": [
+              "cash_xaf",
+              "medication_shipment",
+              "hospital_beds",
+              "diagnostic_equipment",
+              "hybrid_split"
+            ]
+          },
+          "cashPerHundredRecordsXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Price per hundred records in whole XAF; must be stated explicitly (TypeScript defaulted to 500)"
+          },
+          "hybridCashPercentage": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "hybridInKindPercentage": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100,
+            "description": "For hybrid_split the two percentages must add up to 100"
+          },
+          "preferredPartnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preferredInKindCategory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Medications",
+              "Beds & Furniture",
+              "Diagnostic Equipment"
+            ]
+          }
+        }
+      },
+      "LicensingAgreementUpdate": {
+        "type": "object",
+        "properties": {
+          "licenseType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Academic & Clinical Research License",
+              "Public Health & Epidemiological Surveillance License",
+              "Commercial Life Sciences & AI Training License",
+              "Enterprise Research & Public Health License",
+              "Academic Non-Profit Grant",
+              "Restricted Surveillance Only"
+            ]
+          },
+          "purposesAllowed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "epidemiological_surveillance",
+                "pharmacovigilance_amr",
+                "academic_clinical_research",
+                "supply_chain_logistics",
+                "commercial_ai_training"
+              ]
+            },
+            "minItems": 1
+          },
+          "complianceStandard": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "HIPAA_SAFE_HARBOR",
+              "AU_DATA_CONVENTION_MINSANTE",
+              "GDPR_HEALTH_COMPLIANT"
+            ]
+          },
+          "compensationModel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cash_xaf",
+              "medication_shipment",
+              "hospital_beds",
+              "diagnostic_equipment",
+              "hybrid_split"
+            ]
+          },
+          "hybridCashPercentage": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "hybridInKindPercentage": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "preferredPartnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preferredInKindCategory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Medications",
+              "Beds & Furniture",
+              "Diagnostic Equipment"
+            ]
+          }
+        },
+        "description": "Only the given fields change. licenseType, purposesAllowed and complianceStandard are sealed by the signature and cannot change on an active agreement."
+      },
+      "LicensingAgreement": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "status",
+          "licenseType",
+          "cashPerHundredRecordsXaf",
+          "accruedCompensationBalanceXaf",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "facilityName": {
+            "type": "string"
+          },
+          "facilityCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "pending_signature",
+              "suspended"
+            ]
+          },
+          "licenseType": {
+            "type": "string",
+            "enum": [
+              "Academic & Clinical Research License",
+              "Public Health & Epidemiological Surveillance License",
+              "Commercial Life Sciences & AI Training License",
+              "Enterprise Research & Public Health License",
+              "Academic Non-Profit Grant",
+              "Restricted Surveillance Only"
+            ]
+          },
+          "purposesAllowed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "epidemiological_surveillance",
+                "pharmacovigilance_amr",
+                "academic_clinical_research",
+                "supply_chain_logistics",
+                "commercial_ai_training"
+              ]
+            }
+          },
+          "complianceStandard": {
+            "type": "string",
+            "enum": [
+              "HIPAA_SAFE_HARBOR",
+              "AU_DATA_CONVENTION_MINSANTE",
+              "GDPR_HEALTH_COMPLIANT"
+            ]
+          },
+          "enforceSafeHarborDeidentification": {
+            "type": "boolean"
+          },
+          "prohibitReidentificationClause": {
+            "type": "boolean"
+          },
+          "compensationModel": {
+            "type": "string",
+            "enum": [
+              "cash_xaf",
+              "medication_shipment",
+              "hospital_beds",
+              "diagnostic_equipment",
+              "hybrid_split"
+            ]
+          },
+          "cashPerHundredRecordsXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "hybridCashPercentage": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "hybridInKindPercentage": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "preferredPartnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "preferredInKindCategory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Medications",
+              "Beds & Furniture",
+              "Diagnostic Equipment"
+            ]
+          },
+          "totalRecordsContributed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accruedCompensationBalanceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "totalCashDisbursedXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "totalInKindClaimedValueXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "signatoryDirectorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signatoryTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signedDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "legalContractHash": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SHA-256 seal of the signed terms (SHA256:<64 hex>); null until signed"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LicensingAgreementPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LicensingAgreement"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LicensingSignRequest": {
+        "type": "object",
+        "required": [
+          "signatoryDirectorName",
+          "signatoryTitle"
+        ],
+        "properties": {
+          "signatoryDirectorName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "signatoryTitle": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "CashPayoutRequest": {
+        "type": "object",
+        "required": [
+          "amountXaf",
+          "payoutMethod",
+          "accountDetails"
+        ],
+        "properties": {
+          "amountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "payoutMethod": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "accountDetails": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Only the last four characters are stored"
+          }
+        }
+      },
+      "InKindClaimRequest": {
+        "type": "object",
+        "required": [
+          "productId"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "A product of the in-kind catalogue"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          }
+        }
+      },
+      "LicensingLedgerEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "kind",
+          "amountXaf",
+          "balanceAfterXaf",
+          "reference"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "accrual",
+              "cash_payout",
+              "in_kind_claim"
+            ]
+          },
+          "amountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "records": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balanceAfterXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Ledger reference. A cash payout is an instruction only: no payment gateway is called"
+          },
+          "payoutMethod": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accountHint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "productId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "productName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "partnerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "deliveryStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending_dispatch",
+              "in_transit",
+              "delivered"
+            ]
+          },
+          "estimatedArrival": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LicensingLedgerPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LicensingLedgerEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ScrubbingLogRequest": {
+        "type": "object",
+        "required": [
+          "operationType",
+          "selectedCategory",
+          "categoryLabel",
+          "outputFormat",
+          "recordCount",
+          "piiFieldsScrubbedCount",
+          "complianceStandard",
+          "schemaValidationStatus",
+          "certificateDigestShort",
+          "zeroPhiAttested"
+        ],
+        "properties": {
+          "operationType": {
+            "type": "string",
+            "enum": [
+              "RESEARCH_EXPORT_DOWNLOAD",
+              "RESEARCH_EXPORT_CLIPBOARD",
+              "PHARMACY_DATASET_DOWNLOAD",
+              "BATCH_PIPELINE_DOWNLOAD"
+            ]
+          },
+          "selectedCategory": {
+            "type": "string",
+            "enum": [
+              "clinical_medicine_research",
+              "ai_machine_learning_training",
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance",
+              "health_economics_supply_chain",
+              "pharmacy_safe_harbor",
+              "pharmacy_authorized_identified",
+              "batch_custom_pipeline"
+            ]
+          },
+          "categoryLabel": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outputFormat": {
+            "type": "string",
+            "enum": [
+              "json",
+              "csv",
+              "sql",
+              "jsonl",
+              "fhir_json"
+            ]
+          },
+          "recordCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "piiFieldsScrubbedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "complianceStandard": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rulesApplied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schemaValidationStatus": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "certificateDigestShort": {
+            "type": "string",
+            "minLength": 1
+          },
+          "zeroPhiAttested": {
+            "type": "boolean",
+            "description": "Cannot be true for pharmacy_authorized_identified"
+          },
+          "timestamp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ScrubbingLogEntry": {
+        "type": "object",
+        "required": [
+          "logId",
+          "timestamp",
+          "operationType",
+          "selectedCategory",
+          "recordCount",
+          "zeroPhiAttested"
+        ],
+        "properties": {
+          "logId": {
+            "type": "string",
+            "description": "SCRUB-YYYYMMDD-NNN, counted per tenant and day from 101"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "operationType": {
+            "type": "string",
+            "enum": [
+              "RESEARCH_EXPORT_DOWNLOAD",
+              "RESEARCH_EXPORT_CLIPBOARD",
+              "PHARMACY_DATASET_DOWNLOAD",
+              "BATCH_PIPELINE_DOWNLOAD"
+            ]
+          },
+          "selectedCategory": {
+            "type": "string",
+            "enum": [
+              "clinical_medicine_research",
+              "ai_machine_learning_training",
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance",
+              "health_economics_supply_chain",
+              "pharmacy_safe_harbor",
+              "pharmacy_authorized_identified",
+              "batch_custom_pipeline"
+            ]
+          },
+          "categoryLabel": {
+            "type": "string"
+          },
+          "outputFormat": {
+            "type": "string",
+            "enum": [
+              "json",
+              "csv",
+              "sql",
+              "jsonl",
+              "fhir_json"
+            ]
+          },
+          "recordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "piiFieldsScrubbedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "complianceStandard": {
+            "type": "string"
+          },
+          "rulesApplied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schemaValidationStatus": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "certificateDigestShort": {
+            "type": "string"
+          },
+          "zeroPhiAttested": {
+            "type": "boolean"
+          },
+          "recordedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "ScrubbingLogPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScrubbingLogEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DeidPipelineRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "presetOrigin",
+          "pseudonymPrefix",
+          "ageStrategy",
+          "temporalStrategy",
+          "geoStrategy",
+          "standardRules"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Unique among live pipelines (case-insensitive)"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "presetOrigin": {
+            "type": "string",
+            "enum": [
+              "hipaa_safe_harbor",
+              "strict_ai_corpus",
+              "pharmacovigilance_regional",
+              "custom"
+            ],
+            "description": "Fixed at creation"
+          },
+          "pseudonymSalt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "writeOnly": true,
+            "description": "Write-only secret; a random one is generated when omitted on creation, the stored one is kept when omitted on update"
+          },
+          "pseudonymPrefix": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ageStrategy": {
+            "type": "string",
+            "enum": [
+              "safe_harbor_5yr_90plus",
+              "decade_10yr_90plus",
+              "broad_lifecycle_strata",
+              "suppress_age"
+            ]
+          },
+          "temporalStrategy": {
+            "type": "string",
+            "enum": [
+              "year_quarter_offset",
+              "year_only",
+              "epi_week",
+              "redact_all_dates"
+            ]
+          },
+          "geoStrategy": {
+            "type": "string",
+            "enum": [
+              "region_only",
+              "country_only",
+              "redact_all_geo"
+            ]
+          },
+          "standardRules": {
+            "type": "object",
+            "required": [
+              "scrubNames",
+              "scrubPhones",
+              "scrubEmails",
+              "scrubDates",
+              "scrubNationalIds",
+              "scrubLocations",
+              "clampOver89"
+            ],
+            "properties": {
+              "scrubNames": {
+                "type": "boolean"
+              },
+              "scrubPhones": {
+                "type": "boolean"
+              },
+              "scrubEmails": {
+                "type": "boolean"
+              },
+              "scrubDates": {
+                "type": "boolean"
+              },
+              "scrubNationalIds": {
+                "type": "boolean"
+              },
+              "scrubLocations": {
+                "type": "boolean"
+              },
+              "clampOver89": {
+                "type": "boolean"
+              }
+            }
+          },
+          "customRules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "ruleType",
+                "pattern",
+                "replacement",
+                "scope"
+              ],
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Server-generated when omitted"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ruleType": {
+                  "type": "string",
+                  "enum": [
+                    "regex",
+                    "keyword_list",
+                    "field_suppress",
+                    "hash_pseudonymize"
+                  ]
+                },
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "description": "A regex rule must compile"
+                },
+                "replacement": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "free_text",
+                    "structured_fields",
+                    "all"
+                  ]
+                },
+                "caseSensitive": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "DeidPipeline": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "presetOrigin",
+          "hasPseudonymSalt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "presetOrigin": {
+            "type": "string",
+            "enum": [
+              "hipaa_safe_harbor",
+              "strict_ai_corpus",
+              "pharmacovigilance_regional",
+              "custom"
+            ]
+          },
+          "hasPseudonymSalt": {
+            "type": "boolean",
+            "description": "The salt itself is never returned"
+          },
+          "pseudonymPrefix": {
+            "type": "string"
+          },
+          "ageStrategy": {
+            "type": "string",
+            "enum": [
+              "safe_harbor_5yr_90plus",
+              "decade_10yr_90plus",
+              "broad_lifecycle_strata",
+              "suppress_age"
+            ]
+          },
+          "temporalStrategy": {
+            "type": "string",
+            "enum": [
+              "year_quarter_offset",
+              "year_only",
+              "epi_week",
+              "redact_all_dates"
+            ]
+          },
+          "geoStrategy": {
+            "type": "string",
+            "enum": [
+              "region_only",
+              "country_only",
+              "redact_all_geo"
+            ]
+          },
+          "standardRules": {
+            "type": "object",
+            "required": [
+              "scrubNames",
+              "scrubPhones",
+              "scrubEmails",
+              "scrubDates",
+              "scrubNationalIds",
+              "scrubLocations",
+              "clampOver89"
+            ],
+            "properties": {
+              "scrubNames": {
+                "type": "boolean"
+              },
+              "scrubPhones": {
+                "type": "boolean"
+              },
+              "scrubEmails": {
+                "type": "boolean"
+              },
+              "scrubDates": {
+                "type": "boolean"
+              },
+              "scrubNationalIds": {
+                "type": "boolean"
+              },
+              "scrubLocations": {
+                "type": "boolean"
+              },
+              "clampOver89": {
+                "type": "boolean"
+              }
+            }
+          },
+          "customRules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "ruleType",
+                "pattern",
+                "replacement",
+                "scope",
+                "caseSensitive",
+                "enabled"
+              ],
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Server-generated when omitted"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ruleType": {
+                  "type": "string",
+                  "enum": [
+                    "regex",
+                    "keyword_list",
+                    "field_suppress",
+                    "hash_pseudonymize"
+                  ]
+                },
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "description": "A regex rule must compile"
+                },
+                "replacement": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "free_text",
+                    "structured_fields",
+                    "all"
+                  ]
+                },
+                "caseSensitive": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retiredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DeidPipelinePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeidPipeline"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StaffShiftRequest": {
+        "type": "object",
+        "required": [
+          "userId",
+          "userName",
+          "startTime",
+          "endTime",
+          "role",
+          "assignedArea"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The person the shift is for (TypeScript invented staff-NNNN in the UI)"
+          },
+          "userName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Must be after startTime"
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assignedArea": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "StaffShift": {
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "userName",
+          "startTime",
+          "endTime",
+          "role",
+          "assignedArea",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "userId": {
+            "type": "string"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "role": {
+            "type": "string"
+          },
+          "assignedArea": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "active",
+              "completed",
+              "absent"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StaffShiftPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffShift"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

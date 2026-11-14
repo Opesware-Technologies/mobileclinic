@@ -1,0 +1,214 @@
+{
+ "partners": [
+  {
+   "id": "partner-laborex",
+   "name": "Laborex Cameroun (Eurapharma Group)",
+   "category": "Pharmaceutical Distributor",
+   "country": "Cameroon (Douala & Yaoundé Central Depots)",
+   "logoBadge": "LABOREX",
+   "catalogItemsCount": 48,
+   "deliveryLeadDays": 3,
+   "contactRepresentative": "Dr. Samuel Fotso (Director of Institutional Supply)"
+  },
+  {
+   "id": "partner-cename",
+   "name": "CENAME (Centrale Nationale d'Approvisionnement)",
+   "category": "Global Health Consortium",
+   "country": "Cameroon (MINSANTE National Central Medical Stores)",
+   "logoBadge": "CENAME",
+   "catalogItemsCount": 35,
+   "deliveryLeadDays": 5,
+   "contactRepresentative": "Mme. Therese Abena (MINSANTE Logistics Lead)"
+  },
+  {
+   "id": "partner-biomed",
+   "name": "Biomed Africa Medical Systems & Hospital Furnishings",
+   "category": "Medical Equipment Manufacturer",
+   "country": "Central African Republic & Cameroon Logistics Hub",
+   "logoBadge": "BIOMED",
+   "catalogItemsCount": 22,
+   "deliveryLeadDays": 7,
+   "contactRepresentative": "Ing. Marcelle Etoa (Clinical Engineering Director)"
+  },
+  {
+   "id": "partner-solarhealth",
+   "name": "Solarix Health & Cold-Chain Technologies",
+   "category": "Medical Equipment Manufacturer",
+   "country": "Pan-African WHO-PQS Certified Partner",
+   "logoBadge": "SOLARIX",
+   "catalogItemsCount": 14,
+   "deliveryLeadDays": 10,
+   "contactRepresentative": "Jean-Paul Kamga (Energy & Cold Chain Lead)"
+  }
+ ],
+ "products": [
+  {
+   "id": "prod-med-act",
+   "partnerId": "partner-laborex",
+   "partnerName": "Laborex Cameroun (Eurapharma Group)",
+   "name": "Artemether + Lumefantrine 20/120mg (ACT) Master Pack",
+   "category": "Medications",
+   "sku": "MED-ACT-20120-BX24",
+   "unitValueXaf": 35000,
+   "equivalentRecordVolume": 70,
+   "specifications": "Box of 24 patient blister courses, WHO prequalified, tropical blister seal.",
+   "inStock": true
+  },
+  {
+   "id": "prod-med-amox",
+   "partnerId": "partner-cename",
+   "partnerName": "CENAME (Centrale Nationale d'Approvisionnement)",
+   "name": "Amoxicillin + Clavulanic Acid 1g (Box of 50 courses)",
+   "category": "Medications",
+   "sku": "MED-AMX-1000-BX50",
+   "unitValueXaf": 48000,
+   "equivalentRecordVolume": 96,
+   "specifications": "Broad-spectrum antibacterial, 1000mg film-coated tablets, blister-packed.",
+   "inStock": true
+  },
+  {
+   "id": "prod-med-cipro",
+   "partnerId": "partner-laborex",
+   "partnerName": "Laborex Cameroun (Eurapharma Group)",
+   "name": "Ciprofloxacin 500mg Film-Coated (Box of 100 courses)",
+   "category": "Medications",
+   "sku": "MED-CIP-500-BX100",
+   "unitValueXaf": 42000,
+   "equivalentRecordVolume": 84,
+   "specifications": "Fluoroquinolone antibacterial, 500mg, blister of 10x10 tablets.",
+   "inStock": true
+  },
+  {
+   "id": "prod-med-ivfluids",
+   "partnerId": "partner-cename",
+   "partnerName": "CENAME (Centrale Nationale d'Approvisionnement)",
+   "name": "Ringer's Lactate & 0.9% Normal Saline 500ml Infusions (Carton of 30)",
+   "category": "Medications",
+   "sku": "MED-IVF-500ML-CT30",
+   "unitValueXaf": 32000,
+   "equivalentRecordVolume": 64,
+   "specifications": "Non-PVC collapsible infusion bags with injection port, sterile pyrogen-free.",
+   "inStock": true
+  },
+  {
+   "id": "prod-med-oxy",
+   "partnerId": "partner-cename",
+   "partnerName": "CENAME (Centrale Nationale d'Approvisionnement)",
+   "name": "Oxytocin 10 IU / 1ml Maternal Injection (Pack of 50 Ampoules)",
+   "category": "Medications",
+   "sku": "MED-OXY-10IU-PK50",
+   "unitValueXaf": 28000,
+   "equivalentRecordVolume": 56,
+   "specifications": "Essential maternal uterotonic for postpartum hemorrhage prevention, cold-chain compliant.",
+   "inStock": true
+  },
+  {
+   "id": "prod-med-chronic",
+   "partnerId": "partner-laborex",
+   "partnerName": "Laborex Cameroun (Eurapharma Group)",
+   "name": "Metformin 850mg & Amlodipine 10mg Chronic Disease Dispensary Pack",
+   "category": "Medications",
+   "sku": "MED-CHR-METAML-PK100",
+   "unitValueXaf": 36000,
+   "equivalentRecordVolume": 72,
+   "specifications": "Dual oral antihypertensive and antidiabetic dispensary replenishment.",
+   "inStock": true
+  },
+  {
+   "id": "prod-bed-ortho",
+   "partnerId": "partner-biomed",
+   "partnerName": "Biomed Africa Medical Systems & Hospital Furnishings",
+   "name": "3-Crank Heavy-Duty Orthopedic Hospital Bed + Waterproof Antimicrobial Mattress",
+   "category": "Beds & Furniture",
+   "sku": "FUR-BED-3CRK-ORTHO",
+   "unitValueXaf": 450000,
+   "equivalentRecordVolume": 900,
+   "specifications": "Manual three-crank crank elevation (backrest, footrest, total height), collapsible aluminum side rails, 5-inch lockable castors, 250kg weight capacity.",
+   "inStock": true
+  },
+  {
+   "id": "prod-bed-delivery",
+   "partnerId": "partner-biomed",
+   "partnerName": "Biomed Africa Medical Systems & Hospital Furnishings",
+   "name": "Multi-Position Obstetric Delivery Bed with Adjustable Leg Stirrups",
+   "category": "Beds & Furniture",
+   "sku": "FUR-BED-OBST-DELV",
+   "unitValueXaf": 680000,
+   "equivalentRecordVolume": 1360,
+   "specifications": "Hydraulic height control, ergonomic leg supports, integrated stainless steel placenta basin, antimicrobial seamless polyurethane surface.",
+   "inStock": true
+  },
+  {
+   "id": "prod-fur-trolley",
+   "partnerId": "partner-biomed",
+   "partnerName": "Biomed Africa Medical Systems & Hospital Furnishings",
+   "name": "Stainless Steel Mobile Dressing & Emergency Crash Trolley",
+   "category": "Beds & Furniture",
+   "sku": "FUR-TRL-SS-EMERG",
+   "unitValueXaf": 95000,
+   "equivalentRecordVolume": 190,
+   "specifications": "Grade 304 stainless steel, two deep drawers with central key lock, IV pole mount, 360-degree silent castor wheels.",
+   "inStock": true
+  },
+  {
+   "id": "prod-fur-pediatric",
+   "partnerId": "partner-biomed",
+   "partnerName": "Biomed Africa Medical Systems & Hospital Furnishings",
+   "name": "Pediatric Hospital Ward Crib with Lockable Drop Sides",
+   "category": "Beds & Furniture",
+   "sku": "FUR-CRIB-PED-SS",
+   "unitValueXaf": 220000,
+   "equivalentRecordVolume": 440,
+   "specifications": "Epoxy powder-coated steel frame, full-length transparent plexiglass side inserts, breathable high-density waterproof mattress.",
+   "inStock": true
+  },
+  {
+   "id": "prod-eq-analyzer",
+   "partnerId": "partner-biomed",
+   "partnerName": "Biomed Africa Medical Systems & Hospital Furnishings",
+   "name": "Automated 3-Part Differential Hematology Cell Counter Analyzer",
+   "category": "Diagnostic Equipment",
+   "sku": "EQP-LAB-CBC3PART",
+   "unitValueXaf": 2800000,
+   "equivalentRecordVolume": 5600,
+   "specifications": "60 samples per hour, 21 parameters with 3 histograms, built-in thermal printer, micro-sampling 9µL whole blood mode, automated self-cleaning.",
+   "inStock": true
+  },
+  {
+   "id": "prod-eq-solarfridge",
+   "partnerId": "partner-solarhealth",
+   "partnerName": "Solarix Health & Cold-Chain Technologies",
+   "name": "Solar-Powered Vaccine & Biologics Refrigerator 120L (WHO PQS Certified)",
+   "category": "Diagnostic Equipment",
+   "sku": "EQP-COLD-SOLAR-120L",
+   "unitValueXaf": 1950000,
+   "equivalentRecordVolume": 3900,
+   "specifications": "Direct-drive solar photovoltaic system (no batteries required), holdover time 78 hours at 43°C ambient, WHO/PQS certified E003/088.",
+   "inStock": true
+  },
+  {
+   "id": "prod-eq-ultrasound",
+   "partnerId": "partner-biomed",
+   "partnerName": "Biomed Africa Medical Systems & Hospital Furnishings",
+   "name": "Portable B-Mode Ultrasound Scanner with 3.5MHz Convex Abdominal Probe",
+   "category": "Diagnostic Equipment",
+   "sku": "EQP-RAD-US-PORT35",
+   "unitValueXaf": 1450000,
+   "equivalentRecordVolume": 2900,
+   "specifications": "12.1-inch LED monitor, dual transducer ports, OB/GYN fetal measurement software package, 4-hour rechargeable lithium-ion battery.",
+   "inStock": true
+  },
+  {
+   "id": "prod-eq-monitor",
+   "partnerId": "partner-biomed",
+   "partnerName": "Biomed Africa Medical Systems & Hospital Furnishings",
+   "name": "Multi-Parameter Clinical Patient Monitor (ECG, NIBP, SpO2, Temp, Respiration)",
+   "category": "Diagnostic Equipment",
+   "sku": "EQP-ICU-MON-5PAR",
+   "unitValueXaf": 850000,
+   "equivalentRecordVolume": 1700,
+   "specifications": "10.4-inch color touchscreen display, 72-hour trend review, adult/pediatric/neonatal cuff sets included, audio-visual multi-alarm.",
+   "inStock": true
+  }
+ ]
+}
