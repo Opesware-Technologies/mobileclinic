@@ -1787,6 +1787,89 @@ def typed_control_plane(paths, schemas):
         "parameters": [pid], "responses": {"200": {"description": "Ended"}, **forb, **nf, **err}}}
 
 
+def typed_11a_a(paths, schemas):
+    """Pass 11a group A (D500-D511): blueprint modules with no TypeScript logic. Generic form registers (typed common columns + shape-checked
+    answers object; the blueprint lists form names only) with stages copied verbatim from blueprint Part 13. Each register has its own flag
+    (default OFF => 404). Roles are placeholders (D37). No clinical rule, value or threshold is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    new_modules = []
+
+    def register(name, base, flag, product, tag, form_types, stages, roles, signatory_roles=(), withdrawable=False):
+        new_modules.append(flag[len("api."):])
+        schemas[name + "Signatory"] = {"type": "object", "required": ["role", "name"], "properties": {"role": s_("string", enum=list(signatory_roles) or ["none"]), "name": s_("string", minLength=1, maxLength=200)}}
+        schemas[name + "CreateRequest"] = {"type": "object", "required": ["formType"], "properties": {
+            "patientId": nul("string", description="Resolved through the module's PatientDirectory port; the record takes the patient's facility"),
+            "facilityId": nul("string", description="Only for a form type that is a log without a patient"),
+            "formType": s_("string", enum=sorted(form_types)), "formVersion": nul("string", maxLength=64),
+            "answers": {"type": "object", "additionalProperties": True, "description": "Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB)"},
+            "notes": nul("string", maxLength=4000)}}
+        schemas[name + "UpdateRequest"] = {"type": "object", "properties": {"answers": {"type": "object", "additionalProperties": True}, "notes": nul("string", maxLength=4000)}}
+        schemas[name + "Record"] = {"type": "object", "required": ["id", "formType", "answers", "signatories", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+            "id": s_("string"), "facilityId": nul("string"), "patientId": nul("string"), "formType": s_("string", enum=sorted(form_types)), "formVersion": nul("string"),
+            "stage": nul("string", enum=list(stages) + [None]) if stages else s_("null"), "answers": {"type": "object", "additionalProperties": True}, "notes": nul("string"),
+            "signatories": arr(ref(name + "Signatory")), "signedBy": nul("string", description="Verified actor from the token, never a client value"), "signedAt": nul("string", format="date-time"),
+            "withdrawnBy": nul("string"), "withdrawnAt": nul("string", format="date-time"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"),
+            "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        schemas[name + "Page"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(name + "Record")), "nextCursor": nul("string")}}
+        schemas[name + "Summary"] = {"type": "object", "required": ["counts"], "properties": {"counts": arr({"type": "object", "required": ["formType", "count"], "properties": {
+            "formType": s_("string"), "stage": nul("string"), "count": s_("integer", format="int64")}})}}
+        op = lambda verb: verb + name
+        common = {"tags": [tag], "x-opes-product": product} if product else {"tags": [tag]}
+        flagd = f"Flag {flag} (default OFF => 404). {roles} "
+        filt = [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "formType", "in": "query", "schema": s_("string", enum=sorted(form_types))}]
+        if stages: filt.append({"name": "stage", "in": "query", "schema": s_("string", enum=list(stages))})
+        paths[base] = {
+            "get": {**common, "operationId": op("list") + "s", "description": flagd + "Newest first; facility-scoped.", "parameters": filt + cl, "responses": {**jok("200", "Page", ref(name + "Page")), "400": pr, "403": pr, "404": pr, "default": pr}},
+            "post": {**common, "operationId": op("create"), "description": flagd + "Emits an outbox event (ids, form type and stage only).", "parameters": [idp], "requestBody": jbody(name + "CreateRequest"),
+                     "responses": {**jok("201", "Created", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+        paths[base + "/summary"] = {"get": {**common, "operationId": op("summarize"), "description": flagd + "Counts by form type and stage (no derived figures).",
+            "responses": {**jok("200", "Counts", ref(name + "Summary")), "403": pr, "404": pr, "default": pr}}}
+        paths[base + "/{id}"] = {
+            "get": {**common, "operationId": op("get"), "parameters": [pid], "responses": {**jok("200", "OK", ref(name + "Record")), "403": pr, "404": pr, "default": pr}},
+            "put": {**common, "operationId": op("update"), "description": flagd + "Replaces answers and notes; refused (409) once signed.", "parameters": [pid, ifm], "requestBody": jbody(name + "UpdateRequest"),
+                    "responses": {**jok("200", "Updated", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+        if stages:
+            schemas[name + "AdvanceRequest"] = {"type": "object", "required": ["toStage"], "properties": {"toStage": s_("string", enum=list(stages)),
+                "signatories": arr(ref(name + "Signatory"))}}
+            paths[base + "/{id}/advance"] = {"post": {**common, "operationId": op("advance"), "description": flagd + "Exactly one step forward along: " + " -> ".join(stages)
+                + ". Entering the sign stage stamps the verified actor and time.", "parameters": [pid, ifm], "requestBody": jbody(name + "AdvanceRequest"),
+                "responses": {**jok("200", "Advanced", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+        if withdrawable:
+            schemas[name + "WithdrawRequest"] = {"type": "object", "properties": {"reason": nul("string", maxLength=4000)}}
+            paths[base + "/{id}/withdraw"] = {"post": {**common, "operationId": op("withdraw"), "description": flagd + "Withdraws a signed record; stamps the verified actor and time.",
+                "parameters": [pid, ifm], "requestBody": jbody(name + "WithdrawRequest"),
+                "responses": {**jok("200", "Withdrawn", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+
+    #@@11A_A_REGISTERS@@
+    register("PathologyRecord", "/api/v1/diagnostics/pathology-records", "api.anatomic_pathology", "lab-imaging-results", "anatomic_pathology",
+             ["histopathology_cytology_biopsy_requisition", "microscopic_pathology_report", "grossing_worksheet", "block_slide_archive_log", "frozen_section_report"],
+             ["specimen_received", "grossing", "blocks_and_slides", "microscopy", "report_signed", "archived"], "Read admin|clinician; write and sign clinician.")
+    register("ProcedureRecord", "/api/v1/diagnostics/procedure-records", "api.procedure_diagnostics", "lab-imaging-results", "procedure_diagnostics",
+             ["ecg_holter_interpretation", "echocardiogram_stress_test_report", "spirometry_pft_report", "cardiac_catheterisation_report", "endoscopy_colonoscopy_procedure_sedation_record",
+              "bowel_preparation_instructions_consent", "liver_biopsy_paracentesis_procedure_note", "endoscope_reprocessing_log"],
+             ["ordered", "test_on_device", "data_imported", "interpreted", "report_signed"], "Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient.")
+
+    # the fixed api.<module> flag list grows with these modules (ApiModules.ALL, platform.cp_flag_modules())
+    def extend(node):
+        if isinstance(node, dict):
+            for v in node.values(): extend(v)
+        elif isinstance(node, list):
+            if node and node[-1] != node[0] and "platform_admin" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
+                for m in new_modules:
+                    if m not in node: node.append(m)
+            else:
+                for v in node: extend(v)
+    extend(schemas)
+    extend(paths)
+
+
 def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -2016,6 +2099,7 @@ def build():
     typed_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
+    typed_11a_a(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

@@ -20,11 +20,13 @@ import tools.jackson.databind.json.JsonMapper;
 class DiagnosticsContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {LabOrdersController.class, RadiologyStudiesController.class, com.opeshealth.diagnostics.api.MigrationController.class}) {
+        for (Class<?> c : new Class<?>[] {LabOrdersController.class, RadiologyStudiesController.class, com.opeshealth.diagnostics.api.MigrationController.class,
+                com.opeshealth.diagnostics.api.pathology.PathologyRecordsController.class, com.opeshealth.diagnostics.api.procedures.ProcedureRecordsController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
                 if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + join(base, m.getAnnotation(PostMapping.class).value()));
+                if (m.getAnnotation(org.springframework.web.bind.annotation.PutMapping.class) != null) routes.add("PUT " + join(base, m.getAnnotation(org.springframework.web.bind.annotation.PutMapping.class).value()));
             }
         }
         return routes;
@@ -44,8 +46,8 @@ class DiagnosticsContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(11);   // lab 6 + radiology 4 + migration 1
-        for (String create : new String[] {"/api/v1/diagnostics/lab-orders", "/api/v1/diagnostics/radiology-studies"}) {
+        assertThat(declared).hasSize(23);   // lab 6 + radiology 4 + migration 1 + pathology 6 + procedures 6 (D501, D502)
+        for (String create : new String[] {"/api/v1/diagnostics/lab-orders", "/api/v1/diagnostics/radiology-studies", "/api/v1/diagnostics/pathology-records", "/api/v1/diagnostics/procedure-records"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
     }

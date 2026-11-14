@@ -18,6 +18,30 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/diagnostics/pathology-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/pathology-records/summary": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/pathology-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/procedure-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/procedure-records/summary": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/procedure-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/diagnostics/radiology-studies": [
   "saas_admin",
   "admin",
@@ -626,6 +650,18 @@
  "POST /api/v1/diagnostics/migrations": [
   "admin"
  ],
+ "POST /api/v1/diagnostics/pathology-records": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/pathology-records/{id}/advance": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/procedure-records": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/procedure-records/{id}/advance": [
+  "clinician"
+ ],
  "POST /api/v1/diagnostics/radiology-studies": [
   "clinician"
  ],
@@ -1040,6 +1076,12 @@
  ],
  "PUT /api/v1/analytics-ai/ai-decisions/{id}": [
   "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/pathology-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/procedure-records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/hospital-operations/inventory-items/{id}": [

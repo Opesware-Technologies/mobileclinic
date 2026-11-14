@@ -220,3 +220,12 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+
+## 11a group A: modules 4, 6, 13, 15 (D500-D511): placeholders and owner questions
+- **No form fields defined (modules 4, 13, 15)**: the blueprint lists form names only. Every form body is a free `answers` object checked for shape. The clinical content of each form (e.g. synoptic cancer report items, ECG interpretation fields, sedation record fields) must be supplied by the clinical owner, ideally as governance versioned forms.
+- **Placeholder roles (D37)**: pathology and procedure records are written and signed by `clinician`; there is no pathologist, histotechnologist, cardiac physiologist or endoscopy nurse role. Who may sign a pathology / procedure report?
+- **Signed means frozen**: a signed report cannot be edited; there is no addendum / amended-report flow (blueprint states none). Decide the amendment process.
+- **Pathology archive stage** follows report_signed; no retention period or block/slide storage rule is defined.
+- **Procedure device integration** ("data imported") is a manual stage move; no device interface or import format exists.
+- **Endoscope reprocessing log** is recorded per facility without a patient; no reprocessing steps or validity rules are defined.
+- **No chain audit** (D503): the TypeScript audit vocabulary has no action that fits these records.

@@ -26,6 +26,18 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/diagnostics/lab-orders/{id}/results` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
 | `POST /api/v1/diagnostics/lab-orders/{id}/specimen` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
 | `POST /api/v1/diagnostics/migrations` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
+| `GET /api/v1/diagnostics/pathology-records` | lab-imaging-results | api.anatomic_pathology | admin, clinician | scope lab-imaging-results:read |  |
+| `POST /api/v1/diagnostics/pathology-records` | lab-imaging-results | api.anatomic_pathology | clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/diagnostics/pathology-records/summary` | lab-imaging-results | api.anatomic_pathology | admin, clinician | scope lab-imaging-results:read |  |
+| `GET /api/v1/diagnostics/pathology-records/{id}` | lab-imaging-results | api.anatomic_pathology | admin, clinician | scope lab-imaging-results:read |  |
+| `PUT /api/v1/diagnostics/pathology-records/{id}` | lab-imaging-results | api.anatomic_pathology | clinician | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/pathology-records/{id}/advance` | lab-imaging-results | api.anatomic_pathology | clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/diagnostics/procedure-records` | lab-imaging-results | api.procedure_diagnostics | admin, clinician | scope lab-imaging-results:read |  |
+| `POST /api/v1/diagnostics/procedure-records` | lab-imaging-results | api.procedure_diagnostics | clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/diagnostics/procedure-records/summary` | lab-imaging-results | api.procedure_diagnostics | admin, clinician | scope lab-imaging-results:read |  |
+| `GET /api/v1/diagnostics/procedure-records/{id}` | lab-imaging-results | api.procedure_diagnostics | admin, clinician | scope lab-imaging-results:read |  |
+| `PUT /api/v1/diagnostics/procedure-records/{id}` | lab-imaging-results | api.procedure_diagnostics | clinician | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/procedure-records/{id}/advance` | lab-imaging-results | api.procedure_diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/radiology-studies` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/radiology-studies` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/radiology-studies/{id}` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician | scope lab-imaging-results:read |  |
@@ -306,10 +318,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 288
-- research_officer: 17 of 288
-- admin: 261 of 288
-- clinician: 142 of 288
-- patient: 4 of 288
-- fhir_partner: 4 of 288
-- platform_admin: 22 of 288
+- saas_admin: 93 of 300
+- research_officer: 17 of 300
+- admin: 267 of 300
+- clinician: 154 of 300
+- patient: 4 of 300
+- fhir_partner: 4 of 300
+- platform_admin: 22 of 300
