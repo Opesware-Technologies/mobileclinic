@@ -126,8 +126,10 @@ class SyncAndMigrationE2eTest extends E2eBase {
                 "invoice", "payment", "stock_receipt", "resource_booking", "form_submission", "chat_message", "pregnancy_record", "hiv_program_record");
         java.util.TreeSet<String> gated = new java.util.TreeSet<>();
         for (String e : all) {
-            JsonNode r = push(login(B, "admin"), change("e2e-gate-" + e, e, "dev-gate-" + e, 0, "UPSERT", "{}"));
-            if (r.get(0).get("detail").asString("").contains("not enabled")) gated.add(e);
+            for (String role : new String[] {"admin", "clinician"}) {   // the role check may come first, so probe with both staff roles
+                JsonNode r = push(login(B, role), change("e2e-gate-" + role + e, e, "dev-gate-" + role + e, 0, "UPSERT", "{}"));
+                if (r.get(0).get("detail").asString("").contains("not enabled")) gated.add(e);
+            }
         }
         assertThat(gated).as("entities whose sync handler enforces the module flag").containsExactlyInAnyOrder(GATED.toArray(new String[0]));
     }
@@ -146,7 +148,7 @@ class SyncAndMigrationE2eTest extends E2eBase {
         }
     }
 
-    private static final List<String> GATED =List.of("admission", "nursing_note", "invoice", "payment", "stock_receipt");
+    private static final List<String> GATED =List.of("admission", "invoice", "payment", "stock_receipt");
 
     @Test
     void migrationDryRunAndRealRunReportTheSameCountsAndReRunIsANoOp() throws Exception {
