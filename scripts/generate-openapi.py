@@ -1153,6 +1153,29 @@ def typed_migrations_6e(paths, schemas):
           "Admin only; flag api.public_health. Idempotent (existing ids skipped, never overwritten). Alerts keep their ids and publishedDate (publishedAt = that date 00:00 UTC) and are scoped to facilityId.")
 
 
+def typed_migrations_6e_admin(paths, schemas):
+    """Legacy-export importers (Pass 6E): governance (sealed form submissions), patient_engagement (staff chat), workforce (staff shifts). Reuses the shared ReconciliationReport."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    def req(name, keys, desc):
+        schemas[name] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+            "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+            "data": {"type": "object", "description": desc, "additionalProperties": True, "properties": {k: arr({"type": "object"}, maxItems=10000) for k in keys}}}}
+    req("FormSubmissionMigrationRequest", ["formSubmissions"], "The legacy offline state (exportJson()); only formSubmissions is read, other keys are ignored")
+    req("ChatMigrationRequest", ["chatMessages"], "The legacy offline state; only chatMessages is read")
+    req("ShiftMigrationRequest", ["staffShifts"], "The legacy offline state; only staffShifts is read")
+    def route(path, op, tag, prod, reqname, desc):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
+                                "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    route("/api/v1/governance/migrations/form-submissions", "runFormSubmissionMigration", "governance", "platform-governance", "FormSubmissionMigrationRequest",
+          "Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.")
+    route("/api/v1/patient-engagement/migrations/chat-messages", "runChatMigration", "patient_engagement", "patient-messaging", "ChatMigrationRequest",
+          "Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.")
+    route("/api/v1/workforce/migrations/staff-shifts", "runShiftMigration", "workforce", "hr-payroll", "ShiftMigrationRequest",
+          "Admin only; flag api.workforce. Idempotent. endTime must be after startTime; a shift overlapping another non-absent shift of the same person (in the database or earlier in the same file) is rejected.")
+
+
 def typed_migrations_6e_tariff(paths, schemas):
     """Legacy-export importer (Pass 6E, D166-D167): revenue_cycle tariff price list and append-only accounting journal. Reuses the shared ReconciliationReport."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1437,6 +1460,7 @@ def build():
     typed_migrations_5b(paths, schemas)
     typed_migrations_6e(paths, schemas)
     typed_migrations_6e_tariff(paths, schemas)
+    typed_migrations_6e_admin(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
