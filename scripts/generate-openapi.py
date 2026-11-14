@@ -774,6 +774,45 @@ def typed_staff_payslips(paths, schemas):
         paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
 
 
+def typed_remote_consults(paths, schemas):
+    """Typed remote (tele) consultations (Pass 5D, D80). Flag api.outpatient_clinical (default OFF). Status vocabulary and 'any status may follow any other' are exactly the TypeScript behaviour; no routing rules."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    st = s_("string", enum=["queued", "active", "completed", "canceled"])
+    pr = s_("string", enum=["routine", "urgent", "emergency"])
+    ty = ["video", "audio"]
+    schemas["RemoteConsultRequest"] = {"type": "object", "required": ["patientId", "priority", "reason"], "properties": {"patientId": s_("string"), "requestingClinician": nul("string", description="Defaults to the authenticated actor"),
+        "consultantName": nul("string"), "priority": pr, "consultationType": nul("string", enum=ty + [None]), "reason": s_("string", minLength=1), "meetingUrl": nul("string", description="Supplied by the caller; the server invents no meeting host")}}
+    schemas["RemoteConsult"] = {"type": "object", "required": ["id", "patientId", "patientName", "requestingClinician", "priority", "status", "reason", "requestedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "clinicNumber": nul("string"), "requestingClinician": s_("string"), "consultantName": nul("string"),
+        "priority": pr, "status": st, "reason": s_("string"), "meetingUrl": nul("string"), "consultationType": nul("string", enum=ty + [None]), "durationMinutes": nul("integer", minimum=1), "consultationNotes": nul("string"),
+        "followUpId": nul("string", description="Set when escalated from a follow-up"), "requestedAt": s_("string", format="date-time"), "completedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["RemoteConsultPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RemoteConsult")), "nextCursor": nul("string")}}
+    schemas["RemoteConsultStatusRequest"] = {"type": "object", "required": ["status"], "properties": {"status": st, "notes": nul("string"), "durationMinutes": nul("integer", minimum=1)}}
+    schemas["FollowUpEscalateRequest"] = {"type": "object", "required": ["consultantName"], "properties": {"consultantName": s_("string", minLength=1), "meetingUrl": nul("string")}}
+    schemas["FollowUpEscalation"] = {"type": "object", "required": ["consult", "followUp"], "properties": {"consult": ref("RemoteConsult"), "followUp": ref("FollowUp")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["outpatient_clinical"], "clinical-records"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/outpatient-clinical"
+    paths[base + "/remote-consults"] = {
+        "get": {"tags": tag, "operationId": "listRemoteConsults", "x-opes-product": prod, "description": "Newest first. The clinician inbox is status=queued; no routing or priority ordering exists in the TypeScript app.",
+                "parameters": [{"name": "status", "in": "query", "schema": st}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("RemoteConsultPage")), **err}},
+        "post": {"tags": tag, "operationId": "createRemoteConsult", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("RemoteConsultRequest"),
+                 "responses": {**jok("201", "Queued", ref("RemoteConsult")), **bad, "403": {"$ref": "#/components/responses/Problem"}, **nf, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/remote-consults/{id}"] = {"get": {"tags": tag, "operationId": "getRemoteConsult", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("RemoteConsult")), **nf, **err}}}
+    paths[base + "/remote-consults/{id}/status"] = {"post": {"tags": tag, "operationId": "updateRemoteConsultStatus", "x-opes-product": prod, "description": "Any status may follow any other; completed stamps completedAt; notes and duration replace the stored value only when supplied.",
+        "parameters": [pid], "requestBody": jbody("RemoteConsultStatusRequest"), "responses": {**jok("200", "Updated", ref("RemoteConsult")), **bad, **nf, **err}}}
+    paths[base + "/follow-ups/{id}/escalate-to-consult"] = {"post": {"tags": tag, "operationId": "escalateFollowUpToConsult", "x-opes-product": prod,
+        "description": "Queues a video consult (urgent when the follow-up requires a visit, otherwise routine) and marks the follow-up contacted, in one transaction.", "parameters": [pid, idp],
+        "requestBody": jbody("FollowUpEscalateRequest"), "responses": {**jok("201", "Escalated", ref("FollowUpEscalation")), **bad, **nf, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+
+
 def typed_hospital_operations(paths, schemas):
     """Typed hospital resources and bookings (Pass 3G-1). Flag api.hospital_operations (default OFF). inventory-items stays generic."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -907,6 +946,7 @@ def build():
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
+    typed_remote_consults(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -1004,6 +1044,7 @@ def build():
         ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
+    events["modules"]["outpatient_clinical"] += [{"eventType": t, "aggregateType": "remote_consult", "schemaVersion": 1} for t in ["outpatient_clinical.remote_consult.requested", "outpatient_clinical.remote_consult.status_changed"]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

@@ -89,3 +89,9 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 3E-2 staff and payslips (PERSONAL DATA + FINANCE/LEGAL-RISK; NOT validated)
 - Payslip arithmetic is the D39 rule: exact parity with TypeScript, NOT validated against current Cameroon statute (see the Pass 3E-1 entry); a payroll/tax specialist must confirm it before this flag is enabled.
 - Owner decisions: who may view/maintain personnel files and run payroll (currently any admin; a dedicated HR/payroll role and a separate approver are needed), retention and access logging for personnel data (licence numbers, phones, emergency contacts, salaries), the real CNPS matricule and DIPE declaration process, how a payslip becomes a payment (no bank/mobile-money file is produced), and whether offboarded staff keep read access to their own payslips.
+
+## Pass 5D remote consults and pediatric dosing (NOT validated)
+- BR-009 `PediatricDose` is arithmetic only and has NO limits (no maximum dose, no minimum weight, no validation; negative/NaN pass through). A pharmacist/clinical owner must define limits before it is used in any prescribing path (D81).
+- `PrescribingGuard` (D83) is an explicit PLACEHOLDER: interface + fail-open default that logs "no guard configured". Not wired anywhere, blocks nothing. Needed rules: max single/daily dose per kg and absolute, minimum weight/age, allergy and interaction checks, renal adjustment, and whether a violation blocks or only warns.
+- Remote consults (D80): the clinician owner must decide routing (who sees the queue, priority ordering, escalation of unanswered emergency requests, SLA), allowed status transitions (today any status may follow any other) and who may cancel. No routing rule exists in the TypeScript and none was invented.
+- Standalone prescriptions: nine owner decisions in `docs/PRESCRIPTIONS_DECISION.md` (D84).

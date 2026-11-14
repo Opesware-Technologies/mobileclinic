@@ -1,7 +1,9 @@
 package com.opeshealth.outpatient_clinical.infrastructure;
 
 import com.opeshealth.outpatient_clinical.application.EncounterService;
+import com.opeshealth.outpatient_clinical.application.ConsultRepository;
 import com.opeshealth.outpatient_clinical.application.FollowUpService;
+import com.opeshealth.outpatient_clinical.application.RemoteConsultService;
 import com.opeshealth.outpatient_clinical.application.OutpatientEvents;
 import com.opeshealth.outpatient_clinical.application.OutpatientRepository;
 import com.opeshealth.outpatient_clinical.application.PatientDirectory;
@@ -34,6 +36,13 @@ public class OutpatientConfig {
     @Bean
     EncounterService encounterService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock) {
         return new EncounterService(tx, repo, dir, events, idem, clock);
+    }
+
+    @Bean ConsultRepository consultRepository(JdbcTemplate jdbc) { return new JdbcConsultRepository(jdbc); }
+
+    @Bean
+    RemoteConsultService remoteConsultService(TenantScopedTransactions tx, ConsultRepository consults, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock) {
+        return new RemoteConsultService(tx, consults, repo, dir, events, idem, clock);
     }
 
     @Bean
