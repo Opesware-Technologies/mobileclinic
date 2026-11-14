@@ -161,7 +161,7 @@ if diff -u "${WORK}/rls.src" "${WORK}/rls.dst" > "${WORK}/rls.diff"; then
 else
     fail "(b) RLS flags differ after restore:"; cat "${WORK}/rls.diff" >&2
 fi
-not_forced="$(grep -v '|t|t$' "${WORK}/rls.dst" || true)"
+not_forced="$(grep -v '|true|true$' "${WORK}/rls.dst" || true)"   # bool || text renders true/false
 [[ -z "${not_forced}" ]] || fail "(b) tables with RLS not both enabled and forced: ${not_forced}"
 [[ -s "${WORK}/rls.dst" ]] || fail "(b) no RLS table found at all after restore"
 
@@ -169,7 +169,7 @@ not_forced="$(grep -v '|t|t$' "${WORK}/rls.dst" || true)"
 role_line="$(owner_sql "${DST}" "SELECT rolsuper || '|' || rolbypassrls || '|' || rolcanlogin || '|' || pg_has_role('${RUNTIME}', 'opes_app', 'member') FROM pg_roles WHERE rolname = '${RUNTIME}'")"
 owned="$(owner_sql "${DST}" "SELECT count(*) FROM pg_class c JOIN pg_roles r ON r.oid = c.relowner WHERE r.rolname = '${RUNTIME}'")"
 app_line="$(owner_sql "${DST}" "SELECT rolsuper || '|' || rolbypassrls FROM pg_roles WHERE rolname = 'opes_app'")"
-if [[ "${role_line}" == "f|f|t|t" && "${owned}" == "0" && "${app_line}" == "f|f" ]]; then
+if [[ "${role_line}" == "false|false|true|true" && "${owned}" == "0" && "${app_line}" == "false|false" ]]; then
     log "(c) OK ${RUNTIME}: NOSUPERUSER NOBYPASSRLS LOGIN, member of opes_app, owns 0 relations; opes_app NOBYPASSRLS"
 else
     fail "(c) runtime role check (super|bypassrls|login|member)=${role_line}, owned=${owned}, opes_app (super|bypassrls)=${app_line}"

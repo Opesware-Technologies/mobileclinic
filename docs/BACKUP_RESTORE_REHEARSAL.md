@@ -78,3 +78,8 @@ Managed services that withhold SUPERUSER may fail the roles replay or the Flyway
 - RTO: how long may the service be down during a restore?
 - Drill cadence and owner: who runs this rehearsal and the managed PITR drill, how often, and where is the evidence kept?
 - Who may hold restored copies (they contain PHI), and how are drill instances destroyed and that destruction recorded?
+
+## Execution record
+2026-11-14, in the development sandbox (local Docker 29, `postgres:16.4-alpine`, `flyway/flyway:11.3.4-alpine`), synthetic data only:
+`RESULT: PASSED (checks a-e)`: 15 schemas and 50 rows matched, RLS flags were identical on 131 tables (all enabled and forced), the runtime role was NOSUPERUSER/NOBYPASSRLS/LOGIN, a member of `opes_app` and owned 0 relations, tenant isolation held after the restore (0 foreign rows visible, cross-tenant insert refused), and 53 Flyway versions were present across all 15 locations. The containers were removed afterwards.
+The first execution found two defects in the script's own checks. PostgreSQL renders `boolean || text` as `true`/`false`, not `t`/`f`, so checks (b) and (c) compared against the wrong strings; they are now fixed. A Docker Hub pull rate limit (HTTP 429) is an environment issue: retry, or pre-pull the images.
