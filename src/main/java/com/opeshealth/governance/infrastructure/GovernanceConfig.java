@@ -28,6 +28,15 @@ public class GovernanceConfig {
     @Bean GovernanceEvents governanceEvents(JdbcTemplate jdbc) { return new OutboxGovernanceEvents(jdbc); }
     @Bean(name = "governancePatientDirectory") PatientDirectory governancePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns migrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.governance.application.GovernanceMigrationService governanceMigrationService(TenantScopedTransactions tx, GovernanceRepository repo, GovernanceEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.governance.application.GovernanceMigrationService(tx, repo, events, runs, clock);
+    }
+
     @Bean AuditRepository auditRepository(JdbcTemplate jdbc) { return new JdbcAuditRepository(jdbc); }
 
     /** The reusable audit port other modules inject ({@code AuditTrail}). */
@@ -42,6 +51,14 @@ public class GovernanceConfig {
     @Bean
     GovernanceService governanceService(TenantScopedTransactions tx, GovernanceRepository repo, GovernanceEvents events, IdempotencyKeys idem, Clock clock) {
         return new GovernanceService(tx, repo, events, idem, clock);
+    }
+
+    /** Sync handler: the same service joined to the sync batch's transaction (see CallerTransaction). */
+    @Bean
+    com.opeshealth.platform.application.EntitySyncHandler formSubmissionSyncHandler(GovernanceRepository repo, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
+                                                                                    tools.jackson.databind.json.JsonMapper mapper) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return com.opeshealth.governance.infrastructure.sync.GovernanceSyncHandlers.of(new FormService(joined, repo, dir, events, idem, clock), mapper).get(0);
     }
 }
 

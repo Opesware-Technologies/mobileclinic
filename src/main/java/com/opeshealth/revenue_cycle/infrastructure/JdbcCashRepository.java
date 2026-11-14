@@ -176,4 +176,38 @@ public class JdbcCashRepository implements CashRepository {
         scope(sql, args, facilityScope);
         return page(sql, args, "opened_at", cursor, limit, JdbcCashRepository::shift, Shift::id, Shift::openedAt);
     }
+
+    @Override
+    public void ensureSequenceAtLeast(String t, String scope, String name, int year, long nextValue) {
+        jdbc.update("insert into revenue_cycle.sequence_counter (tenant_id, facility_id, name, year, next_value) values (?,?,?,?,?) "
+                + "on conflict (tenant_id, facility_id, name, year) do update set next_value = greatest(revenue_cycle.sequence_counter.next_value, excluded.next_value)", t, scope == null ? "" : scope, name, year, nextValue);
+    }
+
+    @Override
+    public boolean conventionCodeTaken(String t, String code) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.payer_convention where tenant_id = ? and convention_code = ?)", Boolean.class, t, code));
+    }
+
+    @Override
+    public boolean pecNumberTaken(String t, String number) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.letter_of_guarantee where tenant_id = ? and pec_number = ?)", Boolean.class, t, number));
+    }
+
+    @Override
+    public boolean shiftCodeTaken(String t, String code) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.cashier_shift where tenant_id = ? and shift_code = ?)", Boolean.class, t, code));
+    }
+
+    @Override
+    public void insertClosedShift(String t, Shift s) {
+        jdbc.update("insert into revenue_cycle.cashier_shift (tenant_id, id, facility_id, shift_code, cashier_actor, cashier_name, desk_name, opened_at, closed_at, status, opening_float_xaf, cash_collected_xaf, mtn_momo_collected_xaf, "
+                        + "orange_money_collected_xaf, insurance_pec_vouchers_xaf, refunds_disbursed_xaf, expected_closing_cash_xaf, counted_physical_cash_xaf, variance_xaf, supervisor_sign_off, notes, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, s.id(), s.facilityId(), s.shiftCode(), s.cashierActor(), s.cashierName(), s.deskName(), ts(s.openedAt()), ts(s.closedAt()), s.status().db(), s.openingFloatXaf(), s.cashCollectedXaf(), s.mtnMomoCollectedXaf(),
+                s.orangeMoneyCollectedXaf(), s.insurancePecVouchersXaf(), s.refundsDisbursedXaf(), s.expectedClosingCashXaf(), s.countedPhysicalCashXaf(), s.varianceXaf(), s.supervisorSignOff(), s.notes(), s.version());
+    }
+
+    @Override
+    public List<Long> consumptionsOf(String t, String pecId) {
+        return jdbc.queryForList("select amount_xaf from revenue_cycle.pec_consumption where tenant_id = ? and pec_id = ? order by id", Long.class, t, pecId);
+    }
 }
