@@ -41,6 +41,8 @@ import {
   PayrollSlipRecord,
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { usePayrollSource } from '../api/workforceDataSource';
+import { errorMessage } from '../api/dataSourceCommon';
 
 interface FacilityManagementHubProps {
   language: Language;
@@ -70,9 +72,14 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   const [editingStaff, setEditingStaff] = useState<StaffEmployee | null>(null);
 
   // Wave 1: Cameroon CNPS Payroll & Payslips (Module 71 & Form 2.35)
-  const [payrollSlips, setPayrollSlips] = useState<PayrollSlipRecord[]>(() =>
+  const [offlinePayrollSlips, setPayrollSlips] = useState<PayrollSlipRecord[]>(() =>
     offlineDb.getPayrollSlips()
   );
+  // DataSource switch: flag api.workforce OFF => offlineDb exactly as before; ON => typed client (payslip amounts are server-computed).
+  const payroll = usePayrollSource();
+  const payrollApi = payroll.mode === 'api';
+  const [payrollError, setPayrollError] = useState<string | null>(null);
+  const payrollSlips = payrollApi && !payroll.loadError ? (payroll.snapshot?.slips ?? []) : offlinePayrollSlips;
   const [selectedPayslipForPrint, setSelectedPayslipForPrint] =
     useState<PayrollSlipRecord | null>(null);
   const [isGeneratePayslipOpen, setIsGeneratePayslipOpen] = useState(false);
@@ -181,8 +188,30 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
     if (onDataMutated) onDataMutated();
   };
 
-  const handleGeneratePayslip = (e: React.FormEvent) => {
+  const handleGeneratePayslip = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (payrollApi) {
+      setPayrollError(null);
+      const apiStaff = payroll.snapshot?.staff ?? [];
+      const emp = apiStaff.find((x) => x.id === newPayslipForm.employeeId) || apiStaff[0];
+      if (!emp) { setPayrollError('Payslip not generated: no staff record is loaded from the server.'); return; }
+      try {
+        await payroll.generate({
+          employeeId: emp.id,
+          periodMonth: newPayslipForm.periodMonth,
+          baseSalaryXaf: newPayslipForm.baseSalaryXaf,
+          onCallAllowanceXaf: newPayslipForm.onCallAllowanceXaf,
+          clinicalRiskAllowanceXaf: newPayslipForm.hazardAllowanceXaf,
+          transportHousingAllowanceXaf: newPayslipForm.housingTransportAllowanceXaf,
+          paymentMethod: 'Bank Transfer (Virement)',
+        });
+        setIsGeneratePayslipOpen(false);
+        if (onDataMutated) onDataMutated();
+      } catch (err) {
+        setPayrollError(`Payslip not generated: ${errorMessage(err)}`);
+      }
+      return;
+    }
     const staff =
       staffList.find((s) => s.id === newPayslipForm.employeeId) || staffList[0];
     if (!staff) return;
@@ -1541,6 +1570,11 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
       )}
 
       {/* TAB 6: WAVE 1 — CAMEROON CNPS PAYROLL, DIPE DECLARATIONS & OFFICIAL PAYSLIPS (MODULE 71 & FORM 2.35) */}
+      {activeTab === 'payroll' && payrollApi && payroll.loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
+          Could not load payroll from the server ({payroll.loadError}). Showing the offline copy, which may be out of date.
+        </div>
+      )}
       {activeTab === 'payroll' && (
         <div className="space-y-6">
           <div className="glass-white p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1561,7 +1595,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               </p>
             </div>
             <button
-              onClick={() => setIsGeneratePayslipOpen(!isGeneratePayslipOpen)}
+              onClick={() => { setPayrollError(null); setIsGeneratePayslipOpen(!isGeneratePayslipOpen); }}
               className="px-4 py-2.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -1654,6 +1688,12 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               <div className="font-bold text-sm text-slate-900 dark:text-white">
                 Compute & Issue Official Cameroon Payslip (Auto-Calculates CNPS & IRPP/CAC/CFC/RAV/TDL)
               </div>
+              {payrollError && (
+                <div role="alert" className="p-2.5 rounded-lg bg-red-50 border border-red-300 text-red-900 font-bold">{payrollError}</div>
+              )}
+              {payrollApi && (
+                <div className="text-[11px] text-slate-500">API mode: deductions are computed by the server and the CNPS matricule is taken from the staff record.</div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Staff Member</label>
@@ -1667,7 +1707,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     }
                     className="w-full px-3 py-2 rounded-lg"
                   >
-                    {staffList.map((s) => (
+                    {(payrollApi && !payroll.loadError ? (payroll.snapshot?.staff ?? []) : staffList).map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.fullName} ({s.role})
                       </option>
@@ -1693,6 +1733,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   <input
                     type="text"
                     value={newPayslipForm.cnpsMatricule}
+                    disabled={payrollApi}
                     onChange={(e) =>
                       setNewPayslipForm({
                         ...newPayslipForm,
@@ -1706,6 +1747,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   <label className="block font-semibold mb-1">Base Salary (XAF)</label>
                   <input
                     type="number"
+                    aria-label="Base salary"
                     value={newPayslipForm.baseSalaryXaf}
                     onChange={(e) =>
                       setNewPayslipForm({

@@ -89,3 +89,8 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 3E-2 staff and payslips (PERSONAL DATA + FINANCE/LEGAL-RISK; NOT validated)
 - Payslip arithmetic is the D39 rule: exact parity with TypeScript, NOT validated against current Cameroon statute (see the Pass 3E-1 entry); a payroll/tax specialist must confirm it before this flag is enabled.
 - Owner decisions: who may view/maintain personnel files and run payroll (currently any admin; a dedicated HR/payroll role and a separate approver are needed), retention and access logging for personnel data (licence numbers, phones, emergency contacts, salaries), the real CNPS matricule and DIPE declaration process, how a payslip becomes a payment (no bank/mobile-money file is produced), and whether offboarded staff keep read access to their own payslips.
+
+## Pass 5G inpatient/billing frontend switch (FINANCE-RISK; NOT validated)
+- API mode refuses discharge auto-billing (client prices removed); the owner must decide the real inpatient billing rule (D96/D99).
+- The insurance co-pay discount in the new-invoice modal is still a client calculation from the policy tier text; it must move server-side or be confirmed by finance before `api.revenue_cycle` is switched ON (D97).
+- Nursing vitals in API mode are sent exactly as entered; the offline defaults (120/80/76/37.0/98) were fabricated values and are not used.

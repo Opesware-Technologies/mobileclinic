@@ -12,6 +12,16 @@ Rules for every later slice: flag OFF = old code path untouched; flag ON = typed
 
 Still offline inside PatientDirectory: `getEncounters`, `getFollowUps`, `getPreconsultQueue`, `getPatientHistoricalVitals`, `getAgeBracketStats` (outpatient slice); `deletePatients` and `bulkAssignFollowUp` are refused in API mode (see D61).
 
+## Switched (Pass 5G)
+| Screen | File | offlineDb calls replaced (API mode only) | Client / flag |
+|---|---|---|---|
+| Wards/beds board, admit, discharge, nursing notes, mark bed clean | `InpatientWardManager.tsx` | `getWards`, `getBeds`, `getAdmissions`, `admitPatient`, `dischargePatient`, `markBedClean`, `getNursingNotes`, `addNursingNote` | `inpatientApi` / `api.inpatient_acute` via `useInpatientSource`. Discharge auto-billing refused (D96). |
+| Invoices, record payment, cashier shift open/close | `HospitalRevenueHub.tsx` | `getInvoices`, `createInvoice`, `getPayments`, `recordPayment`, `getCashierShifts`, `openCashierShift`, `closeCashierShift` | `revenueCycleApi` / `api.revenue_cycle` via `useRevenueSource('billing')`. Gateway logs, USSD simulation and SaaS subscriptions stay offline/refused (D97). |
+| Payer conventions, letters of guarantee (PEC) | `InsuranceVerifier.tsx` | `getPayerConventions`, `getLettersOfGuarantee`, `issueLetterOfGuarantee` | `revenueCycleApi` via `useRevenueSource('payer')`. Policies and verification logs stay offline. |
+| Payroll tab (payslips list + generate) | `FacilityManagementHub.tsx` | `getPayrollSlips`, `generateEmployeePayslip` | `workforceApi` / `api.workforce` via `usePayrollSource` (D98). HR/staff, RBAC, tariffs, journal stay offline. |
+
+Still offline in those screens: `getPatients` (API patient list only when `api.patient_access` is also ON), `getInsurancePolicies`, `getPlatformSubscriptions`, `recordGatewayLog`, `createInvoice` from `ClinicalIntakeWizard`/`TriggerEmergencyModal`/`DoctorConsultation`/`PaymentGatewayManager`/`PatientPortal`, wards/beds reads in `FacilityOverview`.
+
 ## Candidate screens per module (next slices)
 | Module / flag | Client | Screen (file) | offlineDb calls to replace |
 |---|---|---|---|
