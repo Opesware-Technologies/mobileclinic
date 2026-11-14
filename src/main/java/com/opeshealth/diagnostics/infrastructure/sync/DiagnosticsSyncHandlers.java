@@ -25,20 +25,25 @@ import tools.jackson.databind.json.JsonMapper;
 public final class DiagnosticsSyncHandlers {
     private DiagnosticsSyncHandlers() {}
 
-    public static List<EntitySyncHandler> of(LabService labs, RadiologyService radiology, JsonMapper mapper) {
-        return List.of(new LabOrderHandler(labs, mapper), new RadiologyOrderHandler(radiology, mapper));
+    /** Per-tenant module flag; OFF => every change is rejected (D160, intentional behaviour change of D121). */
+    public static final String FLAG = "api.diagnostics";
+
+    public static List<EntitySyncHandler> of(LabService labs, RadiologyService radiology, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) {
+        return List.of(new LabOrderHandler(labs, mapper, flags), new RadiologyOrderHandler(radiology, mapper, flags));
     }
 
     static final class LabOrderHandler implements EntitySyncHandler {
         private final LabService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        LabOrderHandler(LabService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        LabOrderHandler(LabService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "lab_order"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, FLAG);
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("clinical records cannot be deleted");
             LabOrderRequest in = SyncPayloads.parse(mapper, c.payloadJson(), LabOrderRequest.class);
             SyncPayloads.run(() -> service.order(ctx, new LabService.OrderInput(in.patientId(), SyncPayloads.vocab(in.testCategory(), LabOrder.Category::fromDb, "testCategory"), in.testName(),
@@ -50,13 +55,15 @@ public final class DiagnosticsSyncHandlers {
     static final class RadiologyOrderHandler implements EntitySyncHandler {
         private final RadiologyService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        RadiologyOrderHandler(RadiologyService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        RadiologyOrderHandler(RadiologyService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "radiology_study"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, FLAG);
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("clinical records cannot be deleted");
             RadiologyRequest in = SyncPayloads.parse(mapper, c.payloadJson(), RadiologyRequest.class);
             SyncPayloads.run(() -> service.order(ctx, in.patientId(), SyncPayloads.vocab(in.studyType(), RadiologyStudy.Type::fromDb, "studyType"), in.bodyPart(), "sync:radiology_study:" + c.recordId()),
