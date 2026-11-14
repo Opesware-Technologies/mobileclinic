@@ -85,6 +85,8 @@ class ApiKeyDomainTest {
         assertThat(ApiProducts.productFor("/api/v1/platform/api-keys/x/revoke")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/platform/api-usage")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/platform/api-flags")).isEmpty();
+        assertThat(ApiProducts.productFor("/api/v1/platform/control-plane/tenants/t1/usage")).isEmpty();     // Pass 6N: platform_admin only, no key
+        assertThat(ApiProducts.productFor("/api/v1/platform/control-plane/tenants/t1/health")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/sync/push")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/research-ctms/export-jobs")).isEmpty();   // generic scaffold, no product: stays denied
         assertThat(ApiProducts.productFor("/api/v1/research-ctms/pipelines")).contains("de-identified-research-data");   // typed in Pass 4A

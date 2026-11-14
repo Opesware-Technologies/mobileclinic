@@ -30,6 +30,7 @@ public class MicrometerOpesMetrics implements OpesMetrics {
         for (SyncRequest k : SyncRequest.values()) counter("opes.sync.requests", "kind", lower(k.name()));
         for (ApiKeyFailure r : ApiKeyFailure.values()) counter("opes.api_key.auth_failures", "reason", lower(r.name()));
         for (WebhookOutcome o : WebhookOutcome.values()) counter("opes.webhook.deliveries", "outcome", lower(o.name()));
+        for (AuditVerification o : AuditVerification.values()) counter("opes.audit.verifications", "outcome", lower(o.name()));
         counter("opes.api_key.rate_limited");
         counter("opes.idempotency.replays");
     }
@@ -67,6 +68,8 @@ public class MicrometerOpesMetrics implements OpesMetrics {
     }
 
     @Override public void webhookDelivery(WebhookOutcome outcome) { counter("opes.webhook.deliveries", "outcome", lower(outcome.name())).increment(); }
+
+    @Override public void auditVerification(AuditVerification outcome) { counter("opes.audit.verifications", "outcome", lower(outcome.name())).increment(); }
 
     @Override public void outboxBacklog(String scopeKey, long unpublished, long oldestAgeSeconds) {
         if (scopeKey == null) return;
