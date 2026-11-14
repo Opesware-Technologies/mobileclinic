@@ -10,6 +10,7 @@ public interface EngagementRepository {
     record Page<T>(List<T> items, String nextCursor) {}
 
     void insertMessage(String tenantId, Message m);
+    Optional<Message> findMessage(String tenantId, String id);
     Page<Message> messages(String tenantId, String channelId, Set<String> facilityScope, String cursor, int limit);
 
     void insertTemplate(String tenantId, Template t);

@@ -25,4 +25,13 @@ public class PublicHealthConfig {
     AlertService alertService(TenantScopedTransactions tx, PublicHealthRepository repo, PublicHealthEvents events, IdempotencyKeys idem, Clock clock) {
         return new AlertService(tx, repo, events, idem, clock);
     }
+
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns publicHealthMigrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.public_health.application.AlertsMigrationService alertsMigrationService(TenantScopedTransactions tx, PublicHealthRepository repo, PublicHealthEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.public_health.application.AlertsMigrationService(tx, repo, events, runs, clock);
+    }
 }

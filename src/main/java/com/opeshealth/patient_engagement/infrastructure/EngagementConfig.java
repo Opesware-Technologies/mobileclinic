@@ -34,6 +34,13 @@ public class EngagementConfig {
         return new com.opeshealth.patient_engagement.application.EngagementMigrationService(tx, repo, dir, events, runs, clock);
     }
 
+    /** Pass 6E: staff chat messages; POST /api/v1/patient-engagement/migrations/chat-messages. */
+    @Bean
+    com.opeshealth.patient_engagement.application.ChatMigrationService chatMigrationService(TenantScopedTransactions tx, EngagementRepository repo, EngagementEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs) {
+        return new com.opeshealth.patient_engagement.application.ChatMigrationService(tx, repo, events, runs);
+    }
+
     @Bean
     EngagementService engagementService(TenantScopedTransactions tx, EngagementRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir, EngagementEvents events, IdempotencyKeys idem, Clock clock) {
         return new EngagementService(tx, repo, dir, events, idem, clock);

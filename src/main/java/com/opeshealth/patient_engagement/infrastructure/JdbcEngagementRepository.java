@@ -63,6 +63,11 @@ public class JdbcEngagementRepository implements EngagementRepository {
     }
 
     @Override
+    public Optional<Message> findMessage(String t, String id) {
+        return jdbc.query("select id, facility_id, channel_id, sender_actor, sender_name, body, sent_at from patient_engagement.chat_message where tenant_id = ? and id = ?", JdbcEngagementRepository::msg, t, id).stream().findFirst();
+    }
+
+    @Override
     public Page<Message> messages(String t, String channelId, Set<String> facilityScope, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select id, facility_id, channel_id, sender_actor, sender_name, body, sent_at from patient_engagement.chat_message where tenant_id = ? and channel_id = ?");
         List<Object> args = new ArrayList<>(List.of(t, channelId));

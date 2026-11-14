@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 class StaffContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {StaffEmployeesController.class, PayslipsController.class, StaffShiftsController.class, com.opeshealth.workforce.api.MigrationController.class}) {
+        for (Class<?> c : new Class<?>[] {StaffEmployeesController.class, PayslipsController.class, StaffShiftsController.class, com.opeshealth.workforce.api.MigrationController.class, com.opeshealth.workforce.api.ShiftMigrationController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -47,7 +47,7 @@ class StaffContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(18);   // + the legacy-export importer (5C)
+        assertThat(declared).hasSize(19);   // + the legacy-export importers (5C, 6E shifts)
         for (String create : new String[] {"/api/v1/workforce/staff-employees", "/api/v1/workforce/payslips", "/api/v1/workforce/staff-shifts"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

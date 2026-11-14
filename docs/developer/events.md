@@ -112,6 +112,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `public_health.alert.published` | alert | 1 |
+| `public_health.migration.completed` | migration_run | 1 |
 
 ## research_ctms
 
@@ -153,6 +154,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `specialties.hiv_program.enrolled` | hiv_program_record | 1 |
+| `specialties.migration.completed` | migration_run | 1 |
 | `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
 
 ## workforce
