@@ -1,3 +1,5 @@
+7E-3: accessibility + French labels on the new admin screens (D263).
+7E-2: global signed-out / access-refused banner for API 401/403 (D262).
 7E-1: go-live dashboard with generated launch blockers + freshness test (D260-D261).
 7D-7: SaasProgressAuditor left offline (no count API); its fabricated counters recorded (D229).
 7D-6: intake wizard switched with resumable server steps (D228).
@@ -164,3 +166,4 @@ Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity
 5. Review and approve the offline sync protocol in [`docs/SYNC_PROTOCOL.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/SYNC_PROTOCOL.md).
 # SESSION UPDATE (4A, 2026-11-14): workforce staff shifts typed (D45) and research_ctms licensing agreements + compensation ledger, scrubbing log and pipeline configuration typed (D46-D48) on `agent/4a-shifts-research`; export-jobs deliberately left generic (D49, defects recorded). Owner decisions needed: shift status transitions and roles; finance/legal review of the licensing money flow; a withdrawal-of-consent workflow.
 # SESSION UPDATE (6B, 2026-11-14): platform control plane (module 85: tenants, subscriptions/plans, facility provisioning, time-boxed impersonation with audit) on `agent/6b-control-plane` (D130-D134): platform-owned NOLOGIN role + SECURITY DEFINER functions (no BYPASSRLS), platform_admin placeholder role, flag `api.platform_admin` default OFF, product `platform` (no API-key access).
+6I: platform_admin added to the Keycloak role mapping (no other role widened) and tenant api.<module> flag set/clear/read in the control plane (D200-D204); docs/PLATFORM_FLAG_ADMIN.md.

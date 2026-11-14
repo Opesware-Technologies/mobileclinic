@@ -189,3 +189,8 @@ All module resources currently store free-form JSON (data). Required before enab
 - Form-submission import (D163): TypeScript wrote `SHA256-FRM-` + random hex as the "seal", so EVERY real legacy submission will fail the seal re-hash and be rejected. Loading them needs an owner policy (e.g. an "unverified legacy" status, which needs a schema change). Confirm storing the legacy submitter display name in `submitted_by_actor`, and that value validation stricter than TypeScript is wanted.
 - Chat-message import (D164) contradicts the 5C decision that staff chat is ephemeral and not imported; owner to decide which stands (and update the other).
 - (7D, D228) Offline intake wizard fills in a default diagnosis ('Uncomplicated clinical presentation') and exam note when left blank, and a fixed 2-day duration. Unchanged offline; API mode requires real values.
+
+## 6I platform_admin role and tenant flag administration (D200-D204)
+- Owner/security decision: how `platform_admin` is issued (separate realm/client, never a tenant-issued claim), whether it replaces or sits beside `saas_admin`, and its MFA policy (it is deliberately not treated as MFA-capable staff yet, so impersonation stays unreachable).
+- Owner decision: two-person approval or change ticket for flag changes (only the platform audit row exists); module prerequisites are not checked when a flag is switched on.
+- Safety guard added without an owner rule: the control-plane tenant cannot switch its own `api.platform_admin` off.

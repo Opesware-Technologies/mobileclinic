@@ -1551,6 +1551,36 @@ def typed_control_plane(paths, schemas):
         "parameters": [pid], "responses": {"200": {"description": "Ended"}, **forb, **nf, **err}}}
 
 
+def typed_tenant_flag_admin(paths, schemas):
+    """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
+    s_ = lambda t, **k: {"type": t, **k}
+    mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"]
+    schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
+        "explicit": s_("boolean", description="false = no row (default OFF)")}}
+    schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
+        "properties": {"tenantId": s_("string"), "flags": {"type": "array", "items": {"$ref": "#/components/schemas/CpFlagState"}}}}
+    schemas["CpFlagRequest"] = {"type": "object", "required": ["enabled"], "properties": {"enabled": s_("boolean")}}
+    schemas["CpFlagResult"] = {"type": "object", "required": ["tenantId", "flag", "replayed"], "properties": {"tenantId": s_("string"), "flag": {"$ref": "#/components/schemas/CpFlagState"},
+        "previous": {"anyOf": [{"$ref": "#/components/schemas/CpFlagState"}, {"type": "null"}], "description": "null on an idempotent replay"}, "replayed": s_("boolean")}}
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    pmod = {"name": "module", "in": "path", "required": True, "schema": s_("string", enum=mods)}
+    who = "platform_admin only. "
+    base = "/api/v1/platform/control-plane/tenants/{id}/api-flags"
+    paths[base] = {"get": {"tags": tag, "operationId": "getCpTenantFlags", "x-opes-product": prod, "security": sec, "description": who + "Reads the api.<module> switches of ONE tenant (fixed module list).",
+        "parameters": [pid], "responses": {**jok("200", "Flags", {"$ref": "#/components/schemas/CpTenantFlags"}), "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/{module}"] = {
+        "put": {"tags": tag, "operationId": "setCpTenantFlag", "x-opes-product": prod, "security": sec,
+                "description": who + "Sets api.<module> on or off for the tenant. Only the fixed module list. Audited in the platform chain (CONFIG_UPDATED: actor, tenant, flag, old and new value) in the same transaction.",
+                "parameters": [pid, pmod, idp], "requestBody": jbody("CpFlagRequest"), "responses": {**jok("200", "Set", {"$ref": "#/components/schemas/CpFlagResult"}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}},
+        "delete": {"tags": tag, "operationId": "clearCpTenantFlag", "x-opes-product": prod, "security": sec,
+                   "description": who + "Clears the flag (row removed, back to default OFF). Audited like a set.",
+                   "parameters": [pid, pmod, idp], "responses": {**jok("200", "Cleared", {"$ref": "#/components/schemas/CpFlagResult"}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -1650,6 +1680,7 @@ def build():
     typed_migrations_5c(paths, schemas)
     typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
+    typed_tenant_flag_admin(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

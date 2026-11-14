@@ -62,6 +62,22 @@ class SecurityTest {
     }
 
     @Test
+    void platformAdminRealmRoleMapsToThatRoleOnlyAndOtherRolesAreUnchanged() {
+        assertThat(KeycloakJwtConverter.KNOWN_ROLES).containsExactlyInAnyOrder("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin");
+        Jwt only = jwt(Map.of("realm_access", Map.of("roles", List.of("platform_admin")), "amr", List.of("otp")));
+        assertThat(KeycloakJwtConverter.roles(only)).containsExactly("platform_admin");
+        assertThat(KeycloakJwtConverter.authorities(only)).extracting(Object::toString).containsExactly("ROLE_platform_admin");
+        // holding platform_admin grants no other role, and no other role grants platform_admin
+        Jwt mixed = jwt(Map.of("realm_access", Map.of("roles", List.of("platform_admin", "clinician", "root", "platform_admin_x", "PLATFORM_ADMIN"))));
+        assertThat(KeycloakJwtConverter.roles(mixed)).containsExactlyInAnyOrder("platform_admin", "clinician");
+        for (String r : List.of("saas_admin", "admin", "clinician", "research_officer", "patient", "fhir_partner"))
+            assertThat(KeycloakJwtConverter.roles(jwt(Map.of("realm_access", Map.of("roles", List.of(r)))))).containsExactly(r);
+        assertThat(KeycloakJwtConverter.roles(jwt(Map.of("realm_access", Map.of("roles", List.of("root", "superuser", "platform"))))).isEmpty()).isTrue();
+        // no MFA flag is granted to platform_admin (its MFA policy is an open owner decision)
+        assertThat(KeycloakJwtConverter.toContext(only).mfaVerified()).isFalse();
+    }
+
+    @Test
     void patientNeverMfaStaffAndNoAmrMeansNoMfa() {
         assertThat(KeycloakJwtConverter.toContext(jwt(Map.of("realm_access", Map.of("roles", List.of("patient")),
                 "amr", List.of("otp")))).mfaVerified()).isFalse();

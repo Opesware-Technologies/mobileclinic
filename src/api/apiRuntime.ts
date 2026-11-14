@@ -4,6 +4,7 @@
  * Process-wide wiring of the typed API client + flag resolver. NOTHING is configured by default: until the app supplies
  * a base URL (VITE_OPES_API_BASE_URL) and a token getter, there is no runtime, every flag reads OFF and no request is ever sent.
  */
+import { clearAuthProblem } from './authState';
 import { createOpesApiClient } from './opesClient';
 import { createApiFlagResolver, type ApiFlagResolver } from './apiFlags';
 
@@ -36,6 +37,7 @@ export function apiBaseUrlFromEnv(): string | undefined {
 
 /** Installs (or with null / empty baseUrl removes) the runtime. Safe to call repeatedly. */
 export function configureApiRuntime(cfg: ApiRuntimeConfig | null): void {
+  clearAuthProblem(); // a new runtime (e.g. after signing in again) starts with a clean auth state (D262)
   if (!cfg || !cfg.baseUrl) {
     current = null;
   } else {
