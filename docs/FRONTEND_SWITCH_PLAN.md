@@ -9,8 +9,12 @@ Rules for every later slice: flag OFF = old code path untouched; flag ON = typed
 |---|---|---|---|
 | Patient directory list + registration | `src/components/PatientDirectory.tsx` | `getPatients`, `createPatient` | `patientAccessApi` (`listPatients`, `registerPatient`) |
 | Clinic-number settings (new, API mode, admin) | `src/components/ClinicNumberSettings.tsx` | none (engine hardcodes `MC-2026-0nn`) | `getNumbering`, `updateNumbering` |
+| Triage station: pre-consult queue + record triage (outpatient_clinical, D85) | `src/components/TriageStation.tsx` | `getPreconsultQueue`, `createPreconsult` | `outpatientApi` (`listWaitingPreconsults`, `recordTriage`); still offline: patient list/search/registration, live score preview |
+| Encounter recording incl. prescriptions, lab tests, follow-up (D85-D87) | `src/components/DoctorConsultation.tsx` | `getPreconsultQueue`, `createEncounter` | `recordEncounter`; refused in API mode: auto-invoice, LIS dispatch; still offline: patients, inventory |
+| Follow-up list / status (D85, D87) | `src/components/FollowUpTracker.tsx` | `getFollowUps`, `updateFollowUpStatus` | `listFollowUps`, `updateFollowUpStatus`; SMS reminder and tele-consult refused in API mode |
+| Bulk follow-up campaign (D88) | `src/components/PatientDirectory.tsx` | `bulkAssignFollowUp` | `bulkAssignFollowUps` (no Idempotency-Key in the typed contract) |
 
-Still offline inside PatientDirectory: `getEncounters`, `getFollowUps`, `getPreconsultQueue`, `getPatientHistoricalVitals`, `getAgeBracketStats` (outpatient slice); `deletePatients` and `bulkAssignFollowUp` are refused in API mode (see D61).
+Still offline inside PatientDirectory: `getEncounters`, `getFollowUps`, `getPreconsultQueue`, `getPatientHistoricalVitals`, `getAgeBracketStats` (outpatient slice); `deletePatients` is refused in API mode (see D61); bulk follow-up now uses the outpatient client when that flag is ON (D88).
 
 ## Candidate screens per module (next slices)
 | Module / flag | Client | Screen (file) | offlineDb calls to replace |
