@@ -86,3 +86,4 @@
 | 7A-4 | MinistryExportHub reads; gateway refusal (PaymentGatewayManager, PatientPortal pay); createInvoice audit (D157-D159) | frontend | MinistryExportSwitch.test.tsx (3), GatewayRefusal.test.tsx (2) |
 | 7B-1 | FacilityManagementHub RBAC -> role catalogue (D190) | frontend | RbacRolesSwitch.test.tsx (3) |
 | 7B-2 | SaasPlatformAdmin -> control plane (D191-D192) | frontend | ControlPlaneSwitch.test.tsx (3) |
+| 7C-1 | DataImportAdmin: legacy import screen over the run*Migration importers (D195-D197) | frontend | DataImportAdmin.test.tsx (3) |

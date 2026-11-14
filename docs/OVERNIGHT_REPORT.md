@@ -1,3 +1,4 @@
+7C-1: legacy data import screen with mandatory dry run (D195-D197); no sync review-queue API exists.
 7B-3: API keys & webhooks admin screen with one-time secrets (D193-D194).
 7B-2: SaasPlatformAdmin switched to the control plane behind api.platform_admin (D191-D192); flag not yet reported by api-flags.
 7B-1: RBAC tab switched to the server role catalogue (D190).
