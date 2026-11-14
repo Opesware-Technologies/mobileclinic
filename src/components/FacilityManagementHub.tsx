@@ -43,6 +43,9 @@ import {
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { usePayrollSource } from '../api/workforceDataSource';
 import { errorMessage } from '../api/dataSourceCommon';
+import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { createWorkforceApi } from '../api/workforceApi';
+import { collectAll } from '../api/apiCommon';
 
 interface FacilityManagementHubProps {
   language: Language;
@@ -65,7 +68,20 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
   // Staff State
-  const [staffList, setStaffList] = useState<StaffEmployee[]>(() => offlineDb.getStaffEmployees());
+  const [offlineStaffList, setStaffList] = useState<StaffEmployee[]>(() => offlineDb.getStaffEmployees());
+  // api.workforce ON => the staff directory uses the typed client (payroll, RBAC, tariffs, journal stay offline).
+  const workforce = useModuleApi('workforce', createWorkforceApi);
+  const staffRead = useApiRead(workforce, async (a) =>
+    (await collectAll((cursor) => a.listStaffEmployees({ cursor, limit: 200 }))).map((e): StaffEmployee => ({
+      id: e.id, employeeNumber: e.employeeNumber, fullName: e.fullName, role: e.role, systemAppRole: (e.systemAppRole ?? 'clinician') as StaffEmployee['systemAppRole'],
+      department: e.department ?? 'Clinical OPD', contractType: e.contractType ?? 'Permanent (CDI)', onmcLicenseNumber: e.onmcLicenseNumber ?? '',
+      licenseExpiryDate: e.licenseExpiryDate ?? '', hireDate: e.hireDate ?? '', phone: e.phone ?? '', email: e.email ?? '', status: e.status,
+      emergencyContact: e.emergencyContact ?? '', lastAppraisalScore: e.lastAppraisalScore ?? undefined,
+      annualLeaveDaysRemaining: e.annualLeaveDaysRemaining, assignedWard: e.assignedWard ?? undefined,
+    })));
+  const staffList = staffRead.items ?? offlineStaffList;
+  const staffIdem = useIdempotentWrite();
+  const [staffWriteError, setStaffWriteError] = useState<string | null>(null);
   const [staffFilter, setStaffFilter] = useState<'all' | EmployeeLifecycleStage>('all');
   const [staffDepartmentFilter, setStaffDepartmentFilter] = useState<string>('all');
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
@@ -123,6 +139,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   const [onboardingCompleted, setOnboardingCompleted] = useState(false);
 
   // Filtered staff
+  const staffReadError = staffRead.loadError;
   const filteredStaff = useMemo(() => {
     return staffList.filter((s) => {
       const matchStage = staffFilter === 'all' || s.status === staffFilter;
@@ -156,9 +173,34 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
     if (onDataMutated) onDataMutated();
   };
 
-  const handleSaveStaff = (e: React.FormEvent) => {
+  const handleSaveStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStaff) return;
+
+    if (workforce) {
+      // No fabricated defaults (the offline path invents appraisal 85 and 24 leave days): send what the form holds.
+      const input = {
+        fullName: editingStaff.fullName, role: editingStaff.role, systemAppRole: editingStaff.systemAppRole as 'clinician' | 'admin',
+        department: editingStaff.department, contractType: editingStaff.contractType, onmcLicenseNumber: editingStaff.onmcLicenseNumber,
+        licenseExpiryDate: editingStaff.licenseExpiryDate || null, hireDate: editingStaff.hireDate || new Date().toISOString().split('T')[0],
+        phone: editingStaff.phone, email: editingStaff.email, status: editingStaff.status,
+        emergencyContact: editingStaff.emergencyContact || null, lastAppraisalScore: editingStaff.lastAppraisalScore ?? null,
+        annualLeaveDaysRemaining: editingStaff.annualLeaveDaysRemaining ?? 0, assignedWard: editingStaff.assignedWard ?? null,
+      };
+      try {
+        setStaffWriteError(null);
+        if (editingStaff.id) await workforce.updateStaffEmployee(editingStaff.id, input);
+        else await staffIdem(input, (key) => workforce.onboardStaffEmployee(input, key));
+      } catch (err) {
+        setStaffWriteError(problemMessage(err)); // visible, modal stays open, no offline write
+        return;
+      }
+      staffRead.reload();
+      setIsStaffModalOpen(false);
+      setEditingStaff(null);
+      if (onDataMutated) onDataMutated();
+      return;
+    }
 
     if (editingStaff.id) {
       offlineDb.updateStaffEmployee(editingStaff.id, editingStaff);
@@ -959,6 +1001,11 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
       {/* TAB 3: HR & STAFF LIFECYCLE MANAGEMENT */}
       {activeTab === 'hr' && (
         <div className="space-y-6">
+          {staffReadError && (
+            <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+              Could not load staff from the server: {staffReadError}. Showing the offline copy.
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -1398,6 +1445,9 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             onSubmit={handleSaveStaff}
             className="bg-white dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-700 p-6 max-w-xl w-full shadow-lg space-y-4 max-h-[90vh] overflow-y-auto"
           >
+            {staffWriteError && (
+              <div role="alert" className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{staffWriteError}</div>
+            )}
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               {editingStaff.id ? 'Edit Employee Profile' : 'Onboard New Staff Member'}
             </h3>

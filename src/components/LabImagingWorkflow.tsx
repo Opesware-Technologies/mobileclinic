@@ -32,6 +32,7 @@ import {
   Patient 
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useDiagnosticsSource } from '../api/diagnosticsSource';
 
 interface LabImagingWorkflowProps {
   language: Language;
@@ -40,11 +41,18 @@ interface LabImagingWorkflowProps {
 export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language }) => {
   const [activeTab, setActiveTab] = useState<'lab' | 'radiology'>('lab');
   
-  const radiologyStudies = offlineDb.getRadiologyStudies();
-  const patients = offlineDb.getPatients();
+  // DataSource switch: flag api.diagnostics OFF => offline rows exactly as before; read errors show a banner and the offline copy.
+  const source = useDiagnosticsSource();
+  const radiologyStudies: Array<ReturnType<typeof offlineDb.getRadiologyStudies>[number] & { patientName?: string }> = source.radiologyStudies ?? offlineDb.getRadiologyStudies();
+  const patients = source.mode === 'api' ? [] : offlineDb.getPatients();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {source.loadError && (
+        <div role="alert" className="p-3 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
+          Could not load radiology data from the server ({source.loadError}). Showing the offline copy, which may be out of date.
+        </div>
+      )}
       {/* Tab Switcher */}
       <div className="flex items-center gap-4 border-b border-slate-200 dark:border-slate-800">
          <button 
