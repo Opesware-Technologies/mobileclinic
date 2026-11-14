@@ -34,4 +34,5 @@ patient_access `PatientService.summary` opens its own transaction; an exception 
   - `gatewayConfigs`, `gatewayLogs`: payment-gateway configuration holds secrets; blocked on the gateway adapters (P1, provider contracts).
   - `fhirDeadLetters`, `zeroPhiClientIsolation`, `studyProtocolSalts`: there's no Java home; salts are secrets and must never be imported from a client export.
   - `syncAuditLogs`, `changelog`: the legacy browser sync queue/log, superseded by `platform.sync_*` (D28); intentionally not imported.
+  - `licensingAgreements`, `scrubbingLogs`, `deidentificationPipelines`: these DO have typed homes (research_ctms, V13100), importers assigned to Pass 6J (D214-D216) and in progress in a follow-up PR.
   - `licensingAgreements`, `scrubbingLogs`, `deidentificationPipelines`: these DO have typed homes (research_ctms, V13100), but they're left to the research workstream to avoid overlap; there's no importer yet.
