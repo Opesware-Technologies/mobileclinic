@@ -143,3 +143,5 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 7 outbound webhooks (PHI-EGRESS RISK; NOT validated)
 - Webhook bodies carry identifiers and event metadata only (D115); the outbox payload is never forwarded. Before `api.webhooks` is enabled for a real tenant, a privacy/security reviewer must confirm that event type names themselves (for example `public_health.alert.published`, `specialties.hiv_program.enrolled`) do not disclose sensitive health facts to a partner, and which event types a partner may subscribe to under its consent and data-processing agreement (no per-partner allow-list exists yet).
 - SSRF defence (URL policy re-checked before every send) still needs network-level egress restriction in production (D115).
+
+- (7A, D156) Offline RemoteConsult "commit to encounter" writes fabricated vitals and a fixed follow-up date into the patient record. API mode refuses it; owner/clinical review should decide whether to fix or remove the offline action.

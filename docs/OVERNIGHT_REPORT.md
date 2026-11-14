@@ -1,3 +1,4 @@
+7A-3: DoctorConsultation lab orders/stock + RemoteConsult switched (D154-D156); fabricated tele-consult vitals refused in API mode.
 7A-2: PatientOverview/OutreachReports/FacilityOverview reads switched (D151-D153); OutreachReports fabricated seed counts dropped in API mode.
 7A: AuditLogModule switched behind api.governance (D150); other remaining screens not yet switched.
 # SESSION UPDATE (6A, 2026-11-14): offline sync handlers for admissions, invoices, payments and stock receipts on `agent/6a-sync-handlers` (D120-D127): create-only, idempotent by opId and recordId, deletes refused, server computes money, financial/stock mismatches go to the review queue, module flag enforced.

@@ -75,3 +75,4 @@
 | 7A | AuditLogModule -> api.governance audit log read + verification (D150) | frontend | AuditLogSwitch.test.tsx (3) |
 | 6A offline sync handlers: admission, invoice, payment, stock_receipt (+ module-flag gate, financial/stock review queue) | agent/6a-sync-handlers | draft PR | 4 handlers, SyncModuleGate, review set extended, AdmissionRevenueStockSyncTest (4 tests: idempotency by opId and recordId, deletes refused, server-owned money/ids/actors, review queue, flag OFF, RLS read+write isolation) | NOT covered: discharge/bed/ward config, invoice void, payment reversal, stock adjustments (REST-only); flag check not retrofitted to 4C handlers (D121) |
 | 7A-2 | PatientOverview, OutreachReports, FacilityOverview ward board read switches (D151-D153) | frontend | OverviewReadsSwitch.test.tsx (9) |
+| 7A-3 | DoctorConsultation lab order + stock read, RemoteConsult (D154-D156) | frontend | ConsultSwitch.test.tsx (6) |
