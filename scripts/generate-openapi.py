@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs")}
 
 
 def pascal(s):
@@ -577,6 +577,58 @@ def typed_cash(paths, schemas):
         "parameters": [pid], "requestBody": jbody("CloseCashierShiftRequest"), "responses": {**jok("200", "Closed", ref("CashierShift")), **bad, **forb, **nf, **err}}}
 
 
+def typed_patient_engagement(paths, schemas):
+    """Typed staff chat, notification templates and dispatch log (Pass 3D-1). Flag api.patient_engagement (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    cats = ["Appointments", "Before & after care", "Results & medicines", "Prevention", "Billing", "Feedback", "Account & security", "Staff-facing"]
+    chs = ["sms", "whatsapp", "email", "push", "voice_ivr"]
+    sts = ["queued", "sent", "delivered", "failed"]
+    schemas["ChatMessageRequest"] = {"type": "object", "required": ["text"], "properties": {"facilityId": nul("string", description="Omit for a tenant-wide channel"), "channelId": s_("string", default="general"), "text": s_("string", minLength=1, maxLength=4000), "senderName": nul("string")}}
+    schemas["ChatMessage"] = {"type": "object", "required": ["id", "channelId", "senderId", "senderName", "text", "timestamp"], "properties": {"id": s_("string"), "facilityId": nul("string"), "channelId": s_("string"), "senderId": s_("string", description="The authenticated actor"),
+        "senderName": s_("string"), "text": s_("string"), "timestamp": s_("string", format="date-time")}}
+    page("ChatMessagePage", "ChatMessage")
+    schemas["NotificationTemplateRequest"] = {"type": "object", "required": ["templateCode", "category", "nameEn", "nameFr", "channels", "subjectEn", "subjectFr", "bodyEn", "bodyFr"], "properties": {"templateCode": s_("string", minLength=1), "category": s_("string", enum=cats),
+        "nameEn": s_("string"), "nameFr": s_("string"), "channels": {**arr(s_("string", enum=chs)), "minItems": 1}, "subjectEn": s_("string"), "subjectFr": s_("string"), "bodyEn": s_("string", minLength=1, description="Placeholders: {{patientName}}, {{facilityName}}, {{date}}"),
+        "bodyFr": s_("string", minLength=1), "variables": arr(s_("string")), "isVerifiedBilingual": s_("boolean", default=False), "isActive": s_("boolean", default=True)}}
+    schemas["NotificationTemplate"] = {"type": "object", "required": ["id", "templateCode", "category", "channels", "bodyEn", "bodyFr", "isActive", "version"], "properties": {"id": s_("string"), "templateCode": s_("string"), "category": s_("string", enum=cats), "nameEn": s_("string"),
+        "nameFr": s_("string"), "channels": arr(s_("string", enum=chs)), "subjectEn": s_("string"), "subjectFr": s_("string"), "bodyEn": s_("string"), "bodyFr": s_("string"), "variables": arr(s_("string")), "isVerifiedBilingual": s_("boolean"),
+        "isActive": s_("boolean"), "version": s_("integer", format="int64")}}
+    page("NotificationTemplatePage", "NotificationTemplate")
+    schemas["NotificationDispatchRequest"] = {"type": "object", "required": ["templateId", "patientId", "channel", "facilityName"], "properties": {"templateId": s_("string"), "patientId": s_("string"), "channel": s_("string", enum=chs),
+        "overrideLanguage": nul("string", enum=["en", "fr"], description="Defaults to the patient's preferred language: English for en and pidgin, French otherwise"), "facilityName": s_("string", minLength=1, description="Facility profile is not converted yet, so the caller supplies it")}}
+    schemas["NotificationLog"] = {"type": "object", "required": ["id", "patientId", "message", "type", "channel", "status", "timestamp"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "phone": s_("string"),
+        "message": s_("string"), "type": s_("string", enum=["appointment_reminder", "lab_ready", "medication_alert"]), "channel": s_("string", enum=chs), "templateCode": nul("string"),
+        "status": s_("string", enum=sts, description="A dispatch is queued; nothing is sent until a messaging provider adapter exists (TypeScript logged every dispatch as delivered)"), "timestamp": s_("string", format="date-time")}}
+    page("NotificationLogPage", "NotificationLog")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["patient_engagement"], "patient-messaging"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/patient-engagement"
+    paths[base + "/messages"] = {
+        "get": {"tags": tag, "operationId": "listChatMessages", "x-opes-product": prod, "parameters": [{"name": "channelId", "in": "query", "schema": s_("string", default="general")}] + cl, "responses": {**jok("200", "Page (newest first)", ref("ChatMessagePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "sendChatMessage", "x-opes-product": prod, "description": "Admin or clinician. Messages are never edited or deleted.", "requestBody": jbody("ChatMessageRequest"), "responses": {**jok("201", "Sent", ref("ChatMessage")), **bad, **forb, **err}}}
+    paths[base + "/notification-templates"] = {
+        "get": {"tags": tag, "operationId": "listNotificationTemplates", "x-opes-product": prod, "parameters": [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}, {"name": "active", "in": "query", "schema": s_("boolean")}] + cl,
+                "responses": {**jok("200", "Page", ref("NotificationTemplatePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "registerNotificationTemplate", "x-opes-product": prod, "description": "Admin only. The template code is unique per tenant.", "parameters": [idp], "requestBody": jbody("NotificationTemplateRequest"),
+                 "responses": {**jok("201", "Registered", ref("NotificationTemplate")), **bad, **forb, **err}}}
+    paths[base + "/notification-templates/{id}"] = {"get": {"tags": tag, "operationId": "getNotificationTemplate", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("NotificationTemplate")), **nf, **err}}}
+    paths[base + "/notifications"] = {
+        "get": {"tags": tag, "operationId": "listNotifications", "x-opes-product": prod, "description": "Dispatch log. Admin only.", "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl,
+                "responses": {**jok("200", "Page", ref("NotificationLogPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "dispatchNotification", "x-opes-product": prod, "description": "Renders the template for the patient (bilingual, patient language) and QUEUES it. The template must be active and support the channel.",
+                 "parameters": [idp], "requestBody": jbody("NotificationDispatchRequest"), "responses": {**jok("201", "Queued", ref("NotificationLog")), **bad, **forb, **nf, **err}}}
+    paths[base + "/notifications/{id}"] = {"get": {"tags": tag, "operationId": "getNotification", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("NotificationLog")), **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -655,6 +707,7 @@ def build():
     typed_revenue_cycle(paths, schemas)
     typed_cash(paths, schemas)
     typed_programs_and_alerts(paths, schemas)
+    typed_patient_engagement(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -740,6 +793,7 @@ def build():
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
+    events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 
