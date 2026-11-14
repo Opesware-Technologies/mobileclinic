@@ -1,4 +1,8 @@
 # SESSION UPDATE (6H, 2026-11-14): patient MPI duplicate detection (read-only) and merge-request records on `agent/6h-mpi-duplicates` (D180-D184): audit found no duplicate/merge logic in the TypeScript, only the exact nationalHealthId-or-phone test in importMpiPatientToLocal, ported with golden vectors and a mutation check; merge execution is an owner decision (docs/CLINICAL_REVIEW_TODO.md).
+# SESSION UPDATE (6C, 2026-11-14): research_ctms de-identified export JOBS (patient cohort payload engine, pseudonymisation with the configured pipeline, k-anonymity, state machine, record-count attestation, payload artefact record + checksum; release is a disabled port, nothing is transmitted) on `agent/6c-research-export` (D135-D139). Needs owner review of CLINICAL_REVIEW_TODO 'Pass 6C'.
+7B-3: API keys & webhooks admin screen with one-time secrets (D193-D194).
+7B-2: SaasPlatformAdmin switched to the control plane behind api.platform_admin (D191-D192); flag not yet reported by api-flags.
+7B-1: RBAC tab switched to the server role catalogue (D190).
 7A-4: MinistryExportHub reads switched; mobile-money gateway actions refused in API mode (D157-D159).
 7A-3: DoctorConsultation lab orders/stock + RemoteConsult switched (D154-D156); fabricated tele-consult vitals refused in API mode.
 7A-2: PatientOverview/OutreachReports/FacilityOverview reads switched (D151-D153); OutreachReports fabricated seed counts dropped in API mode.

@@ -8,6 +8,7 @@ import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -211,6 +212,32 @@ public class PatientService {
         return repo.find(ctx.tenantId(), patientId, false).map(p -> {
             requireFacility(ctx, p.facilityId());
             return new PatientSummary(p.id(), p.facilityId(), p.clinicNumber(), p.fullName(), p.ageYears(), p.gender().db(), p.phone(), p.preferredLanguage() == null ? null : p.preferredLanguage().db());
+        });
+    }
+
+    /** Roles that may read the cohort feed of the de-identified research export (additive: the patient read roles plus the research officer). */
+    public static final Set<String> COHORT_ROLES = Set.of("admin", "clinician", "saas_admin", "research_officer");
+
+    /**
+     * Cross-module API for research_ctms: the unarchived patients of the given facilities (every facility must be accessible to the caller), oldest page first. The caller is responsible for de-identifying them
+     * before anything leaves; nothing is persisted here. Bounded to {@code maxRows}: a larger cohort is refused rather than silently truncated.
+     */
+    public List<PatientCohortRow> cohortForResearch(TenantContext ctx, Set<String> facilityIds, int maxRows) {
+        requireRole(ctx, COHORT_ROLES);
+        for (String f : facilityIds) requireFacility(ctx, f);
+        return tx.execute(ctx, () -> {
+            List<PatientCohortRow> out = new java.util.ArrayList<>();
+            String cursor = null;
+            do {
+                PatientRepository.Page page = repo.list(ctx.tenantId(), new Query("", PatientRepository.AgeBracket.ALL, false, facilityIds), cursor, 200);
+                for (Patient p : page.items()) {
+                    if (out.size() >= maxRows) throw new PatientAccessException(Kind.INVALID, "the cohort exceeds " + maxRows + " patients");
+                    out.add(new PatientCohortRow(p.id(), p.facilityId(), p.clinicNumber(), p.nationalHealthId(), p.fullName(), p.ageYears(), p.gender().db(), p.phone(), p.village(), p.region(), p.healthDistrict(),
+                            p.emergencyContact(), p.knownAllergies(), p.chronicConditions(), p.registeredAt()));
+                }
+                cursor = page.nextCursor();
+            } while (cursor != null);
+            return out;
         });
     }
 

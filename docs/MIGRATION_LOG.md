@@ -78,6 +78,14 @@
 | 87 role/permission catalogue (platform kernel): tenant-scoped roles + permissions (RLS), append-only assignment + permission history, PermissionChecker port, LegacyRoleAdapter, JWT mapping, admin REST /api/v1/platform/roles; no module switched (docs/ROLE_MIGRATION_PLAN.md) | agent/6d-role-catalogue | draft PR | V1087, RoleCatalogueDefaults, RoleCatalogueService, RoleCatalogueTest (TS parity, RLS, escalation, history, compat) | D140-D144 |
 | 1 MPI duplicate detection + merge request record (V18000; no merge execution) | agent/6h-mpi-duplicates | draft PR | `DuplicateMatcher` ported from importMpiPatientToLocal with 576 golden vectors + mutation check, read-only candidates endpoint, insert-only merge_request/decision with separation of duties (service + DB trigger), RLS/facility/idempotency tests (DuplicateDetectionTest, DuplicatesApiTest), flag api.patient_access default OFF, D180-D184 |
 | 6B-1 platform control plane (tenants, subscriptions/plans, provisioning, impersonation with audit) | agent/6b-control-plane | draft PR | V1070, module control_plane, 8 REST ops (product platform), 14 service tests + 2 golden parity tests, flag api.platform_admin default OFF | owner decisions: platform_admin role, plan prices, impersonation limits |
+| 7B-3 | ApiAccessAdmin: API clients/keys + webhooks (D193-D194) | frontend | ApiAccessAdmin.test.tsx (4) |
+| 7B-2 | SaasPlatformAdmin -> control plane (D191-D192) | frontend | ControlPlaneSwitch.test.tsx (3) |
+| 7B-2 | SaasPlatformAdmin -> control plane (D191-D192) | frontend | ControlPlaneSwitch.test.tsx (3) |
+| 7B-3 | ApiAccessAdmin: API clients/keys + webhooks (D193-D194) | frontend | ApiAccessAdmin.test.tsx (4) |
 | 7A-2 | PatientOverview, OutreachReports, FacilityOverview ward board read switches (D151-D153) | frontend | OverviewReadsSwitch.test.tsx (9) |
 | 7A-3 | DoctorConsultation lab order + stock read, RemoteConsult (D154-D156) | frontend | ConsultSwitch.test.tsx (6) |
 | 7A-4 | MinistryExportHub reads; gateway refusal (PaymentGatewayManager, PatientPortal pay); createInvoice audit (D157-D159) | frontend | MinistryExportSwitch.test.tsx (3), GatewayRefusal.test.tsx (2) |
+| 7B-1 | FacilityManagementHub RBAC -> role catalogue (D190) | frontend | RbacRolesSwitch.test.tsx (3) |
+| 7B-2 | SaasPlatformAdmin -> control plane (D191-D192) | frontend | ControlPlaneSwitch.test.tsx (3) |
+
+| 6C research_ctms de-identified export jobs + payload engine (typed, REST, OpenAPI, release disabled) | agent/6c-research-export | draft PR | V13200 (export_job, export_payload append-only with DB-verified checksum and count), DeidEngine/KAnonymity/ExportJobs/ExportService, 3 ops, golden vectors from the real TypeScript + 3 mutants killed, 12 integration tests (RLS read+write, consent, roles, k-anonymity, residual PHI, idempotency, append-only, HTTP), ArchUnit no-transmission | CLINICAL-RISK: zero-PHI attestation is a residual scan, not proof; release/accrual are owner decisions (D135-D139) |
