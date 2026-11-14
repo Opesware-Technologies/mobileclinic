@@ -4300,6 +4300,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient-acute/neonatal/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNeonatalFormRecords
+         * @description Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother. Newest first.
+         */
+        get: operations["listNeonatalFormRecords"];
+        put?: never;
+        /**
+         * createNeonatalFormRecord
+         * @description Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother.
+         */
+        post: operations["createNeonatalFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/neonatal/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNeonatalFormRecord
+         * @description Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getNeonatalFormRecord"];
+        /**
+         * updateNeonatalFormRecord
+         * @description Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateNeonatalFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBloodBankFormRecords
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms). Newest first.
+         */
+        get: operations["listBloodBankFormRecords"];
+        put?: never;
+        /**
+         * createBloodBankFormRecord
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms).
+         */
+        post: operations["createBloodBankFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBloodBankFormRecord
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getBloodBankFormRecord"];
+        /**
+         * updateBloodBankFormRecord
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateBloodBankFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBloodUnits
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required. Newest first.
+         */
+        get: operations["listBloodUnits"];
+        put?: never;
+        /**
+         * createBloodUnit
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required.
+         */
+        post: operations["createBloodUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/units/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBloodUnit
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician.
+         */
+        get: operations["getBloodUnit"];
+        /**
+         * updateBloodUnit
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateBloodUnit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -8050,6 +8194,95 @@ export interface components {
             tokenType: "Bearer";
             /** @description Seconds */
             expiresIn: number;
+        };
+        ClinicalRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            linkedPatientId?: string | null;
+            kind: string;
+            reference?: string | null;
+            status?: string | null;
+            outcome?: string | null;
+            /** Format: date-time */
+            outcomeAt?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ClinicalRecordPage: {
+            items: components["schemas"]["ClinicalRecord"][];
+            nextCursor?: string | null;
+        };
+        /** @description Absent/null fields keep the stored value. */
+        ClinicalRecordUpdateRequest: {
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        ClinicalRecordTransitionRequest: {
+            /** @description Must be the next state in the blueprint order */
+            to: string;
+            /** @description Required on the final state only */
+            outcome?: string | null;
+            /**
+             * Format: date-time
+             * @description Defaults to now
+             */
+            outcomeAt?: string | null;
+        };
+        NeonatalFormRecordRequest: {
+            /** @enum {string} */
+            kind: "newborn_assessment_apgar" | "birth_notification" | "live_birth_certificate" | "newborn_discharge_exam" | "immunisation_record" | "growth_curve" | "developmental_milestones" | "imci_sick_child" | "perinatal_death_notification" | "nicu_flow_sheet" | "phototherapy_bilirubin_chart" | "kangaroo_mother_care_log" | "neonatal_feeding_chart";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+            linkedPatientId?: string | null;
+        };
+        BloodBankFormRecordRequest: {
+            /** @enum {string} */
+            kind: "donor_health_screening" | "donor_deferral_notice" | "group_crossmatch_slip" | "cold_chain_issue_voucher" | "transfusion_reaction_investigation" | "unit_discard_log";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        BloodUnitRequest: {
+            /** @enum {string} */
+            kind: "blood_unit";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
         };
         SyncChange: {
             opId: string;
@@ -15938,6 +16171,366 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNeonatalFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "newborn_assessment_apgar" | "birth_notification" | "live_birth_certificate" | "newborn_discharge_exam" | "immunisation_record" | "growth_curve" | "developmental_milestones" | "imci_sick_child" | "perinatal_death_notification" | "nicu_flow_sheet" | "phototherapy_bilirubin_chart" | "kangaroo_mother_care_log" | "neonatal_feeding_chart";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNeonatalFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeonatalFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNeonatalFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNeonatalFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBloodBankFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "donor_health_screening" | "donor_deferral_notice" | "group_crossmatch_slip" | "cold_chain_issue_voucher" | "transfusion_reaction_investigation" | "unit_discard_log";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBloodBankFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BloodBankFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBloodBankFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateBloodBankFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBloodUnits: {
+        parameters: {
+            query?: {
+                kind?: "blood_unit";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBloodUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BloodUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBloodUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateBloodUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

@@ -220,3 +220,10 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+
+## 11a group B: blood bank (17), emergency department (20), theatre (22), neonatal/NICU (24) (D512-D523)
+- **Form fields are not defined.** The blueprint names each form but lists no fields; every form is stored as a generic record with free JSON `answers` (shape-checked only). Owner/clinical lead must supply the field list per form; typed columns will then be added additively.
+- **CLINICAL-RISK (blood bank): no compatibility logic.** ABO/Rh typing, cross-match compatibility, donor eligibility/deferral rules, unit expiry and cold-chain limits are NOT computed or validated. The cross-match slip stores the result recorded by qualified staff. Any future rule needs a clinic-configurable catalogue (none created, nothing seeded) and clinical sign-off.
+- **Blood unit lifecycle** (registered -> screened -> collected -> tested -> stored -> requested -> cross-matched -> issued -> transfused -> reaction) is not a status yet (records only); confirm the states before it is built.
+- **Neonatal scores** (APGAR, growth percentiles, developmental milestones) are recorded as entered, never calculated; percentile references (WHO/CDC) are not shipped.
+- **Roles are placeholders (D37)**: clinical forms are written by `clinician`; the blood unit register by `admin|clinician`; no blood-bank technician, nurse or anaesthetist role exists yet.

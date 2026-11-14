@@ -1,6 +1,6 @@
 # Inpatient and ward management
 
-Product slug: `inpatient-ward-management`. 12 operations.
+Product slug: `inpatient-ward-management`. 16 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,6 +13,10 @@ Product slug: `inpatient-ward-management`. 12 operations.
 | GET | `/api/v1/inpatient-acute/beds` | listBeds |
 | POST | `/api/v1/inpatient-acute/beds/{id}/clean` | markBedClean |
 | POST | `/api/v1/inpatient-acute/migrations` | runInpatientMigration |
+| GET | `/api/v1/inpatient-acute/neonatal/form-records` | listNeonatalFormRecords |
+| POST | `/api/v1/inpatient-acute/neonatal/form-records` | createNeonatalFormRecord |
+| GET | `/api/v1/inpatient-acute/neonatal/form-records/{id}` | getNeonatalFormRecord |
+| PUT | `/api/v1/inpatient-acute/neonatal/form-records/{id}` | updateNeonatalFormRecord |
 | GET | `/api/v1/inpatient-acute/wards` | listWards |
 | POST | `/api/v1/inpatient-acute/wards` | createWard |
 | POST | `/api/v1/inpatient-acute/wards/{id}/beds` | addBed |
@@ -209,6 +213,108 @@ Request body: `InpatientMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/neonatal/form-records`
+
+Operation: `listNeonatalFormRecords`  
+Tag: inpatient_acute
+
+Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (newborn_assessment_apgar, birth_notification, live_birth_certificate, newborn_discharge_exam, immunisation_record, growth_curve, developmental_milestones, imci_sick_child, perinatal_death_notification, nicu_flow_sheet, phototherapy_bilirubin_chart, kangaroo_mother_care_log, neonatal_feeding_chart) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/neonatal/form-records`
+
+Operation: `createNeonatalFormRecord`  
+Tag: inpatient_acute
+
+Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `NeonatalFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (newborn_assessment_apgar, birth_notification, live_birth_certificate, newborn_discharge_exam, immunisation_record, growth_curve, developmental_milestones, imci_sick_child, perinatal_death_notification, nicu_flow_sheet, phototherapy_bilirubin_chart, kangaroo_mother_care_log, neonatal_feeding_chart) | yes |
+| `linkedPatientId` | string or null | no |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/neonatal/form-records/{id}`
+
+Operation: `getNeonatalFormRecord`  
+Tag: inpatient_acute
+
+Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/neonatal/form-records/{id}`
+
+Operation: `updateNeonatalFormRecord`  
+Tag: inpatient_acute
+
+Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/wards`
