@@ -24,3 +24,12 @@ Scope: `src/main/java/com/opeshealth/**` (excluding the legacy `mobileclinic` pa
 2. Production profile: disable H2 console, set `ddl-auto: none`, `include-message: never`, `show-details: when-authorized` (2, 3, 4, 11).
 3. Add the generic 500 problem advice once the frontend dependency on error messages is confirmed (4).
 4. Enable `opes.jobs.enabled=true` per environment only after a Pub/Sub publisher bean is configured (relay) and stock lots are loaded (dispense).
+
+## Addendum 8A (2026-11-14): identity bridge (D230-D243)
+| # | Area | Finding | Sev | Status |
+|---|------|---------|-----|--------|
+| 15 | Finding 1 follow-up | Permit-all (`opes.security.mode` != keycloak) now refuses to start under profiles prod/production/staging/preprod (`ProductionSecurityGuard`), and `scripts/preflight-check.sh` fails unless the overlay pins the mode, the guard is wired and `anyRequest().permitAll()` exists only in the legacy branch. The unprofiled local default is still permit-all (demo). | H | Mitigated for production profiles; owner still must run preflight in the pipeline |
+| 16 | Token acceptance (option A) | See `docs/IDENTITY_THREAT_MODEL.md` T1-T11: alg allow-list, header hygiene, pinned issuer/audience, bounded time, JWKS fail-closed. 36 unit tests with synthetic keys, 12 mutants killed. | - | OK, not proven against a real provider (R8) |
+| 17 | Tenant binding | Tenant/facilities/roles from `platform.identity_users` only (T12-T20); RLS read+write; pre-tenant lookup exposes one row (accepted R6). | - | OK |
+| 18 | New unauthenticated route | `POST /api/v1/platform/identity/token-exchange` exists and is open ONLY with provider `exchange`; it accepts nothing but a verifiable upstream token. No rate limit (R9). | M | Open if option B is chosen |
+| 19 | Shared secret | Option B signs with an HMAC secret from configuration. | M | Open if option B is chosen: move to an asymmetric KMS key |

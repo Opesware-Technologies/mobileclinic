@@ -70,3 +70,6 @@ applied. TypeScript role names refer to the 6 matrix roles.
 7. Whether tenants may define **custom roles** (the TypeScript only toggles permissions of the 6 built-in roles; custom roles are not implemented).
 8. How Keycloak should carry catalogue roles: today only the 6 login roles are accepted by `KeycloakJwtConverter`; catalogue roles are assigned in the database
    (per tenant, append-only), so no Keycloak realm change is needed.
+
+## 8A note (D236): where roles come from with the identity bridge
+With provider `firebase`/`exchange` (or `keycloak` + `claim-source=membership`) the login roles (`admin`, `clinician`, ...) come from `platform.identity_users.login_roles` instead of `realm_access.roles`; everything downstream is unchanged (`ctx.roles()`, `LegacyRoleAdapter`, `PermissionChecker`). Catalogue roles are still assignments keyed by the subject (`POST /api/v1/platform/roles/assignments/grant`) and are listed on the membership record. Owner decision 8 above ("how Keycloak should carry catalogue roles") therefore needs no realm change in any option.

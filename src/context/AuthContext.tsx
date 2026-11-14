@@ -13,6 +13,8 @@ import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { biometricService } from '../services/biometricService.ts';
 import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/firebase.ts';
 import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
+import { createIdentityBridge, identityBridgeModeFromEnv, clearAuthNotice } from '../api/identityBridge';
+import { IdentityBridgeNotice } from '../components/IdentityBridgeNotice';
 
 interface AuthContextType {
   currentUser: UserAccount | null;
@@ -151,14 +153,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Typed Spring Boot client wiring (Pass 4). Does nothing unless VITE_OPES_API_BASE_URL is set; every api.<module> flag stays OFF otherwise.
   const tokenGetterRef = React.useRef(getFirebaseIdToken);
   tokenGetterRef.current = getFirebaseIdToken;
+  // Identity bridge (8A): build flag VITE_OPES_IDENTITY_BRIDGE, default OFF. OFF = the wiring below is exactly the previous one.
+  const bridgeMode = identityBridgeModeFromEnv();
+  const bridgeRef = React.useRef<ReturnType<typeof createIdentityBridge> | null>(null);
   useEffect(() => {
-    configureApiRuntime({ baseUrl: apiBaseUrlFromEnv(), getToken: () => tokenGetterRef.current() });
-    return () => configureApiRuntime(null);
-  }, []);
+    const baseUrl = apiBaseUrlFromEnv();
+    if (bridgeMode === 'off' || !baseUrl) {
+      configureApiRuntime({ baseUrl, getToken: () => tokenGetterRef.current() });
+      return () => configureApiRuntime(null);
+    }
+    const bridge = createIdentityBridge({
+      mode: bridgeMode,
+      baseUrl,
+      getFirebaseToken: async (forceRefresh) => (auth.currentUser ? auth.currentUser.getIdToken(forceRefresh === true) : null),
+    });
+    bridgeRef.current = bridge;
+    configureApiRuntime({ baseUrl, getToken: bridge.getToken, fetchImpl: bridge.fetch });
+    return () => { bridgeRef.current = null; configureApiRuntime(null); };
+  }, [bridgeMode]);
 
   const logout = () => {
     offlineDb.logout();
     void firebaseSignOut(auth).catch(() => {});
+    bridgeRef.current?.reset();
+    clearAuthNotice();
     setFirebaseIdToken(null);
     setCurrentUser(null);
     setIsAuthenticated(false);
@@ -245,6 +263,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isBiometricAvailable,
       }}
     >
+      {bridgeMode !== 'off' && <IdentityBridgeNotice onSignOut={logout} />}
       {children}
     </AuthContext.Provider>
   );

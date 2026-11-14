@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 34 operations.
+Product slug: `platform`. 42 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -22,6 +22,14 @@ Product slug: `platform`. 34 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}` | getCpTenant |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/identity/me` | getIdentityMe |
+| POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
+| GET | `/api/v1/platform/identity/users` | listIdentityUsers |
+| POST | `/api/v1/platform/identity/users` | createIdentityUser |
+| GET | `/api/v1/platform/identity/users/{userId}` | getIdentityUser |
+| PUT | `/api/v1/platform/identity/users/{userId}/access` | setIdentityUserAccess |
+| GET | `/api/v1/platform/identity/users/{userId}/history` | listIdentityUserHistory |
+| PUT | `/api/v1/platform/identity/users/{userId}/status` | setIdentityUserStatus |
 | GET | `/api/v1/platform/roles` | listRoles |
 | GET | `/api/v1/platform/roles/assignment-history` | listRoleAssignmentHistory |
 | GET | `/api/v1/platform/roles/assignments` | getRoleAssignments |
@@ -435,6 +443,181 @@ Request body: `CpSubscriptionRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Updated | CpTenant |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/identity/me`
+
+Operation: `getIdentityMe`  
+Tag: platform
+
+The caller as the server sees it. Any authenticated caller.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Caller identity | IdentityMe |
+| 401 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/identity/token-exchange`
+
+Operation: `exchangeIdentityToken`  
+Tag: platform
+
+Option B only (opes.security.identity.provider=exchange; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.
+
+Request body: `TokenExchangeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `subjectToken` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Backend token | TokenExchangeResponse |
+| 401 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/identity/users`
+
+Operation: `listIdentityUsers`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (active, suspended, disabled) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | IdentityUserPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/identity/users`
+
+Operation: `createIdentityUser`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. The issuer is the deployment's configured identity provider. 409 when the subject is already registered (in any tenant; the answer does not say where).
+
+Request body: `IdentityUserCreate`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityIds` | array of string | yes |
+| `label` | string or null | no |
+| `reason` | string or null | no |
+| `roles` | array of string | yes |
+| `subject` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | IdentityUser |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/identity/users/{userId}`
+
+Operation: `getIdentityUser`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `userId` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | User | IdentityUser |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/identity/users/{userId}/access`
+
+Operation: `setIdentityUserAccess`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Replaces login roles and facility scope (send the complete sets). Appends a history event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `userId` | path | yes | string (uuid) |
+
+Request body: `IdentityAccessChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityIds` | array of string | yes |
+| `reason` | string | yes |
+| `roles` | array of string | yes |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | IdentityUser |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/identity/users/{userId}/history`
+
+Operation: `listIdentityUserHistory`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Append-only, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `userId` | path | yes | string (uuid) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | History | IdentityMembershipEventPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/identity/users/{userId}/status`
+
+Operation: `setIdentityUserStatus`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Takes effect on the user's next request. Appends a history event. Users are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `userId` | path | yes | string (uuid) |
+
+Request body: `IdentityStatusChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+| `status` | string (active, suspended, disabled) | yes |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | IdentityUser |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
