@@ -71,3 +71,4 @@
 | 5D-3 standalone prescriptions | agent/5d-consult-dosing | draft PR | docs/PRESCRIPTIONS_DECISION.md only (D84); no aggregate | owner decisions pending |
 
 | 7.1/7.2 part 1 API clients, hashed keys with product scopes, key authentication path, per-key/per-tenant rate limits, usage metering + tenant usage read (flags `opes.api-keys.enabled` and `api.keys`, default OFF) | agent/5j-api-keys | PR to open | V1050, 8 ops, RLS read+write, hash-only, never logged, scope enforcement, rotation overlap, fake-clock rate limits, append-only usage | PARTNER ACCESS + DATA EXPOSURE |
+| 6B-1 platform control plane (tenants, subscriptions/plans, provisioning, impersonation with audit) | agent/6b-control-plane | draft PR | V1070, module control_plane, 8 REST ops (product platform), 14 service tests + 2 golden parity tests, flag api.platform_admin default OFF | owner decisions: platform_admin role, plan prices, impersonation limits |
