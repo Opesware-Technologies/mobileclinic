@@ -888,10 +888,12 @@ def typed_audit_and_ai(paths, schemas):
     platform_actions = ["FACILITY_PROVISIONED", "CONFIG_UPDATED", "ADMIN_LOGIN", "SUBSCRIPTION_CHANGE", "STATUS_TOGGLED", "CLINICAL_ACCESS", "SCHEMA_MIGRATION", "DISPENSATION_AUDIT"]
     schemas["AuditEntry"] = {"type": "object", "required": ["id", "sequence", "timestamp", "actorId", "actorRoles", "action", "details", "status", "previousHash", "entryHash"], "properties": {
         "id": s_("string", format="uuid"), "sequence": s_("integer", format="int64", description="Position in the tenant's chain, starting at 1"), "timestamp": s_("string", format="date-time"),
-        "facilityId": nul("string"), "facilityName": nul("string", description="Platform entries only"), "actorId": s_("string", description="The authenticated actor; never client-supplied"),
+        "facilityId": nul("string"), "facilityName": nul("string", description="Platform entries only"), "actorId": s_("string", description="The authenticated actor; never client-supplied (legacy imports: legacy:<legacy actor>, see legacyId)"),
         "actorRoles": s_("string"), "action": s_("string", enum=tenant_actions + platform_actions, description="Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType"),
         "entityId": nul("string"), "details": s_("string", maxLength=1000), "status": s_("string", enum=["success", "failure"]),
-        "previousHash": s_("string", description="entryHash of the previous entry (64 zeros for the first)"), "entryHash": s_("string", description="SHA-256 over previousHash and the canonical entry content")}}
+        "previousHash": s_("string", description="entryHash of the previous entry (64 zeros for the first)"), "entryHash": s_("string", description="SHA-256 over previousHash and the canonical entry content"),
+        "legacyId": nul("string", description="Set only on entries imported from the legacy offline export (D212): the legacy id verbatim; covered by entryHash. null = live entry"),
+        "legacyActorName": nul("string", description="Legacy entries only: the legacy actor display name verbatim (actorId is then legacy:<legacy user id or actor name>)")}}
     page("AuditEntryPage", "AuditEntry")
     schemas["AuditChainVerification"] = {"type": "object", "required": ["intact", "entries"], "properties": {"intact": s_("boolean"), "entries": s_("integer", format="int64"),
         "firstBrokenSequence": nul("integer", format="int64"), "reason": nul("string")}}
@@ -1465,6 +1467,25 @@ def typed_migrations_6j_consults(paths, schemas):
                       "default": {"$ref": "#/components/responses/Problem"}}}}
 
 
+def typed_migrations_6j_audit(paths, schemas):
+    """Legacy audit-trail importer (Pass 6J, D212): state.auditLogs / state.globalAuditLogs appended to the hash-chained audit trail through the live chain path."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    schemas["AuditMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+        "facilityId": s_("string", description="Facility the exported browser data belongs to; legacy tenant entries are recorded against it"),
+        "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing and does not advance the chain. Counts equal those of the real run"),
+        "data": {"type": "object", "description": "The legacy offline state; only auditLogs and globalAuditLogs are read", "additionalProperties": True,
+                 "properties": {k: arr({"type": "object"}, maxItems=10000) for k in ["auditLogs", "globalAuditLogs"]}}}}
+    paths["/api/v1/governance/migrations/audit-entries"] = {"post": {"tags": ["governance"], "operationId": "runAuditTrailMigration", "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Each chain is appended in legacy timestamp order (stable by id) through the server's chain-append path: the server computes sequence and SHA-256 hashes; "
+                       "legacy time, actor (legacy:<id> + display name), ip and id are kept and hashed. Existing legacy ids are skipped. Unknown action/status values are rejected. "
+                       "globalAuditLogs: only entries whose facilityId is the importing facility, and only for a caller who also holds saas_admin; other entries are rejected "
+                       "('platform-wide audit entries have no tenant home'). Rejection reasons never echo details text.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("AuditMigrationRequest")}}},
+        "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+
+
 def typed_mpi_duplicates(paths, schemas):
     """Duplicate detection (read only) and merge-REQUEST records, patient_access (D180-D184). Nothing merges or moves data."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1693,6 +1714,7 @@ def build():
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
     typed_migrations_6j_consults(paths, schemas)
+    typed_migrations_6j_audit(paths, schemas)
     typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)

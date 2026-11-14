@@ -3419,6 +3419,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governance/migrations/audit-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runAuditTrailMigration
+         * @description Admin only; flag api.governance. Each chain is appended in legacy timestamp order (stable by id) through the server's chain-append path: the server computes sequence and SHA-256 hashes; legacy time, actor (legacy:<id> + display name), ip and id are kept and hashed. Existing legacy ids are skipped. Unknown action/status values are rejected. globalAuditLogs: only entries whose facilityId is the importing facility, and only for a caller who also holds saas_admin; other entries are rejected ('platform-wide audit entries have no tenant home'). Rejection reasons never echo details text.
+         */
+        post: operations["runAuditTrailMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-access/duplicate-candidates": {
         parameters: {
             query?: never;
@@ -5779,7 +5799,7 @@ export interface components {
             facilityId?: string | null;
             /** @description Platform entries only */
             facilityName?: string | null;
-            /** @description The authenticated actor; never client-supplied */
+            /** @description The authenticated actor; never client-supplied (legacy imports: legacy:<legacy actor>, see legacyId) */
             actorId: string;
             actorRoles: string;
             /**
@@ -5795,6 +5815,10 @@ export interface components {
             previousHash: string;
             /** @description SHA-256 over previousHash and the canonical entry content */
             entryHash: string;
+            /** @description Set only on entries imported from the legacy offline export (D212): the legacy id verbatim; covered by entryHash. null = live entry */
+            legacyId?: string | null;
+            /** @description Legacy entries only: the legacy actor display name verbatim (actorId is then legacy:<legacy user id or actor name>) */
+            legacyActorName?: string | null;
         };
         AuditEntryPage: {
             items: components["schemas"]["AuditEntry"][];
@@ -6850,6 +6874,22 @@ export interface components {
             /** @description Legacy RemoteConsultRequest records; status, priority and timestamps are kept as recorded; bad enums or timestamps are rejected per record */
             data: {
                 remoteConsults?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        AuditMigrationRequest: {
+            /** @description Facility the exported browser data belongs to; legacy tenant entries are recorded against it */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing and does not advance the chain. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only auditLogs and globalAuditLogs are read */
+            data: {
+                auditLogs?: Record<string, never>[];
+                globalAuditLogs?: Record<string, never>[];
             } & {
                 [key: string]: unknown;
             };
@@ -13556,6 +13596,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RemoteConsultMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runAuditTrailMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditMigrationRequest"];
             };
         };
         responses: {

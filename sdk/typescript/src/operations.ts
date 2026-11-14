@@ -206,6 +206,7 @@ export const OPERATIONS = {
   revokeRole: { method: "post", path: "/api/v1/platform/roles/assignments/revoke", product: "platform", idempotencyRequired: false },
   rotateApiKey: { method: "post", path: "/api/v1/platform/api-keys/{id}/rotate", product: "platform", idempotencyRequired: false },
   rotateWebhookSecret: { method: "post", path: "/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret", product: "platform", idempotencyRequired: false },
+  runAuditTrailMigration: { method: "post", path: "/api/v1/governance/migrations/audit-entries", product: "platform-governance", idempotencyRequired: false },
   runBillingMigration: { method: "post", path: "/api/v1/revenue-cycle/migrations", product: "billing-payments", idempotencyRequired: false },
   runCashMigration: { method: "post", path: "/api/v1/revenue-cycle/migrations/cash", product: "billing-payments", idempotencyRequired: false },
   runChatMigration: { method: "post", path: "/api/v1/patient-engagement/migrations/chat-messages", product: "patient-messaging", idempotencyRequired: false },

@@ -11418,6 +11418,45 @@
         "summary": "runRemoteConsultMigration"
       }
     },
+    "/api/v1/governance/migrations/audit-entries": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "runAuditTrailMigration",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Each chain is appended in legacy timestamp order (stable by id) through the server's chain-append path: the server computes sequence and SHA-256 hashes; legacy time, actor (legacy:<id> + display name), ip and id are kept and hashed. Existing legacy ids are skipped. Unknown action/status values are rejected. globalAuditLogs: only entries whose facilityId is the importing facility, and only for a caller who also holds saas_admin; other entries are rejected ('platform-wide audit entries have no tenant home'). Rejection reasons never echo details text.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runAuditTrailMigration"
+      }
+    },
     "/api/v1/patient-access/duplicate-candidates": {
       "get": {
         "tags": [
@@ -19701,7 +19740,7 @@
           },
           "actorId": {
             "type": "string",
-            "description": "The authenticated actor; never client-supplied"
+            "description": "The authenticated actor; never client-supplied (legacy imports: legacy:<legacy actor>, see legacyId)"
           },
           "actorRoles": {
             "type": "string"
@@ -19788,6 +19827,20 @@
           "entryHash": {
             "type": "string",
             "description": "SHA-256 over previousHash and the canonical entry content"
+          },
+          "legacyId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set only on entries imported from the legacy offline export (D212): the legacy id verbatim; covered by entryHash. null = live entry"
+          },
+          "legacyActorName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Legacy entries only: the legacy actor display name verbatim (actorId is then legacy:<legacy user id or actor name>)"
           }
         }
       },
@@ -23432,6 +23485,45 @@
             "additionalProperties": true,
             "properties": {
               "remoteConsults": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "AuditMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to; legacy tenant entries are recorded against it"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing and does not advance the chain. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only auditLogs and globalAuditLogs are read",
+            "additionalProperties": true,
+            "properties": {
+              "auditLogs": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "globalAuditLogs": {
                 "type": "array",
                 "items": {
                   "type": "object"

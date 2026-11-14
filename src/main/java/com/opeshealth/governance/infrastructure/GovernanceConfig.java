@@ -51,6 +51,12 @@ public class GovernanceConfig {
     AuditService auditService(TenantScopedTransactions tx, AuditRepository repo, Clock clock) { return new AuditService(tx, repo, clock); }
 
     @Bean
+    com.opeshealth.governance.application.AuditMigrationService auditMigrationService(TenantScopedTransactions tx, AuditService audit, AuditRepository repo, GovernanceEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs) {
+        return new com.opeshealth.governance.application.AuditMigrationService(tx, audit, repo, events, runs);
+    }
+
+    @Bean
     FormService formService(TenantScopedTransactions tx, GovernanceRepository repo, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock) {
         return new FormService(tx, repo, dir, events, idem, clock);
     }
