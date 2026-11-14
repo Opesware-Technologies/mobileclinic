@@ -13,7 +13,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * OPES Health Platform — Modular Monolith Application (Part 7 Architecture)
  * 15 Bounded Context Domains (A through O), 100 Modules, Cameroon & CEMAC Localization.
  */
-@SpringBootApplication
+// Fully-qualified bean names: ten modules each declare a MigrationController, which collides on the default simple name once opes.api.v1.enabled=true.
+@SpringBootApplication(nameGenerator = org.springframework.context.annotation.FullyQualifiedAnnotationBeanNameGenerator.class)
 @EnableAsync
 @EnableScheduling
 @OpenAPIDefinition(
