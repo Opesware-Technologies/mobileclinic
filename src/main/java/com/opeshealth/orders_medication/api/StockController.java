@@ -66,8 +66,9 @@ public class StockController {
 
     @GetMapping("/stock-summaries/{id}")
     public SummaryView summary(@PathVariable String id) {
+        var ctx = gate();   // the flag gate comes first, like every other route
         if (!"current".equals(id)) throw new StockException(Kind.NOT_FOUND, "unknown summary");
-        var s = service.summary(gate());
+        var s = service.summary(ctx);
         return new SummaryView(s.lots(), s.totalUnits(), s.lowStockLots());
     }
 

@@ -2769,6 +2769,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runSpecialtiesMigration
+         * @description Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Pregnancy and HIV/ART enrolments keep their ids; patients resolve through patient_access only and must belong to facilityId. HIV values are never echoed: a rejection reason names the field only. enrolledAt is the import time (the legacy records have none).
+         */
+        post: operations["runSpecialtiesMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-health/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runPublicHealthMigration
+         * @description Admin only; flag api.public_health. Idempotent (existing ids skipped, never overwritten). Alerts keep their ids and publishedDate (publishedAt = that date 00:00 UTC) and are scoped to facilityId.
+         */
+        post: operations["runPublicHealthMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runTariffLedgerMigration
+         * @description Admin only; flag api.revenue_cycle. Idempotent (existing ids skipped, never overwritten). Journal entries are checked and rejected, never fixed: whole positive XAF, distinct debit/credit accounts, tariff-update amounts recomputed as |new - old|. Legacy voucher numbers are kept when valid and unique; the voucher counter is raised past them.
+         */
+        post: operations["runTariffLedgerMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/migrations/form-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runFormSubmissionMigration
+         * @description Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.
+         */
+        post: operations["runFormSubmissionMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/migrations/chat-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runChatMigration
+         * @description Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.
+         */
+        post: operations["runChatMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/migrations/staff-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runShiftMigration
+         * @description Admin only; flag api.workforce. Idempotent. endTime must be after startTime; a shift overlapping another non-absent shift of the same person (in the database or earlier in the same file) is rejected.
+         */
+        post: operations["runShiftMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-clients": {
         parameters: {
             query?: never;
@@ -6294,6 +6414,98 @@ export interface components {
                 beds?: Record<string, never>[];
                 admissions?: Record<string, never>[];
                 nursingNotes?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        SpecialtiesMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only pregnancyRecords and hivRecords are read, other keys are ignored */
+            data: {
+                pregnancyRecords?: Record<string, never>[];
+                hivRecords?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        PublicHealthMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only alerts are read */
+            data: {
+                alerts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        TariffLedgerMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only tariffPrices and accountingJournal are read. Money must be whole XAF */
+            data: {
+                tariffPrices?: Record<string, never>[];
+                accountingJournal?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        FormSubmissionMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only formSubmissions is read, other keys are ignored */
+            data: {
+                formSubmissions?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        ChatMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only chatMessages is read */
+            data: {
+                chatMessages?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        ShiftMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only staffShifts is read */
+            data: {
+                staffShifts?: Record<string, never>[];
             } & {
                 [key: string]: unknown;
             };
@@ -12338,6 +12550,162 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InpatientMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runSpecialtiesMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpecialtiesMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runPublicHealthMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicHealthMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runTariffLedgerMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffLedgerMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runFormSubmissionMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormSubmissionMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runChatMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runShiftMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftMigrationRequest"];
             };
         };
         responses: {

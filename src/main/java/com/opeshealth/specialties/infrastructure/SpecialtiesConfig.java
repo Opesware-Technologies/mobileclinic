@@ -30,15 +30,24 @@ public class SpecialtiesConfig {
         return new ProgramsService(tx, repo, dir, events, idem, clock);
     }
 
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns specialtiesMigrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.specialties.application.ProgramsMigrationService programsMigrationService(TenantScopedTransactions tx, SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir,
+            SpecialtiesEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.specialties.application.ProgramsMigrationService(tx, repo, dir, events, runs, clock);
+    }
+
     private static java.util.List<com.opeshealth.platform.application.EntitySyncHandler> syncSet(SpecialtiesRepository repo, PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
-                                                                                             tools.jackson.databind.json.JsonMapper mapper) {
+                                                                                             tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.specialties.infrastructure.sync.SpecialtiesSyncHandlers.of(new ProgramsService(joined, repo, dir, events, idem, clock), mapper);
+        return com.opeshealth.specialties.infrastructure.sync.SpecialtiesSyncHandlers.of(new ProgramsService(joined, repo, dir, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
     }
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler pregnancySyncHandler(SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
-                                                                                    tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, mapper).get(0); }
+                                                                                    tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) { return syncSet(repo, dir, events, idem, clock, mapper, jdbc).get(0); }
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler hivSyncHandler(SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
-                                                                              tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, mapper).get(1); }
+                                                                              tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) { return syncSet(repo, dir, events, idem, clock, mapper, jdbc).get(1); }
 }

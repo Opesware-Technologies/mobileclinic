@@ -23,7 +23,7 @@ public final class InpatientSyncHandlers {
 
     public record NursingNoteSync(String admissionId, String nurseName, Object vitals, String observation, String interventions) {}
 
-    public static List<EntitySyncHandler> of(InpatientService service, JsonMapper mapper) { return List.of(new NursingNoteHandler(service, mapper)); }
+    public static List<EntitySyncHandler> of(InpatientService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { return List.of(new NursingNoteHandler(service, mapper, flags)); }
 
     /** Payload of an offline admission: the REST body. Bed occupancy is decided by the server under a row lock (D122). */
     public record AdmissionSync(String patientId, String bedId, String wardId, String provisionalDiagnosis, String admittedBy) {}
@@ -60,12 +60,15 @@ public final class InpatientSyncHandlers {
         private final InpatientService service;
         private final JsonMapper mapper;
 
-        NursingNoteHandler(InpatientService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
+
+        NursingNoteHandler(InpatientService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "nursing_note"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.inpatient_acute");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("clinical records cannot be deleted");
             NursingNoteSync in = SyncPayloads.parse(mapper, c.payloadJson(), NursingNoteSync.class);
             if (in.admissionId() == null || in.admissionId().isBlank()) throw new SyncRejectedException("admissionId is required");

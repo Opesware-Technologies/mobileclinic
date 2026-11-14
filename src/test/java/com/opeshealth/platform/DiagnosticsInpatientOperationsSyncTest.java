@@ -72,6 +72,9 @@ class DiagnosticsInpatientOperationsSyncTest {
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE ds_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_d' || g, 'D' || g FROM generate_series(1, 10) g");
+            // module flags ON for ten_d1..ten_d9 (D160: the handlers now enforce them); ten_d10 keeps every flag OFF
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) SELECT 'ten_d' || g, f, true FROM generate_series(1, 9) g, "
+                    + "unnest(array['api.diagnostics','api.inpatient_acute','api.hospital_operations']) f");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("ds_login", "postgres"), "ds_login", "x");
         app = new JdbcTemplate(ds);
@@ -80,6 +83,7 @@ class DiagnosticsInpatientOperationsSyncTest {
         var idem = new JdbcIdempotencyKeys(app);
         var joined = new CallerTransaction();
         var mapper = JsonMapper.builder().build();
+        var flags = new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, app);
 
         var dRepo = new JdbcDiagnosticsRepository(app);
         var dDir = new com.opeshealth.diagnostics.infrastructure.PatientAccessPatientDirectory(patients);
@@ -94,9 +98,9 @@ class DiagnosticsInpatientOperationsSyncTest {
         operations = new OperationsService(tx, oRepo, oDir, oEvents, idem, CLOCK);
 
         List<EntitySyncHandler> handlers = new ArrayList<>();
-        handlers.addAll(DiagnosticsSyncHandlers.of(new LabService(joined, dRepo, dDir, dEvents, idem, CLOCK, 81), new RadiologyService(joined, dRepo, dDir, dEvents, idem, CLOCK, 41), mapper));
-        handlers.addAll(InpatientSyncHandlers.of(new InpatientService(joined, iRepo, iDir, iEvents, idem, CLOCK), mapper));
-        handlers.addAll(OperationsSyncHandlers.of(new OperationsService(joined, oRepo, oDir, oEvents, idem, CLOCK), mapper));
+        handlers.addAll(DiagnosticsSyncHandlers.of(new LabService(joined, dRepo, dDir, dEvents, idem, CLOCK, 81), new RadiologyService(joined, dRepo, dDir, dEvents, idem, CLOCK, 41), mapper, flags));
+        handlers.addAll(InpatientSyncHandlers.of(new InpatientService(joined, iRepo, iDir, iEvents, idem, CLOCK), mapper, flags));
+        handlers.addAll(OperationsSyncHandlers.of(new OperationsService(joined, oRepo, oDir, oEvents, idem, CLOCK), mapper, flags));
         sync = new SyncService(tx, app, SyncService.DEFAULT_REVIEW_ENTITIES, 100, handlers);
     }
 
@@ -230,5 +234,25 @@ class DiagnosticsInpatientOperationsSyncTest {
         assertThat(count(c, "select count(*) from hospital_operations.booking")).isEqualTo(2);
         assertThat(count(ctx("ten_d7", "clinician"), "select count(*) from hospital_operations.booking")).isZero();
         assertThat(status(ctx("ten_d7", "clinician"), ch("op-b7", "resource_booking", "dev-book-5", "UPSERT", b1))).isEqualTo(Status.REJECTED);   // resource is not visible to that tenant
+    }
+
+    // ---- D160: module flag OFF => every old handler rejects and writes nothing (intentional behaviour change) ---------------
+    @Test
+    void flagOffRejectsLabRadiologyNursingNoteAndBooking() {
+        var c = ctx("ten_d10", "clinician");
+        String pid = patient("ten_d10");
+        List<Result> rs = sync.push(c, List.of(
+                ch("op-f1", "lab_order", "dev-f-lab", "UPSERT", labJson(pid, "CBC")),
+                ch("op-f2", "radiology_study", "dev-f-rad", "UPSERT", "{\"patientId\":\"" + pid + "\",\"studyType\":\"xray\",\"bodyPart\":\"Chest\"}"),
+                ch("op-f3", "nursing_note", "dev-f-note", "UPSERT", "{\"admissionId\":\"any\",\"nurseName\":\"N\",\"observation\":\"x\"}"),
+                ch("op-f4", "resource_booking", "dev-f-book", "UPSERT", "{\"resourceId\":\"any\",\"purpose\":\"x\",\"startTime\":\"2030-01-01T08:00:00Z\",\"endTime\":\"2030-01-01T09:00:00Z\"}"),
+                ch("op-f5", "lab_order", "dev-f-del", "DELETE", "{}")));
+        assertThat(rs).allSatisfy(r -> {
+            assertThat(r.status()).isEqualTo(Status.REJECTED);
+            assertThat(r.detail()).contains("not enabled");
+        });
+        assertThat(count(c, "select count(*) from diagnostics.lab_order")).isZero();
+        assertThat(count(c, "select count(*) from diagnostics.radiology_study")).isZero();
+        assertThat(count(c, "select count(*) from platform.sync_records")).isZero();
     }
 }

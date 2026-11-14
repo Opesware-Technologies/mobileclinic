@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class OperationsSyncHandlers {
     private OperationsSyncHandlers() {}
 
-    public static List<EntitySyncHandler> of(OperationsService service, JsonMapper mapper) { return List.of(new BookingHandler(service, mapper)); }
+    public static List<EntitySyncHandler> of(OperationsService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { return List.of(new BookingHandler(service, mapper, flags)); }
 
     private static Instant instant(String v, String what) {
         if (v == null || v.isBlank()) return null;
@@ -37,12 +37,15 @@ public final class OperationsSyncHandlers {
         private final OperationsService service;
         private final JsonMapper mapper;
 
-        BookingHandler(OperationsService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
+
+        BookingHandler(OperationsService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "resource_booking"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.hospital_operations");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("bookings are cancelled, not deleted");
             BookingRequest in = SyncPayloads.parse(mapper, c.payloadJson(), BookingRequest.class);
             Instant start = instant(in.startTime(), "startTime"), end = instant(in.endTime(), "endTime");

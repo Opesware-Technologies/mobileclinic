@@ -83,5 +83,13 @@ Key mapping: Keys here (I1, C1, F1, ...) are referenced from `GO_LIVE_RUNBOOK.md
 | O11 | W | Product owner | Not built and not needed for the trial: HAPI FHIR, Redis, OpenSearch, OpenTelemetry (spec stack); insurer eligibility integrations (default port returns ERROR: manual paper-certificate override); AI model adapter (`OPES_AI_MODEL` blank, fail closed) | Defer | BLOCKERS specs, 3A-1b, 9 |
 | O12 | W | Product owner | Behaviour of the frontend default fabricated values in the offline path (120/80/72/37.0 vitals) | Decide whether to remove the offline defaults; API mode does not use them | CLINICAL_REVIEW 5E, 5G |
 
+## G. Legacy data import (Pass 6E/6J importers)
+| Key | Pri | Owner role | Question (one line) | Minimal decision needed | Sources |
+|---|---|---|---|---|---|
+| M1 | LC-if form submissions are imported | Clinical lead + privacy officer | The legacy app "sealed" form submissions with random hex, so EVERY real legacy submission fails the server seal check and is rejected: should they stay out, or be loaded as "unverified legacy" (needs a schema change)? | Keep out, or approve an unverified-legacy status | D163, CLINICAL_REVIEW 6E |
+| M2 | W | Product owner + privacy officer | Should legacy staff chat messages be imported (6E D164 does) or treated as ephemeral and dropped (5C note)? | Pick one; the other decision and code are reverted | D164, 5C EngagementMigrationService |
+| M3 | LC-if the accounting journal is imported | Accountant | Legacy journal voucher numbers were assigned by list position and are likely duplicated; every duplicate after the first is rejected: who re-enters those entries, and under which numbers? | Accept rejection and re-entry procedure, or approve a renumbering rule | D167, CLINICAL_REVIEW 6E |
+| M4 | LC-if offline sync (`opes.sync.enabled`) | Platform owner | Since D160/D210 every offline sync change is rejected when the tenant's module flag is OFF: are the flags of each pilot tenant switched ON for the modules its devices sync? | Per-tenant flag checklist before enabling sync | D160, D210 |
+
 ## Summary: the shortest path to "real data allowed"
-Close (or accept in writing): I1, I2, I3, C7, P1, P4, S1-S6, O1, O2, O4, O6-O9. Then, per module flag the clinic actually uses: C1-C6/C8 (clinical), F1-F4/F6 (revenue), O3 (pharmacy deduction), O5 (offline). Everything marked W stays OFF for the 3-month trial; the clinic keeps those functions on the legacy path.
+Close (or accept in writing): I1, I2, I3, C7, P1, P4, S1-S6, O1, O2, O4, O6-O9. Then, per module flag the clinic actually uses: M1/M3/M4 (legacy import and sync), C1-C6/C8 (clinical), F1-F4/F6 (revenue), O3 (pharmacy deduction), O5 (offline). Everything marked W stays OFF for the 3-month trial; the clinic keeps those functions on the legacy path.
