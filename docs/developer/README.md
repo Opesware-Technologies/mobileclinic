@@ -30,12 +30,11 @@ Every operation belongs to one product (`x-opes-product` in the OpenAPI document
 | Platform | 59 | [platform](products/platform.md) |
 | Platform governance | 28 | [platform-governance](products/platform-governance.md) |
 | Public health reporting | 4 | [public-health-surveillance](products/public-health-surveillance.md) |
-| Scheduling and resources | 9 | [resource-scheduling](products/resource-scheduling.md) |
+| Scheduling and resources | 16 | [resource-scheduling](products/resource-scheduling.md) |
 | Specialty programmes | 11 | [specialty-programs](products/specialty-programs.md) |
 | analytics-ai | 4 | [analytics-ai](products/analytics-ai.md) |
 | de-identified-research-data | 19 | [de-identified-research-data](products/de-identified-research-data.md) |
 | e-Prescribing and pharmacy | 8 | [e-prescribing-pharmacy](products/e-prescribing-pharmacy.md) |
-| emergency-response | 7 | [emergency-response](products/emergency-response.md) |
 | Unassigned operations (generic resources) | 22 | [unassigned](products/unassigned.md) |
 
 ## Conventions

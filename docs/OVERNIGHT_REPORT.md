@@ -1,4 +1,5 @@
 10E: TB DOTS (specialties V7200) and emergency broadcasts (hospital_operations V11300) typed, flag-gated, with importers; delivery stays queued (D480-D487).
+10D: zero-feature-loss parity audit (docs/PARITY_AUDIT.md: 66 screens, 65 entities, importer matrix) + ImportParityE2eTest over the TypeScript seed export through all 20 importers; found TB DOTS and emergency broadcast with no Java home, seed-vs-Java rejections (D460-D463).
 9G: configurable SaaS pricing on the control plane: owner price band (5000..55000 XAF default, configurable), per-plan entitlements (empty by default), trial support, invoice preview (D360-D368).
 9A: authorization matrix sweep over all 266 operations + generated docs/AUTHORIZATION_MATRIX.md; found and fixed missing role checks on generic document-store routes and /sync, and unique violations answering 500 (D290-D292).
 9I: clinic workflow automation without paper: 7 role worklists, auto pharmacy/lab/imaging/admission handoffs, dispense deducts stock, administered/performed services and nightly bed-days charged at the clinic tariff (unpriced if none), clinic catalogues + CSV/JSON import (D370-D379).

@@ -634,7 +634,7 @@ def typed_tb_and_emergency(paths, schemas):
         "resolvedAt": nul("string", format="date-time"), "resolvedBy": nul("string"),
         "delivery": s_("string", enum=["queued"], description="Server-owned delivery state. Always 'queued': there is no push channel, so a broadcast is never reported as delivered"), "version": s_("integer", format="int64")}}
     page("EmergencyBroadcastPage", "EmergencyBroadcast")
-    tag, prod = ["hospital_operations"], "emergency-response"
+    tag, prod = ["hospital_operations"], "resource-scheduling"
     eb = "/api/v1/hospital-operations/emergency-broadcasts"
     paths[eb] = {
         "get": {"tags": tag, "operationId": "listEmergencyBroadcasts", "x-opes-product": prod, "description": "Newest first (history; the TypeScript kept only the last 30).", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=sts)},

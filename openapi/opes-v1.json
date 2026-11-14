@@ -5214,7 +5214,7 @@
           "hospital_operations"
         ],
         "operationId": "listEmergencyBroadcasts",
-        "x-opes-product": "emergency-response",
+        "x-opes-product": "resource-scheduling",
         "description": "Newest first (history; the TypeScript kept only the last 30).",
         "parameters": [
           {
@@ -5276,7 +5276,7 @@
           "hospital_operations"
         ],
         "operationId": "triggerEmergencyBroadcast",
-        "x-opes-product": "emergency-response",
+        "x-opes-product": "resource-scheduling",
         "description": "Admin or clinician (placeholder). Starts active with the initiator as first acknowledger and the code's default checklist (TypeScript text, CLINICAL-REVIEW). Delivery stays 'queued'. Audited as UPDATE_SYSTEM_CONFIG.",
         "parameters": [
           {
@@ -5329,7 +5329,7 @@
           "hospital_operations"
         ],
         "operationId": "getEmergencyBroadcast",
-        "x-opes-product": "emergency-response",
+        "x-opes-product": "resource-scheduling",
         "parameters": [
           {
             "name": "id",
@@ -5367,7 +5367,7 @@
           "hospital_operations"
         ],
         "operationId": "acknowledgeEmergencyBroadcast",
-        "x-opes-product": "emergency-response",
+        "x-opes-product": "resource-scheduling",
         "description": "A responder already listed (same name) changes nothing; a new one is appended and the status becomes acknowledged. 409 when resolved.",
         "parameters": [
           {
@@ -5425,7 +5425,7 @@
           "hospital_operations"
         ],
         "operationId": "toggleEmergencyChecklistItem",
-        "x-opes-product": "emergency-response",
+        "x-opes-product": "resource-scheduling",
         "description": "Flips the item (checking records who and when). Unknown item: 400 (the TypeScript ignored it). A retried Idempotency-Key does not flip it back.",
         "parameters": [
           {
@@ -5494,7 +5494,7 @@
           "hospital_operations"
         ],
         "operationId": "standDownEmergencyBroadcast",
-        "x-opes-product": "emergency-response",
+        "x-opes-product": "resource-scheduling",
         "description": "Resolves the broadcast with who and when. 409 when already resolved.",
         "parameters": [
           {
@@ -5552,7 +5552,7 @@
           "hospital_operations"
         ],
         "operationId": "runEmergencyBroadcastMigration",
-        "x-opes-product": "emergency-response",
+        "x-opes-product": "resource-scheduling",
         "description": "Admin only; flag api.hospital_operations. Idempotent (existing ids skipped). All records take facilityId; delivery is always queued; patient names and notes are never echoed in rejection reasons.",
         "requestBody": {
           "required": true,
