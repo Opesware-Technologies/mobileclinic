@@ -3968,6 +3968,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/control-plane/tenants/{id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpTenantUsage
+         * @description platform_admin only. Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.
+         */
+        get: operations["getCpTenantUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpTenantHealth
+         * @description platform_admin only. Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.
+         */
+        get: operations["getCpTenantHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/user-memberships": {
         parameters: {
             query?: never;
@@ -7718,6 +7758,51 @@ export interface components {
             /** @description null on an idempotent replay */
             previous?: components["schemas"]["CpFlagState"] | null;
             replayed: boolean;
+        };
+        CpUsageItem: {
+            /** @description UTC month */
+            month: string;
+            /**
+             * @description api_calls = API usage metering (D114) per API product; domain_events = transactional outbox events per module
+             * @enum {string}
+             */
+            source: "api_calls" | "domain_events";
+            /** @description API product id ('unattributed' when none) or the module prefix of the event type */
+            module: string;
+            /** Format: int64 */
+            count: number;
+        };
+        CpTenantUsage: {
+            tenantId: string;
+            from: string;
+            to: string;
+            items: components["schemas"]["CpUsageItem"][];
+        };
+        /** @description Last scheduled audit-chain verification; null fields = never verified. */
+        CpChainCheck: {
+            /** @enum {string} */
+            chain: "tenant" | "platform";
+            /** @enum {string|null} */
+            outcome?: "intact" | "broken" | "error" | null;
+            intact?: boolean | null;
+            /** Format: int64 */
+            entriesChecked?: number | null;
+            /** Format: int64 */
+            firstBrokenSeq?: number | null;
+            /** Format: date-time */
+            verifiedAt?: string | null;
+        };
+        CpTenantHealth: {
+            tenantId: string;
+            /** Format: date-time */
+            lastSyncPushAt?: string | null;
+            /** Format: int64 */
+            outboxUnpublished: number;
+            /** Format: date-time */
+            outboxOldestUnpublishedAt?: string | null;
+            /** Format: int64 */
+            outboxOldestUnpublishedAgeSeconds?: number | null;
+            auditChains: components["schemas"]["CpChainCheck"][];
         };
         UserMembership: {
             /** @description External identity (Firebase uid); belongs to exactly one tenant */
@@ -15186,6 +15271,62 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpTenantUsage: {
+        parameters: {
+            query?: {
+                /** @description First month YYYY-MM (inclusive) */
+                from?: string;
+                /** @description Last month YYYY-MM (inclusive) */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantUsage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpTenantHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Health */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantHealth"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
