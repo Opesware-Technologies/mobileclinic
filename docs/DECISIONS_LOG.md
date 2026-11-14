@@ -880,6 +880,19 @@ The revenue_cycle migration folder belongs to another work stream, so its failin
 
 ## D392 Outbox cursor text comparison kept, invariant proven (2026-11-14, Pass 6O)
 The outbox cursors (dispense feed `JdbcOutboxReader`, webhook fan-out `JdbcWebhookRepository`) compare `(occurred_at, event_id::text)` while ordering by uuid `event_id`. This is correct: PostgreSQL's canonical uuid text (lowercase hex, fixed hyphen positions) sorts exactly like the uuid bytes. Code unchanged: a uuid comparison would reject the webhook cursor's initial `''` id, and text ordering would lose the index order; cursors already handed out stay valid. `OutboxCursorPagingTest` pins it: 69 events on 3 shared timestamps page through both readers exactly once, in order, at limits 1-7; uuid order equals text order under default, C and POSIX collations. docs/DB_PERFORMANCE.md item 1 marked resolved.
+
+## D460 Study-protocol salts: no importer built (2026-11-14, Pass 10D)
+`research_ctms.study_protocol_salts` (V13000) is a typed table but no Java code reads or writes it (the de-identification pipelines carry their own salt and ARE imported, D216). An importer would create dormant copies of secret material with no consumer, and a rotated-salt history cannot be reconstructed from the TypeScript record. Deferred until the export engine reads protocol salts; the owner may overrule. Recorded in `docs/PARITY_AUDIT.md`.
+
+## D461 Control-plane and identity entities are not data-import targets (2026-11-14, Pass 10D)
+`tenantHospitals`, `platformSubscriptions`, `rbacRoles`, `users` and `globalAuditLogs` are provisioning, identity or owner-mapped catalogue data (D62, ROLE_MIGRATION_PLAN, D191): no importer. The audit-entry importer rejects platform-wide entries ("no tenant home").
+
+## D462 Every typed table with a consumer already has an importer (2026-11-14, Pass 10D)
+Verified by listing the Flyway tables against the `EntityRun` names and sync handlers; no importer was added. The parity gate is `ImportParityE2eTest` over the TypeScript seed export (`src/db/__tests__/tsSeedExport.test.ts`, regenerate with `UPDATE_GOLDEN=1`); expected per-entity imported/rejected counts are pinned, so a TS shape change or an importer regression fails loudly. No real data; the seed is the repository's own synthetic demo data.
+
+## D463 Parity findings recorded, not silently fixed (2026-11-14, Pass 10D)
+F1 diagnosisCode longer than the 40-character column rejects seed letters (never truncated); F2 TS verification hashes are not server seals (seed signed agreements and submissions rejected, never re-sealed); F3 TB DOTS and F4 emergency broadcast live only in localStorage and have no Java home (shapes are specified by TS; porting needs owner scope confirmation, nothing clinical may be invented); F6 manual stock write-off and vitals history have no endpoint. Fixing F1/F2 changes finance/clinical schema or sealing policy and is an owner decision.
+
 ## D395 Browser e2e: Vite ready-line detection survives coloured CI output (2026-11-14, Pass 6O; CI DEFECT)
 The Chromium suite (`npm run e2e:browser`, 7F) failed every scenario in GitHub Actions only, with "vite did not start within 60 s". Root cause: picocolors enables ANSI colours when `CI` and `GITHUB_ACTIONS` are set, even on a pipe, so Vite prints `http://localhost:\x1b[1m5179\x1b[22m/` and the harness's plain-text match `localhost:<port>` never fires. Fix in `e2e-browser/harness.mjs`: the dev server is started with `NO_COLOR=1`/`FORCE_COLOR=0`, the output is matched with ANSI escape sequences removed, and the timeout error now carries the captured output (last 2,000 chars) so a future start failure is self-explanatory. Reproduced locally with `CI=true GITHUB_ACTIONS=true npm run e2e:browser` (8 failures before, 8/8 pass after; 8/8 without the variables too).
 
