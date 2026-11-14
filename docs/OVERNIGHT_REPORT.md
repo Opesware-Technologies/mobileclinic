@@ -1,3 +1,4 @@
+7D-7: SaasProgressAuditor left offline (no count API); its fabricated counters recorded (D229).
 7D-6: intake wizard switched with resumable server steps (D228).
 7D-5: coverage-map van dispatch books on the server (D227).
 7D-4: mobile quick triage switched; fabricated offline triage values not sent in API mode (D226).
