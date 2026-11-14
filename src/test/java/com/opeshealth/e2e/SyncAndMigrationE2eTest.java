@@ -148,7 +148,9 @@ class SyncAndMigrationE2eTest extends E2eBase {
         }
     }
 
-    private static final List<String> GATED =List.of("admission", "invoice", "lab_order", "nursing_note", "payment", "radiology_study", "resource_booking", "stock_receipt");   // + the four older handlers gated by D160 (#69)
+    // lab_order, nursing_note, radiology_study, resource_booking gated by D160 (#69); chat_message, form_submission, hiv_program_record, pregnancy_record by D210 (#89)
+    private static final List<String> GATED = List.of("admission", "chat_message", "form_submission", "hiv_program_record", "invoice", "lab_order", "nursing_note", "payment",
+            "pregnancy_record", "radiology_study", "resource_booking", "stock_receipt");
 
     @Test
     void migrationDryRunAndRealRunReportTheSameCountsAndReRunIsANoOp() throws Exception {
