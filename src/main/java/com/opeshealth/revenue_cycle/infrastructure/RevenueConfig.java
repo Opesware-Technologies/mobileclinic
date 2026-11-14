@@ -38,6 +38,13 @@ public class RevenueConfig {
     /** Invoice/payment numbering starts are configurable placeholders (TypeScript seeded 81 / 101); see D37. */
     @Bean com.opeshealth.revenue_cycle.application.CashRepository cashRepository(JdbcTemplate jdbc) { return new JdbcCashRepository(jdbc); }
 
+    @Bean com.opeshealth.revenue_cycle.application.TariffRepository tariffRepository(JdbcTemplate jdbc) { return new JdbcTariffRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.TariffLedgerService tariffLedgerService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.TariffRepository repo, RevenueEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.TariffLedgerService(tx, repo, events, idem, clock);
+    }
+
     @Bean
     BillingService billingService(TenantScopedTransactions tx, RevenueRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,
                                   @Value("${opes.revenue.invoice-start:81}") long invoiceStart, @Value("${opes.revenue.payment-start:101}") long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash) {

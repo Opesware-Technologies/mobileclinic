@@ -84,11 +84,6 @@
         "eventType": "outpatient_clinical.follow_up.status_changed",
         "aggregateType": "follow_up",
         "schemaVersion": 1
-      },
-      {
-        "eventType": "outpatient_clinical.migration.completed",
-        "aggregateType": "migration_run",
-        "schemaVersion": 1
       }
     ],
     "orders_medication": [
@@ -135,11 +130,6 @@
       {
         "eventType": "orders_medication.stock.shortfall_resolved",
         "aggregateType": "stock_shortfall",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "orders_medication.migration.completed",
-        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
@@ -255,8 +245,18 @@
         "schemaVersion": 1
       },
       {
-        "eventType": "revenue_cycle.migration.completed",
-        "aggregateType": "migration_run",
+        "eventType": "revenue_cycle.tariff.created",
+        "aggregateType": "tariff_price",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.tariff.updated",
+        "aggregateType": "tariff_price",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.journal.recorded",
+        "aggregateType": "journal_entry",
         "schemaVersion": 1
       }
     ],
@@ -341,11 +341,6 @@
     ],
     "governance": [
       {
-        "eventType": "governance.audit-log-entry.recorded",
-        "aggregateType": "audit-log-entry",
-        "schemaVersion": 1
-      },
-      {
         "eventType": "governance.form.published",
         "aggregateType": "form",
         "schemaVersion": 1
@@ -423,23 +418,7 @@
         "schemaVersion": 1
       }
     ],
-    "analytics_ai": [
-      {
-        "eventType": "analytics_ai.ner-scrub-request.created",
-        "aggregateType": "ner-scrub-request",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "analytics_ai.ner-scrub-request.updated",
-        "aggregateType": "ner-scrub-request",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "analytics_ai.ai-decision.recorded",
-        "aggregateType": "ai-decision",
-        "schemaVersion": 1
-      }
-    ],
+    "analytics_ai": [],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

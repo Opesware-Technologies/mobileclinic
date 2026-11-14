@@ -220,40 +220,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/governance/audit-log-entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listAuditLogEntries */
-        get: operations["listAuditLogEntries"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/audit-log-entries/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getAuditLogEntry */
-        get: operations["getAuditLogEntry"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/research-ctms/export-jobs": {
         parameters: {
             query?: never;
@@ -391,76 +357,6 @@ export interface paths {
         get: operations["getScrubbingLog"];
         /** updateScrubbingLog */
         put: operations["updateScrubbingLog"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics-ai/ner-scrub-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listNerScrubRequests */
-        get: operations["listNerScrubRequests"];
-        put?: never;
-        /** createNerScrubRequest */
-        post: operations["createNerScrubRequest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics-ai/ner-scrub-requests/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getNerScrubRequest */
-        get: operations["getNerScrubRequest"];
-        /** updateNerScrubRequest */
-        put: operations["updateNerScrubRequest"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics-ai/ai-decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listAiDecisions */
-        get: operations["listAiDecisions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics-ai/ai-decisions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getAiDecision */
-        get: operations["getAiDecision"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1485,6 +1381,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/tariff-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listTariffPrices */
+        get: operations["listTariffPrices"];
+        put?: never;
+        /**
+         * createTariffPrice
+         * @description CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.
+         */
+        post: operations["createTariffPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-prices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getTariffPrice */
+        get: operations["getTariffPrice"];
+        /**
+         * updateTariffPrice
+         * @description CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.
+         */
+        put: operations["updateTariffPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/journal-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listJournalEntries
+         * @description Admin or saas_admin (placeholder).
+         */
+        get: operations["listJournalEntries"];
+        put?: never;
+        /**
+         * recordJournalEntry
+         * @description CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.
+         */
+        post: operations["recordJournalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/journal-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getJournalEntry */
+        get: operations["getJournalEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/pregnancy-records": {
         parameters: {
             query?: never;
@@ -2225,6 +2204,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governance/audit-log-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listAuditLogEntries
+         * @description Append-only trail, newest first; admin only (placeholder). Read-only: entries are written by the services, never over HTTP.
+         */
+        get: operations["listAuditLogEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/audit-log-entries/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * verifyAuditLogChain
+         * @description Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; admin only (placeholder). Tenant chain needs access to every facility.
+         */
+        post: operations["verifyAuditLogChain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/audit-log-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getAuditLogEntry */
+        get: operations["getAuditLogEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/platform-audit-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPlatformAuditEntries
+         * @description Append-only trail, newest first; saas_admin only (placeholder). Read-only: entries are written by the services, never over HTTP.
+         */
+        get: operations["listPlatformAuditEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/platform-audit-entries/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * verifyPlatformAuditChain
+         * @description Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; saas_admin only (placeholder). Tenant chain needs access to every facility.
+         */
+        post: operations["verifyPlatformAuditChain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/platform-audit-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPlatformAuditEntry */
+        get: operations["getPlatformAuditEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics-ai/ner-scrub-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * requestNerScrub
+         * @description Admin or clinician (placeholder). 403 when the tenant has not enabled AI. Regex scrub first, model sees scrubbed text only, output re-scrubbed, one audit row (hashes only). Fails closed when no model is configured.
+         */
+        post: operations["requestNerScrub"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics-ai/ai-decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listAiDecisions
+         * @description Admin only (placeholder).
+         */
+        get: operations["listAiDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics-ai/ai-decisions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getAiDecision */
+        get: operations["getAiDecision"];
+        /**
+         * recordAiDecision
+         * @description Records the human decision once; a second attempt is rejected (the database seals the row).
+         */
+        put: operations["recordAiDecision"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/migrations": {
         parameters: {
             query?: never;
@@ -2314,6 +2468,23 @@ export interface paths {
         };
         /** syncPull */
         get: operations["syncPull"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/api-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only; the tenant comes from the verified token. A module whose flag is off answers 404 on its own endpoints. */
+        get: operations["getApiFlags"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2454,26 +2625,6 @@ export interface components {
             items: components["schemas"]["StaffShift"][];
             nextCursor?: string | null;
         };
-        AuditLogEntry: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        AuditLogEntryPage: {
-            items: components["schemas"]["AuditLogEntry"][];
-            nextCursor?: string | null;
-        };
         ExportJob: {
             id: string;
             tenantId: string;
@@ -2552,46 +2703,6 @@ export interface components {
         };
         ScrubbingLogPage: {
             items: components["schemas"]["ScrubbingLog"][];
-            nextCursor?: string | null;
-        };
-        NerScrubRequest: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        NerScrubRequestPage: {
-            items: components["schemas"]["NerScrubRequest"][];
-            nextCursor?: string | null;
-        };
-        AiDecision: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        AiDecisionPage: {
-            items: components["schemas"]["AiDecision"][];
             nextCursor?: string | null;
         };
         PatientInput: {
@@ -3661,6 +3772,115 @@ export interface components {
             supervisorSignOff: string;
             notes?: string | null;
         };
+        TariffPriceRequest: {
+            /** @enum {string} */
+            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+            /** @description Unique per tenant */
+            minsanteTariffCode: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            standardPriceXaf: number;
+            cnpsCoPayPercentage: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            subsidizedPriceXaf: number;
+            ledgerAccountCode: string;
+            ledgerAccountName: string;
+            isTaxExempt: boolean;
+        };
+        TariffPriceUpdateRequest: {
+            /**
+             * Format: int64
+             * @description Current version (optimistic concurrency)
+             */
+            version: number;
+            name?: string | null;
+            /** Format: int64 */
+            standardPriceXaf?: number | null;
+            cnpsCoPayPercentage?: number | null;
+            /** Format: int64 */
+            subsidizedPriceXaf?: number | null;
+            ledgerAccountCode?: string | null;
+            ledgerAccountName?: string | null;
+            isTaxExempt?: boolean | null;
+        };
+        TariffPrice: {
+            id: string;
+            /** @enum {string} */
+            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+            minsanteTariffCode: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            standardPriceXaf: number;
+            cnpsCoPayPercentage?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            subsidizedPriceXaf?: number;
+            ledgerAccountCode?: string;
+            ledgerAccountName?: string;
+            isTaxExempt?: boolean;
+            /** Format: date-time */
+            lastModifiedAt?: string;
+            lastModifiedBy?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        TariffPricePage: {
+            items: components["schemas"]["TariffPrice"][];
+            nextCursor?: string | null;
+        };
+        JournalEntryRequest: {
+            /** @enum {string} */
+            transactionType: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+            accountDebitCode: string;
+            accountDebitName: string;
+            accountCreditCode: string;
+            accountCreditName: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amountXaf: number;
+            /** @description Invoice, payment or tariff id */
+            referenceId: string;
+            description: string;
+        };
+        JournalEntry: {
+            id: string;
+            /** Format: date-time */
+            entryDate?: string;
+            /** @description JRN-YYYY-MM-NNN, per tenant and month from 1 */
+            voucherNumber: string;
+            /** @enum {string} */
+            transactionType: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+            accountDebitCode?: string;
+            accountDebitName?: string;
+            accountCreditCode?: string;
+            accountCreditName?: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amountXaf: number;
+            referenceId?: string;
+            description?: string;
+            /** @description The authenticated actor */
+            recordedBy?: string;
+        };
+        JournalEntryPage: {
+            items: components["schemas"]["JournalEntry"][];
+            nextCursor?: string | null;
+        };
         PregnancyRequest: {
             patientId: string;
             /** Format: date */
@@ -4360,6 +4580,92 @@ export interface components {
         BookingCancelRequest: {
             reason: string;
         };
+        AuditEntry: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description Position in the tenant's chain, starting at 1
+             */
+            sequence: number;
+            /** Format: date-time */
+            timestamp: string;
+            facilityId?: string | null;
+            /** @description Platform entries only */
+            facilityName?: string | null;
+            /** @description The authenticated actor; never client-supplied */
+            actorId: string;
+            actorRoles: string;
+            /**
+             * @description Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType
+             * @enum {string}
+             */
+            action: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+            entityId?: string | null;
+            details: string;
+            /** @enum {string} */
+            status: "success" | "failure";
+            /** @description entryHash of the previous entry (64 zeros for the first) */
+            previousHash: string;
+            /** @description SHA-256 over previousHash and the canonical entry content */
+            entryHash: string;
+        };
+        AuditEntryPage: {
+            items: components["schemas"]["AuditEntry"][];
+            nextCursor?: string | null;
+        };
+        AuditChainVerification: {
+            intact: boolean;
+            /** Format: int64 */
+            entries: number;
+            /** Format: int64 */
+            firstBrokenSequence?: number | null;
+            reason?: string | null;
+        };
+        NerScrubRequest: {
+            rawText: string;
+            patientNameHint?: string | null;
+            facilityId?: string | null;
+        };
+        NerScrubOutcome: {
+            /** Format: uuid */
+            auditId: string;
+            /** @description Stage-1 regex scrub of the input; the only text a model ever sees */
+            scrubbedInput: string;
+            /** @description Model output, re-scrubbed */
+            suggestion: string;
+            redactionCount: number;
+        };
+        AiDecisionRequest: {
+            /** @enum {string} */
+            decision: "ACCEPTED" | "REJECTED" | "EDITED";
+        };
+        AiDecision: {
+            /** Format: uuid */
+            id: string;
+            facilityId?: string | null;
+            actorId: string;
+            /** @description Configured model name (OPES_AI_MODEL) */
+            model: string;
+            /** @description SHA-256 of the scrubbed prompt; no text is stored */
+            requestHash: string;
+            redactionCount: number;
+            responseHash?: string | null;
+            /**
+             * @description One-way: PENDING_HUMAN_REVIEW to a final decision, recorded once
+             * @enum {string}
+             */
+            humanDecision: "PENDING_HUMAN_REVIEW" | "ACCEPTED" | "REJECTED" | "EDITED";
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiDecisionPage: {
+            items: components["schemas"]["AiDecision"][];
+            nextCursor?: string | null;
+        };
         ReconciliationEntityReport: {
             entity: string;
             source: number;
@@ -4458,6 +4764,12 @@ export interface components {
             /** Format: int64 */
             version?: number | null;
             detail?: string | null;
+        };
+        ApiFlags: {
+            /** @description api.<module> switches of the caller's own tenant, keyed by module name (patient_access, ...). false = off. */
+            flags: {
+                [key: string]: boolean;
+            };
         };
     };
     responses: {
@@ -5131,54 +5443,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listAuditLogEntries: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditLogEntryPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    getAuditLogEntry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditLogEntry"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
     listExportJobs: {
         parameters: {
             query?: {
@@ -5608,162 +5872,6 @@ export interface operations {
             };
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listNerScrubRequests: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NerScrubRequestPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createNerScrubRequest: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NerScrubRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NerScrubRequest"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getNerScrubRequest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NerScrubRequest"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateNerScrubRequest: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NerScrubRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NerScrubRequest"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listAiDecisions: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiDecisionPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    getAiDecision: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiDecision"];
-                };
-            };
-            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -7693,6 +7801,201 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listTariffPrices: {
+        parameters: {
+            query?: {
+                category?: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPricePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTariffPrice: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTariffPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateTariffPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffPriceUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listJournalEntries: {
+        parameters: {
+            query?: {
+                transactionType?: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordJournalEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listPregnancyRecords: {
         parameters: {
             query?: {
@@ -9213,6 +9516,267 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listAuditLogEntries: {
+        parameters: {
+            query?: {
+                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+                status?: "success" | "failure";
+                actorId?: string;
+                entityId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyAuditLogChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditChainVerification"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAuditLogEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntry"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPlatformAuditEntries: {
+        parameters: {
+            query?: {
+                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+                status?: "success" | "failure";
+                actorId?: string;
+                entityId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyPlatformAuditChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditChainVerification"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPlatformAuditEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntry"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestNerScrub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NerScrubRequest"];
+            };
+        };
+        responses: {
+            /** @description Suggestion awaiting human review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NerScrubOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAiDecisions: {
+        parameters: {
+            query?: {
+                humanDecision?: "PENDING_HUMAN_REVIEW" | "ACCEPTED" | "REJECTED" | "EDITED";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiDecisionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAiDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiDecision"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordAiDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     runOutpatientMigration: {
         parameters: {
             query?: never;
@@ -9336,6 +9900,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getApiFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Flags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFlags"];
+                };
             };
             default: components["responses"]["Problem"];
         };

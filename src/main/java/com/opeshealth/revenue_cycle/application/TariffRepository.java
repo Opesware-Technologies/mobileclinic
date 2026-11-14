@@ -1,0 +1,24 @@
+package com.opeshealth.revenue_cycle.application;
+
+import com.opeshealth.revenue_cycle.domain.Tariffs.*;
+import java.util.List;
+import java.util.Optional;
+
+/** Port for the tariff price list and journal; runs inside the service's tenant-scoped transaction. */
+public interface TariffRepository {
+    record Page<T>(List<T> items, String nextCursor) {}
+
+    /** Atomically returns the current value and increments it; initialises at {@code start}. */
+    long nextSequence(String tenantId, String name, int year, long start);
+
+    boolean tariffCodeExists(String tenantId, String tariffCode);
+    void insertTariff(String tenantId, TariffPrice t);
+    Optional<TariffPrice> findTariff(String tenantId, String id, boolean forUpdate);
+    /** Optimistic save: false when the stored version is not {@code before.version()}. */
+    boolean saveTariff(String tenantId, TariffPrice before, TariffPrice after);
+    Page<TariffPrice> tariffs(String tenantId, Category category, String cursor, int limit);
+
+    void insertEntry(String tenantId, JournalEntry e);
+    Optional<JournalEntry> findEntry(String tenantId, String id);
+    Page<JournalEntry> entries(String tenantId, TransactionType type, String cursor, int limit);
+}

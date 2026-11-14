@@ -29,6 +29,9 @@ import {
 } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { RemoteConsult } from './RemoteConsult.tsx';
+import { useModuleApi, useApiRead, problemMessage } from '../api/moduleSource';
+import { createEngagementApi } from '../api/engagementApi';
+import { collectAll } from '../api/apiCommon';
 
 interface ClinicianCommunicationProps {
   language: Language;
@@ -39,8 +42,22 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
   const [activeChannel, setActiveChannel] = useState<'general' | 'incidents'>('general');
   const [messageText, setMessageText] = useState('');
   const [chatSearch, setChatSearch] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>(() => offlineDb.getMessages('general'));
-  const [smsLogs, setSmsLogs] = useState<SmsLog[]>(() => offlineDb.getSmsLogs());
+  const [offlineMessages, setMessages] = useState<ChatMessage[]>(() => offlineDb.getMessages('general'));
+  const [offlineSmsLogs, setSmsLogs] = useState<SmsLog[]>(() => offlineDb.getSmsLogs());
+  // api.patient_engagement ON => typed client; OFF => old offline path untouched.
+  const api = useModuleApi('patient_engagement', createEngagementApi);
+  const chatRead = useApiRead(api, async (a) =>
+    (await collectAll((cursor) => a.listChatMessages({ channelId: activeChannel, cursor, limit: 200 }))).map((m): ChatMessage => ({
+      id: m.id, senderId: m.senderId, senderName: m.senderName, text: m.text, timestamp: m.timestamp, channelId: m.channelId,
+    })));
+  const smsRead = useApiRead(api, async (a) =>
+    (await collectAll((cursor) => a.listNotifications({ cursor, limit: 200 }))).map((n) => ({
+      id: n.id, patientId: n.patientId, phone: n.phone ?? '', message: n.message, type: n.type, status: n.status, timestamp: n.timestamp,
+    }) as unknown as SmsLog));
+  const messages = chatRead.items ?? offlineMessages;
+  const smsLogs = smsRead.items ?? offlineSmsLogs;
+  const [writeError, setWriteError] = useState<string | null>(null);
+  const readError = chatRead.loadError ?? smsRead.loadError;
   const [showSmsModal, setShowSmsModal] = useState(false);
   const [smsPatientId, setSmsPatientId] = useState('');
   const [smsPhone, setSmsPhone] = useState('+237 677-412-890');
@@ -61,9 +78,21 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!messageText.trim()) return;
+    if (api) {
+      try {
+        setWriteError(null);
+        // The server stamps the authenticated sender; no hard-coded user here.
+        await api.sendChatMessage({ channelId: activeChannel, text: messageText.trim() });
+        setMessageText('');
+        chatRead.reload();
+      } catch (err) {
+        setWriteError(problemMessage(err)); // text stays in the box; never written offline
+      }
+      return;
+    }
 
     offlineDb.sendMessage({
       senderId: 'u-1',
@@ -78,6 +107,12 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
   const handleSendSms = (e: React.FormEvent) => {
     e.preventDefault();
     if (!smsPhone.trim() || !smsMessage.trim()) return;
+    if (api) {
+      // Free-text SMS has no server contract: dispatch goes through approved templates only (queued, never delivered).
+      setWriteError('Free-text SMS is not available in server mode. Use a notification template (it is queued; delivery depends on the gateway).');
+      setShowSmsModal(false);
+      return;
+    }
 
     const created = offlineDb.logSms({
       patientId: smsPatientId || (patients[0]?.id ?? 'pat-1'),
@@ -150,6 +185,15 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
           </div>
         )}
       </div>
+
+      {readError && (
+        <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+          Could not load messages from the server: {readError}. Showing the offline copy.
+        </div>
+      )}
+      {writeError && (
+        <div role="alert" className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>
+      )}
 
       {activeTab === 'teleconsult' ? (
         <div className="flex-1">
