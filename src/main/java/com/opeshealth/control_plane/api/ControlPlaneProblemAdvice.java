@@ -17,6 +17,7 @@ public class ControlPlaneProblemAdvice {
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
             case CONFLICT -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
+            case PRICE_BAND -> HttpStatus.UNPROCESSABLE_ENTITY;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

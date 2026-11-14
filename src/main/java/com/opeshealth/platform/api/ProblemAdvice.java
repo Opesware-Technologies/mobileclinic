@@ -1,6 +1,7 @@
 package com.opeshealth.platform.api;
 
 import com.opeshealth.platform.application.DocumentStoreException;
+import com.opeshealth.platform.application.EntitlementExceededException;
 import com.opeshealth.platform.application.TenantContextMissingException;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,18 @@ public class ProblemAdvice {
     ProblemDetail noTenant(TenantContextMissingException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "no verified tenant context");
         p.setTitle("TENANT_CONTEXT_MISSING");
+        return p;
+    }
+
+    /** Plan limit reached (beds, active staff users): 409 with machine-readable resource/limit/current. Only raised when the owner configured a limit. */
+    @ExceptionHandler(EntitlementExceededException.class)
+    ProblemDetail entitlement(EntitlementExceededException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        p.setType(URI.create("https://opeshealth.example/problems/entitlement-limit-exceeded"));
+        p.setTitle("ENTITLEMENT_LIMIT_EXCEEDED");
+        p.setProperty("resource", e.resource());
+        p.setProperty("limit", e.limit());
+        p.setProperty("current", e.current());
         return p;
     }
 }

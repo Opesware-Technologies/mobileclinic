@@ -1,7 +1,7 @@
 package com.opeshealth.control_plane.application;
 
 public class ControlPlaneException extends RuntimeException {
-    public enum Kind { NOT_FOUND, FORBIDDEN, INVALID, CONFLICT }
+    public enum Kind { NOT_FOUND, FORBIDDEN, INVALID, CONFLICT, PRICE_BAND }
 
     private final Kind kind;
 

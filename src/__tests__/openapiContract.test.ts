@@ -27,7 +27,7 @@ describe("OpenAPI v1 contract", () => {
   });
   it("lists are cursor-paginated", () => {
     for (const [p, v] of Object.entries<any>(spec.paths)) {
-      if (v.get && !/\}$/.test(p) && p !== "/api/v1/sync/pull" && p !== "/api/v1/platform/api-flags" && p !== "/api/v1/platform/identity/me" && p !== "/api/v1/platform/webhooks/event-types" && p !== "/api/v1/platform/control-plane/metrics" && p !== "/api/v1/platform/control-plane/plans" && !/^\/api\/v1\/platform\/control-plane\/tenants\/\{id\}\/api-flags$/.test(p) &&!p.startsWith("/api/v1/platform/roles") && !p.startsWith("/api/v1/platform/user-memberships")) { // single-object or fixed-small-set reads, not lists: api-flags, webhook event types, control-plane metrics/plans, role catalogue (D143)
+      if (v.get && !/\}$/.test(p) && p !== "/api/v1/sync/pull" && p !== "/api/v1/platform/api-flags" && p !== "/api/v1/platform/identity/me" && p !== "/api/v1/platform/webhooks/event-types" && p !== "/api/v1/platform/control-plane/metrics" && p !== "/api/v1/platform/control-plane/plans" && !/^\/api\/v1\/platform\/control-plane\/(pricing-settings|tenants\/\{id\}\/(health|invoice-preview))$/.test(p) && !/^\/api\/v1\/platform\/control-plane\/tenants\/\{id\}\/api-flags$/.test(p) &&!p.startsWith("/api/v1/platform/roles") && !p.startsWith("/api/v1/platform/user-memberships")) { // single-object or fixed-small-set reads, not lists: api-flags, webhook event types, control-plane metrics/plans/pricing-settings/tenant health/invoice preview (D368), role catalogue (D143)
         expect(v.get.parameters.map((x: any) => x.$ref)).toContain("#/components/parameters/Cursor");
       }
     }

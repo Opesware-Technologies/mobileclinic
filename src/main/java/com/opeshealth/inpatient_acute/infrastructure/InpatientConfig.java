@@ -22,6 +22,9 @@ public class InpatientConfig {
     /** Tenant audit trail every service built here writes to (D250). */
     @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
 
+    /** Plan limits of the calling tenant (D360-D369). */
+    @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.EntitlementLimits entitlementLimits;
+
     @Bean @ConditionalOnMissingBean Clock inpatientClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys inpatientIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean InpatientRepository inpatientRepository(JdbcTemplate jdbc) { return new JdbcInpatientRepository(jdbc); }
@@ -30,7 +33,7 @@ public class InpatientConfig {
 
     @Bean
     InpatientService inpatientService(TenantScopedTransactions tx, InpatientRepository repo, @Qualifier("inpatientPatientDirectory") PatientDirectory dir, InpatientEvents events, IdempotencyKeys idem, Clock clock) {
-        return new InpatientService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+        return new InpatientService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withEntitlements(entitlementLimits);
     }
 
     @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)

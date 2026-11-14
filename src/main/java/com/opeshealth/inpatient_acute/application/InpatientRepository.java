@@ -14,6 +14,8 @@ public interface InpatientRepository {
     Page<Ward> wards(String tenantId, Set<String> facilityScope, String cursor, int limit);
 
     void insertBed(String tenantId, Bed b);
+    /** Number of beds of the tenant (plan limit check, D360-D369). */
+    long countBeds(String tenantId);
     Optional<Bed> findBed(String tenantId, String id, boolean forUpdate);
     boolean saveBed(String tenantId, Bed before, Bed after);
     Page<Bed> beds(String tenantId, String wardId, BedStatus status, Set<String> facilityScope, String cursor, int limit);

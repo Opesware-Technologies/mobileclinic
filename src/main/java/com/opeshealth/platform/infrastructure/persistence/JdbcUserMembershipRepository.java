@@ -43,6 +43,12 @@ public class JdbcUserMembershipRepository implements UserMembershipRepository {
     public List<Membership> list(int limit) { return jdbc.query("select " + COLS + " from platform.user_memberships order by subject_id limit ?", MAP, limit); }
 
     @Override
+    public long countActive() {
+        Long n = jdbc.queryForObject("select count(*) from platform.user_memberships where tenant_id = platform.current_tenant_id() and status = 'active'", Long.class);
+        return n == null ? 0 : n;
+    }
+
+    @Override
     public boolean update(Membership before, String displayName, String status, List<String> facilityIds, Instant now, String by) {
         return jdbc.update("update platform.user_memberships set display_name = ?, status = ?, facility_ids = ?::text[], version = version + 1, updated_at = ?, updated_by = ? where subject_id = ? and version = ?",
                 displayName, status, toArray(facilityIds), Timestamp.from(now), by, before.subjectId(), before.version()) > 0;

@@ -3,6 +3,7 @@ package com.opeshealth.control_plane.infrastructure;
 import com.opeshealth.control_plane.application.ControlPlaneRepository;
 import com.opeshealth.control_plane.domain.ControlPlane.Metrics;
 import com.opeshealth.control_plane.domain.ControlPlane.Session;
+import com.opeshealth.control_plane.domain.Pricing;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -117,5 +118,57 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
     public boolean endImpersonation(String sessionId, Instant at) {
         Integer n = jdbc.queryForObject("select platform.cp_end_impersonation(?::uuid, ?::timestamptz)", Integer.class, sessionId, Timestamp.from(at));
         return n != null && n > 0;
+    }
+
+    // ---- pricing, entitlements, trial (V1791) -------------------------------------------------------------------------------------
+    @Override
+    public PricingRow pricing() {
+        return jdbc.queryForObject("select min_fee, max_fee, quarterly_pct, annual_pct, trial_months, updated_at, updated_by from platform.cp_get_pricing()",
+                (rs, i) -> new PricingRow(new Pricing.Settings(rs.getLong(1), rs.getLong(2), rs.getInt(3), rs.getInt(4), rs.getInt(5)), instant(rs, "updated_at"), rs.getString(7)));
+    }
+
+    @Override
+    public void setPricing(Pricing.Settings s) {
+        jdbc.queryForObject("select platform.cp_set_pricing(?, ?, ?, ?, ?)", Integer.class, s.minMonthlyFeeXaf(), s.maxMonthlyFeeXaf(), s.quarterlyDiscountPct(), s.annualDiscountPct(), s.trialMonths());
+    }
+
+    @Override
+    public List<PlanDetail> planDetails() {
+        return jdbc.query("select plan_id, display_name, monthly_fee_xaf, max_beds, max_active_staff_users, max_facilities, api_modules from platform.cp_list_plan_details()",
+                (rs, i) -> new PlanDetail(rs.getString("plan_id"), rs.getString("display_name"), rs.getObject("monthly_fee_xaf") == null ? null : rs.getLong("monthly_fee_xaf"),
+                        rs.getObject("max_beds") == null ? null : rs.getInt("max_beds"), rs.getObject("max_active_staff_users") == null ? null : rs.getInt("max_active_staff_users"),
+                        rs.getObject("max_facilities") == null ? null : rs.getInt("max_facilities"), list(rs, "api_modules")));
+    }
+
+    @Override
+    public boolean setEntitlements(String planId, Pricing.Entitlements e) {
+        Integer n = jdbc.execute((java.sql.Connection c) -> {
+            try (var ps = c.prepareStatement("select platform.cp_set_plan_entitlements(?, ?, ?, ?, ?)")) {
+                ps.setString(1, planId);
+                ps.setObject(2, e.maxBeds());
+                ps.setObject(3, e.maxActiveStaffUsers());
+                ps.setObject(4, e.maxFacilities());
+                ps.setArray(5, c.createArrayOf("text", e.apiModules().toArray()));
+                try (var rs = ps.executeQuery()) { rs.next(); return rs.getInt(1); }
+            }
+        });
+        return n != null && n > 0;
+    }
+
+    @Override
+    public boolean setTrial(String tenantId, Instant start, Instant end) {
+        Integer n = jdbc.queryForObject("select platform.cp_set_trial(?, ?::timestamptz, ?::timestamptz)", Integer.class, tenantId, Timestamp.from(start), Timestamp.from(end));
+        return n != null && n > 0;
+    }
+
+    @Override
+    public Optional<TrialRow> trial(String tenantId) {
+        return jdbc.query("select status, trial_started_at, trial_ends_at from platform.cp_get_trial(?)", (rs, i) -> new TrialRow(rs.getString(1), instant(rs, "trial_started_at"), instant(rs, "trial_ends_at")), tenantId)
+                .stream().findFirst();
+    }
+
+    @Override
+    public void enableFlags(String tenantId, List<String> modules) {
+        for (String m : modules) jdbc.query("select * from platform.cp_set_tenant_flag(?, ?, true)", rs -> { }, tenantId, m);
     }
 }
