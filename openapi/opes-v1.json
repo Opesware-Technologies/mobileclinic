@@ -8925,6 +8925,145 @@
         "summary": "retireDeidPipeline"
       }
     },
+    "/api/v1/research-ctms/deid-exports": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "listDeidExports",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of RESEARCH_DEID_EXPORT. Only jobs whose facilities the caller may access.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "running",
+                "completed",
+                "failed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidExportJobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDeidExports"
+      },
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "createDeidExport",
+        "x-opes-product": "de-identified-research-data",
+        "description": "CLINICAL-RISK. Runs the de-identification, consent gate, k-anonymity and residual-identifier scan in one transaction and records the payload artefact and its checksum. Never transmits or releases data. A gate that fails after acceptance leaves a failed job with a code and stores no payload.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeidExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created (completed or failed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidExportJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDeidExport"
+      }
+    },
+    "/api/v1/research-ctms/deid-exports/{id}": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "getDeidExport",
+        "x-opes-product": "de-identified-research-data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidExportJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDeidExport"
+      }
+    },
     "/api/v1/workforce/staff-shifts": {
       "get": {
         "tags": [
@@ -11004,6 +11143,675 @@
           }
         },
         "summary": "runEngagementMigration"
+      }
+    },
+    "/api/v1/patient-access/duplicate-candidates": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listDuplicateCandidates",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Read only. admin|clinician. Only pairs where BOTH patients are inside the caller's facility scope; unarchived patients only.",
+        "responses": {
+          "200": {
+            "description": "Page of candidate pairs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateCandidatePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDuplicateCandidates"
+      }
+    },
+    "/api/v1/patient-access/merge-requests": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listMergeRequests",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_review",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequestPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMergeRequests"
+      },
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "requestPatientMerge",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequestInput"
+              }
+            }
+          }
+        },
+        "description": "Records a pending_review request for a matching pair (re-verified server-side). No data is merged. Idempotent by Idempotency-Key; one request per pair.",
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestPatientMerge"
+      }
+    },
+    "/api/v1/patient-access/merge-requests/{id}": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getMergeRequest",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMergeRequest"
+      }
+    },
+    "/api/v1/patient-access/merge-requests/{id}/decision": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "decideMergeRequest",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeDecisionInput"
+              }
+            }
+          }
+        },
+        "description": "Admin only; never the requester (separation of duties). Records the decision; merge execution is an owner decision and is not implemented.",
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decideMergeRequest"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTenants",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Cross-tenant registry.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenantPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTenants"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "provisionCpTenant",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates tenant, first facility, profile and subscription in one transaction; audited (FACILITY_PROVISIONED).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpProvisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Provisioned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "provisionCpTenant"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpTenant",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenant"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpTenant"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/subscription": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "changeCpSubscription",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Status change audited as STATUS_TOGGLED, plan/fee/cycle as SUBSCRIPTION_CHANGE. Replaces the TypeScript hard delete with the final 'deprovisioned' status.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpSubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "changeCpSubscription"
+      }
+    },
+    "/api/v1/platform/control-plane/plans": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpPlans",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. ",
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpPlan"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpPlans"
+      }
+    },
+    "/api/v1/platform/control-plane/plans/{id}/price": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setCpPlanPrice",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpPlanPriceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setCpPlanPrice"
+      }
+    },
+    "/api/v1/platform/control-plane/metrics": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpMetrics",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. ",
+        "responses": {
+          "200": {
+            "description": "Metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpMetrics"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpMetrics"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/impersonations": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "startCpImpersonation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Reason required, time-boxed. Writes the platform audit chain (CLINICAL_ACCESS) and the target tenant's own chain (IMPERSONATE_TENANT) before returning; the grant is not yet honoured by the request filter (owner decision).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpImpersonationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpImpersonationGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "startCpImpersonation"
+      }
+    },
+    "/api/v1/platform/control-plane/impersonations/{id}/end": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "endCpImpersonation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Idempotent; only the administrator who started it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ended"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "endCpImpersonation"
       }
     },
     "/api/v1/sync/push": {
@@ -20095,6 +20903,275 @@
           }
         }
       },
+      "DeidExportRequest": {
+        "type": "object",
+        "required": [
+          "pipelineId",
+          "irbProtocol",
+          "intendedUse",
+          "kAnonymityThreshold",
+          "facilityIds"
+        ],
+        "properties": {
+          "pipelineId": {
+            "type": "string",
+            "description": "A live (not retired) de-identification pipeline; every standard rule must be on. Its version is recorded on the job."
+          },
+          "irbProtocol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Required; there is no default protocol (TypeScript silently used IRB-2026-MINSANTE-084)"
+          },
+          "intendedUse": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "kAnonymityThreshold": {
+            "type": "integer",
+            "minimum": 5,
+            "description": "Required, at least 5; there is no default"
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "More than one facility needs a research role; then only facilities with an active licensing agreement (consent) are included and the rest are listed as excluded."
+          }
+        }
+      },
+      "DeidExportArtefact": {
+        "type": "object",
+        "required": [
+          "filename",
+          "mimeType",
+          "recordCount",
+          "sourceRecordCount",
+          "removedByKAnonymity",
+          "recordsByFacility",
+          "checksumSha256",
+          "byteSize",
+          "zeroPhiAttested",
+          "residualPhiHits",
+          "certificateId",
+          "certificateStatus",
+          "scrubbingLogId",
+          "createdAt"
+        ],
+        "description": "The payload artefact RECORD. The payload itself is never returned and there is no download or release route (owner decision).",
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "recordCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Records actually in the payload (attested; the database re-checks it against the payload)"
+          },
+          "sourceRecordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "removedByKAnonymity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordsByFacility": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Adds up to recordCount"
+          },
+          "checksumSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "byteSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "zeroPhiAttested": {
+            "type": "boolean",
+            "description": "True only when the residual identifier scan found nothing"
+          },
+          "residualPhiHits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "certificateId": {
+            "type": "string"
+          },
+          "certificateStatus": {
+            "type": "string",
+            "enum": [
+              "COMPLIANT_ZERO_PHI",
+              "NOT_ATTESTED"
+            ]
+          },
+          "scrubbingLogId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DeidExportJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "pipelineId",
+          "pipelineVersion",
+          "irbProtocol",
+          "intendedUse",
+          "kAnonymityThreshold",
+          "requestedFacilityIds",
+          "includedFacilityIds",
+          "excludedFacilityIds",
+          "crossFacility",
+          "requestedBy",
+          "requestedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "pipelineId": {
+            "type": "string"
+          },
+          "pipelineVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "irbProtocol": {
+            "type": "string"
+          },
+          "intendedUse": {
+            "type": "string"
+          },
+          "kAnonymityThreshold": {
+            "type": "integer"
+          },
+          "requestedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "includedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "crossFacility": {
+            "type": "boolean"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "NO_ELIGIBLE_FACILITY",
+              "NO_RECORDS",
+              "K_ANONYMITY_REMOVED_ALL",
+              "PHI_RESIDUAL_DETECTED",
+              "RULE_BUDGET_EXCEEDED"
+            ]
+          },
+          "errorMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artefact": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DeidExportArtefact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present on a completed job (not in list pages)"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DeidExportJobPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeidExportJob"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "StaffShiftRequest": {
         "type": "object",
         "required": [
@@ -21630,6 +22707,676 @@
           "facilityId": {
             "type": "string",
             "description": "Facility the exported browser data belongs to"
+          }
+        }
+      },
+      "DuplicateSide": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "clinicNumber",
+          "fullName"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clinicNumber": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        }
+      },
+      "DuplicateCandidate": {
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "matchedFields"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "b": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "matchedFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "nationalHealthId",
+                "phone"
+              ]
+            },
+            "description": "Exact-equality rule ported from offlineSqlEngine.importMpiPatientToLocal; no score, no threshold"
+          }
+        }
+      },
+      "DuplicateCandidatePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateCandidate"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MergeRequestInput": {
+        "type": "object",
+        "required": [
+          "patientIdA",
+          "patientIdB",
+          "reason"
+        ],
+        "properties": {
+          "patientIdA": {
+            "type": "string"
+          },
+          "patientIdB": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "MergeDecisionInput": {
+        "type": "object",
+        "required": [
+          "decision",
+          "note"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "MergeRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "a",
+          "b",
+          "matchedFields",
+          "reason",
+          "requestedBy",
+          "requestedAt",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "a": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "b": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "matchedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_review",
+              "approved",
+              "rejected"
+            ],
+            "description": "A decision is a record only: no patient data is merged or moved"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MergeRequestPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeRequest"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CpTenant": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "displayName",
+          "demo",
+          "facilityIds"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "suspended",
+              "pending",
+              "trial",
+              "past_due",
+              "deprovisioned",
+              null
+            ]
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Whole XAF"
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "annual",
+              null
+            ]
+          },
+          "legalEntity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minsanteCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "district": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bedCapacity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "activeModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CpTenantPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpTenant"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CpProvisionRequest": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "displayName",
+          "minsanteCode",
+          "category",
+          "region",
+          "district",
+          "address",
+          "adminEmail",
+          "adminName",
+          "bedCapacity",
+          "planId"
+        ],
+        "description": "No password is accepted or stored: the facility administrator identity is created in the identity provider. Tenant feature flags start OFF.",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{2,62}$"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "facilityId": {
+            "type": "string",
+            "description": "Default 'main'"
+          },
+          "facilityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityLevel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legalEntity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minsanteCode": {
+            "type": "string",
+            "description": "Unique (case-insensitive)"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "National Referral",
+              "Regional Hospital",
+              "District Hospital",
+              "Sub-Divisional (CMA)",
+              "Integrated Health Centre (CSI)",
+              "Mobile Outreach Fleet",
+              "Faith-Based Mission"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "directorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "directorEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "directorPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "adminEmail": {
+            "type": "string"
+          },
+          "adminName": {
+            "type": "string"
+          },
+          "bedCapacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "planId": {
+            "type": "string"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "trial",
+              "pending",
+              null
+            ]
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF. Required unless the plan has a configured price (no silent default)"
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "annual",
+              null
+            ]
+          }
+        }
+      },
+      "CpSubscriptionRequest": {
+        "type": "object",
+        "description": "At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept).",
+        "properties": {
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "suspended",
+              "pending",
+              "trial",
+              "past_due",
+              "deprovisioned",
+              null
+            ]
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "annual",
+              null
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "CpPlan": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "null = not configured (owner decision); no price is shipped"
+          }
+        }
+      },
+      "CpPlanPriceRequest": {
+        "type": "object",
+        "required": [
+          "monthlyFeeXaf"
+        ],
+        "properties": {
+          "monthlyFeeXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "CpMetrics": {
+        "type": "object",
+        "required": [
+          "totalHospitals",
+          "activeHospitals",
+          "trialHospitals",
+          "pastDueHospitals",
+          "totalBeds",
+          "totalMrrXaf"
+        ],
+        "description": "Port of getPlatformMetrics for stored fields; like TypeScript the fee total sums every non-deprovisioned tenant whatever its status (owner decision).",
+        "properties": {
+          "totalHospitals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activeHospitals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trialHospitals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pastDueHospitals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalBeds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalMrrXaf": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CpImpersonationRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 300,
+            "description": "Required"
+          },
+          "ttlMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Placeholder default 30, maximum 120; larger values are rejected, never clamped"
+          }
+        }
+      },
+      "CpImpersonationGrant": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "tenantId",
+          "startedAt",
+          "expiresAt",
+          "grantedRoles"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grantedRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

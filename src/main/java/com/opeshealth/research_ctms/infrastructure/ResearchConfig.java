@@ -1,12 +1,15 @@
 package com.opeshealth.research_ctms.infrastructure;
 
+import com.opeshealth.patient_access.application.PatientService;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.research_ctms.application.ExportService;
 import com.opeshealth.research_ctms.application.InKindCatalog;
 import com.opeshealth.research_ctms.application.ResearchEvents;
 import com.opeshealth.research_ctms.application.ResearchRepository;
 import com.opeshealth.research_ctms.application.ResearchService;
+import com.opeshealth.research_ctms.domain.ExportJobs;
 import java.time.Clock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,4 +28,11 @@ public class ResearchConfig {
 
     @Bean
     ResearchService researchService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idem, InKindCatalog catalog, Clock clock) { return new ResearchService(tx, repo, events, idem, catalog, clock); }
+
+    @Bean ExportService.ExportSource researchExportSource(PatientService patients) { return new PatientAccessExportSource(patients); }
+    /** The release step is a disabled port (owner decision): this is the only bean of that type. */
+    @Bean ExportJobs.ReleasePort exportRelease() { return new DisabledExportRelease(); }
+
+    @Bean
+    ExportService exportService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idem, ExportService.ExportSource source, Clock clock) { return new ExportService(tx, repo, events, idem, source, clock); }
 }

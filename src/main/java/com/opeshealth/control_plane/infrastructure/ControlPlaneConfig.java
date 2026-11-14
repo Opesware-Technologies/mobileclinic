@@ -1,0 +1,40 @@
+package com.opeshealth.control_plane.infrastructure;
+
+import com.opeshealth.control_plane.application.ControlPlaneRepository;
+import com.opeshealth.control_plane.application.ControlPlaneService;
+import com.opeshealth.control_plane.domain.ControlPlane.ImpersonationPolicy;
+import com.opeshealth.governance.application.AuditTrail;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import java.time.Clock;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@Configuration
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class ControlPlaneConfig {
+    @Bean @ConditionalOnMissingBean Clock controlPlaneClock() { return Clock.systemUTC(); }
+
+    @Bean ControlPlaneRepository controlPlaneRepository(JdbcTemplate jdbc) { return new JdbcControlPlaneRepository(jdbc); }
+
+    /** All four values are placeholders awaiting an owner decision (docs/CLINICAL_REVIEW_TODO.md). */
+    @Bean
+    ImpersonationPolicy impersonationPolicy(@Value("${opes.control-plane.impersonation.min-reason-length:10}") int minReason,
+                                            @Value("${opes.control-plane.impersonation.default-minutes:30}") int defMinutes,
+                                            @Value("${opes.control-plane.impersonation.max-minutes:120}") int maxMinutes,
+                                            @Value("${opes.control-plane.impersonation.granted-roles:admin}") String roles) {
+        Set<String> granted = Arrays.stream(roles.split(",")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toSet());
+        return new ImpersonationPolicy(minReason, defMinutes, maxMinutes, granted);
+    }
+
+    @Bean
+    ControlPlaneService controlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy) {
+        return new ControlPlaneService(tx, repo, audit, clock, policy);
+    }
+}

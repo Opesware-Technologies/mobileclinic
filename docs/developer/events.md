@@ -85,6 +85,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.appointment.updated` | appointment | 1 |
 | `patient_access.insurance_policy.enrolled` | insurance_policy | 1 |
 | `patient_access.insurance_policy.verified` | insurance_policy | 1 |
+| `patient_access.merge_request.created` | merge_request | 1 |
+| `patient_access.merge_request.decided` | merge_request | 1 |
 | `patient_access.migration.completed` | migration | 1 |
 | `patient_access.numbering.updated` | numbering | 1 |
 | `patient_access.patient.archived` | patient | 1 |
@@ -117,6 +119,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `research_ctms.export-job.created` | export-job | 1 |
 | `research_ctms.export-job.updated` | export-job | 1 |
+| `research_ctms.export_job.completed` | export_job | 1 |
+| `research_ctms.export_job.failed` | export_job | 1 |
 | `research_ctms.licence.accrued` | licensing_agreement | 1 |
 | `research_ctms.licence.cash_payout_recorded` | licensing_agreement | 1 |
 | `research_ctms.licence.created` | licensing_agreement | 1 |

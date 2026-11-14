@@ -28,6 +28,7 @@ import {
   Globe2,
 } from 'lucide-react';
 import { Language, PublicHealthAlert } from '../types/index.ts';
+import { useWardReads } from '../api/overviewReadSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { translations } from '../i18n/translations.ts';
 
@@ -48,8 +49,10 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
   // Gather Data
   const encounters = offlineDb.getEncounters();
   const shifts = offlineDb.getStaffShifts();
-  const wards = offlineDb.getWards();
-  const beds = offlineDb.getBeds();
+  // api.inpatient_acute ON => server ward/bed board (D153); OFF => offlineDb exactly as before.
+  const remoteWards = useWardReads();
+  const wards = remoteWards.data?.wards ?? offlineDb.getWards();
+  const beds = remoteWards.data?.beds ?? offlineDb.getBeds();
   const alerts = offlineDb.getPublicHealthAlerts();
   const preconsultQueue = offlineDb.getPreconsultQueue();
 
@@ -72,6 +75,11 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {remoteWards.loadError && (
+        <div role="alert" className="mx-4 my-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Server ward board unavailable ({remoteWards.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div>
