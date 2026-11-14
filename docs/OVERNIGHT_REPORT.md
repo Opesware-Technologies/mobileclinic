@@ -1,3 +1,4 @@
+7D-1: patient duplicate candidates + merge-request review (record only, no merge) (D220-D221).
 7C-2: research de-identified export screen, counts + checksum only (D198-D199).
 7C-1: legacy data import screen with mandatory dry run (D195-D197); no sync review-queue API exists.
 # SESSION UPDATE (6G, 2026-11-14): end-to-end smoke suite on `agent/6g-e2e-smoke` (D175-D179): whole app boots on PostgreSQL as the app role and runs the clinical, inpatient, sync, API-key, webhook and importer scenarios plus a flag-off sweep over every module-tagged OpenAPI operation. Found and fixed: app could not start with the REST API ON (duplicate bean names + ambiguous preconsults route), sync follow_up 500 on empty payload, stock-summaries gate order. Recorded: legacy package cannot run on PostgreSQL, 14 sync handlers ignore the module flag, clinical modules write no audit trail.
