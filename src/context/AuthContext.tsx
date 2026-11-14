@@ -12,6 +12,7 @@ import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { biometricService } from '../services/biometricService.ts';
 import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/firebase.ts';
+import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
 
 interface AuthContextType {
   currentUser: UserAccount | null;
@@ -146,6 +147,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
     return firebaseIdToken;
   };
+
+  // Typed Spring Boot client wiring (Pass 4). Does nothing unless VITE_OPES_API_BASE_URL is set; every api.<module> flag stays OFF otherwise.
+  const tokenGetterRef = React.useRef(getFirebaseIdToken);
+  tokenGetterRef.current = getFirebaseIdToken;
+  useEffect(() => {
+    configureApiRuntime({ baseUrl: apiBaseUrlFromEnv(), getToken: () => tokenGetterRef.current() });
+    return () => configureApiRuntime(null);
+  }, []);
 
   const logout = () => {
     offlineDb.logout();
