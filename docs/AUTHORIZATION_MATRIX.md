@@ -251,6 +251,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/catalogue-items/import` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/catalogue-items/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/catalogue-items/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/gateway-logs` | billing-payments | api.revenue_cycle | saas_admin, admin | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/gateway-logs` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/invoices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
@@ -268,6 +270,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/revenue-cycle/payer-conventions` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/payer-conventions` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/payer-conventions/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/payment-gateways` | billing-payments | api.revenue_cycle | saas_admin, admin | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/payment-gateways` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/payment-gateways/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin | scope billing-payments:read |  |
+| `PUT /api/v1/revenue-cycle/payment-gateways/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/payment-gateways/{id}/ping` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/payments` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/payments/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/tariff-migrations` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
@@ -306,10 +313,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 288
-- research_officer: 17 of 288
-- admin: 261 of 288
-- clinician: 142 of 288
-- patient: 4 of 288
-- fhir_partner: 4 of 288
-- platform_admin: 22 of 288
+- saas_admin: 96 of 295
+- research_officer: 17 of 295
+- admin: 268 of 295
+- clinician: 142 of 295
+- patient: 4 of 295
+- fhir_partner: 4 of 295
+- platform_admin: 22 of 295

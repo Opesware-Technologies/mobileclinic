@@ -178,3 +178,4 @@ Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity
 6I: platform_admin added to the Keycloak role mapping (no other role widened) and tenant api.<module> flag set/clear/read in the control plane (D200-D204); docs/PLATFORM_FLAG_ADMIN.md.
 9D: deployment pack (CI full + manual build-image workflows, staging-smoke, INFRA_REVIEW, RELEASE_AND_ROLLBACK, DEPLOY_DAY_CHECKLIST) on `agent/9d-deployment-pack` (D320-D323); nothing deployed.
 9B: database performance and index review (D300-D303): synthetic-volume EXPLAIN guard (DbPerformanceTest), 15 additive indexes in 6 modules, outbox cursor reads 45 ms to 0.1 ms on 200,000 rows; docs/DB_PERFORMANCE.md.
+10A: billing remainders: TS has no void/refund/credit-note/co-pay split/denial logic (mapped, not invented); ported gateway configs (secret REFERENCES only), append-only masked gateway log and a fail-closed ping port (D400-D406, docs/BILLING_REMAINDERS_MAP.md).

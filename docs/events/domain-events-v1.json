@@ -333,6 +333,26 @@
         "eventType": "revenue_cycle.cash_migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.created",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.updated",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.pinged",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway_log.recorded",
+        "aggregateType": "gateway_log",
+        "schemaVersion": 1
       }
     ],
     "hospital_operations": [

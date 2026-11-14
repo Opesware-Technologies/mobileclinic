@@ -142,6 +142,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `revenue_cycle.cash_migration.completed` | migration_run | 1 |
 | `revenue_cycle.charge.posted` | invoice | 1 |
 | `revenue_cycle.convention.registered` | payer_convention | 1 |
+| `revenue_cycle.gateway.created` | payment_gateway | 1 |
+| `revenue_cycle.gateway.pinged` | payment_gateway | 1 |
+| `revenue_cycle.gateway.updated` | payment_gateway | 1 |
+| `revenue_cycle.gateway_log.recorded` | gateway_log | 1 |
 | `revenue_cycle.invoice.issued` | invoice | 1 |
 | `revenue_cycle.journal.recorded` | journal_entry | 1 |
 | `revenue_cycle.migration.completed` | migration_run | 1 |
