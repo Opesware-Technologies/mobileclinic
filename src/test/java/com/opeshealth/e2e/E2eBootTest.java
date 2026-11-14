@@ -13,7 +13,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 /** The whole module set boots against PostgreSQL as the app role with the REST API ON: no bean-name clash, no ambiguous route. */
 class E2eBootTest extends E2eBase {
     @Autowired ApplicationContext ctx;
-    @Autowired RequestMappingHandlerMapping mappings;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings;
 
     @Test
     void boots() {
