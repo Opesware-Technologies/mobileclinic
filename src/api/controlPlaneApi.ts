@@ -18,6 +18,9 @@ export type CpPlanPriceRequest = S['CpPlanPriceRequest'];
 export type CpMetrics = S['CpMetrics'];
 export type CpImpersonationRequest = S['CpImpersonationRequest'];
 export type CpImpersonationGrant = S['CpImpersonationGrant'];
+export type CpTenantFlags = S['CpTenantFlags'];
+export type CpFlagState = S['CpFlagState'];
+export type CpFlagResult = S['CpFlagResult'];
 
 export function createControlPlaneApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/platform/control-plane');
@@ -31,5 +34,13 @@ export function createControlPlaneApi(client: Client) {
     getMetrics: () => m.get<CpMetrics>('/metrics'),
     startImpersonation: (tenantId: string, input: CpImpersonationRequest) => m.post<CpImpersonationGrant>(`/tenants/${enc(tenantId)}/impersonations`, input),
     endImpersonation: (sessionId: string) => m.post<unknown>(`/impersonations/${enc(sessionId)}/end`),
+    /** D273: one tenant's api.<module> flags (fixed module list). */
+    getTenantFlags: (tenantId: string) => m.get<CpTenantFlags>(`/tenants/${enc(tenantId)}/api-flags`),
+    /** Sets a flag; audited server-side. Idempotency-Key required (reuse it on retry). */
+    setTenantFlag: (tenantId: string, module: string, enabled: boolean, key: string) =>
+      client.call<CpFlagResult>('PUT', `/api/v1/platform/control-plane/tenants/${enc(tenantId)}/api-flags/${enc(module)}`, { enabled }, { 'Idempotency-Key': key }),
+    /** Clears the flag back to the default OFF; audited. Idempotency-Key required. */
+    clearTenantFlag: (tenantId: string, module: string, key: string) =>
+      client.call<CpFlagResult>('DELETE', `/api/v1/platform/control-plane/tenants/${enc(tenantId)}/api-flags/${enc(module)}`, undefined, { 'Idempotency-Key': key }),
   };
 }

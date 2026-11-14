@@ -29,6 +29,15 @@ public class ResearchConfig {
     @Bean
     ResearchService researchService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idem, InKindCatalog catalog, Clock clock) { return new ResearchService(tx, repo, events, idem, catalog, clock); }
 
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns researchMigrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.research_ctms.application.ResearchMigrationService researchMigrationService(TenantScopedTransactions tx, ResearchRepository repo, InKindCatalog catalog, ResearchEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.research_ctms.application.ResearchMigrationService(tx, repo, catalog, events, runs, clock);
+    }
+
     @Bean ExportService.ExportSource researchExportSource(PatientService patients) { return new PatientAccessExportSource(patients); }
     /** The release step is a disabled port (owner decision): this is the only bean of that type. */
     @Bean ExportJobs.ReleasePort exportRelease() { return new DisabledExportRelease(); }

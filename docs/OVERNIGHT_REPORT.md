@@ -1,3 +1,6 @@
+7G: clinic training guides (EN/FR) + synthetic screenshots; switch-plan audit made reproducible (D280-D282).
+7F-3: Firebase ID-token seam behind VITE_OPES_API_AUTH_MODE (D264-D266).
+7F-2: tenant flags panel (read/set/clear one flag with confirmation, audited) (D273-D274).
 7F: Chromium smoke suite (npm run e2e:browser, 8 scenarios, flag-OFF included); admin screens moved to admin sidebars (D270-D272).
 7E-3: accessibility + French labels on the new admin screens (D263).
 7E-2: global signed-out / access-refused banner for API 401/403 (D262).

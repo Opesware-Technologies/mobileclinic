@@ -25,6 +25,7 @@ import java.util.UUID;
  * - Module 16: Pharmacy Management — Outpatient & inpatient unit-dose dispensing, narcotics register
  * - Module 17: Blood Bank & Transfusion — Donor screening, ABO/Rh typing, cross-match, bag traceability, reaction alerts
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-d")
 @CrossOrigin(origins = "*")

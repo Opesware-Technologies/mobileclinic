@@ -76,6 +76,7 @@ import {
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { TenantFlagsPanel } from './TenantFlagsPanel.tsx';
 import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type CpProvisionRequest } from '../api/controlPlaneApi';
 
 /** Server tenant -> registry row. Fields the control plane does not report stay empty/zero and are listed in D191 (never estimated). */
@@ -518,6 +519,9 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             </div>
           </div>
         </div>
+      )}
+      {cp && cpTenants.items && (
+        <TenantFlagsPanel cp={cp} tenants={cpTenants.items.map((t) => ({ id: t.id, name: t.name }))} />
       )}
       {/* Toast Notification */}
       {toastMessage && (

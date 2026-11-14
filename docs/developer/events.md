@@ -76,6 +76,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `outpatient_clinical.preconsult.recorded` | preconsult | 1 |
 | `outpatient_clinical.remote_consult.requested` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |
+| `outpatient_clinical.remote_consult_migration.completed` | migration_run | 1 |
 
 ## patient_access
 
@@ -128,6 +129,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `research_ctms.licence.in_kind_claimed` | licensing_agreement | 1 |
 | `research_ctms.licence.signed` | licensing_agreement | 1 |
 | `research_ctms.licence.updated` | licensing_agreement | 1 |
+| `research_ctms.migration.completed` | migration_run | 1 |
 | `research_ctms.pipeline.retired` | deid_pipeline | 1 |
 | `research_ctms.pipeline.saved` | deid_pipeline | 1 |
 | `research_ctms.scrubbing_log.recorded` | scrubbing_log | 1 |

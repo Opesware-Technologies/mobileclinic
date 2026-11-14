@@ -1,0 +1,105 @@
+# MobileEMR : aide-mémoire pour le personnel des cliniques
+
+Ce guide décrit ce que font les écrans **aujourd'hui**. Il ne contient aucune règle clinique : scores de triage, doses, prix et diagnostics relèvent des protocoles de votre clinique et des responsables nommés dans `docs/LAUNCH_BLOCKERS.md`. Les captures d'écran de `docs/img/` ont été produites avec des données de test **fictives**.
+
+Version anglaise : [CLINIC_TRAINING.md](CLINIC_TRAINING.md).
+
+---
+
+## 1. Deux modes de fonctionnement : hors ligne ou serveur (« indicateur ACTIVÉ / DÉSACTIVÉ »)
+
+Chaque partie de l'application (patients, triage et consultation, stock de pharmacie, laboratoire, services d'hospitalisation, facturation, ...) est soit :
+
+| État | Ce que cela signifie pour vous |
+|---|---|
+| **Indicateur DÉSACTIVÉ** (par défaut) | L'écran fonctionne exactement comme avant, avec les données enregistrées **sur cet appareil**. Rien n'est envoyé au serveur central depuis cet écran. |
+| **Indicateur ACTIVÉ** | L'écran lit et enregistre sur le **serveur central**. Les autres appareils de votre clinique voient les mêmes dossiers. |
+
+C'est votre administrateur qui active un module pour la clinique ; vous ne le choisissez pas sur votre appareil. Pour savoir ce qui est activé, un administrateur ouvre **Go-live Status** (section 9).
+
+Quand un module est ACTIVÉ :
+- **L'enregistrement ne se replie jamais sur l'appareil.** Si le serveur refuse ou n'est pas joignable, un **message rouge** s'affiche et *rien n'est enregistré*. Corrigez le problème ou réessayez ; appuyer de nouveau sur le même bouton est sans danger (le serveur reconnaît la demande répétée et n'enregistre pas deux fois).
+- **La lecture peut se replier.** Si le serveur n'est pas joignable, un **message jaune** l'indique et l'écran affiche la copie de l'appareil, qui peut être ancienne.
+- Certaines actions qui n'ont pas encore de version serveur sont **refusées avec un message** au lieu d'être faites sur l'appareil (par exemple les réglages des passerelles de paiement mobile).
+
+## 2. Messages que vous pouvez voir
+
+| Message | Signification | Que faire |
+|---|---|---|
+| Jaune : « Could not load ... from the server. Showing the offline copy » | Serveur injoignable pour la lecture | Continuez la lecture avec prudence ; la liste peut être ancienne. Prévenez l'administrateur si cela dure. |
+| Rouge : « ... not saved / not created / not recorded: (motif) » | Le serveur a refusé l'enregistrement, avec son motif | Lisez le motif, corrigez le formulaire, appuyez de nouveau. Rien n'a été enregistré. |
+| Bandeau rouge en haut : **« Session expirée : le serveur ne vous reconnaît plus »** (401) | Votre connexion a expiré ou a été révoquée | Reconnectez-vous. La dernière action n'a **pas** été enregistrée. |
+| Bandeau orange en haut : **« Accès refusé (403) ... »** | Votre rôle ne permet pas cette action | Demandez à votre administrateur ; n'essayez pas de contourner. Rien n'a été modifié. |
+| « ... is not available in server mode / not connected to the server API » | Cette action n'a pas encore de version serveur | Utilisez l'écran indiqué dans le message, ou attendez la fonctionnalité. |
+
+Les bandeaux 401/403 s'affichent en français lorsque la langue de l'application est le français ; les autres messages des écrans existants peuvent rester en anglais.
+
+![Bandeau de session expirée (données fictives)](img/signed-out-banner.png)
+
+## 3. Travail hors ligne
+
+- Avec tous les indicateurs DÉSACTIVÉS, l'application continue de fonctionner sans Internet sur les données de l'appareil, comme toujours.
+- Avec un module ACTIVÉ et sans connexion : la lecture affiche la copie locale avec un message jaune ; **l'enregistrement est refusé** avec un message rouge. Notez les informations sur papier et saisissez-les au retour de la connexion, ou demandez à l'administrateur si ce module doit rester activé sur votre site.
+
+## 4. Triage et consultation (module : consultations externes)
+
+- **Triage & Pré-Consult** : choisissez le patient, saisissez le motif de la visite et les signes vitaux mesurés, puis **Complete Triage & Send to Doctor**. Avec l'indicateur ACTIVÉ, l'acuité affichée ensuite est calculée par le serveur ; l'écran ne la modifie pas.
+- **Application mobile (triage rapide)** : avec l'indicateur ACTIVÉ, vous devez saisir vous-même la **durée des symptômes** et un **score de douleur (0-10)** ; seuls les signes vitaux saisis sont envoyés.
+- **Clinical Intake** (assistant) : avec l'indicateur ACTIVÉ, le motif principal, les notes d'examen, le diagnostic principal et la durée des symptômes sont **obligatoires** (rien n'est rempli à votre place). L'enregistrement se fait par étapes (triage, consultation, puis admission facultative). Si une étape échoue, le message indique ce qui a déjà été enregistré ; un nouvel appui **reprend à l'étape en échec** sans créer de doublon.
+- **Doctor Consultation** : **Save Encounter** enregistre la consultation sur le serveur. La facturation automatique depuis cet écran n'est pas disponible en mode serveur (créez la facture dans la facturation). **Send to Central LIS** crée la demande d'examen lorsque le module laboratoire est activé.
+
+## 5. Stock de pharmacie (module : commandes / médicaments)
+
+- Avec l'indicateur ACTIVÉ, la liste du stock, les lots et les mouvements viennent du serveur.
+- **Add stock / Restock** envoie une réception au serveur. Vous devez indiquer l'établissement du lot.
+- **La déduction du stock ne se fait pas depuis cet écran** en mode serveur : le serveur déduit automatiquement lorsque la dispensation enregistrée dans la consultation est traitée. L'écran vous le signale si vous essayez.
+
+## 6. Laboratoire et radiologie (module : diagnostics)
+
+- Avec l'indicateur ACTIVÉ, demandes et résultats sont lus et enregistrés sur le serveur. Les erreurs s'affichent en rouge et rien n'est enregistré localement.
+
+## 7. Services d'hospitalisation (module : hospitalisation)
+
+- Avec l'indicateur ACTIVÉ, le tableau des lits, les admissions, les notes infirmières et les sorties passent par le serveur.
+- Cliquez sur un **lit libre** pour admettre, puis **Confirm Bed Assignment**. Si le lit a été pris entre-temps, le serveur refuse et le motif s'affiche.
+- La **sortie** ne crée pas de facture en mode serveur : créez la facture d'hospitalisation dans la facturation.
+
+## 8. Facturation et caisse (module : recettes)
+
+- **Create Itemized Invoice** puis **Issue Itemized Invoice** crée la facture sur le serveur.
+- **Settle Bill** : choisissez le canal et le montant (XAF entiers uniquement ; un montant décimal est refusé avant tout envoi). Un paiement **supérieur au solde dû est refusé** par le serveur et le motif s'affiche ; rien n'est enregistré. Les paiements mobiles et par bon exigent une **référence**.
+- La configuration des passerelles de paiement mobile n'est pas reliée au serveur et est refusée en mode serveur.
+
+## 9. Pour les administrateurs
+
+### Go-live Status (État de mise en service)
+Affiche, pour votre clinique, les modules ACTIVÉS ou DÉSACTIVÉS et, à côté de chacun, les blocages de lancement ouverts qui s'appliquent lorsqu'il est activé. Il ne modifie rien : les décisions appartiennent aux responsables nommés dans chaque blocage. L'écran existe en français.
+
+![Go-live Status (données fictives)](img/go-live-status.png)
+
+### Doublons de patients (Patient Registry, module : accès patient)
+- Le panneau liste les paires de patients ayant le **même identifiant national de santé ou le même numéro de téléphone** (trouvées par le serveur).
+- **Demander un examen de fusion** exige un motif. Un administrateur autre que le demandeur approuve ou rejette, avec une note.
+- **Approuver enregistre seulement la décision. Les dossiers ne sont PAS fusionnés** (la fusion n'est pas implémentée).
+
+![Registre des patients depuis le serveur (données fictives)](img/patient-directory-server.png)
+
+### Importation des données existantes (intégration de la clinique)
+1. Choisissez l'importateur et l'établissement, puis chargez l'export hors ligne de l'appareil ou téléversez le fichier d'export.
+2. Lancez d'abord un **Essai à blanc**. Le bouton **Importer réellement** reste désactivé tant qu'un essai à blanc n'a pas réussi sur *exactement* ces données ; toute modification exige un nouvel essai.
+3. Lisez le rapport : comptes, chaque enregistrement **rejeté** avec son motif, sommes de contrôle et avertissements. Aucun enregistrement n'est écarté en silence.
+4. Appuyez sur **Importer réellement**. En cas d'échec, appuyer de nouveau est sans danger.
+Le tableau du haut indique si chaque module est activé ; un importateur dont le module est désactivé ne peut pas être lancé.
+
+![Importation après un essai à blanc (données fictives)](img/data-import-dry-run.png)
+
+### Clés d'API et webhooks, exports de recherche, indicateurs des locataires
+- Une nouvelle clé d'API ou un secret de webhook est affiché **une seule fois**. Copiez-le immédiatement ; il n'est pas conservé sur l'appareil et ne peut plus être affiché.
+- Les exports de recherche dé-identifiés n'affichent que des comptes et une somme de contrôle ; il n'y a pas de téléchargement.
+- Les indicateurs de modules des locataires (administrateurs de la plateforme uniquement) se modifient **un par un après confirmation** ; chaque changement est inscrit dans la piste d'audit de la plateforme.
+
+## 10. Qui contacter
+
+- Connexion, rôles, « Accès refusé » : l'administrateur de votre clinique.
+- Un module qui devrait ou ne devrait pas être activé : l'administrateur de votre clinique (Go-live Status).
+- Contenu clinique (scores, doses, protocoles) : votre responsable clinique. L'application ne les décide pas.

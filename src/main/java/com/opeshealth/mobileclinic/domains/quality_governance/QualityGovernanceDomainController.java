@@ -25,6 +25,7 @@ import java.util.UUID;
  * - 99: ★ Pharmacovigilance & Medical Device Vigilance (ADR Naranjo causality assessment, DPML reporting)
  * - Section 2.37: Change Requests (Additive-Only Governance)
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-l")
 @CrossOrigin(origins = "*")

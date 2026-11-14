@@ -22,6 +22,7 @@ import java.util.*;
  * - Module 3: Queue & Patient Flow (Token tickets, waiting-room display, self-service kiosk, location tracking)
  * - Module 4: Consent & e-Signature Management (Consent versioning, digital signature, withdrawal tracking)
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-a")
 @CrossOrigin(origins = "*")
