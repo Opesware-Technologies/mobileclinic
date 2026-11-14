@@ -21,6 +21,17 @@ import {
 } from 'lucide-react';
 import { Language, AuditLogEntry, AuditAction } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi, useApiRead, problemMessage } from '../api/moduleSource';
+import { createGovernanceApi, type AuditEntry } from '../api/governanceApi';
+
+/** Server audit entry -> the screen's row shape. The actor is the authenticated server-side id (never a display name we invent). */
+function fromServer(e: AuditEntry): AuditLogEntry {
+  return {
+    id: e.id, timestamp: e.timestamp, userId: e.actorId, userName: e.actorId,
+    userRole: e.actorRoles as AuditLogEntry['userRole'], action: e.action as AuditAction,
+    entityId: e.entityId ?? undefined, details: e.details, status: e.status,
+  };
+}
 
 interface AuditLogModuleProps {
   language: Language;
@@ -36,7 +47,12 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
   } | null>(null);
   const [, setRefreshTick] = useState(0);
 
-  const logs = offlineDb.getSystemAuditLogs();
+  // api.governance ON => read the server's append-only hash-chained log; OFF => old offline path untouched (D150).
+  const api = useModuleApi('governance', createGovernanceApi);
+  const remote = useApiRead(api, async (a) => (await a.listAuditLogEntries({ limit: 500 })).items.map(fromServer));
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const logs: AuditLogEntry[] = remote.items ?? offlineDb.getSystemAuditLogs();
 
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
@@ -55,6 +71,22 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
   }, [logs, searchQuery, actionFilter]);
 
   const handleVerifyHashChain = () => {
+    if (api) {
+      // Server recomputes the SHA-256 chain; no local hash, no offline audit write, no fallback on failure.
+      setVerifyError(null);
+      setVerifying(true);
+      api.verifyAuditChain().then(
+        (v) => {
+          setVerifiedHashReport({
+            chainHash: v.intact ? 'SERVER-CHAIN-INTACT' : `SERVER-CHAIN-BROKEN at #${v.firstBrokenSequence ?? '?'}${v.reason ? ` (${v.reason})` : ''}`,
+            entriesVerified: v.entries,
+            verifiedAt: new Date().toLocaleTimeString(),
+          });
+        },
+        (e) => { setVerifiedHashReport(null); setVerifyError(problemMessage(e)); },
+      ).finally(() => setVerifying(false));
+      return;
+    }
     // Deterministic chain hash calculation across all audit log entries
     let rolling = 0x811c9dc5;
     for (const entry of logs) {
@@ -140,6 +172,7 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleVerifyHashChain}
+              disabled={verifying}
               className="flex items-center gap-1.5 px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -170,6 +203,16 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
           </div>
         </div>
 
+        {remote.loadError && (
+          <div role="alert" className="mt-5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            Server audit log unavailable ({remote.loadError}). Showing the offline copy on this device.
+          </div>
+        )}
+        {verifyError && (
+          <div role="alert" className="mt-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">
+            Chain verification failed: {verifyError}
+          </div>
+        )}
         {verifiedHashReport && (
           <div className="mt-5 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200 font-semibold">

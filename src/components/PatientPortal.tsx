@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { Language, Patient, ClinicalEncounter, BillingInvoice, MobileMoneyProvider } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import { useServerLedger, GATEWAY_REFUSED } from '../api/gatewayRefusal';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
@@ -49,6 +50,8 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
 }) => {
   const t = translations[language];
 
+  const serverLedger = useServerLedger();
+  const [gatewayRefused, setGatewayRefused] = useState(false);
   const [searchKey, setSearchKey] = useState('');
   const [activePatient, setActivePatient] = useState<Patient | null>(null);
   const [patientEncounters, setPatientEncounters] = useState<ClinicalEncounter[]>([]);
@@ -112,6 +115,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
   };
 
   const handlePayPatientInvoice = (inv: BillingInvoice) => {
+    if (serverLedger) { setGatewayRefused(true); return; } // D158: no gateway API; never record an offline payment
     const balance = Math.max(0, inv.balanceDue);
     if (balance <= 0) return;
 
@@ -209,6 +213,9 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      {gatewayRefused && (
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{GATEWAY_REFUSED}</div>
+      )}
       {/* Banner */}
       <div className="text-center space-y-2">
         <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center mx-auto shadow-sm">

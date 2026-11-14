@@ -1,4 +1,9 @@
 7B-2: SaasPlatformAdmin switched to the control plane behind api.platform_admin (D191-D192); flag not yet reported by api-flags.
+7B-1: RBAC tab switched to the server role catalogue (D190).
+7A-4: MinistryExportHub reads switched; mobile-money gateway actions refused in API mode (D157-D159).
+7A-3: DoctorConsultation lab orders/stock + RemoteConsult switched (D154-D156); fabricated tele-consult vitals refused in API mode.
+7A-2: PatientOverview/OutreachReports/FacilityOverview reads switched (D151-D153); OutreachReports fabricated seed counts dropped in API mode.
+7A: AuditLogModule switched behind api.governance (D150); other remaining screens not yet switched.
 # SESSION UPDATE (6D, 2026-11-14): role + permission catalogue in the platform kernel on `agent/6d-role-catalogue` (D140-D144): TypeScript RBAC matrix and server permissions ported with parity tests, tenant RLS tables, append-only assignment history, PermissionChecker port + LegacyRoleAdapter (placeholder admin/clinician behaviour proven identical), admin REST; modules not switched (docs/ROLE_MIGRATION_PLAN.md).
 # SESSION UPDATE (6A, 2026-11-14): offline sync handlers for admissions, invoices, payments and stock receipts on `agent/6a-sync-handlers` (D120-D127): create-only, idempotent by opId and recordId, deletes refused, server computes money, financial/stock mismatches go to the review queue, module flag enforced.
 # SESSION UPDATE (5K, 2026-11-14): API as a product part 2 on `agent/5k-api-product-webhooks-docs` (D115-D119): signed outbound webhooks on the outbox (flag api.webhooks + worker default OFF), generated developer docs + staleness test, generated TypeScript SDK, guarded synthetic sandbox seeder. Owner inputs in docs/API_PRODUCT_OWNER_INPUTS.md.
