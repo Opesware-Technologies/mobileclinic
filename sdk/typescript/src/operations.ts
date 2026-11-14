@@ -193,6 +193,7 @@ export const OPERATIONS = {
   runOutpatientMigration: { method: "post", path: "/api/v1/outpatient-clinical/migrations", product: "clinical-records", idempotencyRequired: false },
   runPatientAccessMigration: { method: "post", path: "/api/v1/patient-access/migrations", product: "patient-health-id", idempotencyRequired: false },
   runStockMigration: { method: "post", path: "/api/v1/orders-medication/migrations", product: "e-prescribing-pharmacy", idempotencyRequired: false },
+  runTariffLedgerMigration: { method: "post", path: "/api/v1/revenue-cycle/tariff-migrations", product: "billing-payments", idempotencyRequired: false },
   runWorkforceMigration: { method: "post", path: "/api/v1/workforce/migrations", product: "hr-payroll", idempotencyRequired: false },
   scheduleStaffShift: { method: "post", path: "/api/v1/workforce/staff-shifts", product: "hr-payroll", idempotencyRequired: true },
   sendChatMessage: { method: "post", path: "/api/v1/patient-engagement/messages", product: "patient-messaging", idempotencyRequired: false },

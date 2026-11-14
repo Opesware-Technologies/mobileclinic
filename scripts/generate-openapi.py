@@ -1133,6 +1133,20 @@ def typed_migrations_5b(paths, schemas):
           "Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.")
 
 
+def typed_migrations_6e(paths, schemas):
+    """Legacy-export importer (Pass 6E, D166-D167): revenue_cycle tariff price list and append-only accounting journal. Reuses the shared ReconciliationReport."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    schemas["TariffLedgerMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+        "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+        "data": {"type": "object", "description": "The legacy offline state; only tariffPrices and accountingJournal are read. Money must be whole XAF", "additionalProperties": True,
+                 "properties": {k: arr({"type": "object"}, maxItems=10000) for k in ["tariffPrices", "accountingJournal"]}}}}
+    paths["/api/v1/revenue-cycle/tariff-migrations"] = {"post": {"tags": ["revenue_cycle"], "operationId": "runTariffLedgerMigration", "x-opes-product": "billing-payments",
+        "description": "Admin only; flag api.revenue_cycle. Idempotent (existing ids skipped, never overwritten). Journal entries are checked and rejected, never fixed: whole positive XAF, distinct debit/credit accounts, tariff-update amounts recomputed as |new - old|. Legacy voucher numbers are kept when valid and unique; the voucher counter is raised past them.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("TariffLedgerMigrationRequest")}}},
+        "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, "default": {"$ref": "#/components/responses/Problem"}}}}
+
+
 def typed_remote_consults(paths, schemas):
     """Typed remote (tele) consultations (Pass 5D, D80). Flag api.outpatient_clinical (default OFF). Status vocabulary and 'any status may follow any other' are exactly the TypeScript behaviour; no routing rules."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1401,6 +1415,7 @@ def build():
     typed_staff_shifts(paths, schemas)
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
+    typed_migrations_6e(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
