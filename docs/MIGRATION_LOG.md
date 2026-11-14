@@ -102,3 +102,4 @@
 | 7D-3 | Smart Dashboard quick restock switch tests + audit correction (D225) | frontend | SmartRestockSwitch.test.tsx (3) |
 | 7D-5 | FieldCoverageMap van dispatch -> hospital_operations booking (D227) | frontend | CoverageBookingSwitch.test.tsx (3) |
 | 7D-7 | SaasProgressAuditor: not switched, defects recorded (D229) | docs | - |
+| 7E-1 | Go-live dashboard: tenant flags + generated launch blockers (D260-D261) | frontend | GoLiveDashboard.test.tsx (3), launchBlockersFreshness.test.ts (2) |
