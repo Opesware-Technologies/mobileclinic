@@ -1365,7 +1365,7 @@ def typed_sync_review(paths, schemas):
     rid = {"name": "reviewId", "in": "path", "required": True, "schema": s_("string", format="uuid")}
     paths[base] = {"get": {"tags": tag, "operationId": "listSyncReviewItems", "x-opes-product": prod, "security": sec, "description": adm + " Oldest first; cursor = last reviewId of the previous page.",
         "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["pending", "resolved"])}, {"name": "entity", "in": "query", "schema": s_("string")},
-                       {"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=200)}],
+                       {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
         "responses": {**jok("200", "Page of review items", ref("SyncReviewPage")), "400": P, "403": P, "default": P}}}
     paths[base + "/{reviewId}"] = {"get": {"tags": tag, "operationId": "getSyncReviewItem", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [rid],
         "responses": {**jok("200", "Review item", ref("SyncReviewItem")), "403": P, "404": P, "default": P}}}

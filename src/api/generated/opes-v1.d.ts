@@ -13609,8 +13609,8 @@ export interface operations {
             query?: {
                 status?: "pending" | "resolved";
                 entity?: string;
-                cursor?: string;
-                limit?: number;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;
