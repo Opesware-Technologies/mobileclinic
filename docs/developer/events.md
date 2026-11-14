@@ -9,19 +9,12 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `diagnostics.lab_order.cancelled` | lab_order | 1 |
-| `diagnostics.lab_order.cancelled` | lab_order | 1 |
-| `diagnostics.lab_order.ordered` | lab_order | 1 |
 | `diagnostics.lab_order.ordered` | lab_order | 1 |
 | `diagnostics.lab_order.specimen_updated` | lab_order | 1 |
-| `diagnostics.lab_order.specimen_updated` | lab_order | 1 |
 | `diagnostics.lab_result.critical` | lab_order | 1 |
-| `diagnostics.lab_result.critical` | lab_order | 1 |
-| `diagnostics.lab_result.recorded` | lab_order | 1 |
 | `diagnostics.lab_result.recorded` | lab_order | 1 |
 | `diagnostics.migration.completed` | migration_run | 1 |
 | `diagnostics.radiology_study.completed` | radiology_study | 1 |
-| `diagnostics.radiology_study.completed` | radiology_study | 1 |
-| `diagnostics.radiology_study.ordered` | radiology_study | 1 |
 | `diagnostics.radiology_study.ordered` | radiology_study | 1 |
 
 ## governance

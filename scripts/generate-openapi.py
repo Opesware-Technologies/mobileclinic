@@ -1489,6 +1489,12 @@ def build():
         ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["outpatient_clinical"] += [{"eventType": t, "aggregateType": "remote_consult", "schemaVersion": 1} for t in ["outpatient_clinical.remote_consult.requested", "outpatient_clinical.remote_consult.status_changed"]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
+    for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
+        seen, uniq = set(), []
+        for e in evs:
+            if e["eventType"] not in seen:
+                seen.add(e["eventType"]); uniq.append(e)
+        events["modules"][m] = uniq
     return spec, events
 
 
