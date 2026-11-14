@@ -1149,6 +1149,8 @@ def build():
         ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
+    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle")]:
+        events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 
