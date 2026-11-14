@@ -6,7 +6,7 @@
  * Developed by Opes Health Systems
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   MapPin,
   Compass,
@@ -24,6 +24,9 @@ import {
 } from 'lucide-react';
 import { Language, TriageAcuity } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { createHospitalOperationsApi } from '../api/hospitalOperationsApi';
+import { collectAll } from '../api/apiCommon';
 
 interface FieldCoverageMapProps {
   language: Language;
@@ -44,7 +47,35 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
 
   const activeCluster = clusters.find((c) => c.id === selectedClusterId) || clusters[0];
 
-  const handleDispatchMobileVan = () => {
+  // D227: api.hospital_operations ON => the van is booked on the server (same vehicle rule, same 6-hour window, slot and
+  // Idempotency-Key reused on retry; overlap refusals shown). OFF => offline path unchanged.
+  const opsApi = useModuleApi('hospital_operations', createHospitalOperationsApi);
+  const bookWrite = useIdempotentWrite();
+  const pendingSlot = useRef<{ clusterId: string; start: string; end: string } | null>(null);
+  const [dispatchError, setDispatchError] = useState<string | null>(null);
+
+  const handleDispatchMobileVan = async () => {
+    if (opsApi) {
+      setDispatchError(null);
+      try {
+        const resources = await collectAll((cursor) => opsApi.listHospitalResources({ cursor, limit: 200 }));
+        const van = resources.find((r) => r.category === 'vehicle') || resources[0];
+        if (!van) { setDispatchError('No resource is registered on the server; nothing was booked.'); return; }
+        if (!pendingSlot.current || pendingSlot.current.clusterId !== activeCluster.id) {
+          const st = new Date();
+          pendingSlot.current = { clusterId: activeCluster.id, start: st.toISOString(), end: new Date(st.getTime() + 6 * 3600000).toISOString() };
+        }
+        const input = { resourceId: van.id, purpose: `Mobile Outreach Deployment: ${activeCluster.village} (${activeCluster.healthDistrict})`, startTime: pendingSlot.current.start, endTime: pendingSlot.current.end };
+        const booking = await bookWrite(input, (key) => opsApi.bookResource(input, key));
+        pendingSlot.current = null;
+        setDispatchedClusters((prev) => ({ ...prev, [activeCluster.id]: booking.id }));
+        setDispatchBanner(`${van.name} booked for ${activeCluster.village} · booking ${booking.id}`);
+        setTimeout(() => setDispatchBanner(null), 4500);
+      } catch (e) {
+        setDispatchError(`Van not booked: ${problemMessage(e)}`);
+      }
+      return;
+    }
     const resources = offlineDb.getResources();
     const mobileVan = resources.find((r) => r.category === 'vehicle') || resources[0];
     const start = new Date();
@@ -122,6 +153,9 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
         </div>
       </div>
 
+      {dispatchError && (
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{dispatchError}</div>
+      )}
       {dispatchBanner && (
         <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-bold flex items-center justify-between">
           <span>{dispatchBanner}</span>
