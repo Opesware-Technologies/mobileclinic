@@ -7437,6 +7437,566 @@
         "summary": "transitionChangeRequest"
       }
     },
+    "/api/v1/workforce/staff-employees": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listStaffEmployees",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only (placeholder).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "onboarding",
+                "active",
+                "leave",
+                "appraisal",
+                "offboarded"
+              ]
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Clinical OPD",
+                "Inpatient IPD",
+                "Pharmacy",
+                "Laboratory",
+                "Revenue & Administration",
+                "Outreach Van"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Substring of name or employee number"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffEmployeePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStaffEmployees"
+      },
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "onboardStaffEmployee",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only. The employee number is assigned by the server.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffEmployeeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Onboarded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffEmployee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "onboardStaffEmployee"
+      }
+    },
+    "/api/v1/workforce/staff-employees/{id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getStaffEmployee",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffEmployee"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffEmployee"
+      },
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "updateStaffEmployee",
+        "x-opes-product": "hr-payroll",
+        "description": "Replaces the editable fields; an offboarded record cannot be changed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffEmployeeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffEmployee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateStaffEmployee"
+      }
+    },
+    "/api/v1/workforce/staff-employees/{id}/offboard": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "offboardStaffEmployee",
+        "x-opes-product": "hr-payroll",
+        "description": "Replaces the TypeScript hard delete: the record is kept and marked offboarded.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Offboarded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffEmployee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "offboardStaffEmployee"
+      }
+    },
+    "/api/v1/workforce/payslips": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listPayslips",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "periodMonth",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "paid"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPayslips"
+      },
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "generatePayslip",
+        "x-opes-product": "hr-payroll",
+        "description": "FINANCE/LEGAL-RISK. Computes a DRAFT payslip with the ported statutory rule (figures NOT validated against current law). One payslip per employee and month.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayslipRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Draft generated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payslip"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "generatePayslip"
+      }
+    },
+    "/api/v1/workforce/payslips/{id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getPayslip",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payslip"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPayslip"
+      }
+    },
+    "/api/v1/workforce/payslips/{id}/approval": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "approvePayslip",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only. draft -> approved; the approver must differ from the person who generated it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payslip"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approvePayslip"
+      }
+    },
+    "/api/v1/workforce/payslips/{id}/payment": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "markPayslipPaid",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only. approved -> paid.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payslip"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markPayslipPaid"
+      }
+    },
+    "/api/v1/workforce/payslips/{id}/dipe-declaration": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "declarePayslipDipe",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payslip"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "declarePayslipDipe"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -14102,6 +14662,551 @@
               "pending_approval",
               "approved_deployed",
               "rolled_back"
+            ]
+          }
+        }
+      },
+      "StaffEmployeeRequest": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "role",
+          "systemAppRole",
+          "department",
+          "contractType",
+          "onmcLicenseNumber",
+          "hireDate",
+          "phone",
+          "email"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "Medical Director",
+              "Senior Clinician",
+              "Triage Nurse",
+              "Head Pharmacist",
+              "Lab Scientist",
+              "Billing & Cashier",
+              "Ward Matron",
+              "Community Agent"
+            ]
+          },
+          "systemAppRole": {
+            "type": "string",
+            "enum": [
+              "clinician",
+              "admin"
+            ]
+          },
+          "department": {
+            "type": "string",
+            "enum": [
+              "Clinical OPD",
+              "Inpatient IPD",
+              "Pharmacy",
+              "Laboratory",
+              "Revenue & Administration",
+              "Outreach Van"
+            ]
+          },
+          "contractType": {
+            "type": "string",
+            "enum": [
+              "Permanent (CDI)",
+              "Fixed-Term (CDD)",
+              "Ministry Civil Servant",
+              "Community Volunteer"
+            ]
+          },
+          "onmcLicenseNumber": {
+            "type": "string",
+            "description": "National medical/nursing council registration"
+          },
+          "licenseExpiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "hireDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "active",
+              "leave",
+              "appraisal",
+              "offboarded"
+            ],
+            "default": "onboarding"
+          },
+          "emergencyContact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastAppraisalScore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "annualLeaveDaysRemaining": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "assignedWard": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cnpsMatricule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Real social-security number; payslips copy it (TypeScript fabricated one)"
+          }
+        }
+      },
+      "StaffEmployee": {
+        "type": "object",
+        "required": [
+          "id",
+          "employeeNumber",
+          "fullName",
+          "role",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "Medical Director",
+              "Senior Clinician",
+              "Triage Nurse",
+              "Head Pharmacist",
+              "Lab Scientist",
+              "Billing & Cashier",
+              "Ward Matron",
+              "Community Agent"
+            ]
+          },
+          "systemAppRole": {
+            "type": "string",
+            "enum": [
+              "clinician",
+              "admin"
+            ]
+          },
+          "department": {
+            "type": "string",
+            "enum": [
+              "Clinical OPD",
+              "Inpatient IPD",
+              "Pharmacy",
+              "Laboratory",
+              "Revenue & Administration",
+              "Outreach Van"
+            ]
+          },
+          "contractType": {
+            "type": "string",
+            "enum": [
+              "Permanent (CDI)",
+              "Fixed-Term (CDD)",
+              "Ministry Civil Servant",
+              "Community Volunteer"
+            ]
+          },
+          "onmcLicenseNumber": {
+            "type": "string",
+            "description": "National medical/nursing council registration"
+          },
+          "licenseExpiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "hireDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "active",
+              "leave",
+              "appraisal",
+              "offboarded"
+            ],
+            "default": "onboarding"
+          },
+          "emergencyContact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastAppraisalScore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "annualLeaveDaysRemaining": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "assignedWard": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cnpsMatricule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Real social-security number; payslips copy it (TypeScript fabricated one)"
+          },
+          "id": {
+            "type": "string"
+          },
+          "employeeNumber": {
+            "type": "string",
+            "description": "EMP-YYYY-NNN, tenant-wide from 1"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StaffEmployeePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffEmployee"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PayslipRequest": {
+        "type": "object",
+        "required": [
+          "employeeId",
+          "periodMonth",
+          "baseSalaryXaf",
+          "paymentMethod"
+        ],
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "periodMonth": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "baseSalaryXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "onCallAllowanceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)",
+            "default": 0
+          },
+          "clinicalRiskAllowanceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)",
+            "default": 0
+          },
+          "transportHousingAllowanceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)",
+            "default": 0
+          },
+          "paymentMethod": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "Payslip": {
+        "type": "object",
+        "required": [
+          "id",
+          "payslipNumber",
+          "employeeId",
+          "periodMonth",
+          "netPayableXaf",
+          "status",
+          "dipeDeclared",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "payslipNumber": {
+            "type": "string",
+            "description": "PAIE-CM-YYYY-MM-NNN, counted per month"
+          },
+          "employeeId": {
+            "type": "string"
+          },
+          "employeeNumber": {
+            "type": "string"
+          },
+          "employeeName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "contractType": {
+            "type": "string"
+          },
+          "cnpsMatricule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "periodMonth": {
+            "type": "string"
+          },
+          "baseSalaryXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "onCallAllowanceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "clinicalRiskAllowanceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "transportHousingAllowanceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "grossSalaryXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "cnpsPvidEmployeeXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "irppTaxXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "cacSurtaxXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "creditFoncierEmployeeXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "ravTaxXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "tdlTaxXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "totalEmployeeDeductionsXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "cnpsFamilyAllowanceEmployerXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "cnpsPvidEmployerXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "cnpsWorkInjuryEmployerXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "totalEmployerCnpsXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "netPayableXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "dipeDeclared": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "paid"
+            ]
+          },
+          "approvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PayslipPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payslip"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
             ]
           }
         }

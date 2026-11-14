@@ -287,6 +287,41 @@
         "eventType": "workforce.staff-shift.updated",
         "aggregateType": "staff-shift",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.employee.onboarded",
+        "aggregateType": "staff_employee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.employee.updated",
+        "aggregateType": "staff_employee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.employee.offboarded",
+        "aggregateType": "staff_employee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.payslip.generated",
+        "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.payslip.approved",
+        "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.payslip.paid",
+        "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.payslip.dipe_declared",
+        "aggregateType": "payslip",
+        "schemaVersion": 1
       }
     ],
     "governance": [

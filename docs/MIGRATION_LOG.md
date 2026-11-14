@@ -50,3 +50,4 @@
 | 3C-3 revenue_cycle conventions, letters of guarantee (PEC), cashier shifts | agent/3c-03-pec-cashier | draft (stacked on #45) | V10200, CashService, JDBC, 11 ops, 5 service tests (shift attribution, ledger, RLS); vitest 150/150 | CLINICAL-RISK (billing) |
 | 3D-1 patient_engagement chat, notification templates, dispatch log (renderer parity) | agent/3d-01-patient-engagement | PR to open | V9100, 1,020 golden vectors, EngagementService, 8 ops; queued not delivered | PATIENT-FACING TEXT |
 | 3F-1 governance forms/terminology/rules/change requests | agent/3f-01-governance-forms | PR to open | V15100, 19 ops, SHA-256 sealed submissions, immutable versions, 12 tests; vitest 150/150 | CLINICAL FORMS + GOVERNANCE |
+| 3E-2 workforce staff records + payslips (persisted statutory calc, approval path) | agent/3e-02-staff-payslips | PR to open | V12100, 11 ops, payslip == ported rule, frozen amounts, 7 tests; vitest 150/150 | PERSONAL DATA + FINANCE |

@@ -1,0 +1,38 @@
+package com.opeshealth.workforce.api;
+
+import com.opeshealth.workforce.domain.Staff.*;
+import java.util.List;
+
+/** Wire format of the workforce API (OpenAPI schemas in openapi/opes-v1.json). Amounts are whole XAF integers. */
+public final class WorkforceDtos {
+    private WorkforceDtos() {}
+
+    public record EmployeeRequest(String facilityId, String fullName, String role, String systemAppRole, String department, String contractType, String onmcLicenseNumber, String licenseExpiryDate, String hireDate,
+                                  String phone, String email, String status, String emergencyContact, Integer lastAppraisalScore, Integer annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule) {}
+    public record EmployeeView(String id, String facilityId, String employeeNumber, String fullName, String role, String systemAppRole, String department, String contractType, String onmcLicenseNumber, String licenseExpiryDate,
+                               String hireDate, String phone, String email, String status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule, long version) {}
+    public record EmployeePage(List<EmployeeView> items, String nextCursor) {}
+
+    public record PayslipRequest(String employeeId, String periodMonth, Long baseSalaryXaf, Long onCallAllowanceXaf, Long clinicalRiskAllowanceXaf, Long transportHousingAllowanceXaf, String paymentMethod) {}
+    public record PayslipView(String id, String payslipNumber, String employeeId, String employeeNumber, String employeeName, String role, String department, String contractType, String cnpsMatricule, String periodMonth,
+                              long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, long grossSalaryXaf, long cnpsPvidEmployeeXaf, long irppTaxXaf, long cacSurtaxXaf,
+                              long creditFoncierEmployeeXaf, long ravTaxXaf, long tdlTaxXaf, long totalEmployeeDeductionsXaf, long cnpsFamilyAllowanceEmployerXaf, long cnpsPvidEmployerXaf, long cnpsWorkInjuryEmployerXaf,
+                              long totalEmployerCnpsXaf, long netPayableXaf, String paymentMethod, boolean dipeDeclared, String status, String approvedBy, String paidAt, String generatedAt, long version) {}
+    public record PayslipPage(List<PayslipView> items, String nextCursor) {}
+
+    private static String s(java.time.Instant i) { return i == null ? null : i.toString(); }
+    private static String s(java.time.LocalDate d) { return d == null ? null : d.toString(); }
+
+    public static EmployeeView view(Employee e) {
+        return new EmployeeView(e.id(), e.facilityId(), e.employeeNumber(), e.fullName(), e.role().db(), e.systemRole().db(), e.department().db(), e.contract().db(), e.onmcLicenseNumber(), s(e.licenseExpiryDate()), s(e.hireDate()),
+                e.phone(), e.email(), e.status().db(), e.emergencyContact(), e.lastAppraisalScore(), e.annualLeaveDaysRemaining(), e.assignedWard(), e.cnpsMatricule(), e.version());
+    }
+
+    public static PayslipView view(Payslip p) {
+        var c = p.calc();
+        return new PayslipView(p.id(), p.payslipNumber(), p.employeeId(), p.employeeNumber(), p.employeeName(), p.role(), p.department(), p.contractType(), p.cnpsMatricule(), p.periodMonth(), p.baseSalaryXaf(), p.onCallAllowanceXaf(),
+                p.clinicalRiskAllowanceXaf(), p.transportHousingAllowanceXaf(), (long) c.grossSalaryXaf(), (long) c.cnpsPvidEmployeeXaf(), (long) c.irppTaxXaf(), (long) c.cacSurtaxXaf(), (long) c.creditFoncierEmployeeXaf(), (long) c.ravTaxXaf(),
+                (long) c.tdlTaxXaf(), (long) c.totalEmployeeDeductionsXaf(), (long) c.cnpsFamilyAllowanceEmployerXaf(), (long) c.cnpsPvidEmployerXaf(), (long) c.cnpsWorkInjuryEmployerXaf(), (long) c.totalEmployerCnpsXaf(),
+                (long) c.netPayableXaf(), p.paymentMethod(), p.dipeDeclared(), p.status().db(), p.approvedByActor(), s(p.paidAt()), s(p.generatedAt()), p.version());
+    }
+}

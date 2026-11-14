@@ -716,6 +716,64 @@ def typed_governance(paths, schemas):
         "responses": {**jok("200", "Moved", ref("ChangeRequest")), **bad, **forb, **nf, **err}}}
 
 
+def typed_staff_payslips(paths, schemas):
+    """Typed staff records and payslips (Pass 3E-2). Flag api.workforce (default OFF). Personnel/payroll data: admin only. FINANCE/LEGAL-RISK. Whole XAF. The staff-shifts resource stays generic."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    roles = ["Medical Director", "Senior Clinician", "Triage Nurse", "Head Pharmacist", "Lab Scientist", "Billing & Cashier", "Ward Matron", "Community Agent"]
+    depts = ["Clinical OPD", "Inpatient IPD", "Pharmacy", "Laboratory", "Revenue & Administration", "Outreach Van"]
+    contracts = ["Permanent (CDI)", "Fixed-Term (CDD)", "Ministry Civil Servant", "Community Volunteer"]
+    life = ["onboarding", "active", "leave", "appraisal", "offboarded"]
+    props = {"facilityId": nul("string"), "fullName": s_("string", minLength=1), "role": s_("string", enum=roles), "systemAppRole": s_("string", enum=["clinician", "admin"]), "department": s_("string", enum=depts), "contractType": s_("string", enum=contracts),
+             "onmcLicenseNumber": s_("string", description="National medical/nursing council registration"), "licenseExpiryDate": nul("string", format="date"), "hireDate": s_("string", format="date"), "phone": s_("string"), "email": s_("string", format="email"),
+             "status": s_("string", enum=life, default="onboarding"), "emergencyContact": nul("string"), "lastAppraisalScore": nul("integer", minimum=0, maximum=100), "annualLeaveDaysRemaining": s_("integer", minimum=0, default=0),
+             "assignedWard": nul("string"), "cnpsMatricule": nul("string", description="Real social-security number; payslips copy it (TypeScript fabricated one)")}
+    schemas["StaffEmployeeRequest"] = {"type": "object", "required": ["fullName", "role", "systemAppRole", "department", "contractType", "onmcLicenseNumber", "hireDate", "phone", "email"], "properties": props}
+    schemas["StaffEmployee"] = {"type": "object", "required": ["id", "employeeNumber", "fullName", "role", "status", "version"], "properties": {**props, "id": s_("string"), "employeeNumber": s_("string", description="EMP-YYYY-NNN, tenant-wide from 1"), "version": s_("integer", format="int64")}}
+    page("StaffEmployeePage", "StaffEmployee")
+    schemas["PayslipRequest"] = {"type": "object", "required": ["employeeId", "periodMonth", "baseSalaryXaf", "paymentMethod"], "properties": {"employeeId": s_("string"), "periodMonth": s_("string", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), "baseSalaryXaf": xaf(),
+        "onCallAllowanceXaf": {**xaf(), "default": 0}, "clinicalRiskAllowanceXaf": {**xaf(), "default": 0}, "transportHousingAllowanceXaf": {**xaf(), "default": 0}, "paymentMethod": s_("string", minLength=1)}}
+    fields = ["baseSalaryXaf", "onCallAllowanceXaf", "clinicalRiskAllowanceXaf", "transportHousingAllowanceXaf", "grossSalaryXaf", "cnpsPvidEmployeeXaf", "irppTaxXaf", "cacSurtaxXaf", "creditFoncierEmployeeXaf", "ravTaxXaf", "tdlTaxXaf",
+              "totalEmployeeDeductionsXaf", "cnpsFamilyAllowanceEmployerXaf", "cnpsPvidEmployerXaf", "cnpsWorkInjuryEmployerXaf", "totalEmployerCnpsXaf", "netPayableXaf"]
+    schemas["Payslip"] = {"type": "object", "required": ["id", "payslipNumber", "employeeId", "periodMonth", "netPayableXaf", "status", "dipeDeclared", "version"], "properties": {"id": s_("string"),
+        "payslipNumber": s_("string", description="PAIE-CM-YYYY-MM-NNN, counted per month"), "employeeId": s_("string"), "employeeNumber": s_("string"), "employeeName": s_("string"), "role": s_("string"), "department": s_("string"), "contractType": s_("string"),
+        "cnpsMatricule": nul("string"), "periodMonth": s_("string"), **{f: xaf() for f in fields}, "paymentMethod": s_("string"), "dipeDeclared": s_("boolean"), "status": s_("string", enum=["draft", "approved", "paid"]),
+        "approvedBy": nul("string"), "paidAt": nul("string", format="date-time"), "generatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("PayslipPage", "Payslip")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["workforce"], "hr-payroll"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/workforce"
+    paths[base + "/staff-employees"] = {
+        "get": {"tags": tag, "operationId": "listStaffEmployees", "x-opes-product": prod, "description": "Admin only (placeholder).", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=life)}, {"name": "department", "in": "query", "schema": s_("string", enum=depts)},
+                {"name": "q", "in": "query", "schema": s_("string"), "description": "Substring of name or employee number"}] + cl, "responses": {**jok("200", "Page", ref("StaffEmployeePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "onboardStaffEmployee", "x-opes-product": prod, "description": "Admin only. The employee number is assigned by the server.", "parameters": [idp], "requestBody": jbody("StaffEmployeeRequest"),
+                 "responses": {**jok("201", "Onboarded", ref("StaffEmployee")), **bad, **forb, **err}}}
+    paths[base + "/staff-employees/{id}"] = {
+        "get": {"tags": tag, "operationId": "getStaffEmployee", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StaffEmployee")), **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateStaffEmployee", "x-opes-product": prod, "description": "Replaces the editable fields; an offboarded record cannot be changed.", "parameters": [pid], "requestBody": jbody("StaffEmployeeRequest"),
+                "responses": {**jok("200", "Updated", ref("StaffEmployee")), **bad, **forb, **nf, **err}}}
+    paths[base + "/staff-employees/{id}/offboard"] = {"post": {"tags": tag, "operationId": "offboardStaffEmployee", "x-opes-product": prod, "description": "Replaces the TypeScript hard delete: the record is kept and marked offboarded.", "parameters": [pid],
+        "responses": {**jok("200", "Offboarded", ref("StaffEmployee")), **bad, **forb, **nf, **err}}}
+    paths[base + "/payslips"] = {
+        "get": {"tags": tag, "operationId": "listPayslips", "x-opes-product": prod, "description": "Admin only.", "parameters": [{"name": "employeeId", "in": "query", "schema": s_("string")}, {"name": "periodMonth", "in": "query", "schema": s_("string")},
+                {"name": "status", "in": "query", "schema": s_("string", enum=["draft", "approved", "paid"])}] + cl, "responses": {**jok("200", "Page", ref("PayslipPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "generatePayslip", "x-opes-product": prod, "description": "FINANCE/LEGAL-RISK. Computes a DRAFT payslip with the ported statutory rule (figures NOT validated against current law). One payslip per employee and month.",
+                 "parameters": [idp], "requestBody": jbody("PayslipRequest"), "responses": {**jok("201", "Draft generated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+    paths[base + "/payslips/{id}"] = {"get": {"tags": tag, "operationId": "getPayslip", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Payslip")), **nf, **err}}}
+    for seg, op, desc in [("approval", "approvePayslip", "draft -> approved; the approver must differ from the person who generated it."), ("payment", "markPayslipPaid", "approved -> paid."),
+                          ("dipe-declaration", "declarePayslipDipe", "Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).")]:
+        paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -796,6 +854,7 @@ def build():
     typed_programs_and_alerts(paths, schemas)
     typed_patient_engagement(paths, schemas)
     typed_governance(paths, schemas)
+    typed_staff_payslips(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -884,6 +943,8 @@ def build():
     events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}]
     events["modules"]["governance"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("governance.form.published", "form"), ("governance.form.submitted", "form_submission"), ("governance.rule.toggled", "workflow_rule"),
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
+    events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
+        ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 
