@@ -30,6 +30,15 @@ public class OperationsConfig {
         return new OperationsService(tx, repo, dir, events, idem, clock);
     }
 
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns migrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.hospital_operations.application.OperationsMigrationService operationsMigrationService(TenantScopedTransactions tx, OperationsRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir,
+            OperationsEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.hospital_operations.application.OperationsMigrationService(tx, repo, dir, events, runs, clock);
+    }
+
     /** Sync handler: the same service joined to the sync batch's transaction (see CallerTransaction). */
     @Bean
     com.opeshealth.platform.application.EntitySyncHandler bookingSyncHandler(OperationsRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir, OperationsEvents events, IdempotencyKeys idem, Clock clock,

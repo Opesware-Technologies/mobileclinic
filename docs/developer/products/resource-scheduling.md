@@ -1,6 +1,6 @@
 # Scheduling and resources
 
-Product slug: `resource-scheduling`. 8 operations.
+Product slug: `resource-scheduling`. 9 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -8,6 +8,7 @@ Product slug: `resource-scheduling`. 8 operations.
 | POST | `/api/v1/hospital-operations/bookings` | bookResource |
 | GET | `/api/v1/hospital-operations/bookings/{id}` | getResourceBooking |
 | POST | `/api/v1/hospital-operations/bookings/{id}/cancel` | cancelResourceBooking |
+| POST | `/api/v1/hospital-operations/migrations` | runOperationsMigration |
 | GET | `/api/v1/hospital-operations/resources` | listHospitalResources |
 | POST | `/api/v1/hospital-operations/resources` | createHospitalResource |
 | GET | `/api/v1/hospital-operations/resources/{id}` | getHospitalResource |
@@ -105,6 +106,27 @@ Request body: `BookingCancelRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/migrations`
+
+Operation: `runOperationsMigration`  
+Tag: hospital_operations
+
+Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.
+
+Request body: `OperationsMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/hospital-operations/resources`

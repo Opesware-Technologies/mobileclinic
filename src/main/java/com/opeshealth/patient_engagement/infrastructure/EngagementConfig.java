@@ -25,9 +25,26 @@ public class EngagementConfig {
     @Bean EngagementEvents engagementEvents(JdbcTemplate jdbc) { return new OutboxEngagementEvents(jdbc); }
     @Bean(name = "engagementPatientDirectory") PatientDirectory engagementPatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns migrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.patient_engagement.application.EngagementMigrationService engagementMigrationService(TenantScopedTransactions tx, EngagementRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir,
+            EngagementEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.patient_engagement.application.EngagementMigrationService(tx, repo, dir, events, runs, clock);
+    }
+
     @Bean
     EngagementService engagementService(TenantScopedTransactions tx, EngagementRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir, EngagementEvents events, IdempotencyKeys idem, Clock clock) {
         return new EngagementService(tx, repo, dir, events, idem, clock);
+    }
+
+    /** Sync handler: the same service joined to the sync batch's transaction (see CallerTransaction). */
+    @Bean
+    com.opeshealth.platform.application.EntitySyncHandler chatMessageSyncHandler(EngagementRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir, EngagementEvents events, IdempotencyKeys idem, Clock clock,
+                                                                                 tools.jackson.databind.json.JsonMapper mapper) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return com.opeshealth.patient_engagement.infrastructure.sync.EngagementSyncHandlers.of(new EngagementService(joined, repo, dir, events, idem, clock), mapper).get(0);
     }
 }
 

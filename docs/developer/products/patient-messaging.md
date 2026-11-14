@@ -1,11 +1,12 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 8 operations.
+Product slug: `patient-messaging`. 9 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/patient-engagement/messages` | listChatMessages |
 | POST | `/api/v1/patient-engagement/messages` | sendChatMessage |
+| POST | `/api/v1/patient-engagement/migrations` | runEngagementMigration |
 | GET | `/api/v1/patient-engagement/notification-templates` | listNotificationTemplates |
 | POST | `/api/v1/patient-engagement/notification-templates` | registerNotificationTemplate |
 | GET | `/api/v1/patient-engagement/notification-templates/{id}` | getNotificationTemplate |
@@ -52,6 +53,27 @@ Request body: `ChatMessageRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/migrations`
+
+Operation: `runEngagementMigration`  
+Tag: patient_engagement
+
+Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.
+
+Request body: `EngagementMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-engagement/notification-templates`
