@@ -1,3 +1,4 @@
+# SESSION UPDATE (5G-1, 2026-11-14): inpatient, billing/PEC/cashier and payroll screens switched behind `api.inpatient_acute` / `api.revenue_cycle` / `api.workforce` (default OFF) on `agent/5g-inpatient-billing-switch` (D95-D99). See docs/FRONTEND_SWITCH_PLAN.md.
 # SESSION UPDATE (5H-1, 2026-11-14): frontend switches for specialties, public_health, patient_engagement, governance, hospital_operations and the workforce staff directory behind their api.<module> flags (default OFF) on `agent/5h-frontend-switches` (D100-D104).
 # SESSION UPDATE (5F-1, 2026-11-14): pharmacy stock and lab/radiology screens switched behind api.orders_medication / api.diagnostics (D90-D94), flag default OFF, writes never fall back to offlineDb.
 # SESSION UPDATE (5E-1, 2026-11-14): outpatient screens (TriageStation, DoctorConsultation, FollowUpTracker, bulk in PatientDirectory) switched behind api.outpatient_clinical (default OFF) on `agent/5e-outpatient-switch` (D85-D89).

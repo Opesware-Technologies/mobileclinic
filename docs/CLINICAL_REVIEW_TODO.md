@@ -99,3 +99,8 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 5F frontend switch: stock and diagnostics (CLINICAL-RISK display only)
 - Critical lab results: in API mode the screen shows the server `hasCriticalResult` plus technician-set `critical` flags with the existing red row, counter and filter. No threshold is computed in the client. A clinician must confirm that critical-result NOTIFICATION (who is called, how fast) exists server-side before the flag is enabled; the screen only displays.
 - Stock deduction in API mode happens only via the encounter dispensing event; shortfalls (requested vs deducted) must be reviewed and resolved by a pharmacist role (currently any user who can call the endpoint).
+
+## Pass 5G inpatient/billing frontend switch (FINANCE-RISK; NOT validated)
+- API mode refuses discharge auto-billing (client prices removed); the owner must decide the real inpatient billing rule (D96/D99).
+- The insurance co-pay discount in the new-invoice modal is still a client calculation from the policy tier text; it must move server-side or be confirmed by finance before `api.revenue_cycle` is switched ON (D97).
+- Nursing vitals in API mode are sent exactly as entered; the offline defaults (120/80/76/37.0/98) were fabricated values and are not used.

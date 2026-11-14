@@ -53,6 +53,9 @@ import {
   PaymentScope,
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { usePatientDirectorySource } from '../api/patientDataSource';
+import { useRevenueSource } from '../api/revenueDataSource';
+import { errorMessage } from '../api/dataSourceCommon';
 import { PaymentGatewayManager } from './PaymentGatewayManager.tsx';
 
 interface HospitalRevenueHubProps {
@@ -155,9 +158,16 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   const [dataVersion, setDataVersion] = useState(0);
 
   // Read data from offline SQLite engine
-  const invoices = useMemo(() => offlineDb.getInvoices(), [dataVersion]);
-  const payments = useMemo(() => offlineDb.getPayments(), [dataVersion]);
-  const patients = useMemo(() => offlineDb.getPatients(), [dataVersion]);
+  // DataSource switch: flag api.revenue_cycle OFF => offlineDb exactly as before; ON => typed client.
+  const rev = useRevenueSource('billing');
+  const apiMode = rev.mode === 'api';
+  const [writeError, setWriteError] = useState<string | null>(null);
+  const [payReference, setPayReference] = useState('');
+  const invoices = useMemo(() => (apiMode && !rev.loadError ? (rev.billing?.invoices ?? []) : offlineDb.getInvoices()), [dataVersion, apiMode, rev.billing]);
+  const payments = useMemo(() => (apiMode && !rev.loadError ? (rev.billing?.payments ?? []) : offlineDb.getPayments()), [dataVersion, apiMode, rev.billing]);
+  const offlinePatients = useMemo(() => offlineDb.getPatients(), [dataVersion]);
+  const patientSrc = usePatientDirectorySource();
+  const patients = apiMode && patientSrc.mode === 'api' && patientSrc.patients ? patientSrc.patients : offlinePatients;
   const subscriptions = useMemo(() => offlineDb.getPlatformSubscriptions(), [dataVersion]);
   const policies = useMemo(() => offlineDb.getInsurancePolicies(), [dataVersion]);
 
@@ -168,8 +178,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
   // Wave 1: Cashier Shift & Float Reconciliation (Module 53 & Form 2.33)
   const cashierShifts = useMemo(
-    () => offlineDb.getCashierShifts(),
-    [dataVersion]
+    () => (apiMode && !rev.loadError ? (rev.billing?.shifts ?? []) : offlineDb.getCashierShifts()),
+    [dataVersion, apiMode, rev.billing]
   );
   const [newShiftDesk, setNewShiftDesk] = useState(
     'Caisse Principale OPD / Urgences #1'
@@ -204,6 +214,9 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   const [showNewInvoiceModal, setShowNewInvoiceModal] = useState(false);
   const [newInvPatientId, setNewInvPatientId] = useState(patients[0]?.id || 'pat-1');
   const [applyInsuranceDiscount, setApplyInsuranceDiscount] = useState(true);
+  React.useEffect(() => {
+    if (apiMode && patients.length > 0 && !patients.some((p) => p.id === newInvPatientId)) setNewInvPatientId(patients[0].id);
+  }, [apiMode, patients, newInvPatientId]);
   const [draftLines, setDraftLines] = useState<BillingLineItem[]>([
     {
       id: 'line-init-1',
@@ -336,11 +349,36 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       else setPayAmount(300000);
     }
     setMomoSuccessMsg(null);
+    setWriteError(null);
+    setPayReference('');
     setShowPaymentModal(true);
   };
 
-  const handleExecuteMoMoPayment = (e: React.FormEvent) => {
+  const handleExecuteMoMoPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (apiMode) {
+      // The payment gateway (USSD push) and SaaS subscriptions have no server module: refused visibly, never simulated.
+      if (modalScope !== 'hospital_collection' || !selectedInvoice) {
+        setWriteError('Platform subscription checkout is not available in API mode (no server module). Nothing was recorded.');
+        return;
+      }
+      setWriteError(null);
+      setIsProcessingMoMo(true);
+      try {
+        const providerLabel = payMethod === 'mobile_money' ? payProvider : payMethod === 'cash' ? 'Hospital Cash Desk' : 'CNPS / Mutual Voucher';
+        const rec = await rev.recordPayment(selectedInvoice.id, { amount: payAmount, method: payMethod, provider: providerLabel, reference: payReference.trim() || null });
+        setMomoSuccessMsg(`Payment recorded. Reference: ${rec.reference || rec.id}. Invoice balance updated by the server.`);
+        setDataVersion((v) => v + 1);
+        setTimeout(() => { setShowPaymentModal(false); setMomoSuccessMsg(null); }, 1400);
+      } catch (err) {
+        setWriteError(`Payment not recorded: ${errorMessage(err)}`);
+      } finally {
+        setIsProcessingMoMo(false);
+      }
+      return;
+    }
+
     setIsProcessingMoMo(true);
 
     const prefix =
@@ -475,10 +513,31 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
     setDraftLines((prev) => prev.filter((l) => l.id !== id));
   };
 
-  const handleCreateNewInvoice = (e: React.FormEvent) => {
+  const handleCreateNewInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     const pat = patients.find((p) => p.id === newInvPatientId);
     if (!pat || draftLines.length === 0) return;
+
+    if (apiMode) {
+      setWriteError(null);
+      try {
+        const created = await rev.createInvoice({
+          patientId: pat.id,
+          dueDate: new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0],
+          status: 'unpaid',
+          lines: draftLines.map((l) => ({ description: l.description, quantity: Number(l.quantity), unitPrice: Number(l.unitPrice), category: l.category })),
+          tax: 0,
+          discount: draftInvoiceTotals.discount,
+          insurancePolicyId: applyInsuranceDiscount && selectedPatientPolicy ? selectedPatientPolicy.id : null,
+        });
+        setShowNewInvoiceModal(false);
+        setDataVersion((v) => v + 1);
+        setReceiptInvoice(created);
+      } catch (err) {
+        setWriteError(`Invoice not created: ${errorMessage(err)}`);
+      }
+      return;
+    }
 
     const created = offlineDb.createInvoice({
       patientId: pat.id,
@@ -501,6 +560,17 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {apiMode && rev.loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
+          Could not load billing data from the server ({rev.loadError}). Showing the offline copy, which may be out of date.
+        </div>
+      )}
+      {writeError && !showPaymentModal && (
+        <div role="alert" className="fixed top-4 right-4 z-[100] max-w-md p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-red-900 shadow-lg flex items-start gap-2">
+          <span className="flex-1">{writeError}</span>
+          <button type="button" aria-label="Dismiss error" onClick={() => setWriteError(null)} className="cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
       {/* Header and Sub-Navigation Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
@@ -1157,7 +1227,17 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               </p>
             </div>
             <button
-              onClick={() => {
+              onClick={async () => {
+                if (apiMode) {
+                  setWriteError(null);
+                  try {
+                    await rev.openShift(newShiftDesk, newShiftFloatXaf);
+                    setDataVersion((v) => v + 1);
+                  } catch (err) {
+                    setWriteError(`Cashier shift not opened: ${errorMessage(err)}`);
+                  }
+                  return;
+                }
                 offlineDb.openCashierShift({
                   cashierName: 'M. Fabrice Kenfack',
                   deskName: newShiftDesk,
@@ -1211,12 +1291,22 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     <input
                       type="number"
                       value={countedCashInput}
-                      onChange={(e) => setCountedCashInput(Number(e.target.value) || 0)}
+                      onChange={(e) => setCountedCashInput(apiMode ? Number(e.target.value) : Number(e.target.value) || 0)}
                       className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs w-40"
                       placeholder="Counted cash..."
                     />
                     <button
-                      onClick={() => {
+                      onClick={async () => {
+                        if (apiMode) {
+                          setWriteError(null);
+                          try {
+                            await rev.closeShift(sh.id, countedCashInput, supervisorSignName, 'Clôture de caisse vérifiée.');
+                            setDataVersion((v) => v + 1);
+                          } catch (err) {
+                            setWriteError(`Cashier shift not closed: ${errorMessage(err)}`);
+                          }
+                          return;
+                        }
                         offlineDb.closeCashierShift(
                           sh.id,
                           countedCashInput,
@@ -1421,6 +1511,21 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 </div>
               )}
 
+              {apiMode && modalScope === 'hospital_collection' && payMethod !== 'cash' && (
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    Payment Reference (required)
+                  </label>
+                  <input
+                    type="text"
+                    aria-label="Payment reference"
+                    value={payReference}
+                    onChange={(e) => setPayReference(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white focus:outline-none"
+                  />
+                </div>
+              )}
+
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                   Settlement Amount (XAF)
@@ -1429,8 +1534,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                   <input
                     type="number"
                     value={payAmount}
+                    aria-label="Settlement amount"
                     onChange={(e) => setPayAmount(Number(e.target.value))}
-                    min={100}
+                    min={apiMode ? 1 : 100}
+                    step={apiMode ? 1 : undefined}
                     required
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-base font-black text-slate-900 dark:text-white focus:outline-none"
                   />
@@ -1439,6 +1546,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                   </span>
                 </div>
               </div>
+
+              {writeError && (
+                <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs font-bold">{writeError}</div>
+              )}
 
               {momoSuccessMsg && (
                 <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
