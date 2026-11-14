@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 27 operations.
+Product slug: `platform`. 34 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -22,6 +22,13 @@ Product slug: `platform`. 27 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}` | getCpTenant |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/roles` | listRoles |
+| GET | `/api/v1/platform/roles/assignment-history` | listRoleAssignmentHistory |
+| GET | `/api/v1/platform/roles/assignments` | getRoleAssignments |
+| POST | `/api/v1/platform/roles/assignments/grant` | grantRole |
+| POST | `/api/v1/platform/roles/assignments/revoke` | revokeRole |
+| GET | `/api/v1/platform/roles/permission-history` | listRolePermissionHistory |
+| PUT | `/api/v1/platform/roles/{roleKey}/permissions/{code}` | setRolePermission |
 | GET | `/api/v1/platform/webhooks/deliveries` | listWebhookDeliveries |
 | GET | `/api/v1/platform/webhooks/deliveries/{id}` | getWebhookDelivery |
 | POST | `/api/v1/platform/webhooks/deliveries/{id}/redeliver` | redeliverWebhook |
@@ -432,6 +439,147 @@ Request body: `CpSubscriptionRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/roles`
+
+Operation: `listRoles`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Roles with permissions | RoleList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/roles/assignment-history`
+
+Operation: `listRoleAssignmentHistory`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | query | no | string |
+| `roleKey` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Newest first | RoleAssignmentEventList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/roles/assignments`
+
+Operation: `getRoleAssignments`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | query | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Active roles | RoleAssignments |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/roles/assignments/grant`
+
+Operation: `grantRole`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Idempotent; appends an event only when the state changes. Never deletes.
+
+Request body: `RoleAssignmentChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+| `roleKey` | string | yes |
+| `subjectId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Active roles of the subject | RoleAssignments |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/roles/assignments/revoke`
+
+Operation: `revokeRole`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Idempotent; appends an event only when the state changes. Never deletes.
+
+Request body: `RoleAssignmentChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+| `roleKey` | string | yes |
+| `subjectId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Active roles of the subject | RoleAssignments |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/roles/permission-history`
+
+Operation: `listRolePermissionHistory`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `roleKey` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Newest first | RolePermissionEventList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/roles/{roleKey}/permissions/{code}`
+
+Operation: `setRolePermission`  
+Tag: platform
+
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `roleKey` | path | yes | string |
+| `code` | path | yes | string |
+
+Request body: `RolePermissionChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `allowed` | boolean | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated role | RoleView |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/webhooks/deliveries`

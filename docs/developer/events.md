@@ -27,6 +27,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.change_request.rolled_back` | change_request | 1 |
 | `governance.form.published` | form | 1 |
 | `governance.form.submitted` | form_submission | 1 |
+| `governance.migration.completed` | migration_run | 1 |
 | `governance.rule.toggled` | workflow_rule | 1 |
 
 ## hospital_operations
@@ -37,6 +38,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `hospital_operations.booking.confirmed` | booking | 1 |
 | `hospital_operations.inventory-item.created` | inventory-item | 1 |
 | `hospital_operations.inventory-item.updated` | inventory-item | 1 |
+| `hospital_operations.migration.completed` | migration_run | 1 |
 | `hospital_operations.resource.created` | resource | 1 |
 | `hospital_operations.resource.updated` | resource | 1 |
 
@@ -94,6 +96,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `patient_engagement.migration.completed` | migration_run | 1 |
 | `patient_engagement.notification.queued` | notification | 1 |
 
 ## platform
@@ -128,6 +131,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `revenue_cycle.cash_migration.completed` | migration_run | 1 |
 | `revenue_cycle.convention.registered` | payer_convention | 1 |
 | `revenue_cycle.invoice.issued` | invoice | 1 |
 | `revenue_cycle.journal.recorded` | journal_entry | 1 |
@@ -154,6 +158,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `workforce.employee.offboarded` | staff_employee | 1 |
 | `workforce.employee.onboarded` | staff_employee | 1 |
 | `workforce.employee.updated` | staff_employee | 1 |
+| `workforce.migration.completed` | migration_run | 1 |
 | `workforce.payslip.approved` | payslip | 1 |
 | `workforce.payslip.dipe_declared` | payslip | 1 |
 | `workforce.payslip.generated` | payslip | 1 |

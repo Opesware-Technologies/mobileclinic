@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 25 operations.
+Product slug: `platform-governance`. 26 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -19,6 +19,7 @@ Product slug: `platform-governance`. 25 operations.
 | POST | `/api/v1/governance/forms/{id}/submissions` | submitForm |
 | GET | `/api/v1/governance/forms/{id}/versions` | listFormVersions |
 | POST | `/api/v1/governance/forms/{id}/versions` | reviseForm |
+| POST | `/api/v1/governance/migrations` | runGovernanceMigration |
 | GET | `/api/v1/governance/platform-audit-entries` | listPlatformAuditEntries |
 | POST | `/api/v1/governance/platform-audit-entries/verifications` | verifyPlatformAuditChain |
 | GET | `/api/v1/governance/platform-audit-entries/{id}` | getPlatformAuditEntry |
@@ -348,6 +349,26 @@ Request body: `FormRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/migrations`
+
+Operation: `runGovernanceMigration`  
+Tag: governance
+
+Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.
+
+Request body: `GovernanceMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/platform-audit-entries`
