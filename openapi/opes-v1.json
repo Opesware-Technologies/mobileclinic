@@ -12395,6 +12395,123 @@
         "summary": "clearCpTenantFlag"
       }
     },
+    "/api/v1/platform/control-plane/tenants/{id}/usage": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpTenantUsage",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            },
+            "description": "First month YYYY-MM (inclusive)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            },
+            "description": "Last month YYYY-MM (inclusive)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenantUsage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpTenantUsage"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/health": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpTenantHealth",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenantHealth"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpTenantHealth"
+      }
+    },
     "/api/v1/platform/user-memberships": {
       "get": {
         "tags": [
@@ -25175,6 +25292,163 @@
           },
           "replayed": {
             "type": "boolean"
+          }
+        }
+      },
+      "CpUsageItem": {
+        "type": "object",
+        "required": [
+          "month",
+          "source",
+          "module",
+          "count"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "description": "UTC month"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "api_calls",
+              "domain_events"
+            ],
+            "description": "api_calls = API usage metering (D114) per API product; domain_events = transactional outbox events per module"
+          },
+          "module": {
+            "type": "string",
+            "description": "API product id ('unattributed' when none) or the module prefix of the event type"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CpTenantUsage": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "from",
+          "to",
+          "items"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpUsageItem"
+            }
+          }
+        }
+      },
+      "CpChainCheck": {
+        "type": "object",
+        "required": [
+          "chain"
+        ],
+        "description": "Last scheduled audit-chain verification; null fields = never verified.",
+        "properties": {
+          "chain": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "platform"
+            ]
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "intact",
+              "broken",
+              "error",
+              null
+            ]
+          },
+          "intact": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "entriesChecked": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "firstBrokenSeq": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CpTenantHealth": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "outboxUnpublished",
+          "auditChains"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "lastSyncPushAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "outboxUnpublished": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "outboxOldestUnpublishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "outboxOldestUnpublishedAgeSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "auditChains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpChainCheck"
+            }
           }
         }
       },

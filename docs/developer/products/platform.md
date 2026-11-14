@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 53 operations.
+Product slug: `platform`. 55 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -23,8 +23,10 @@ Product slug: `platform`. 53 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/api-flags` | getCpTenantFlags |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | setCpTenantFlag |
 | DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/health` | getCpTenantHealth |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
 | GET | `/api/v1/platform/roles` | listRoles |
@@ -471,6 +473,24 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/tenants/{id}/health`
+
+Operation: `getCpTenantHealth`  
+Tag: platform
+
+platform_admin only. Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Health | CpTenantHealth |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/platform/control-plane/tenants/{id}/impersonations`
 
 Operation: `startCpImpersonation`  
@@ -526,6 +546,27 @@ Request body: `CpSubscriptionRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/usage`
+
+Operation: `getCpTenantUsage`  
+Tag: platform
+
+platform_admin only. Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `from` | query | no | string |
+| `to` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Usage | CpTenantUsage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/identity/me`

@@ -1748,6 +1748,38 @@ def typed_tenant_flag_admin(paths, schemas):
                    "parameters": [pid, pmod, idp], "responses": {**jok("200", "Cleared", {"$ref": "#/components/schemas/CpFlagResult"}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
 
 
+def typed_platform_ops_6n(paths, schemas):
+    """Pass 6N (D350-D352): per-tenant usage (existing metering only) and tenant health for the platform administrator. Product 'platform' (no API key access).
+    Flag api.platform_admin on the caller's tenant (default OFF => 404), then the platform_admin role (403). Ids, counts and times only: no PHI."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    schemas["CpUsageItem"] = {"type": "object", "required": ["month", "source", "module", "count"], "properties": {
+        "month": s_("string", pattern="^[0-9]{4}-[0-9]{2}$", description="UTC month"),
+        "source": s_("string", enum=["api_calls", "domain_events"], description="api_calls = API usage metering (D114) per API product; domain_events = transactional outbox events per module"),
+        "module": s_("string", description="API product id ('unattributed' when none) or the module prefix of the event type"), "count": s_("integer", format="int64")}}
+    schemas["CpTenantUsage"] = {"type": "object", "required": ["tenantId", "from", "to", "items"], "properties": {"tenantId": s_("string"), "from": s_("string"), "to": s_("string"),
+        "items": {"type": "array", "items": ref("CpUsageItem")}}}
+    schemas["CpChainCheck"] = {"type": "object", "required": ["chain"], "description": "Last scheduled audit-chain verification; null fields = never verified.", "properties": {
+        "chain": s_("string", enum=["tenant", "platform"]), "outcome": nul("string", enum=["intact", "broken", "error", None]), "intact": nul("boolean"),
+        "entriesChecked": nul("integer", format="int64"), "firstBrokenSeq": nul("integer", format="int64"), "verifiedAt": nul("string", format="date-time")}}
+    schemas["CpTenantHealth"] = {"type": "object", "required": ["tenantId", "outboxUnpublished", "auditChains"], "properties": {"tenantId": s_("string"),
+        "lastSyncPushAt": nul("string", format="date-time"), "outboxUnpublished": s_("integer", format="int64"), "outboxOldestUnpublishedAt": nul("string", format="date-time"),
+        "outboxOldestUnpublishedAgeSeconds": nul("integer", format="int64"), "auditChains": {"type": "array", "items": ref("CpChainCheck")}}}
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ym = lambda n, d: {"name": n, "in": "query", "required": False, "schema": s_("string", pattern="^[0-9]{4}-[0-9]{2}$"), "description": d}
+    who = "platform_admin only. "
+    base = "/api/v1/platform/control-plane/tenants/{id}"
+    paths[base + "/usage"] = {"get": {"tags": tag, "operationId": "getCpTenantUsage", "x-opes-product": prod, "security": sec,
+        "description": who + "Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.",
+        "parameters": [pid, ym("from", "First month YYYY-MM (inclusive)"), ym("to", "Last month YYYY-MM (inclusive)")],
+        "responses": {**jok("200", "Usage", ref("CpTenantUsage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/health"] = {"get": {"tags": tag, "operationId": "getCpTenantHealth", "x-opes-product": prod, "security": sec,
+        "description": who + "Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.",
+        "parameters": [pid], "responses": {**jok("200", "Health", ref("CpTenantHealth")), "403": pr, "404": pr, "default": pr}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -1852,6 +1884,7 @@ def build():
     typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)
+    typed_platform_ops_6n(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     # platform sync

@@ -30,6 +30,12 @@ public interface OpesMetrics {
 
     default void webhookDelivery(WebhookOutcome outcome) {}
 
+    /** Outcome of one scheduled audit-chain verification (D352). */
+    enum AuditVerification { INTACT, BROKEN, ERROR }
+
+    /** One audit-chain verification by the scheduled job (D352); outcome only, never a tenant tag. */
+    default void auditVerification(AuditVerification outcome) {}
+
     /**
      * Outbox backlog observed for one tenant. {@code scopeKey} is used ONLY as an in-memory aggregation key (so the gauges can sum/max across
      * tenants); it is never exported as a tag.

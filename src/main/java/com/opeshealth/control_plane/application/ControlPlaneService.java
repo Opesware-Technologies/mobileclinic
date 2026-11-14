@@ -103,6 +103,62 @@ public class ControlPlaneService {
 
     public List<Plan> plans(TenantContext ctx) { return run(ctx, repo::plans); }
 
+    // ---- operations: usage and health (Pass 6N, D350/D351) --------------------------------------------------------------------
+    public static final int MAX_USAGE_MONTHS = 24;
+
+    public record UsageItem(String month, String source, String module, long count) {}
+
+    public record UsageView(String tenantId, String from, String to, List<UsageItem> items) {}
+
+    public record ChainCheck(String chain, String outcome, Boolean intact, Long entriesChecked, Long firstBrokenSeq, Instant verifiedAt) {}
+
+    public record HealthView(String tenantId, Instant lastSyncPushAt, long outboxUnpublished, Instant outboxOldestUnpublishedAt, Long outboxOldestUnpublishedAgeSeconds,
+                             List<ChainCheck> auditChains) {}
+
+    private static java.time.YearMonth month(String v, String field) {
+        if (v == null || !v.matches("\\d{4}-\\d{2}")) throw new ControlPlaneException(Kind.INVALID, field + " must be YYYY-MM");
+        try {
+            return java.time.YearMonth.parse(v);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new ControlPlaneException(Kind.INVALID, field + " must be YYYY-MM");
+        }
+    }
+
+    private void requireTenant(String tenantId) {
+        if (repo.tenants(tenantId, null, 1).isEmpty()) throw new ControlPlaneException(Kind.NOT_FOUND, "tenant not found");
+    }
+
+    /** Counts per month (UTC, inclusive bounds) per source and module for ONE tenant; at most 24 months. Default: the current month only. */
+    public UsageView usage(TenantContext ctx, String tenantId, String from, String to) {
+        requirePlatformAdmin(ctx);
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        java.time.YearMonth now = java.time.YearMonth.now(clock);
+        java.time.YearMonth f = from == null || from.isBlank() ? (to == null || to.isBlank() ? now : month(to, "to")) : month(from, "from");
+        java.time.YearMonth l = to == null || to.isBlank() ? (from == null || from.isBlank() ? now : f) : month(to, "to");
+        if (l.isBefore(f)) throw new ControlPlaneException(Kind.INVALID, "to must not be before from");
+        if (f.plusMonths(MAX_USAGE_MONTHS).compareTo(l) <= 0) throw new ControlPlaneException(Kind.INVALID, "at most " + MAX_USAGE_MONTHS + " months");
+        Instant start = f.atDay(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        Instant end = l.plusMonths(1).atDay(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        return run(ctx, () -> {
+            requireTenant(t);
+            List<UsageItem> items = repo.usage(t, start, end).stream().map(u -> new UsageItem(u.month(), u.source(), u.module(), u.count())).toList();
+            return new UsageView(t, f.toString(), l.toString(), items);
+        });
+    }
+
+    /** Operational health of ONE tenant: ids, counts and times only (no payload, no PHI). */
+    public HealthView health(TenantContext ctx, String tenantId) {
+        requirePlatformAdmin(ctx);
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        return run(ctx, () -> {
+            requireTenant(t);
+            var h = repo.health(t);
+            Long age = h.outboxOldestUnpublishedAt() == null ? null : Math.max(0, java.time.Duration.between(h.outboxOldestUnpublishedAt(), Instant.now(clock)).getSeconds());
+            List<ChainCheck> chains = h.chains().stream().map(c -> new ChainCheck(c.chain(), c.outcome(), c.intact(), c.entriesChecked(), c.firstBrokenSeq(), c.verifiedAt())).toList();
+            return new HealthView(t, h.lastSyncPushAt(), h.outboxUnpublished(), h.outboxOldestUnpublishedAt(), age, chains);
+        });
+    }
+
     public Metrics metrics(TenantContext ctx) { return run(ctx, repo::metrics); }
 
     /** Owner configures a plan price (whole XAF). Audited as CONFIG_UPDATED. */

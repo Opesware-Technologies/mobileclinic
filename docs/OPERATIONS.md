@@ -158,3 +158,12 @@ the app role cannot migrate.
 - `opes.legacy.enabled=false` and `opes.security.mode=keycloak` in prod.
 - The prod YAML must load with Spring's strict YAML loader: a duplicate top-level key makes startup fail. `ProdConfigTest` guards this; it caught
   a duplicate `opes:` key in this pass (D275).
+
+## Appendix: backup/restore rehearsal and tenant offboarding export (D353-D354)
+
+Complements section 3.
+
+A local, synthetic, checked backup/restore drill is in `scripts/backup-restore-rehearsal.sh` (Docker only, never cloud). It applies the
+15 Flyway locations as the owner, seeds two synthetic tenants through the runtime role, dumps roles + database, restores into a second
+container and checks row counts, RLS flags, the runtime role, tenant isolation and Flyway history. See `docs/BACKUP_RESTORE_REHEARSAL.md`.
+Tenant offboarding export: specification only, `docs/TENANT_OFFBOARDING_EXPORT.md` (D354).
