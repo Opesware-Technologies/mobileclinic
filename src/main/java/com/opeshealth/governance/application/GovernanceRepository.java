@@ -39,6 +39,9 @@ public interface GovernanceRepository {
 
     // change requests
     long nextSequence(String tenantId, String name, int year, long start);
+    /** Raises the counter so the next generated number is at least {@code nextValue} (never lowers it); migration only. */
+    void ensureSequenceAtLeast(String tenantId, String name, int year, long nextValue);
+    boolean changeNumberTaken(String tenantId, String crNumber);
     void insertChange(String tenantId, ChangeRequest c);
     Optional<ChangeRequest> findChange(String tenantId, String id, boolean forUpdate);
     boolean saveChange(String tenantId, ChangeRequest before, ChangeRequest after);

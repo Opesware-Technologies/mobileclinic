@@ -277,4 +277,14 @@ public class JdbcGovernanceRepository implements GovernanceRepository {
         if (status != null) { sql.append(" and status = ?"); args.add(status.db()); }
         return page(sql, args, "created_at", cursor, limit, this::change, ChangeRequest::id, ChangeRequest::createdAt);
     }
+
+    @Override
+    public void ensureSequenceAtLeast(String t, String name, int year, long nextValue) {
+        jdbc.update("insert into governance.cr_counter (tenant_id, name, year, next_value) values (?,?,?,?) on conflict (tenant_id, name, year) do update set next_value = greatest(governance.cr_counter.next_value, excluded.next_value)", t, name, year, nextValue);
+    }
+
+    @Override
+    public boolean changeNumberTaken(String t, String crNumber) {
+        return count("select count(*) from governance.change_request where tenant_id = ? and cr_number = ?", t, crNumber) > 0;
+    }
 }
