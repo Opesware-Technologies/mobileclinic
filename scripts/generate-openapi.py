@@ -933,6 +933,40 @@ def typed_audit_and_ai(paths, schemas):
                 "responses": {"204": {"description": "Recorded"}, **bad, **forb, **nf, **err}}}
 
 
+def typed_migrations(paths, schemas):
+    """Legacy-export importers (Pass 4C): outpatient_clinical, orders_medication (stock), revenue_cycle. Admin only, flag api.<module>, one shared reconciliation report."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    schemas["ReconciliationEntityReport"] = {"type": "object", "required": ["entity", "source", "imported", "skippedExisting", "rejected", "sourceChecksum", "targetChecksum", "checksumMatch"], "properties": {
+        "entity": s_("string"), "source": s_("integer"), "imported": s_("integer"), "skippedExisting": s_("integer"), "rejected": s_("integer", description="source = imported + skippedExisting + rejected: nothing is silently dropped"),
+        "rejections": arr({"type": "object", "properties": {"id": nul("string"), "reason": s_("string")}}, description="First 200, each with the reason"),
+        "sourceChecksum": s_("string", description="Order-independent SHA-256 over the canonical source records"), "targetChecksum": s_("string", description="Same checksum recomputed from the database (a dry run reconciles the parsed records with themselves)"),
+        "checksumMatch": s_("boolean")}}
+    schemas["ReconciliationReport"] = {"type": "object", "required": ["runId", "module", "dryRun", "facilityId", "entities", "reconciled"], "properties": {
+        "runId": s_("string"), "module": s_("string"), "dryRun": s_("boolean"), "facilityId": s_("string"), "entities": arr(ref("ReconciliationEntityReport")),
+        "reconciled": s_("boolean", description="True when every entity's counts add up and source and target checksums match"),
+        "warnings": arr(s_("string"), description="Cross-record findings that are not a per-record rejection, e.g. an invoice whose payments do not add up to the legacy balance; nothing is adjusted")}}
+    def req(name, keys, desc):
+        schemas[name] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+            "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+            "data": {"type": "object", "description": desc, "additionalProperties": True, "properties": {k: arr({"type": "object"}, maxItems=10000) for k in keys}}}}
+    req("OutpatientMigrationRequest", ["preconsults", "vitals", "encounters", "followups"], "The legacy offline state (exportJson()); only preconsults, vitals, encounters and followups are read, other keys are ignored")
+    req("StockMigrationRequest", ["inventory"], "The legacy offline state; only inventory is read")
+    req("BillingMigrationRequest", ["invoices", "payments"], "The legacy offline state; only invoices and payments are read. Money must be whole XAF")
+    forbid = {"$ref": "#/components/responses/Problem"}
+    def route(path, op, tag, prod, reqname, desc):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
+                                "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": forbid, **err}}}
+    route("/api/v1/outpatient-clinical/migrations", "runOutpatientMigration", "outpatient_clinical", "clinical-records", "OutpatientMigrationRequest",
+          "Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.")
+    route("/api/v1/orders-medication/migrations", "runStockMigration", "orders_medication", "e-prescribing-pharmacy", "StockMigrationRequest",
+          "Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.")
+    route("/api/v1/revenue-cycle/migrations", "runBillingMigration", "revenue_cycle", "billing-payments", "BillingMigrationRequest",
+          "Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.")
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -1017,6 +1051,7 @@ def build():
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
     typed_audit_and_ai(paths, schemas)
+    typed_migrations(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -1114,6 +1149,8 @@ def build():
         ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
+    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle")]:
+        events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

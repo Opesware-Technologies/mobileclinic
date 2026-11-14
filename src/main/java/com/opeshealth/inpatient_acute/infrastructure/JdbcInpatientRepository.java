@@ -169,6 +169,12 @@ public class JdbcInpatientRepository implements InpatientRepository {
     }
 
     @Override
+    public java.util.Optional<NursingNote> findNote(String t, String id) {
+        return jdbc.query("select id, facility_id, admission_id, nurse_name, recorded_by_actor, vitals_json::text as vitals_json, observation, interventions, noted_at from inpatient_acute.nursing_note where tenant_id = ? and id = ?",
+                NOTE, t, id).stream().findFirst();
+    }
+
+    @Override
     public Page<NursingNote> notes(String t, String admissionId, String cursor, int limit) {
         return timePage("select id, facility_id, admission_id, nurse_name, recorded_by_actor, vitals_json::text as vitals_json, observation, interventions, noted_at from inpatient_acute.nursing_note where tenant_id = ? and admission_id = ?",
                 new ArrayList<>(List.of(t, admissionId)), "noted_at", cursor, limit, NOTE, NursingNote::id, NursingNote::notedAt);

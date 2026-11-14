@@ -47,6 +47,23 @@ public class JdbcRevenueRepository implements RevenueRepository {
         return used;
     }
 
+    @Override
+    public void ensureSequenceAtLeast(String t, String facilityId, String name, int year, long nextValue) {
+        jdbc.update("insert into revenue_cycle.sequence_counter (tenant_id, facility_id, name, year, next_value) values (?,?,?,?,?) "
+                + "on conflict (tenant_id, facility_id, name, year) do update set next_value = greatest(revenue_cycle.sequence_counter.next_value, excluded.next_value)",
+                t, facilityId == null ? "" : facilityId, name, year, nextValue);
+    }
+
+    @Override
+    public boolean invoiceNumberTaken(String t, String facilityId, String number) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.invoice where tenant_id = ? and coalesce(facility_id, '') = ? and invoice_number = ?)", Boolean.class, t, facilityId == null ? "" : facilityId, number));
+    }
+
+    @Override
+    public boolean paymentNumberTaken(String t, String facilityId, String number) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.payment where tenant_id = ? and coalesce(facility_id, '') = ? and payment_number = ?)", Boolean.class, t, facilityId == null ? "" : facilityId, number));
+    }
+
     private static final String INV = "id, facility_id, invoice_number, patient_id, patient_name, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due, insurance_policy_id, created_by_actor, version";
 
     private Invoice invoice(ResultSet rs, String t) throws SQLException {
