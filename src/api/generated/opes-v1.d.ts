@@ -2509,6 +2509,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research-ctms/deid-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDeidExports
+         * @description Holders of RESEARCH_DEID_EXPORT. Only jobs whose facilities the caller may access.
+         */
+        get: operations["listDeidExports"];
+        put?: never;
+        /**
+         * createDeidExport
+         * @description CLINICAL-RISK. Runs the de-identification, consent gate, k-anonymity and residual-identifier scan in one transaction and records the payload artefact and its checksum. Never transmits or releases data. A gate that fails after acceptance leaves a failed job with a code and stores no payload.
+         */
+        post: operations["createDeidExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/deid-exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getDeidExport */
+        get: operations["getDeidExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workforce/staff-shifts": {
         parameters: {
             query?: never;
@@ -2722,6 +2763,126 @@ export interface paths {
          * @description Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.
          */
         post: operations["runInpatientMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runSpecialtiesMigration
+         * @description Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Pregnancy and HIV/ART enrolments keep their ids; patients resolve through patient_access only and must belong to facilityId. HIV values are never echoed: a rejection reason names the field only. enrolledAt is the import time (the legacy records have none).
+         */
+        post: operations["runSpecialtiesMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-health/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runPublicHealthMigration
+         * @description Admin only; flag api.public_health. Idempotent (existing ids skipped, never overwritten). Alerts keep their ids and publishedDate (publishedAt = that date 00:00 UTC) and are scoped to facilityId.
+         */
+        post: operations["runPublicHealthMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runTariffLedgerMigration
+         * @description Admin only; flag api.revenue_cycle. Idempotent (existing ids skipped, never overwritten). Journal entries are checked and rejected, never fixed: whole positive XAF, distinct debit/credit accounts, tariff-update amounts recomputed as |new - old|. Legacy voucher numbers are kept when valid and unique; the voucher counter is raised past them.
+         */
+        post: operations["runTariffLedgerMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/migrations/form-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runFormSubmissionMigration
+         * @description Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.
+         */
+        post: operations["runFormSubmissionMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/migrations/chat-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runChatMigration
+         * @description Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.
+         */
+        post: operations["runChatMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/migrations/staff-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runShiftMigration
+         * @description Admin only; flag api.workforce. Idempotent. endTime must be after startTime; a shift overlapping another non-absent shift of the same person (in the database or earlier in the same file) is rejected.
+         */
+        post: operations["runShiftMigration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3232,6 +3393,84 @@ export interface paths {
          * @description Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.
          */
         post: operations["runEngagementMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/duplicate-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDuplicateCandidates
+         * @description Read only. admin|clinician. Only pairs where BOTH patients are inside the caller's facility scope; unarchived patients only.
+         */
+        get: operations["listDuplicateCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/merge-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listMergeRequests */
+        get: operations["listMergeRequests"];
+        put?: never;
+        /**
+         * requestPatientMerge
+         * @description Records a pending_review request for a matching pair (re-verified server-side). No data is merged. Idempotent by Idempotency-Key; one request per pair.
+         */
+        post: operations["requestPatientMerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/merge-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getMergeRequest */
+        get: operations["getMergeRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/merge-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * decideMergeRequest
+         * @description Admin only; never the requester (separation of duties). Records the decision; merge execution is an owner decision and is not implemented.
+         */
+        post: operations["decideMergeRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5933,6 +6172,81 @@ export interface components {
             items: components["schemas"]["DeidPipeline"][];
             nextCursor?: string | null;
         };
+        DeidExportRequest: {
+            /** @description A live (not retired) de-identification pipeline; every standard rule must be on. Its version is recorded on the job. */
+            pipelineId: string;
+            /** @description Required; there is no default protocol (TypeScript silently used IRB-2026-MINSANTE-084) */
+            irbProtocol: string;
+            intendedUse: string;
+            /** @description Required, at least 5; there is no default */
+            kAnonymityThreshold: number;
+            /** @description More than one facility needs a research role; then only facilities with an active licensing agreement (consent) are included and the rest are listed as excluded. */
+            facilityIds: string[];
+        };
+        /** @description The payload artefact RECORD. The payload itself is never returned and there is no download or release route (owner decision). */
+        DeidExportArtefact: {
+            filename: string;
+            mimeType: string;
+            /**
+             * Format: int64
+             * @description Records actually in the payload (attested; the database re-checks it against the payload)
+             */
+            recordCount: number;
+            /** Format: int64 */
+            sourceRecordCount: number;
+            /** Format: int64 */
+            removedByKAnonymity: number;
+            /** @description Adds up to recordCount */
+            recordsByFacility: {
+                [key: string]: number;
+            };
+            checksumSha256: string;
+            /** Format: int64 */
+            byteSize: number;
+            /** @description True only when the residual identifier scan found nothing */
+            zeroPhiAttested: boolean;
+            /** Format: int64 */
+            residualPhiHits: number;
+            certificateId: string;
+            /** @enum {string} */
+            certificateStatus: "COMPLIANT_ZERO_PHI" | "NOT_ATTESTED";
+            scrubbingLogId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DeidExportJob: {
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "completed" | "failed";
+            pipelineId: string;
+            /** Format: int64 */
+            pipelineVersion: number;
+            irbProtocol: string;
+            intendedUse: string;
+            kAnonymityThreshold: number;
+            requestedFacilityIds: string[];
+            includedFacilityIds: string[];
+            excludedFacilityIds: string[];
+            crossFacility: boolean;
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            finishedAt?: string | null;
+            /** @enum {string|null} */
+            errorCode?: "NO_ELIGIBLE_FACILITY" | "NO_RECORDS" | "K_ANONYMITY_REMOVED_ALL" | "PHI_RESIDUAL_DETECTED" | "RULE_BUDGET_EXCEEDED" | null;
+            errorMessage?: string | null;
+            /** @description Present on a completed job (not in list pages) */
+            artefact?: components["schemas"]["DeidExportArtefact"] | null;
+            /** Format: int64 */
+            version: number;
+        };
+        DeidExportJobPage: {
+            items: components["schemas"]["DeidExportJob"][];
+            nextCursor?: string | null;
+        };
         StaffShiftRequest: {
             facilityId?: string | null;
             /** @description The person the shift is for (TypeScript invented staff-NNNN in the UI) */
@@ -6056,6 +6370,98 @@ export interface components {
                 beds?: Record<string, never>[];
                 admissions?: Record<string, never>[];
                 nursingNotes?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        SpecialtiesMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only pregnancyRecords and hivRecords are read, other keys are ignored */
+            data: {
+                pregnancyRecords?: Record<string, never>[];
+                hivRecords?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        PublicHealthMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only alerts are read */
+            data: {
+                alerts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        TariffLedgerMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only tariffPrices and accountingJournal are read. Money must be whole XAF */
+            data: {
+                tariffPrices?: Record<string, never>[];
+                accountingJournal?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        FormSubmissionMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only formSubmissions is read, other keys are ignored */
+            data: {
+                formSubmissions?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        ChatMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only chatMessages is read */
+            data: {
+                chatMessages?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        ShiftMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only staffShifts is read */
+            data: {
+                staffShifts?: Record<string, never>[];
             } & {
                 [key: string]: unknown;
             };
@@ -6368,6 +6774,56 @@ export interface components {
             };
             /** @description Facility the exported browser data belongs to */
             facilityId: string;
+        };
+        DuplicateSide: {
+            patientId: string;
+            facilityId?: string | null;
+            clinicNumber: string;
+            fullName: string;
+        };
+        DuplicateCandidate: {
+            a: components["schemas"]["DuplicateSide"];
+            b: components["schemas"]["DuplicateSide"];
+            /** @description Exact-equality rule ported from offlineSqlEngine.importMpiPatientToLocal; no score, no threshold */
+            matchedFields: ("nationalHealthId" | "phone")[];
+        };
+        DuplicateCandidatePage: {
+            items: components["schemas"]["DuplicateCandidate"][];
+            nextCursor?: string | null;
+        };
+        MergeRequestInput: {
+            patientIdA: string;
+            patientIdB: string;
+            reason: string;
+        };
+        MergeDecisionInput: {
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            note: string;
+        };
+        MergeRequest: {
+            id: string;
+            facilityId?: string | null;
+            a: components["schemas"]["DuplicateSide"];
+            b: components["schemas"]["DuplicateSide"];
+            matchedFields: string[];
+            reason: string;
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /**
+             * @description A decision is a record only: no patient data is merged or moved
+             * @enum {string}
+             */
+            status: "pending_review" | "approved" | "rejected";
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decisionNote?: string | null;
+        };
+        MergeRequestPage: {
+            items: components["schemas"]["MergeRequest"][];
+            nextCursor?: string | null;
         };
         CpTenant: {
             tenantId: string;
@@ -11605,6 +12061,87 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listDeidExports: {
+        parameters: {
+            query?: {
+                status?: "queued" | "running" | "completed" | "failed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeidExportJobPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDeidExport: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeidExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created (completed or failed) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeidExportJob"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDeidExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeidExportJob"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listStaffShifts: {
         parameters: {
             query?: {
@@ -11947,6 +12484,162 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InpatientMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runSpecialtiesMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpecialtiesMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runPublicHealthMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicHealthMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runTariffLedgerMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffLedgerMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runFormSubmissionMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormSubmissionMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runChatMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runShiftMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftMigrationRequest"];
             };
         };
         responses: {
@@ -12748,6 +13441,138 @@ export interface operations {
                     "application/json": components["schemas"]["ReconciliationReport"];
                 };
             };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDuplicateCandidates: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of candidate pairs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateCandidatePage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMergeRequests: {
+        parameters: {
+            query?: {
+                status?: "pending_review" | "approved" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRequestPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestPatientMerge: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMergeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRequest"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    decideMergeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Decided */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

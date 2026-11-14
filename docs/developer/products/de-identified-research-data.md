@@ -1,9 +1,12 @@
 # de-identified-research-data
 
-Product slug: `de-identified-research-data`. 15 operations.
+Product slug: `de-identified-research-data`. 18 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/research-ctms/deid-exports` | listDeidExports |
+| POST | `/api/v1/research-ctms/deid-exports` | createDeidExport |
+| GET | `/api/v1/research-ctms/deid-exports/{id}` | getDeidExport |
 | GET | `/api/v1/research-ctms/licensing-agreements` | listLicensingAgreements |
 | POST | `/api/v1/research-ctms/licensing-agreements` | createLicensingAgreement |
 | GET | `/api/v1/research-ctms/licensing-agreements/{facilityId}` | getLicensingAgreement |
@@ -19,6 +22,70 @@ Product slug: `de-identified-research-data`. 15 operations.
 | POST | `/api/v1/research-ctms/pipelines/{id}/retirement` | retireDeidPipeline |
 | GET | `/api/v1/research-ctms/scrubbing-logs` | listScrubbingLogs |
 | POST | `/api/v1/research-ctms/scrubbing-logs` | recordScrubbingLog |
+
+### `GET /api/v1/research-ctms/deid-exports`
+
+Operation: `listDeidExports`  
+Tag: research_ctms
+
+Holders of RESEARCH_DEID_EXPORT. Only jobs whose facilities the caller may access.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (queued, running, completed, failed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DeidExportJobPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/deid-exports`
+
+Operation: `createDeidExport`  
+Tag: research_ctms
+
+CLINICAL-RISK. Runs the de-identification, consent gate, k-anonymity and residual-identifier scan in one transaction and records the payload artefact and its checksum. Never transmits or releases data. A gate that fails after acceptance leaves a failed job with a code and stores no payload.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DeidExportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityIds` | array of string | yes |
+| `intendedUse` | string | yes |
+| `irbProtocol` | string | yes |
+| `kAnonymityThreshold` | integer | yes |
+| `pipelineId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created (completed or failed) | DeidExportJob |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/deid-exports/{id}`
+
+Operation: `getDeidExport`  
+Tag: research_ctms
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DeidExportJob |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/research-ctms/licensing-agreements`
 

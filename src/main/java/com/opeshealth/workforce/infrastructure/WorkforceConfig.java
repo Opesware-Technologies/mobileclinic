@@ -31,6 +31,13 @@ public class WorkforceConfig {
         return new com.opeshealth.workforce.application.WorkforceMigrationService(tx, repo, events, runs, clock);
     }
 
+    /** Pass 6E: staff shifts (end > start, no overlap); POST /api/v1/workforce/migrations/staff-shifts. */
+    @Bean
+    com.opeshealth.workforce.application.ShiftMigrationService shiftMigrationService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.workforce.application.ShiftMigrationService(tx, repo, events, runs, clock);
+    }
+
     @Bean
     StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new StaffService(tx, repo, events, idem, clock); }
 
