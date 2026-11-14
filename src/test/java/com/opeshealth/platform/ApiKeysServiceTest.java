@@ -312,7 +312,7 @@ class ApiKeysServiceTest {
         var other = issue("ten_k1", "clinical-records", Access.WRITE);
         var res = call(mvc, "GET", other.apiKey()).andExpect(status().isForbidden()).andReturn().getResponse();
         assertThat(res.getContentType()).startsWith("application/problem+json");
-        for (String path : new String[] {"/api/v1/platform/api-clients", "/api/v1/platform/api-usage", "/api/v1/platform/api-flags", "/api/v1/sync/push", "/api/v1/governance/audit-log-entries", "/actuator/health"}) {
+        for (String path : new String[] {"/api/v1/platform/api-clients", "/api/v1/platform/api-usage", "/api/v1/platform/api-flags", "/api/v1/sync/push", "/api/v1/research-ctms/pipelines", "/actuator/health"}) {
             mvc.perform(get(path).header("Authorization", "ApiKey " + write.apiKey())).andExpect(status().isForbidden());
         }
         var multi = issue("ten_k1", Map.of("clinical-records", Access.READ, "resource-scheduling", Access.READ));

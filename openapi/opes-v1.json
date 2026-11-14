@@ -8779,6 +8779,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "analytics-ai",
                 "billing-claims",
                 "billing-payments",
                 "clinical-records",
@@ -16526,6 +16527,7 @@
           "product": {
             "type": "string",
             "enum": [
+              "analytics-ai",
               "billing-claims",
               "billing-payments",
               "clinical-records",

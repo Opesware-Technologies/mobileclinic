@@ -890,7 +890,7 @@ def typed_api_keys(paths, schemas):
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
-    prods = ["billing-claims", "billing-payments", "clinical-records", "e-prescribing-pharmacy", "hr-payroll", "inpatient-ward-management", "lab-imaging-results",
+    prods = ["analytics-ai", "billing-claims", "billing-payments", "clinical-records", "e-prescribing-pharmacy", "hr-payroll", "inpatient-ward-management", "lab-imaging-results",
              "patient-health-id", "patient-messaging", "platform-governance", "public-health-surveillance", "resource-scheduling", "specialty-programs"]
     schemas["ApiClientRequest"] = {"type": "object", "required": ["name"], "properties": {"name": s_("string", minLength=1, maxLength=120, description="Unique among active clients (case-insensitive)"),
         "facilityIds": arr(s_("string")), "rateLimitPerMinute": nul("integer", minimum=1, maximum=100000, description="Overrides the per-key default limit of this client's keys")}}

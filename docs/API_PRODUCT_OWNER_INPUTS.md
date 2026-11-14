@@ -16,3 +16,4 @@ Everything below is a configurable PLACEHOLDER, not a decision. Nothing is enabl
 | Multi-instance limits | in-memory per instance | Redis (plan 7.2) before production traffic |
 | Usage retention | events kept forever | Retention period; export to billing |
 | Partner lifecycle (application, approval, DPA, certification) | not implemented | Legal text and process (plan 7.1) |
+| Sensitive reads inside a product | `platform-governance` includes the governance audit-log and platform-audit entries; `analytics-ai` includes AI decisions | Confirm these may ever be granted to a partner key (they stay refused by role-gated services while product roles are unset) |

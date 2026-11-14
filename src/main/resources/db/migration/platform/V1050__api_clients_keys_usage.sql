@@ -8,6 +8,7 @@ CREATE TABLE platform.api_products (
     display_name varchar(120) NOT NULL
 );
 INSERT INTO platform.api_products (product_id, display_name) VALUES
+    ('analytics-ai', 'Analytics and AI'),
     ('billing-claims', 'Billing and claims'),
     ('billing-payments', 'Billing and payments'),
     ('clinical-records', 'Clinical records'),

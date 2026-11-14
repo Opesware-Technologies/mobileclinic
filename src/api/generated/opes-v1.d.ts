@@ -4571,7 +4571,7 @@ export interface components {
              * @description An x-opes-product value
              * @enum {string}
              */
-            product: "billing-claims" | "billing-payments" | "clinical-records" | "e-prescribing-pharmacy" | "hr-payroll" | "inpatient-ward-management" | "lab-imaging-results" | "patient-health-id" | "patient-messaging" | "platform-governance" | "public-health-surveillance" | "resource-scheduling" | "specialty-programs";
+            product: "analytics-ai" | "billing-claims" | "billing-payments" | "clinical-records" | "e-prescribing-pharmacy" | "hr-payroll" | "inpatient-ward-management" | "lab-imaging-results" | "patient-health-id" | "patient-messaging" | "platform-governance" | "public-health-surveillance" | "resource-scheduling" | "specialty-programs";
             /**
              * @description read = GET/HEAD; write = every method (includes read)
              * @enum {string}
@@ -9683,7 +9683,7 @@ export interface operations {
             query?: {
                 from?: string;
                 to?: string;
-                product?: "billing-claims" | "billing-payments" | "clinical-records" | "e-prescribing-pharmacy" | "hr-payroll" | "inpatient-ward-management" | "lab-imaging-results" | "patient-health-id" | "patient-messaging" | "platform-governance" | "public-health-surveillance" | "resource-scheduling" | "specialty-programs";
+                product?: "analytics-ai" | "billing-claims" | "billing-payments" | "clinical-records" | "e-prescribing-pharmacy" | "hr-payroll" | "inpatient-ward-management" | "lab-imaging-results" | "patient-health-id" | "patient-messaging" | "platform-governance" | "public-health-surveillance" | "resource-scheduling" | "specialty-programs";
                 keyId?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];

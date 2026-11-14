@@ -86,7 +86,7 @@ class ApiKeyDomainTest {
         assertThat(ApiProducts.productFor("/api/v1/platform/api-usage")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/platform/api-flags")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/sync/push")).isEmpty();
-        assertThat(ApiProducts.productFor("/api/v1/governance/audit-log-entries")).isEmpty();
+        assertThat(ApiProducts.productFor("/api/v1/research-ctms/pipelines")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/patient-access/patients/../../platform/api-clients")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/hospital-operations//resources")).isEmpty();
         assertThat(ApiProducts.productFor("/api/v1/patient-accessX/patients")).isEmpty();
