@@ -55,6 +55,7 @@ import { CameraBarcodeScannerModal } from './CameraBarcodeScannerModal.tsx';
 import { PatientHistoryPdfModal } from './PatientHistoryPdfModal.tsx';
 import { PatientOverview } from './PatientOverview.tsx';
 import { usePatientDirectorySource } from '../api/patientDataSource';
+import { useOutpatientApi } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { ClinicNumberSettings } from './ClinicNumberSettings.tsx';
 
@@ -78,6 +79,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   // Raw data from SQLite engine
   // DataSource switch: offline engine unless api.patient_access is ON for the tenant (default OFF).
   const dataSource = usePatientDirectorySource();
+  const outpatientApi = useOutpatientApi();
   const patients = dataSource.patients ?? offlineDb.getPatients();
   const encounters = offlineDb.getEncounters();
   const followups = offlineDb.getFollowUps();
@@ -197,8 +199,31 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     }, 4500);
   };
 
-  const handleExecuteBulkFollowUp = (e: React.FormEvent) => {
+  const handleExecuteBulkFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (outpatientApi) {
+      // api.outpatient_clinical ON: the campaign is created by the server; an error is shown and nothing is written offline.
+      // (The bulk endpoint takes no Idempotency-Key: check the follow-up list before submitting again after an error.)
+      try {
+        const res = await outpatientApi.bulkAssignFollowUps({
+          patientIds: Array.from(selectedPatientIds),
+          dueDate: bulkFollowUpDate,
+          reason: bulkFollowUpReason.trim(),
+          assignedStaff: bulkFollowUpStaff,
+          groupName: bulkGroupName.trim() || null,
+          note: bulkFollowUpNote.trim() || null,
+        });
+        setSelectedPatientIds(new Set());
+        setShowBulkFollowUpModal(false);
+        onDataMutated();
+        setNotification(`Bulk assignment complete: ${res.items.length} follow-ups created (Due: ${bulkFollowUpDate}).`);
+        setTimeout(() => setNotification(null), 4500);
+      } catch (err) {
+        setShowBulkFollowUpModal(false);
+        setApiWriteError(`Follow-up campaign was not saved: ${toProblemInfo(err).message}`);
+      }
+      return;
+    }
     if (dataSource.mode === 'api') {
       setShowBulkFollowUpModal(false);
       setApiWriteError('Follow-up campaigns are not yet connected to the server API; nothing was saved.');

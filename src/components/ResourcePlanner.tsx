@@ -5,8 +5,11 @@
  * Developed by Opes Health Systems
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi, useApiRead, useIdempotentWrite } from '../api/moduleSource';
+import { createHospitalOperationsApi } from '../api/hospitalOperationsApi';
+import { collectAll, toProblemInfo } from '../api/apiCommon';
 import { HospitalResource, ResourceBooking, StaffShift } from '../types/index.ts';
 import {
   Calendar,
@@ -23,8 +26,25 @@ import {
 } from 'lucide-react';
 
 export const ResourcePlanner: React.FC = () => {
-  const [resources, setResources] = useState<HospitalResource[]>([]);
-  const [bookings, setBookings] = useState<ResourceBooking[]>([]);
+  const [offlineResources, setResources] = useState<HospitalResource[]>([]);
+  const [offlineBookings, setBookings] = useState<ResourceBooking[]>([]);
+  // api.hospital_operations ON => typed client; OFF => old offline path untouched. Shifts stay offline (no typed contract yet).
+  const api = useModuleApi('hospital_operations', createHospitalOperationsApi);
+  const resRead = useApiRead(api, async (a) =>
+    (await collectAll((cursor) => a.listHospitalResources({ cursor, limit: 200 }))).map((r): HospitalResource => ({
+      id: r.id, name: r.name, category: r.category, description: r.description ?? '', status: r.status, location: r.location ?? '',
+    })));
+  const bookRead = useApiRead(api, async (a) =>
+    (await collectAll((cursor) => a.listResourceBookings({ cursor, limit: 200 }))).map((b): ResourceBooking => ({
+      id: b.id, resourceId: b.resourceId, purpose: b.purpose, patientId: b.patientId ?? undefined, startTime: b.startTime,
+      endTime: b.endTime, bookedBy: b.bookedBy ?? '', status: b.status,
+    })));
+  const resources = resRead.items ?? offlineResources;
+  const bookings = bookRead.items ?? offlineBookings;
+  const readError = resRead.loadError ?? bookRead.loadError;
+  const idemWrite = useIdempotentWrite();
+  const pendingSlot = useRef<{ fp: string; start: string; end: string } | null>(null);
+  const [writeError, setWriteError] = useState<string | null>(null);
   const [shifts, setShifts] = useState<StaffShift[]>([]);
   const [activeTab, setActiveTab] = useState<'rooms' | 'equipment' | 'roster'>('rooms');
 
@@ -66,9 +86,33 @@ export const ResourcePlanner: React.FC = () => {
     return false;
   });
 
-  const handleConfirmBooking = (e: React.FormEvent) => {
+  const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bookingResource) return;
+
+    if (api) {
+      // Retrying the same booking reuses both the Idempotency-Key and the same slot, so a lost response can never double-book.
+      const fp = `${bookingResource.id}|${bookingPurpose}|${bookingDurationHours}`;
+      if (!pendingSlot.current || pendingSlot.current.fp !== fp) {
+        const st = new Date();
+        pendingSlot.current = { fp, start: st.toISOString(), end: new Date(st.getTime() + bookingDurationHours * 3600000).toISOString() };
+      }
+      const input = { resourceId: bookingResource.id, purpose: bookingPurpose, startTime: pendingSlot.current.start, endTime: pendingSlot.current.end };
+      try {
+        setWriteError(null);
+        await idemWrite(input, (key) => api.bookResource(input, key));
+        pendingSlot.current = null;
+        bookRead.reload();
+        setFeedbackBanner(`Reserved ${bookingResource.name} for "${bookingPurpose}" (${bookingDurationHours}h).`);
+        setBookingResource(null);
+        setTimeout(() => setFeedbackBanner(null), 4000);
+      } catch (err) {
+        const info = toProblemInfo(err);
+        // 409 = the slot overlaps an existing booking: say so, never silently pick another slot or write offline.
+        setWriteError(info.kind === 'conflict' ? `Double booking refused: ${info.message}` : info.message);
+      }
+      return;
+    }
 
     const currentUser = offlineDb.getCurrentUser();
     const start = new Date();
@@ -91,6 +135,11 @@ export const ResourcePlanner: React.FC = () => {
   const handleCreateShift = (e: React.FormEvent) => {
     e.preventDefault();
     if (!shiftUserName.trim()) return;
+    if (api) {
+      setWriteError('Staff shifts are not available in server mode yet (no server contract); nothing was saved.');
+      setShowShiftModal(false);
+      return;
+    }
 
     const start = new Date();
     const end = new Date(start.getTime() + shiftDurationHours * 3600000);
@@ -142,6 +191,14 @@ export const ResourcePlanner: React.FC = () => {
         </div>
       </div>
 
+      {readError && (
+        <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+          Could not load resources from the server: {readError}. Showing the offline copy.
+        </div>
+      )}
+      {writeError && (
+        <div role="alert" className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>
+      )}
       {feedbackBanner && (
         <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center justify-between">
           <div className="flex items-center gap-2">

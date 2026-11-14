@@ -1,19 +1,11 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 50 operations.
+Product slug: `unassigned`. 42 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
 | Method | Path | Operation |
 |---|---|---|
-| GET | `/api/v1/analytics-ai/ai-decisions` | listAiDecisions |
-| GET | `/api/v1/analytics-ai/ai-decisions/{id}` | getAiDecision |
-| GET | `/api/v1/analytics-ai/ner-scrub-requests` | listNerScrubRequests |
-| POST | `/api/v1/analytics-ai/ner-scrub-requests` | createNerScrubRequest |
-| GET | `/api/v1/analytics-ai/ner-scrub-requests/{id}` | getNerScrubRequest |
-| PUT | `/api/v1/analytics-ai/ner-scrub-requests/{id}` | updateNerScrubRequest |
-| GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
-| GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
 | GET | `/api/v1/hospital-operations/inventory-items` | listInventoryItems |
 | POST | `/api/v1/hospital-operations/inventory-items` | createInventoryItem |
 | GET | `/api/v1/hospital-operations/inventory-items/{id}` | getInventoryItem |
@@ -56,152 +48,6 @@ These operations are generic module resources that are not assigned to an API pr
 | POST | `/api/v1/workforce/staff-shifts` | createStaffShift |
 | GET | `/api/v1/workforce/staff-shifts/{id}` | getStaffShift |
 | PUT | `/api/v1/workforce/staff-shifts/{id}` | updateStaffShift |
-
-### `GET /api/v1/analytics-ai/ai-decisions`
-
-Operation: `listAiDecisions`  
-Tag: analytics_ai
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | AiDecisionPage |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/analytics-ai/ai-decisions/{id}`
-
-Operation: `getAiDecision`  
-Tag: analytics_ai
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | AiDecision |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/analytics-ai/ner-scrub-requests`
-
-Operation: `listNerScrubRequests`  
-Tag: analytics_ai
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | NerScrubRequestPage |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/analytics-ai/ner-scrub-requests`
-
-Operation: `createNerScrubRequest`  
-Tag: analytics_ai
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `Idempotency-Key` | header | no | string |
-
-Request body: `NerScrubRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `createdAt` | string (date-time) | no |
-| `data` | object | no |
-| `facilityId` | string or null | no |
-| `id` | string | yes |
-| `tenantId` | string | yes |
-| `updatedAt` | string (date-time) | no |
-| `version` | integer (int64) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 201 | Created | NerScrubRequest |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/analytics-ai/ner-scrub-requests/{id}`
-
-Operation: `getNerScrubRequest`  
-Tag: analytics_ai
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | NerScrubRequest |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/analytics-ai/ner-scrub-requests/{id}`
-
-Operation: `updateNerScrubRequest`  
-Tag: analytics_ai
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | string |
-
-Request body: `NerScrubRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `createdAt` | string (date-time) | no |
-| `data` | object | no |
-| `facilityId` | string or null | no |
-| `id` | string | yes |
-| `tenantId` | string | yes |
-| `updatedAt` | string (date-time) | no |
-| `version` | integer (int64) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Updated | NerScrubRequest |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/governance/audit-log-entries`
-
-Operation: `listAuditLogEntries`  
-Tag: governance
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | AuditLogEntryPage |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/governance/audit-log-entries/{id}`
-
-Operation: `getAuditLogEntry`  
-Tag: governance
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | AuditLogEntry |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/hospital-operations/inventory-items`
 

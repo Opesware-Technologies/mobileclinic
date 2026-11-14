@@ -1,9 +1,12 @@
 # Platform governance
 
-Product slug: `platform-governance`. 19 operations.
+Product slug: `platform-governance`. 25 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
+| POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
+| GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
 | GET | `/api/v1/governance/change-requests` | listChangeRequests |
 | POST | `/api/v1/governance/change-requests` | logChangeRequest |
 | GET | `/api/v1/governance/change-requests/{id}` | getChangeRequest |
@@ -16,6 +19,9 @@ Product slug: `platform-governance`. 19 operations.
 | POST | `/api/v1/governance/forms/{id}/submissions` | submitForm |
 | GET | `/api/v1/governance/forms/{id}/versions` | listFormVersions |
 | POST | `/api/v1/governance/forms/{id}/versions` | reviseForm |
+| GET | `/api/v1/governance/platform-audit-entries` | listPlatformAuditEntries |
+| POST | `/api/v1/governance/platform-audit-entries/verifications` | verifyPlatformAuditChain |
+| GET | `/api/v1/governance/platform-audit-entries/{id}` | getPlatformAuditEntry |
 | GET | `/api/v1/governance/terminology-concepts` | listTerminologyConcepts |
 | POST | `/api/v1/governance/terminology-concepts` | addTerminologyConcept |
 | GET | `/api/v1/governance/terminology-concepts/{id}` | getTerminologyConcept |
@@ -23,6 +29,58 @@ Product slug: `platform-governance`. 19 operations.
 | POST | `/api/v1/governance/workflow-rules` | registerWorkflowRule |
 | GET | `/api/v1/governance/workflow-rules/{id}` | getWorkflowRule |
 | POST | `/api/v1/governance/workflow-rules/{id}/toggle` | toggleWorkflowRule |
+
+### `GET /api/v1/governance/audit-log-entries`
+
+Operation: `listAuditLogEntries`  
+Tag: governance
+
+Append-only trail, newest first; admin only (placeholder). Read-only: entries are written by the services, never over HTTP.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `action` | query | no | string (LOGIN, LOGOUT, CREATE_PATIENT, UPDATE_PATIENT, DELETE_PATIENT, GENERATE_DOCUMENT, CREATE_ENCOUNTER, CREATE_TRIAGE, EXPORT_DATA, IMPORT_DATA, UPDATE_SYSTEM_CONFIG, RESTOCK_INVENTORY, DISPENSE_INVENTORY, VERIFY_INSURANCE, ENROLL_INSURANCE, BOOK_RESOURCE, CREATE_SHIFT, CREATE_LAB_ORDER, UPDATE_LAB_ORDER, DELETE_LAB_ORDER, CREATE_INVOICE, RECORD_PAYMENT, UPDATE_FACILITY, CREATE_STAFF, UPDATE_STAFF, DELETE_STAFF, UPDATE_TARIFF, UPDATE_RBAC, CREATE_TENANT, UPDATE_TENANT, DELETE_TENANT, IMPERSONATE_TENANT, ISSUE_PRISE_EN_CHARGE, CREATE_PAYER_CONVENTION, OPEN_CASHIER_SHIFT, CLOSE_CASHIER_SHIFT, GENERATE_PAYSLIP, DECLARE_CNPS_DIPE, CREATE_FORM_VERSION, SUBMIT_VERSIONED_FORM, UPDATE_WORKFLOW_RULE, ADD_TERMINOLOGY_CONCEPT, DISPATCH_NOTIFICATION_TEMPLATE, CREATE_CHANGE_REQUEST, FACILITY_PROVISIONED, CONFIG_UPDATED, ADMIN_LOGIN, SUBSCRIPTION_CHANGE, STATUS_TOGGLED, CLINICAL_ACCESS, SCHEMA_MIGRATION, DISPENSATION_AUDIT) |
+| `status` | query | no | string (success, failure) |
+| `actorId` | query | no | string |
+| `entityId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AuditEntryPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/audit-log-entries/verifications`
+
+Operation: `verifyAuditLogChain`  
+Tag: governance
+
+Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; admin only (placeholder). Tenant chain needs access to every facility.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | AuditChainVerification |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/audit-log-entries/{id}`
+
+Operation: `getAuditLogEntry`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AuditEntry |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/change-requests`
 
@@ -290,6 +348,58 @@ Request body: `FormRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/platform-audit-entries`
+
+Operation: `listPlatformAuditEntries`  
+Tag: governance
+
+Append-only trail, newest first; saas_admin only (placeholder). Read-only: entries are written by the services, never over HTTP.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `action` | query | no | string (LOGIN, LOGOUT, CREATE_PATIENT, UPDATE_PATIENT, DELETE_PATIENT, GENERATE_DOCUMENT, CREATE_ENCOUNTER, CREATE_TRIAGE, EXPORT_DATA, IMPORT_DATA, UPDATE_SYSTEM_CONFIG, RESTOCK_INVENTORY, DISPENSE_INVENTORY, VERIFY_INSURANCE, ENROLL_INSURANCE, BOOK_RESOURCE, CREATE_SHIFT, CREATE_LAB_ORDER, UPDATE_LAB_ORDER, DELETE_LAB_ORDER, CREATE_INVOICE, RECORD_PAYMENT, UPDATE_FACILITY, CREATE_STAFF, UPDATE_STAFF, DELETE_STAFF, UPDATE_TARIFF, UPDATE_RBAC, CREATE_TENANT, UPDATE_TENANT, DELETE_TENANT, IMPERSONATE_TENANT, ISSUE_PRISE_EN_CHARGE, CREATE_PAYER_CONVENTION, OPEN_CASHIER_SHIFT, CLOSE_CASHIER_SHIFT, GENERATE_PAYSLIP, DECLARE_CNPS_DIPE, CREATE_FORM_VERSION, SUBMIT_VERSIONED_FORM, UPDATE_WORKFLOW_RULE, ADD_TERMINOLOGY_CONCEPT, DISPATCH_NOTIFICATION_TEMPLATE, CREATE_CHANGE_REQUEST, FACILITY_PROVISIONED, CONFIG_UPDATED, ADMIN_LOGIN, SUBSCRIPTION_CHANGE, STATUS_TOGGLED, CLINICAL_ACCESS, SCHEMA_MIGRATION, DISPENSATION_AUDIT) |
+| `status` | query | no | string (success, failure) |
+| `actorId` | query | no | string |
+| `entityId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AuditEntryPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/platform-audit-entries/verifications`
+
+Operation: `verifyPlatformAuditChain`  
+Tag: governance
+
+Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; saas_admin only (placeholder). Tenant chain needs access to every facility.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | AuditChainVerification |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/platform-audit-entries/{id}`
+
+Operation: `getPlatformAuditEntry`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AuditEntry |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/terminology-concepts`

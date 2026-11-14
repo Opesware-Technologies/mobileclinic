@@ -9,8 +9,40 @@ Rules for every later slice: flag OFF = old code path untouched; flag ON = typed
 |---|---|---|---|
 | Patient directory list + registration | `src/components/PatientDirectory.tsx` | `getPatients`, `createPatient` | `patientAccessApi` (`listPatients`, `registerPatient`) |
 | Clinic-number settings (new, API mode, admin) | `src/components/ClinicNumberSettings.tsx` | none (engine hardcodes `MC-2026-0nn`) | `getNumbering`, `updateNumbering` |
+| Triage station: pre-consult queue + record triage (outpatient_clinical, D85) | `src/components/TriageStation.tsx` | `getPreconsultQueue`, `createPreconsult` | `outpatientApi` (`listWaitingPreconsults`, `recordTriage`); still offline: patient list/search/registration, live score preview |
+| Encounter recording incl. prescriptions, lab tests, follow-up (D85-D87) | `src/components/DoctorConsultation.tsx` | `getPreconsultQueue`, `createEncounter` | `recordEncounter`; refused in API mode: auto-invoice, LIS dispatch; still offline: patients, inventory |
+| Follow-up list / status (D85, D87) | `src/components/FollowUpTracker.tsx` | `getFollowUps`, `updateFollowUpStatus` | `listFollowUps`, `updateFollowUpStatus`; SMS reminder and tele-consult refused in API mode |
+| Bulk follow-up campaign (D88) | `src/components/PatientDirectory.tsx` | `bulkAssignFollowUp` | `bulkAssignFollowUps` (no Idempotency-Key in the typed contract) |
+| Pharmacy stock list, add stock, quick restock, smart dashboard restock, summary, shortfalls, movements | `src/components/PharmacyInventory.tsx`, `SmartInventoryDashboard.tsx`, `PharmacyStockApiPanel.tsx` (new, API mode) | `getInventory`, `restockInventory`; `decrementInventory` refused in API mode (server deducts on dispense) | `pharmacyStockApi` via `usePharmacyStockSource` (flag `orders_medication`) |
+| Lab orders, specimen steps, results, cancel (API only), radiology order + report | `src/components/LabManagementDashboard.tsx` | `getLabOrders`, `createLabOrder`, `updateSpecimenStatus`, `recordLabResult`, `getRadiologyStudies`, `orderRadiology`, `updateRadiologyStudy` | `diagnosticsApi` via `useDiagnosticsSource` (flag `diagnostics`) |
+| Radiology queue (read) | `src/components/LabImagingWorkflow.tsx` | `getRadiologyStudies` | `listRadiologyStudies` |
 
-Still offline inside PatientDirectory: `getEncounters`, `getFollowUps`, `getPreconsultQueue`, `getPatientHistoricalVitals`, `getAgeBracketStats` (outpatient slice); `deletePatients` and `bulkAssignFollowUp` are refused in API mode (see D61).
+Pass 5F notes: still offline in these screens: `getPatients` (patient picker; API mode uses a typed Patient ID), `getSyncQueue` tile in the smart dashboard, label/manifest printing. Not yet switched: `DoctorConsultation.tsx` (`getInventory`, `createLabOrder`), `OutreachReports.tsx`, `MinistryExportHub.tsx`, `PharmacyDataEngineView.tsx`. See D90-D94.
+
+Still offline inside PatientDirectory: `getEncounters`, `getFollowUps`, `getPreconsultQueue`, `getPatientHistoricalVitals`, `getAgeBracketStats` (outpatient slice); `deletePatients` is refused in API mode (see D61); bulk follow-up now uses the outpatient client when that flag is ON (D88).
+
+## Switched (Pass 5H, flags default OFF; helpers in `src/api/moduleSource.ts`)
+| Screen | File | Client / flag | Notes |
+|---|---|---|---|
+| Pregnancy / HIV programme lists + enrol | `SpecializedClinics.tsx` | `specialtiesApi` / `api.specialties` | HIV only fetched on the HIV tab, no offline HIV copy on a failed read, nothing logged. TB DOTS stays local. |
+| Public health alerts list + publish | `PublicHealthAlerts.tsx` | `publicHealthApi` / `api.public_health` | Protocol acknowledgement (offline audit log) refused visibly in API mode. |
+| Staff chat + SMS log | `ClinicianCommunication.tsx` | `engagementApi` / `api.patient_engagement` | Server stamps the sender. Free-text SMS refused (no contract; use template dispatch). SMS log = notification log (status `queued`). |
+| Notification templates + dispatch | `PlatformMultipliersHub.tsx` (notifications tab) | `engagementApi` / `api.patient_engagement` | Shows "queued (not yet delivered)", never "delivered". |
+| Forms + submissions, terminology, workflow rules, change requests | `PlatformMultipliersHub.tsx` | `governanceApi` / `api.governance` | CRs are submitted as `pending_approval`; no fabricated approver, tenant or snapshot (offline code stamps `approved_deployed`). |
+| Resources + bookings | `ResourcePlanner.tsx` | `hospitalOperationsApi` / `api.hospital_operations` | 409 shown as "Double booking refused"; retry reuses key and slot. Shifts stay offline and are refused in API mode. |
+| Staff directory | `FacilityManagementHub.tsx` (HR tab) | `workforceApi` / `api.workforce` | Payroll, RBAC, tariffs, journal stay offline. Offboarding delete path unchanged offline. |
+
+Not switched in this pass: `MinistryExportHub`, `FacilityOverview` (reads), `AuditLogModule` (governance audit log), `PlatformMultipliersHub` form editing of existing versions beyond adding a field. The patient picker on these screens still reads offline patients (patients slice owns it).
+
+## Switched (Pass 5G)
+| Screen | File | offlineDb calls replaced (API mode only) | Client / flag |
+|---|---|---|---|
+| Wards/beds board, admit, discharge, nursing notes, mark bed clean | `InpatientWardManager.tsx` | `getWards`, `getBeds`, `getAdmissions`, `admitPatient`, `dischargePatient`, `markBedClean`, `getNursingNotes`, `addNursingNote` | `inpatientApi` / `api.inpatient_acute` via `useInpatientSource`. Discharge auto-billing refused (D96). |
+| Invoices, record payment, cashier shift open/close | `HospitalRevenueHub.tsx` | `getInvoices`, `createInvoice`, `getPayments`, `recordPayment`, `getCashierShifts`, `openCashierShift`, `closeCashierShift` | `revenueCycleApi` / `api.revenue_cycle` via `useRevenueSource('billing')`. Gateway logs, USSD simulation and SaaS subscriptions stay offline/refused (D97). |
+| Payer conventions, letters of guarantee (PEC) | `InsuranceVerifier.tsx` | `getPayerConventions`, `getLettersOfGuarantee`, `issueLetterOfGuarantee` | `revenueCycleApi` via `useRevenueSource('payer')`. Policies and verification logs stay offline. |
+| Payroll tab (payslips list + generate) | `FacilityManagementHub.tsx` | `getPayrollSlips`, `generateEmployeePayslip` | `workforceApi` / `api.workforce` via `usePayrollSource` (D98). HR/staff, RBAC, tariffs, journal stay offline. |
+
+Still offline in those screens: `getPatients` (API patient list only when `api.patient_access` is also ON), `getInsurancePolicies`, `getPlatformSubscriptions`, `recordGatewayLog`, `createInvoice` from `ClinicalIntakeWizard`/`TriggerEmergencyModal`/`DoctorConsultation`/`PaymentGatewayManager`/`PatientPortal`, wards/beds reads in `FacilityOverview`.
 
 ## Candidate screens per module (next slices)
 | Module / flag | Client | Screen (file) | offlineDb calls to replace |

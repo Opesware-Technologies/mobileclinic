@@ -9,6 +9,7 @@ import { type Client, type ListOptions, enc, moduleCalls } from './apiCommon';
 
 type S = components['schemas'];
 export type QueuePage = S['QueuePage'];
+export type QueueEntry = S['QueueEntry'];
 export type TriageRequest = S['TriageRequest'];
 export type TriageOutcome = S['TriageOutcome'];
 export type AlertRequest = S['AlertRequest'];

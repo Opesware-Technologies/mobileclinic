@@ -4,14 +4,6 @@ Event types that domain modules publish through the transactional outbox; the su
 
 Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersion`, `occurredAt`, `aggregateType`, `aggregateId`, `payload`.
 
-## analytics_ai
-
-| Event type | Aggregate | Schema version |
-|---|---|---|
-| `analytics_ai.ai-decision.recorded` | ai-decision | 1 |
-| `analytics_ai.ner-scrub-request.created` | ner-scrub-request | 1 |
-| `analytics_ai.ner-scrub-request.updated` | ner-scrub-request | 1 |
-
 ## diagnostics
 
 | Event type | Aggregate | Schema version |
@@ -28,7 +20,6 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
-| `governance.audit-log-entry.recorded` | audit-log-entry | 1 |
 | `governance.change_request.approved_deployed` | change_request | 1 |
 | `governance.change_request.logged` | change_request | 1 |
 | `governance.change_request.pending_approval` | change_request | 1 |
