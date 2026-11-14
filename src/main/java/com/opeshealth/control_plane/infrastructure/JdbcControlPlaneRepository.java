@@ -1,0 +1,121 @@
+package com.opeshealth.control_plane.infrastructure;
+
+import com.opeshealth.control_plane.application.ControlPlaneRepository;
+import com.opeshealth.control_plane.domain.ControlPlane.Metrics;
+import com.opeshealth.control_plane.domain.ControlPlane.Session;
+import java.sql.Array;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** Calls the SECURITY DEFINER functions of V1070 (owned by the NOLOGIN platform role). No table of the control plane is reachable by the app role directly. */
+public class JdbcControlPlaneRepository implements ControlPlaneRepository {
+    private final JdbcTemplate jdbc;
+
+    public JdbcControlPlaneRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    @Override
+    public void bindActor(String actorId) { jdbc.queryForObject("select set_config('app.platform_actor', ?, true)", String.class, actorId); }
+
+    @Override
+    public List<Plan> plans() {
+        return jdbc.query("select plan_id, display_name, monthly_fee_xaf from platform.cp_list_plans()",
+                (rs, i) -> new Plan(rs.getString(1), rs.getString(2), rs.getObject(3) == null ? null : rs.getLong(3)));
+    }
+
+    @Override
+    public boolean setPlanFee(String planId, long fee) {
+        Integer n = jdbc.queryForObject("select platform.cp_set_plan_fee(?, ?)", Integer.class, planId, fee);
+        return n != null && n > 0;
+    }
+
+    private static List<String> list(ResultSet rs, String col) throws SQLException {
+        Array a = rs.getArray(col);
+        return a == null ? List.of() : Arrays.stream((Object[]) a.getArray()).map(String::valueOf).toList();
+    }
+
+    private static Instant instant(ResultSet rs, String col) throws SQLException {
+        Timestamp t = rs.getTimestamp(col);
+        return t == null ? null : t.toInstant();
+    }
+
+    @Override
+    public List<TenantRow> tenants(String tenantId, String after, int limit) {
+        return jdbc.query("select * from platform.cp_tenant_rows(?, ?, ?)", (rs, i) -> new TenantRow(rs.getString("tenant_id"), rs.getString("display_name"), rs.getBoolean("is_demo"),
+                instant(rs, "created_at"), rs.getString("plan_id"), rs.getString("status"), rs.getObject("monthly_fee_xaf") == null ? null : rs.getLong("monthly_fee_xaf"),
+                rs.getString("billing_cycle"), rs.getString("legal_entity"), rs.getString("minsante_code"), rs.getString("category"), rs.getString("region"), rs.getString("district"),
+                rs.getString("address"), rs.getObject("bed_capacity") == null ? null : rs.getInt("bed_capacity"), list(rs, "active_modules"), list(rs, "facility_ids")), tenantId, after, limit);
+    }
+
+    @Override
+    public void provision(Provision p) {
+        try {
+            jdbc.execute((java.sql.Connection c) -> {
+                try (var ps = c.prepareStatement("select platform.cp_provision(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::timestamptz)")) {
+                    Object[] v = {p.tenantId(), p.displayName(), p.demo(), p.facilityId(), p.facilityName(), p.facilityLevel(), p.legalEntity(), p.minsanteCode(), p.category(), p.region(),
+                            p.district(), p.address(), p.directorName(), p.directorEmail(), p.directorPhone(), p.adminEmail(), p.adminName(), p.bedCapacity()};
+                    int k = 1;
+                    for (Object o : v) ps.setObject(k++, o);
+                    ps.setArray(k++, c.createArrayOf("text", p.activeModules().toArray()));
+                    ps.setString(k++, p.planId());
+                    ps.setString(k++, p.status());
+                    ps.setLong(k++, p.monthlyFeeXaf());
+                    ps.setString(k++, p.billingCycle());
+                    ps.setTimestamp(k, Timestamp.from(p.now()));
+                    ps.execute();
+                    return null;
+                }
+            });
+        } catch (DuplicateKeyException e) {
+            throw new DuplicateException("duplicate");
+        } catch (DataIntegrityViolationException e) {
+            throw new UnknownReferenceException("unknown reference");
+        }
+    }
+
+    @Override
+    public Optional<String> updateSubscription(String tenantId, String planId, String status, Long fee, String cycle, Instant now) {
+        try {
+            return Optional.ofNullable(jdbc.queryForObject("select platform.cp_update_subscription(?, ?, ?, ?, ?, ?::timestamptz)", String.class, tenantId, planId, status, fee, cycle, Timestamp.from(now)));
+        } catch (DataIntegrityViolationException e) {
+            throw new UnknownReferenceException("unknown reference");
+        } catch (DataAccessException e) {
+            if (String.valueOf(e.getMessage()).contains("tenant is deprovisioned")) throw new DeprovisionedException("deprovisioned");
+            throw e;
+        }
+    }
+
+    @Override
+    public Metrics metrics() {
+        return jdbc.queryForObject("select total_tenants, active_tenants, trial_tenants, past_due_tenants, total_beds, total_mrr_xaf from platform.cp_metrics()",
+                (rs, i) -> new Metrics(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getBigDecimal(6).longValueExact()));
+    }
+
+    @Override
+    public boolean startImpersonation(String sessionId, String tenantId, String reason, Instant started, Instant expires) {
+        Boolean ok = jdbc.queryForObject("select platform.cp_start_impersonation(?::uuid, ?, ?, ?::timestamptz, ?::timestamptz)", Boolean.class, sessionId, tenantId, reason,
+                Timestamp.from(started), Timestamp.from(expires));
+        return Boolean.TRUE.equals(ok);
+    }
+
+    @Override
+    public Optional<Session> session(String sessionId) {
+        return jdbc.query("select session_id, admin_actor, target_tenant_id, reason, started_at, expires_at, ended_at from platform.cp_get_impersonation(?::uuid)",
+                (rs, i) -> new Session(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), instant(rs, "started_at"), instant(rs, "expires_at"), instant(rs, "ended_at")), sessionId)
+                .stream().findFirst();
+    }
+
+    @Override
+    public boolean endImpersonation(String sessionId, Instant at) {
+        Integer n = jdbc.queryForObject("select platform.cp_end_impersonation(?::uuid, ?::timestamptz)", Integer.class, sessionId, Timestamp.from(at));
+        return n != null && n > 0;
+    }
+}
