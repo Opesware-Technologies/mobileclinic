@@ -44,6 +44,10 @@ management:
       show-details: always
 
 opes:
+  jobs:
+    enabled: false          # background per-tenant jobs (outbox relay, pharmacy stock consumer); opt-in
+    batch-size: 100
+    interval-ms: 5000
   platform:
     version: "2.5.0"
     country: "CM"
