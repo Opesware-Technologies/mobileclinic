@@ -22,6 +22,7 @@ import java.util.UUID;
  * - 48: Patient CRM, Campaigns & Feedback (NPS surveys)
  * - 49: ★ Medical Tourism & International Patient Services (Visa letters, airport pickup, multi-currency)
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-h")
 @CrossOrigin(origins = "*")

@@ -30,6 +30,7 @@ import java.util.*;
  * - 94: Localisation & Regional Compliance (Cameroon & CEMAC pack)
  * - 95: ★ Observability, Backup & Disaster Recovery
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @CrossOrigin(origins = "*")
 @Tag(name = "Domain O — SaaS Multi-Tenant, FHIR R4 DLQ, Terminology (#90), Form Builder (#91) & Notifications (#92)")
