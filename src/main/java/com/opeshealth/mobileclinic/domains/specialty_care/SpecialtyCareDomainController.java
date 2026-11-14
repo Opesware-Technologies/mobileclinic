@@ -29,6 +29,7 @@ import java.util.UUID;
  * - 35: ★ Clinical Nutrition & Dietetics
  * - 36: ★ Pain, Palliative & Hospice Care
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-f")
 @CrossOrigin(origins = "*")

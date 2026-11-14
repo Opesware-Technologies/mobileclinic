@@ -83,6 +83,7 @@ Non-secret required variables: `OPES_DB_URL` (jdbc:postgresql://...), `OPES_DB_U
 | `opes.security.step-up-secret` | secret | creates `StepUpMfaService` (`@ConditionalOnProperty`) |
 | `spring.security.oauth2.resourceserver.jwt.issuer-uri` | https issuer | token validation (NOT in the shipped yml: only the prod overlay carries it) |
 | `opes.api.v1.enabled` | `true` | **76 module controllers/beans** are `@ConditionalOnProperty` on it; without it no API exists |
+| `opes.legacy.enabled` | `false` | disables the legacy H2-era `/api/v1/domain-*` controllers (D235); set in `config/application-prod.yml`, enforced by `scripts/preflight-check.sh` |
 | `spring.datasource.*` | PostgreSQL | shipped default is in-memory H2 |
 | `spring.jpa.hibernate.ddl-auto` | `none` | shipped `update` must never touch the Flyway schema (SECURITY_REVIEW 11) |
 | `spring.h2.console.enabled` | `false` | shipped `true` (SECURITY_REVIEW 3) |
@@ -119,21 +120,21 @@ commit;
 
 Keycloak (realm `opes`, clients `opes-web` public, `opes-api` bearer-only, `opes-fhir-partner`): per user set attributes `tenant_id` and `allowed_facility_ids` (the realm mappers emit them as claims), assign one of the realm roles `admin`, `clinician` (the only two staff roles server modules accept today besides `saas_admin`/`research_officer`), require TOTP (`CONFIGURE_TOTP`): staff without an `amr` of `otp` or `mfa` get `mfaVerified=false`. Platform catalogue roles (`triage_nurse`, `pharmacist`, `cashier`, ...) are assigned in the database through `POST /api/v1/platform/roles/assignments/grant`, not in Keycloak (ROLE_MIGRATION_PLAN). A user with no `tenant_id` claim is refused (fail closed).
 
-### 6b. Identity bridge with Firebase sign-in (D230-D245): only when the owner has chosen option A or B (`docs/IDENTITY_BRIDGE_DECISION.md`)
+### 6b. Identity bridge with Firebase sign-in (D230-D247): only when the owner has chosen option A or B (`docs/IDENTITY_BRIDGE_DECISION.md`)
 Keycloak mode needs nothing from this section. `OPES_SECURITY_MODE` is `keycloak` (default) or `firebase`; anything else is permit-all and refuses to start under the `prod` profile.
 
-| Variable | A custom claims (D230-D232) | A membership-enforced (D233) | B exchange (D239) | Secret |
+| Variable | A custom claims (D230-D232) | A membership-enforced (D235) | B exchange (D241) | Secret |
 |---|---|---|---|---|
 | `OPES_SECURITY_MODE` | `firebase` | `firebase` | `firebase` | no |
 | `OPES_FIREBASE_PROJECT_ID` | required | required | required | no |
 | `OPES_IDENTITY_CLAIM_SOURCE` | `token` (default) | `membership` | (ignored) | no |
 | `OPES_IDENTITY_EXCHANGE_ENABLED` | - | - | `true` | no |
 | `OPES_IDENTITY_EXCHANGE_SECRET` | - | - | required, at least 32 bytes | YES (secret manager) |
-| `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` | - | needed for `platform_admin` to work (D241) | same | no |
+| `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` | - | needed for `platform_admin` to work (D243) | same | no |
 | `OPES_SECURITY_IDENTITY_BLOCKED_TENANT_STATUSES` | - | optional, must contain `deprovisioned` | same | no |
 | Custom claims published by an Admin SDK adapter | REQUIRED (does not exist yet, D232) | not needed | not needed | - |
 
-`OPES_JWT_ISSUER_URI` stays required by the overlay (any https value; it is not used in firebase mode). `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` is also recommended in keycloak mode. SPA build: `VITE_OPES_API_BASE_URL` plus `VITE_OPES_IDENTITY_BRIDGE=firebase` (both A variants) or `exchange` (B); unset = OFF, the SPA behaves as before.
+`OPES_JWT_ISSUER_URI` stays required by the overlay (any https value; it is not used in firebase mode). `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` is also recommended in keycloak mode. SPA build: `VITE_OPES_API_BASE_URL` plus `VITE_OPES_API_AUTH_MODE=firebase` (D264; both A variants and B), and for B additionally `VITE_OPES_IDENTITY_BRIDGE=exchange`; unset = OFF, the SPA behaves as before.
 
 Order for the membership-enforced variants: (a) migrate (V1088, V1230); (b) tenant + facility rows (above); (c) FIRST ADMIN of each tenant by `[owner SQL]`, two-person review (the subject is the user's id in the identity provider, e.g. the Firebase uid; no e-mail is stored):
 ```

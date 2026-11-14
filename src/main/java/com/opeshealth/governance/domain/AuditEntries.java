@@ -46,7 +46,13 @@ public final class AuditEntries {
     }
 
     public record Entry(String id, Chain chain, long seq, Instant occurredAt, String facilityId, String facilityName, String actorId, String actorRoles, String action,
-                        String entityId, String details, Status status, String ipAddress, String prevHash, String entryHash) {
+                        String entityId, String details, Status status, String ipAddress, String prevHash, String entryHash, String legacyId, String legacyActorName) {
+        /** A live entry (no legacy origin). */
+        public Entry(String id, Chain chain, long seq, Instant occurredAt, String facilityId, String facilityName, String actorId, String actorRoles, String action,
+                     String entityId, String details, Status status, String ipAddress, String prevHash, String entryHash) {
+            this(id, chain, seq, occurredAt, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ipAddress, prevHash, entryHash, null, null);
+        }
+
         public Entry {
             if (id == null || chain == null || occurredAt == null || status == null || prevHash == null || entryHash == null) throw new AuditValidationException("incomplete audit entry");
             if (actorId == null || actorId.isBlank()) throw new AuditValidationException("actor is required");
@@ -54,19 +60,35 @@ public final class AuditEntries {
             if (details == null || details.isBlank()) throw new AuditValidationException("details is required");
             if (details.length() > MAX_DETAILS) throw new AuditValidationException("details is limited to " + MAX_DETAILS + " characters");
             if (entityId != null && entityId.length() > 200) throw new AuditValidationException("entityId is too long");
+            if (legacyId != null && (legacyId.isBlank() || legacyId.length() > 120)) throw new AuditValidationException("legacy id is invalid");
+            if (legacyActorName != null && legacyId == null) throw new AuditValidationException("a legacy actor name needs a legacy id");
+            if (legacyActorName != null && legacyActorName.length() > 200) throw new AuditValidationException("legacy actor name is too long");
         }
+
+        /** True for an entry imported from the legacy (TypeScript) export, D212. */
+        public boolean legacy() { return legacyId != null; }
 
         /** The hash this entry must carry given its own content and {@code prevHash}. */
         public String expectedHash() { return hash(prevHash, this); }
     }
 
-    /** Length-prefixed, so no field value can shift into a neighbour (field-injection safe). */
+    /**
+     * Length-prefixed, so no field value can shift into a neighbour (field-injection safe). Legacy-imported entries (D212) append a {@code |legacy} marker and their
+     * two legacy fields; live entries produce exactly the original v1 text, so every hash written before the import columns existed is unchanged.
+     */
     static String canonical(Entry e) {
         StringBuilder b = new StringBuilder("v1");
         for (String f : new String[] {e.chain().db(), Long.toString(e.seq()), e.id(), micros(e.occurredAt()), e.facilityId(), e.facilityName(), e.actorId(), e.actorRoles(), e.action(),
                 e.entityId(), e.details(), e.status().db(), e.ipAddress()}) {
             b.append('|');
             if (f == null) b.append('-'); else b.append(f.length()).append(':').append(f);
+        }
+        if (e.legacyId() != null) {
+            b.append("|legacy");
+            for (String f : new String[] {e.legacyId(), e.legacyActorName()}) {
+                b.append('|');
+                if (f == null) b.append('-'); else b.append(f.length()).append(':').append(f);
+            }
         }
         return b.toString();
     }
@@ -84,8 +106,14 @@ public final class AuditEntries {
     /** Builds an entry with its hash computed from {@code prevHash}. */
     public static Entry seal(String id, Chain chain, long seq, Instant at, String facilityId, String facilityName, String actorId, String actorRoles, String action, String entityId,
                              String details, Status status, String ip, String prevHash) {
-        Entry draft = new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, "0".repeat(64));
-        return new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, hash(prevHash, draft));
+        return seal(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, null, null);
+    }
+
+    /** As {@link #seal(String, Chain, long, Instant, String, String, String, String, String, String, String, Status, String, String)} with the legacy origin fields (D212). */
+    public static Entry seal(String id, Chain chain, long seq, Instant at, String facilityId, String facilityName, String actorId, String actorRoles, String action, String entityId,
+                             String details, Status status, String ip, String prevHash, String legacyId, String legacyActorName) {
+        Entry draft = new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, "0".repeat(64), legacyId, legacyActorName);
+        return new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, hash(prevHash, draft), legacyId, legacyActorName);
     }
 
     public record Verification(boolean intact, long entries, Long firstBrokenSeq, String reason) {}

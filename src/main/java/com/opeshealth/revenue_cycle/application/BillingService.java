@@ -1,5 +1,6 @@
 package com.opeshealth.revenue_cycle.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.patient_access.application.PatientSummary;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
@@ -21,6 +22,15 @@ import java.util.UUID;
  * Invoice numbers INV-YYYY-NNN start at 81 and payment numbers PAY-YYYY-NNN at 101 per facility and year (TypeScript seeds; configurable).
  */
 public class BillingService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public BillingService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
 
@@ -66,6 +76,7 @@ public class BillingService {
                     in.status() == null ? Status.UNPAID : in.status(), in.lines(), in.tax(), in.discount(), in.insurancePolicyId(), ctx.actorId()));
             repo.insertInvoice(ctx.tenantId(), inv);
             events.publish(ctx, inv.facilityId(), inv.id(), "invoice", "revenue_cycle.invoice.issued", "{\"invoiceId\":\"" + inv.id() + "\",\"number\":\"" + inv.invoiceNumber() + "\",\"total\":" + inv.totalAmount() + "}");
+            audit.record(ctx, inv.facilityId(), "CREATE_INVOICE", inv.id(), "Created invoice " + inv.invoiceNumber() + " (" + inv.totalAmount() + " XAF)");
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, inv.id());
             return inv;
         });
@@ -114,6 +125,7 @@ public class BillingService {
             }
             if (!repo.saveInvoice(ctx.tenantId(), before, after)) throw new RevenueException(Kind.VERSION_CONFLICT, "invoice changed concurrently");
             events.publish(ctx, p.facilityId(), p.id(), "payment", "revenue_cycle.payment.recorded", "{\"paymentId\":\"" + p.id() + "\",\"invoiceId\":\"" + before.id() + "\",\"amount\":" + p.amount() + ",\"invoiceStatus\":\"" + after.status().db() + "\"}");
+            audit.record(ctx, p.facilityId(), "RECORD_PAYMENT", p.id(), "Recorded " + p.amount() + " XAF payment (" + p.method().db() + ") " + p.paymentNumber() + " for invoice " + before.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return p;
         });

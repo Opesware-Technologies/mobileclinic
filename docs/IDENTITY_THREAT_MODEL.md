@@ -23,7 +23,7 @@ Residual risks to accept or fix before launch: T5 (revocation latency), T12 (pro
 
 ---
 
-# Part 2 (8A part 2, D233-D245): membership-enforced bridge, written BEFORE its code
+# Part 2 (8A part 2, D235-D247): membership-enforced bridge, written BEFORE its code
 
 Part 1 above covers option A with signed custom claims (D230-D232, `opes.security.mode=firebase`). It leaves two residual risks open: **T5** (a suspended
 user or a stolen token works until the token expires; no per-request revocation) and **T12** (nothing publishes the custom claims: the Admin SDK adapter

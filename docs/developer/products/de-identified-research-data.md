@@ -1,6 +1,6 @@
 # de-identified-research-data
 
-Product slug: `de-identified-research-data`. 18 operations.
+Product slug: `de-identified-research-data`. 19 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -15,6 +15,7 @@ Product slug: `de-identified-research-data`. 18 operations.
 | POST | `/api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims` | claimInKindCompensation |
 | GET | `/api/v1/research-ctms/licensing-agreements/{facilityId}/ledger` | listLicensingLedger |
 | POST | `/api/v1/research-ctms/licensing-agreements/{facilityId}/signature` | signLicensingAgreement |
+| POST | `/api/v1/research-ctms/migrations` | runResearchMigration |
 | GET | `/api/v1/research-ctms/pipelines` | listDeidPipelines |
 | POST | `/api/v1/research-ctms/pipelines` | createDeidPipeline |
 | GET | `/api/v1/research-ctms/pipelines/{id}` | getDeidPipeline |
@@ -292,6 +293,27 @@ Request body: `LicensingSignRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/migrations`
+
+Operation: `runResearchMigration`  
+Tag: research_ctms
+
+Admin only; flag api.research_ctms. Idempotent (existing ids skipped, never overwritten). Licensing: whole XAF only (fractional or negative rejected, never rounded); a signed agreement's seal is re-computed with the server algorithm and a mismatch is rejected ('seal mismatch'), never re-sealed; deliveries become insert-only ledger rows. Scrubbing log: insert-only; reasons name fields, never free text. Pipelines: a pipeline without a storable salt is rejected, no salt is generated; salts never appear in reasons, events or the report.
+
+Request body: `ResearchMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/research-ctms/pipelines`

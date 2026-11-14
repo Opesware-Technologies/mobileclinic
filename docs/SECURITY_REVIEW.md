@@ -25,7 +25,9 @@ Scope: `src/main/java/com/opeshealth/**` (excluding the legacy `mobileclinic` pa
 3. Add the generic 500 problem advice once the frontend dependency on error messages is confirmed (4).
 4. Enable `opes.jobs.enabled=true` per environment only after a Pub/Sub publisher bean is configured (relay) and stock lots are loaded (dispense).
 
-## Addendum 8A part 2 (2026-11-14): membership-enforced identity bridge (D233-D245)
+## Addendum: audit-chain legacy import (D212, reviewed in D234)
+Result: canonicalisation unambiguous; `appendLegacy` is package-private and uses the locked live append path; the importing admin was not in the chain, now is (live `IMPORT_DATA` / `SCHEMA_MIGRATION` marker per real run). Residual: historical timestamps are not monotonic with seq; legacy content authenticity is unverifiable. Severity: low after the fix.
+## Addendum 8A part 2 (2026-11-14): membership-enforced identity bridge (D235-D247)
 | # | Area | Finding | Sev | Status |
 |---|------|---------|-----|--------|
 | 15 | Finding 1 follow-up | Permit-all (`opes.security.mode` other than keycloak/firebase) now refuses to start under profiles prod/production/staging/preprod (`ProductionSecurityGuard`), and `scripts/preflight-check.sh` fails unless the overlay pins a verified-bearer mode, the guard is wired and `anyRequest().permitAll()` exists only in the legacy branch. The unprofiled local default is still permit-all (demo). | H | Mitigated for production profiles; owner still must run preflight in the pipeline |

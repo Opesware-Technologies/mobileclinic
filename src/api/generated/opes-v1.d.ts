@@ -2889,6 +2889,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research-ctms/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runResearchMigration
+         * @description Admin only; flag api.research_ctms. Idempotent (existing ids skipped, never overwritten). Licensing: whole XAF only (fractional or negative rejected, never rounded); a signed agreement's seal is re-computed with the server algorithm and a mismatch is rejected ('seal mismatch'), never re-sealed; deliveries become insert-only ledger rows. Scrubbing log: insert-only; reasons name fields, never free text. Pipelines: a pipeline without a storable salt is rejected, no salt is generated; salts never appear in reasons, events or the report.
+         */
+        post: operations["runResearchMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-clients": {
         parameters: {
             query?: never;
@@ -3393,6 +3413,46 @@ export interface paths {
          * @description Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.
          */
         post: operations["runEngagementMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/migrations/remote-consults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runRemoteConsultMigration
+         * @description Admin only. Patients resolved through patient_access and must belong to the facility; existing ids are skipped, never overwritten; creator 'legacy-import'.
+         */
+        post: operations["runRemoteConsultMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/migrations/audit-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runAuditTrailMigration
+         * @description Admin only; flag api.governance. Each chain is appended in legacy timestamp order (stable by id) through the server's chain-append path: the server computes sequence and SHA-256 hashes; legacy time, actor (legacy:<id> + display name), ip and id are kept and hashed. Existing legacy ids are skipped. Unknown action/status values are rejected. globalAuditLogs: only entries whose facilityId is the importing facility, and only for a caller who also holds saas_admin; other entries are rejected ('platform-wide audit entries have no tenant home'). Rejection reasons never echo details text.
+         */
+        post: operations["runAuditTrailMigration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5987,7 +6047,7 @@ export interface components {
             facilityId?: string | null;
             /** @description Platform entries only */
             facilityName?: string | null;
-            /** @description The authenticated actor; never client-supplied */
+            /** @description The authenticated actor; never client-supplied (legacy imports: legacy:<legacy actor>, see legacyId) */
             actorId: string;
             actorRoles: string;
             /**
@@ -6003,6 +6063,10 @@ export interface components {
             previousHash: string;
             /** @description SHA-256 over previousHash and the canonical entry content */
             entryHash: string;
+            /** @description Set only on entries imported from the legacy offline export (D212): the legacy id verbatim; covered by entryHash. null = live entry */
+            legacyId?: string | null;
+            /** @description Legacy entries only: the legacy actor display name verbatim (actorId is then legacy:<legacy user id or actor name>) */
+            legacyActorName?: string | null;
         };
         AuditEntryPage: {
             items: components["schemas"]["AuditEntry"][];
@@ -6738,6 +6802,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ResearchMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only licensingAgreements, scrubbingLogs and deidentificationPipelines are read, other keys are ignored. Money must be whole XAF */
+            data: {
+                licensingAgreements?: Record<string, never>[];
+                scrubbingLogs?: Record<string, never>[];
+                deidentificationPipelines?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
         ApiClientRequest: {
             /** @description Unique among active clients (case-insensitive) */
             name: string;
@@ -7046,6 +7127,37 @@ export interface components {
             };
             /** @description Facility the exported browser data belongs to */
             facilityId: string;
+        };
+        RemoteConsultMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Legacy RemoteConsultRequest records; status, priority and timestamps are kept as recorded; bad enums or timestamps are rejected per record */
+            data: {
+                remoteConsults?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        AuditMigrationRequest: {
+            /** @description Facility the exported browser data belongs to; legacy tenant entries are recorded against it */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing and does not advance the chain. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only auditLogs and globalAuditLogs are read */
+            data: {
+                auditLogs?: Record<string, never>[];
+                globalAuditLogs?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
         };
         DuplicateSide: {
             patientId: string;
@@ -13053,6 +13165,32 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    runResearchMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listApiClients: {
         parameters: {
             query?: {
@@ -13826,6 +13964,58 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EngagementMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runRemoteConsultMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteConsultMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runAuditTrailMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditMigrationRequest"];
             };
         };
         responses: {

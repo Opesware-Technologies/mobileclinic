@@ -888,10 +888,12 @@ def typed_audit_and_ai(paths, schemas):
     platform_actions = ["FACILITY_PROVISIONED", "CONFIG_UPDATED", "ADMIN_LOGIN", "SUBSCRIPTION_CHANGE", "STATUS_TOGGLED", "CLINICAL_ACCESS", "SCHEMA_MIGRATION", "DISPENSATION_AUDIT"]
     schemas["AuditEntry"] = {"type": "object", "required": ["id", "sequence", "timestamp", "actorId", "actorRoles", "action", "details", "status", "previousHash", "entryHash"], "properties": {
         "id": s_("string", format="uuid"), "sequence": s_("integer", format="int64", description="Position in the tenant's chain, starting at 1"), "timestamp": s_("string", format="date-time"),
-        "facilityId": nul("string"), "facilityName": nul("string", description="Platform entries only"), "actorId": s_("string", description="The authenticated actor; never client-supplied"),
+        "facilityId": nul("string"), "facilityName": nul("string", description="Platform entries only"), "actorId": s_("string", description="The authenticated actor; never client-supplied (legacy imports: legacy:<legacy actor>, see legacyId)"),
         "actorRoles": s_("string"), "action": s_("string", enum=tenant_actions + platform_actions, description="Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType"),
         "entityId": nul("string"), "details": s_("string", maxLength=1000), "status": s_("string", enum=["success", "failure"]),
-        "previousHash": s_("string", description="entryHash of the previous entry (64 zeros for the first)"), "entryHash": s_("string", description="SHA-256 over previousHash and the canonical entry content")}}
+        "previousHash": s_("string", description="entryHash of the previous entry (64 zeros for the first)"), "entryHash": s_("string", description="SHA-256 over previousHash and the canonical entry content"),
+        "legacyId": nul("string", description="Set only on entries imported from the legacy offline export (D212): the legacy id verbatim; covered by entryHash. null = live entry"),
+        "legacyActorName": nul("string", description="Legacy entries only: the legacy actor display name verbatim (actorId is then legacy:<legacy user id or actor name>)")}}
     page("AuditEntryPage", "AuditEntry")
     schemas["AuditChainVerification"] = {"type": "object", "required": ["intact", "entries"], "properties": {"intact": s_("boolean"), "entries": s_("integer", format="int64"),
         "firstBrokenSequence": nul("integer", format="int64"), "reason": nul("string")}}
@@ -1233,6 +1235,20 @@ def typed_migrations_6e_tariff(paths, schemas):
         "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, "default": {"$ref": "#/components/responses/Problem"}}}}
 
 
+def typed_migrations_6j_research(paths, schemas):
+    """Legacy-export importer (Pass 6J, D214-D216): research_ctms licensing agreements (+ insert-only ledger), scrubbing log, de-identification pipelines. Reuses the shared ReconciliationReport."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    schemas["ResearchMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+        "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+        "data": {"type": "object", "description": "The legacy offline state (exportJson()); only licensingAgreements, scrubbingLogs and deidentificationPipelines are read, other keys are ignored. Money must be whole XAF", "additionalProperties": True,
+                 "properties": {k: arr({"type": "object"}, maxItems=10000) for k in ["licensingAgreements", "scrubbingLogs", "deidentificationPipelines"]}}}}
+    paths["/api/v1/research-ctms/migrations"] = {"post": {"tags": ["research_ctms"], "operationId": "runResearchMigration", "x-opes-product": "de-identified-research-data",
+        "description": "Admin only; flag api.research_ctms. Idempotent (existing ids skipped, never overwritten). Licensing: whole XAF only (fractional or negative rejected, never rounded); a signed agreement's seal is re-computed with the server algorithm and a mismatch is rejected ('seal mismatch'), never re-sealed; deliveries become insert-only ledger rows. Scrubbing log: insert-only; reasons name fields, never free text. Pipelines: a pipeline without a storable salt is rejected, no salt is generated; salts never appear in reasons, events or the report.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("ResearchMigrationRequest")}}},
+        "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, "default": {"$ref": "#/components/responses/Problem"}}}}
+
+
 def typed_remote_consults(paths, schemas):
     """Typed remote (tele) consultations (Pass 5D, D80). Flag api.outpatient_clinical (default OFF). Status vocabulary and 'any status may follow any other' are exactly the TypeScript behaviour; no routing rules."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1415,7 +1431,7 @@ def typed_user_memberships(paths, schemas):
 
 
 def typed_identity(paths, schemas):
-    """Membership-enforced identity bridge (8A part 2, D233-D245), on top of the user membership of D232: who am I, the login roles of a membership,
+    """Membership-enforced identity bridge (8A part 2, D235-D247), on top of the user membership of D232: who am I, the login roles of a membership,
     token exchange (option B, only when enabled). Kernel (no flag). Product 'platform' (no API-key access). Tenant, facilities and roles always
     come from verified server-side data, never from the request."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1535,6 +1551,39 @@ def typed_migrations_5c(paths, schemas):
     route("/api/v1/workforce/migrations", "runWorkforceMigration", "workforce", "hr-payroll", "WorkforceMigrationRequest", "Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.")
     route("/api/v1/governance/migrations", "runGovernanceMigration", "governance", "platform-governance", "GovernanceMigrationRequest", "Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.")
     route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-messaging", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
+
+
+def typed_migrations_6j_consults(paths, schemas):
+    """Legacy remote-consult importer (Pass 6J, D211): outpatient_clinical state.remoteConsults. Same report as typed_migrations."""
+    schemas["RemoteConsultMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+        "facilityId": {"type": "string", "description": "Facility the exported browser data belongs to"},
+        "dryRun": {"type": "boolean", "default": False, "description": "Validate and report only; writes nothing. Counts equal those of the real run"},
+        "data": {"type": "object", "description": "Legacy RemoteConsultRequest records; status, priority and timestamps are kept as recorded; bad enums or timestamps are rejected per record",
+                 "additionalProperties": True, "properties": {"remoteConsults": {"type": "array", "items": {"type": "object"}, "maxItems": 10000}}}}}
+    paths["/api/v1/outpatient-clinical/migrations/remote-consults"] = {"post": {"tags": ["outpatient_clinical"], "operationId": "runRemoteConsultMigration", "x-opes-product": "clinical-records",
+        "description": "Admin only. Patients resolved through patient_access and must belong to the facility; existing ids are skipped, never overwritten; creator 'legacy-import'.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("RemoteConsultMigrationRequest")}}},
+        "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"},
+                      "default": {"$ref": "#/components/responses/Problem"}}}}
+
+
+def typed_migrations_6j_audit(paths, schemas):
+    """Legacy audit-trail importer (Pass 6J, D212): state.auditLogs / state.globalAuditLogs appended to the hash-chained audit trail through the live chain path."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    schemas["AuditMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+        "facilityId": s_("string", description="Facility the exported browser data belongs to; legacy tenant entries are recorded against it"),
+        "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing and does not advance the chain. Counts equal those of the real run"),
+        "data": {"type": "object", "description": "The legacy offline state; only auditLogs and globalAuditLogs are read", "additionalProperties": True,
+                 "properties": {k: arr({"type": "object"}, maxItems=10000) for k in ["auditLogs", "globalAuditLogs"]}}}}
+    paths["/api/v1/governance/migrations/audit-entries"] = {"post": {"tags": ["governance"], "operationId": "runAuditTrailMigration", "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Each chain is appended in legacy timestamp order (stable by id) through the server's chain-append path: the server computes sequence and SHA-256 hashes; "
+                       "legacy time, actor (legacy:<id> + display name), ip and id are kept and hashed. Existing legacy ids are skipped. Unknown action/status values are rejected. "
+                       "globalAuditLogs: only entries whose facilityId is the importing facility, and only for a caller who also holds saas_admin; other entries are rejected "
+                       "('platform-wide audit entries have no tenant home'). Rejection reasons never echo details text.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("AuditMigrationRequest")}}},
+        "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
 
 
 def typed_mpi_duplicates(paths, schemas):
@@ -1760,10 +1809,13 @@ def build():
     typed_migrations_6e(paths, schemas)
     typed_migrations_6e_tariff(paths, schemas)
     typed_migrations_6e_admin(paths, schemas)
+    typed_migrations_6j_research(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
+    typed_migrations_6j_consults(paths, schemas)
+    typed_migrations_6j_audit(paths, schemas)
     typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)
@@ -1885,6 +1937,8 @@ def build():
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     for m, n in [("hospital_operations", "hospital_operations"), ("workforce", "workforce"), ("governance", "governance"), ("patient_engagement", "patient_engagement")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
+    events["modules"]["outpatient_clinical"] += [{"eventType": "outpatient_clinical.remote_consult_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
+    events["modules"]["research_ctms"] += [{"eventType": "research_ctms.migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.cash_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)

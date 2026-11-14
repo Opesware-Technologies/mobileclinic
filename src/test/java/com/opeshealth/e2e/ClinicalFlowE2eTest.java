@@ -104,6 +104,20 @@ class ClinicalFlowE2eTest extends E2eBase {
         get("/api/v1/governance/audit-log-entries", clinician).andExpect(status().isForbidden());
         JsonNode verified = json(post("/api/v1/governance/audit-log-entries/verifications", admin, null, null).andExpect(status().isOk()));
         assertThat(verified.get("intact").asBoolean()).isTrue();
+        // D250 (closes E2E-3): the clinical and financial write paths fill the tenant chain with the TypeScript AuditAction vocabulary, once per business step
+        // (idempotent replays add nothing), with the verified actor, PHI-free details, and nothing in tenant B; the chain above verified intact with them in it
+        String q = "select count(*) from governance.audit_entry where tenant_id = 'ten_a' and chain = 'tenant' and action = ? and entity_id = ?";
+        assertThat(owned(q, "CREATE_PATIENT", pid)).isEqualTo(1);
+        assertThat(owned(q, "RESTOCK_INVENTORY", lotId)).isEqualTo(1);
+        assertThat(owned(q, "CREATE_TRIAGE", visitId)).isEqualTo(1);
+        assertThat(owned(q, "CREATE_ENCOUNTER", rec.at("/encounter/id").asString())).isEqualTo(1);
+        assertThat(owned(q, "CREATE_LAB_ORDER", orderId)).isEqualTo(1);
+        assertThat(owned(q, "UPDATE_LAB_ORDER", orderId)).isEqualTo(2);   // specimen collected + results recorded
+        assertThat(owned(q, "CREATE_INVOICE", invId)).isEqualTo(1);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'RECORD_PAYMENT' and details like ?", "%for invoice " + invId)).isEqualTo(1);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'CREATE_PATIENT' and actor_id = 'u-admin-ten_a'")).isGreaterThanOrEqualTo(1);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and (details ilike '%Synthetic Flow%' or details ilike '%Malaria%' or details ilike '%severe%')")).isZero();
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_b'")).isZero();
 
         // ---- tenant B: nothing leaks, and every module answers 404 with its flag OFF ------------------------------------------------
         RequestPostProcessor bAdmin = login(B, "admin");

@@ -1,5 +1,6 @@
 package com.opeshealth.patient_access.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.patient_access.application.PatientAccessException.Kind;
 import com.opeshealth.patient_access.application.PatientRepository.Page;
 import com.opeshealth.patient_access.application.PatientRepository.Query;
@@ -20,6 +21,15 @@ import java.util.UUID;
  * write = admin|clinician. Finer roles (receptionist, registrar...) arrive with the Part 11 RBAC work.
  */
 public class PatientService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public PatientService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
@@ -80,6 +90,7 @@ public class PatientService {
                     draft.chronicConditions(), draft.preferredLanguage(), Instant.now(clock), 1);
             repo.insert(ctx.tenantId(), p, ctx.actorId());
             events.publish(ctx, facilityId, p.id(), "patient_access.patient.registered", "{\"patientId\":\"" + p.id() + "\"}");
+            audit.record(ctx, facilityId, "CREATE_PATIENT", p.id(), "Registered patient " + p.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return p;
         });
@@ -171,6 +182,7 @@ public class PatientService {
                     draft.knownAllergies(), draft.chronicConditions(), draft.preferredLanguage(), Instant.now(clock), 1);
             repo.insert(ctx.tenantId(), p, ctx.actorId());
             events.publish(ctx, facilityId, id, "patient_access.patient.registered", "{\"patientId\":\"" + id + "\"}");
+            audit.record(ctx, facilityId, "CREATE_PATIENT", id, "Registered patient " + id);
             return p;
         }).get();
     }

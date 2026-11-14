@@ -23,6 +23,7 @@ import java.util.UUID;
  * - Module 10: Clinical Decision Support (CDS) — Drug–allergy, drug–drug, renal dosing calculators
  * - Module 11: ★ Clinical Pharmacy & Medication Safety — High-alert double-check, antimicrobial stewardship
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-c")
 @CrossOrigin(origins = "*")

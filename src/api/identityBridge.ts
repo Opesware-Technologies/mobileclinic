@@ -1,28 +1,24 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Identity bridge for the typed Spring Boot client (docs/IDENTITY_BRIDGE_DECISION.md). Behind the build flag VITE_OPES_IDENTITY_BRIDGE:
- *   off (default / unset / anything unknown): this module is not used at all; the client keeps its old wiring untouched;
- *   firebase (option A): the bearer is the Firebase ID token; a 401 forces ONE token refresh and ONE retry;
- *   exchange (option B): the Firebase ID token is swapped at /api/v1/platform/identity/token-exchange for a short-lived backend
- *                        bearer, kept in memory only and renewed shortly before it expires.
- * A 401 that survives the retry and every 403 reach the typed client unchanged, which reports them to the global auth state (D262,
- * ApiAuthBanner): the user sees "signed out" / "access refused". A refused token exchange is reported the same way.
- * Nothing here decides a tenant, a facility or a role: the server derives them from its membership table.
- * Tokens are never written to localStorage/sessionStorage and never logged.
+ * Option B of the identity bridge for the typed Spring Boot client (docs/IDENTITY_BRIDGE_DECISION.md part 2, backend D241).
+ * Sending the Firebase ID token itself (option A) is the ID-token seam of D264 (idTokenProvider.ts) and is NOT duplicated here.
+ * Build flag VITE_OPES_IDENTITY_BRIDGE: `exchange` = the Firebase ID token is swapped at /api/v1/platform/identity/token-exchange for a
+ * short-lived backend bearer, kept in memory only and renewed shortly before it expires; anything else (default) = this module is unused.
+ * A 401 on an API call forces ONE new exchange and ONE retry of the same request (the membership changed or the bearer expired).
+ * Whatever remains (401, 403) reaches the typed client, which reports it to the global auth state (D262, ApiAuthBanner); a refused
+ * exchange is reported to the same state. Nothing here decides a tenant, a facility or a role: the server derives them from its
+ * membership table. Tokens are never written to localStorage/sessionStorage and never logged.
  */
 import type { components } from './generated/opes-v1';
 import { reportAuthProblem } from './authState';
 
-export type IdentityBridgeMode = 'off' | 'firebase' | 'exchange';
-export type IdentityMe = components['schemas']['IdentityMe'];
+export type IdentityBridgeMode = 'off' | 'exchange';
 
 export const TOKEN_EXCHANGE_PATH = '/api/v1/platform/identity/token-exchange';
-export const IDENTITY_ME_PATH = '/api/v1/platform/identity/me';
 
 export function parseIdentityBridgeMode(v: string | undefined | null): IdentityBridgeMode {
-  const s = (v ?? '').trim().toLowerCase();
-  return s === 'firebase' || s === 'exchange' ? s : 'off';
+  return (v ?? '').trim().toLowerCase() === 'exchange' ? 'exchange' : 'off';
 }
 
 export function identityBridgeModeFromEnv(): IdentityBridgeMode {
@@ -33,10 +29,7 @@ export function identityBridgeModeFromEnv(): IdentityBridgeMode {
   }
 }
 
-// ---- token provider ----------------------------------------------------------------------------------------------------------------------
-
 export interface IdentityBridgeOptions {
-  mode: Exclude<IdentityBridgeMode, 'off'>;
   baseUrl: string;
   /** The Firebase ID token; `forceRefresh` asks the SDK for a new one. null = not signed in with Firebase. */
   getFirebaseToken: (forceRefresh?: boolean) => Promise<string | null>;
@@ -49,16 +42,15 @@ export interface IdentityBridgeOptions {
 export interface IdentityBridgeRuntime {
   /** The bearer for the next request (never rejects; null = send no Authorization header, the server answers 401). */
   getToken: () => Promise<string | null>;
-  /** fetch with one refresh-and-retry on 401. Pass it to the API client as fetchImpl. */
+  /** fetch with one re-exchange-and-retry on 401. Pass it to the API client as fetchImpl. */
   fetch: typeof fetch;
-  /** Drops any cached backend token (sign-out, user switch). */
+  /** Drops the cached backend token (sign-out, user switch). */
   reset: () => void;
 }
 
-function withBearer(init: RequestInit | undefined, token: string | null): RequestInit {
+function withBearer(init: RequestInit | undefined, token: string): RequestInit {
   const h: Record<string, string> = { ...((init?.headers as Record<string, string> | undefined) ?? {}) };
-  delete h.Authorization;
-  if (token) h.Authorization = `Bearer ${token}`;
+  h.Authorization = `Bearer ${token}`;
   return { ...init, headers: h };
 }
 
@@ -90,22 +82,20 @@ export function createIdentityBridge(opts: IdentityBridgeOptions): IdentityBridg
 
   async function token(forceRefresh: boolean): Promise<string | null> {
     try {
-      if (opts.mode === 'firebase') return await opts.getFirebaseToken(forceRefresh);
       if (!forceRefresh && cached && cached.expiresAt - renewBefore > now()) return cached.token;
       if (forceRefresh) cached = null;
       if (!inflight) inflight = exchange(forceRefresh).finally(() => { inflight = null; });
       return await inflight;
     } catch {
-      return null; // offline or the SDK refused: the request goes out without a bearer and the 401 is handled below
+      return null; // offline or the SDK refused: the request goes out without a bearer and the client reports the 401
     }
   }
 
   const bridgedFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const res = await f(input, init);
     if (res.status !== 401) return res;
-    // The token may simply have expired (or, in exchange mode, the membership changed): refresh ONCE and retry the SAME request.
-    // Safe for creates: the retry carries the same Idempotency-Key header. Whatever the retry answers goes back to the client,
-    // which reports a remaining 401/403 to the global auth state.
+    // The backend bearer expired or the membership changed (its version is inside the token): exchange ONCE more and retry the SAME
+    // request. Safe for creates: the retry carries the same Idempotency-Key header.
     const fresh = await token(true);
     return fresh ? f(input, withBearer(init, fresh)) : res;
   }) as typeof fetch;

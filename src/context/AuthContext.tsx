@@ -10,6 +10,7 @@ import { signInWithPopup, signOut as firebaseSignOut, onAuthStateChanged } from 
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
+import { apiIdToken, getApiAuthMode, setIdTokenSource } from '../api/idTokenProvider';
 import { biometricService } from '../services/biometricService.ts';
 import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/firebase.ts';
 import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
@@ -150,26 +151,26 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   // Typed Spring Boot client wiring (Pass 4). Does nothing unless VITE_OPES_API_BASE_URL is set; every api.<module> flag stays OFF otherwise.
-  const tokenGetterRef = React.useRef(getFirebaseIdToken);
-  tokenGetterRef.current = getFirebaseIdToken;
-  // Identity bridge (8A): build flag VITE_OPES_IDENTITY_BRIDGE, default OFF. OFF = the wiring below is exactly the previous one.
-  const bridgeMode = identityBridgeModeFromEnv();
+  // D264: the API token goes through the ID-token seam: only when VITE_OPES_API_AUTH_MODE=firebase, asked from the Firebase SDK on
+  // every request (the SDK refreshes it), never cached or stored by this app.
+  // Option B (D241): only when VITE_OPES_IDENTITY_BRIDGE=exchange as well, that Firebase token is swapped for a short-lived backend
+  // bearer instead of being sent to the API. Unset = the D264 wiring, unchanged.
   const bridgeRef = React.useRef<ReturnType<typeof createIdentityBridge> | null>(null);
   useEffect(() => {
+    setIdTokenSource(() => (auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null)));
     const baseUrl = apiBaseUrlFromEnv();
-    if (bridgeMode === 'off' || !baseUrl) {
-      configureApiRuntime({ baseUrl, getToken: () => tokenGetterRef.current() });
-      return () => configureApiRuntime(null);
+    if (baseUrl && identityBridgeModeFromEnv() === 'exchange' && getApiAuthMode() === 'firebase') {
+      const bridge = createIdentityBridge({
+        baseUrl,
+        getFirebaseToken: async (forceRefresh) => (auth.currentUser ? auth.currentUser.getIdToken(forceRefresh === true) : null),
+      });
+      bridgeRef.current = bridge;
+      configureApiRuntime({ baseUrl, getToken: bridge.getToken, fetchImpl: bridge.fetch });
+    } else {
+      configureApiRuntime({ baseUrl, getToken: apiIdToken });
     }
-    const bridge = createIdentityBridge({
-      mode: bridgeMode,
-      baseUrl,
-      getFirebaseToken: async (forceRefresh) => (auth.currentUser ? auth.currentUser.getIdToken(forceRefresh === true) : null),
-    });
-    bridgeRef.current = bridge;
-    configureApiRuntime({ baseUrl, getToken: bridge.getToken, fetchImpl: bridge.fetch });
-    return () => { bridgeRef.current = null; configureApiRuntime(null); };
-  }, [bridgeMode]);
+    return () => { bridgeRef.current = null; configureApiRuntime(null); setIdTokenSource(null); };
+  }, []);
 
   const logout = () => {
     offlineDb.logout();

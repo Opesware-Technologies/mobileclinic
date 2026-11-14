@@ -29,6 +29,7 @@ import java.util.UUID;
  * - 68: Visitor, Security & Parking (Mortuary exit pass verification)
  * - 69: ★ Facility, Utilities & Emergency Preparedness (Oxygen manifold bar, generator diesel logs)
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-j")
 @CrossOrigin(origins = "*")

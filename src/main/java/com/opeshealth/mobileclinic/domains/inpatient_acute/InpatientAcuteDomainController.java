@@ -26,6 +26,7 @@ import java.util.UUID;
  * - Module 23: Maternity, Obstetrics & Gynaecology — Partograph, ANC, PMTCT HIV prevention
  * - Module 24: Paediatrics, Neonatology & ★ NICU — NICU incubator flow sheet, phototherapy, Kangaroo Mother Care
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-e")
 @CrossOrigin(origins = "*")

@@ -29,79 +29,24 @@ const NO_ACCESS = { status: 403, body: { title: 'FORBIDDEN', status: 403, detail
 afterEach(() => clearAuthProblem());
 
 describe('identity bridge flag', () => {
-  it('is OFF unless explicitly firebase or exchange', () => {
-    for (const v of [undefined, null, '', 'off', 'true', '1', 'keycloak', 'permit-all', 'firebase,exchange']) expect(parseIdentityBridgeMode(v)).toBe('off');
-    expect(parseIdentityBridgeMode(' Firebase ')).toBe('firebase');
-    expect(parseIdentityBridgeMode('exchange')).toBe('exchange');
+  it('is OFF unless explicitly exchange (sending the Firebase token itself is the D264 seam, not this module)', () => {
+    for (const v of [undefined, null, '', 'off', 'true', '1', 'firebase', 'keycloak', 'permit-all', 'firebase,exchange']) expect(parseIdentityBridgeMode(v)).toBe('off');
+    expect(parseIdentityBridgeMode(' Exchange ')).toBe('exchange');
   });
 });
 
-describe('option A (firebase): attach, refresh once on 401, visible failure', () => {
-  function setup(responder: (c: Call, n: number) => Answer, tokens: (string | null)[] = ['fb-1', 'fb-2']) {
-    const { impl, calls } = fakeFetch(responder);
-    const refreshes: boolean[] = [];
-    let i = 0;
-    const bridge = createIdentityBridge({
-      mode: 'firebase', baseUrl: BASE, fetchImpl: impl, now: () => 1000,
-      getFirebaseToken: async (force) => { refreshes.push(force === true); if (force) i = Math.min(i + 1, tokens.length - 1); return tokens[i]; },
-    });
-    const client = createOpesApiClient({ baseUrl: BASE, getToken: bridge.getToken, fetchImpl: bridge.fetch });
-    return { client, calls, refreshes, bridge };
-  }
-
-  it('sends the Firebase ID token as bearer and nothing that names a tenant', async () => {
-    const { client, calls, refreshes } = setup(() => ({ body: { tenantId: 'ten_a', actorId: 'u', roles: ['clinician'], facilityIds: ['fac_1'], mfaVerified: false, permissions: [] } }));
-    const me = await createIdentityApi(client).me();
-    expect(me.facilityIds).toEqual(['fac_1']);
-    expect(calls).toHaveLength(1);
-    expect(auth(calls[0])).toBe('Bearer fb-1');
-    expect(Object.keys(calls[0].init.headers as object).filter((h) => /tenant|facility|role/i.test(h))).toEqual([]);
-    expect(refreshes).toEqual([false]);
-    expect(getAuthProblem()).toBeNull();
-  });
-
-  it('401: refreshes the token ONCE and retries the same request (same Idempotency-Key); nothing is shown', async () => {
-    const { client, calls, refreshes } = setup((_c, n) => (n === 1 ? UNAUTH : { status: 201, body: { userId: 'x' } }));
-    await client.create('/api/v1/patient-access/patients', { a: 1 }, 'key-1');
-    expect(calls).toHaveLength(2);
-    expect(auth(calls[0])).toBe('Bearer fb-1');
-    expect(auth(calls[1])).toBe('Bearer fb-2');
-    expect((calls[1].init.headers as Record<string, string>)['Idempotency-Key']).toBe('key-1');
-    expect(calls[1].init.body).toBe(calls[0].init.body);
-    expect(refreshes).toEqual([false, true]);
-    expect(getAuthProblem()).toBeNull();
-  });
-
-  it('401 twice: no loop, the error reaches the caller and the global banner says signed out', async () => {
-    const { client, calls } = setup(() => UNAUTH);
-    await expect(client.call('GET', '/api/v1/platform/identity/me')).rejects.toBeInstanceOf(ApiProblem);
-    expect(calls).toHaveLength(2);
-    expect(getAuthProblem()).toMatchObject({ status: 401, path: '/api/v1/platform/identity/me' });
-    render(<ApiAuthBanner />);
-    expect(screen.getByRole('alert').textContent).toContain('Signed out');
-  });
-
-  it('403 (no membership / disabled / role) is never retried and is shown', async () => {
-    const { client, calls } = setup(() => NO_ACCESS);
-    await expect(client.call('GET', '/api/v1/platform/identity/me')).rejects.toMatchObject({ status: 403 });
-    expect(calls).toHaveLength(1);
-    expect(getAuthProblem()).toMatchObject({ status: 403 });
-    render(<ApiAuthBanner />);
-    expect(screen.getByRole('alert').textContent).toContain('403');
-  });
-
-  it('no Firebase session: no bearer is sent, no retry storm', async () => {
-    const none = setup(() => UNAUTH, [null]);
-    await expect(none.client.call('GET', '/x')).rejects.toMatchObject({ status: 401 });
-    expect(none.calls).toHaveLength(1);
-    expect(auth(none.calls[0])).toBeUndefined();
-  });
-
-  it('a failing token getter never rejects the request pipeline', async () => {
-    const { impl, calls } = fakeFetch(() => ({ body: {} }));
-    const bridge = createIdentityBridge({ mode: 'firebase', baseUrl: BASE, fetchImpl: impl, getFirebaseToken: async () => { throw new Error('offline'); } });
-    expect(await bridge.getToken()).toBeNull();
-    expect(calls).toHaveLength(0);
+describe('typed identity client', () => {
+  it('who-am-I and login roles: paths, methods, no tenant in the request', async () => {
+    const { impl, calls } = fakeFetch((c) => (c.url.endsWith('/me') ? { body: { tenantId: 'ten_a', actorId: 'u', roles: ['clinician'], facilityIds: ['fac_1'], mfaVerified: false, permissions: [] } }
+      : { body: { subjectId: 'uid 1', roles: ['clinician'], version: 2 } }));
+    const api = createIdentityApi(createOpesApiClient({ baseUrl: BASE, getToken: async () => 'tok', fetchImpl: impl }));
+    expect((await api.me()).facilityIds).toEqual(['fac_1']);
+    await api.getLoginRoles('uid 1');
+    await api.setLoginRoles('uid 1', { roles: ['clinician'], version: 1, reason: 'nurse' });
+    expect(calls.map((c) => `${c.init.method} ${c.url.slice(BASE.length)}`)).toEqual([
+      'GET /api/v1/platform/identity/me', 'GET /api/v1/platform/user-memberships/uid%201/login-roles', 'PUT /api/v1/platform/user-memberships/uid%201/login-roles']);
+    expect(JSON.parse(String(calls[2].init.body))).toEqual({ roles: ['clinician'], version: 1, reason: 'nurse' });
+    for (const c of calls) expect(Object.keys(c.init.headers as object).filter((h) => /tenant|facility|role/i.test(h))).toEqual([]);
   });
 });
 
@@ -110,7 +55,7 @@ describe('option B (exchange)', () => {
     let t = 0;
     let exchanges = 0;
     const { impl, calls } = fakeFetch((c) => (c.url.endsWith(TOKEN_EXCHANGE_PATH) ? exchange(++exchanges) : api(c)));
-    const bridge = createIdentityBridge({ mode: 'exchange', baseUrl: BASE, fetchImpl: impl, now: () => t, getFirebaseToken: async () => 'fb-token' });
+    const bridge = createIdentityBridge({ baseUrl: BASE, fetchImpl: impl, now: () => t, getFirebaseToken: async () => 'fb-token' });
     const client = createOpesApiClient({ baseUrl: BASE, getToken: bridge.getToken, fetchImpl: bridge.fetch });
     const apiCalls = () => calls.filter((c) => !c.url.endsWith(TOKEN_EXCHANGE_PATH));
     const exchangeCalls = () => calls.filter((c) => c.url.endsWith(TOKEN_EXCHANGE_PATH));
@@ -153,8 +98,26 @@ describe('option B (exchange)', () => {
     expect(ok.exchangeCalls()).toHaveLength(2);
   });
 
-  it('a malformed exchange answer yields no token', async () => {
+  it('a malformed exchange answer, or a failing Firebase SDK, yields no token and never rejects', async () => {
     const s = setup(() => UNAUTH, () => ({ body: { accessToken: 'x', expiresIn: -1 } }));
     expect(await s.bridge.getToken()).toBeNull();
+    const { impl, calls } = fakeFetch(() => ({ body: {} }));
+    const offline = createIdentityBridge({ baseUrl: BASE, fetchImpl: impl, getFirebaseToken: async () => { throw new Error('offline'); } });
+    expect(await offline.getToken()).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('a 401 that survives the retry reaches the caller and the global banner says signed out; a 403 is never retried', async () => {
+    const s = setup(() => UNAUTH);
+    await expect(s.client.call('GET', '/api/v1/platform/identity/me')).rejects.toBeInstanceOf(ApiProblem);
+    expect(s.apiCalls()).toHaveLength(2);
+    expect(getAuthProblem()).toMatchObject({ status: 401, path: '/api/v1/platform/identity/me' });
+    render(<ApiAuthBanner />);
+    expect(screen.getByRole('alert').textContent).toContain('Signed out');
+    clearAuthProblem();
+    const f = setup(() => NO_ACCESS);
+    await expect(f.client.call('GET', '/x')).rejects.toMatchObject({ status: 403 });
+    expect(f.apiCalls()).toHaveLength(1);
+    expect(getAuthProblem()).toMatchObject({ status: 403 });
   });
 });
