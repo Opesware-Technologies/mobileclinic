@@ -21,6 +21,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class OrdersMedicationConfig {
+    /** Tenant audit trail every service built here writes to (D250). */
+    @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
+
     @Bean @ConditionalOnMissingBean Clock ordersClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys ordersIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean @ConditionalOnMissingBean(OutboxReader.class) OutboxReader outboxReader(TenantScopedTransactions tx, JdbcTemplate jdbc) { return new JdbcOutboxReader(tx, jdbc); }
@@ -38,13 +41,13 @@ public class OrdersMedicationConfig {
     @Bean DispenseFeed dispenseFeed(OutboxReader outbox, JsonMapper mapper) { return new OutboxDispenseFeed(outbox, mapper); }
 
     @Bean
-    StockService stockService(TenantScopedTransactions tx, StockRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) { return new StockService(tx, repo, events, idem, clock); }
+    StockService stockService(TenantScopedTransactions tx, StockRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) { return new StockService(tx, repo, events, idem, clock).withAudit(auditRecorder); }
 
     /** Stock receipt sync handler (D126), joined to the sync batch's transaction; gated by api.orders_medication. */
     @Bean
     com.opeshealth.platform.application.EntitySyncHandler stockReceiptSyncHandler(StockRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock, JsonMapper mapper, JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.orders_medication.infrastructure.sync.StockSyncHandlers.of(new StockService(joined, repo, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc)).get(0);
+        return com.opeshealth.orders_medication.infrastructure.sync.StockSyncHandlers.of(new StockService(joined, repo, events, idem, clock).withAudit(auditRecorder), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc)).get(0);
     }
 
     @Bean

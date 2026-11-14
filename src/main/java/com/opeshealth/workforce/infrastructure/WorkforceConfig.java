@@ -17,6 +17,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class WorkforceConfig {
+    /** Tenant audit trail every service built here writes to (D250). */
+    @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
+
     @Bean @ConditionalOnMissingBean Clock workforceClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys workforceIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean WorkforceRepository workforceRepository(JdbcTemplate jdbc) { return new JdbcWorkforceRepository(jdbc); }
@@ -39,8 +42,8 @@ public class WorkforceConfig {
     }
 
     @Bean
-    StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new StaffService(tx, repo, events, idem, clock); }
+    StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new StaffService(tx, repo, events, idem, clock).withAudit(auditRecorder); }
 
     @Bean
-    ShiftService shiftService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new ShiftService(tx, repo, events, idem, clock); }
+    ShiftService shiftService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new ShiftService(tx, repo, events, idem, clock).withAudit(auditRecorder); }
 }

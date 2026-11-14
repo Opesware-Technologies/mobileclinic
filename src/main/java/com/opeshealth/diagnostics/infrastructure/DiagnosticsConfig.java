@@ -20,6 +20,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class DiagnosticsConfig {
+    /** Tenant audit trail every service built here writes to (D250). */
+    @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
+
     @Bean @ConditionalOnMissingBean Clock diagnosticsClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys diagnosticsIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean DiagnosticsRepository diagnosticsRepository(JdbcTemplate jdbc) { return new JdbcDiagnosticsRepository(jdbc); }
@@ -30,13 +33,13 @@ public class DiagnosticsConfig {
     @Bean
     LabService labService(TenantScopedTransactions tx, DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir, DiagnosticsEvents events,
                           IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.accession-start:81}") long start) {
-        return new LabService(tx, repo, dir, events, idem, clock, start);
+        return new LabService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder);
     }
 
     @Bean
     RadiologyService radiologyService(TenantScopedTransactions tx, DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir,
                                       DiagnosticsEvents events, IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.study-start:41}") long start) {
-        return new RadiologyService(tx, repo, dir, events, idem, clock, start);
+        return new RadiologyService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder);
     }
 
     @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
@@ -50,10 +53,10 @@ public class DiagnosticsConfig {
     }
 
     /** Sync handlers run inside the sync batch's transaction: same services, joined to the caller's transaction (see CallerTransaction). */
-    private static java.util.List<com.opeshealth.platform.application.EntitySyncHandler> syncSet(DiagnosticsRepository repo, PatientDirectory dir, DiagnosticsEvents events, IdempotencyKeys idem, Clock clock,
+    private java.util.List<com.opeshealth.platform.application.EntitySyncHandler> syncSet(DiagnosticsRepository repo, PatientDirectory dir, DiagnosticsEvents events, IdempotencyKeys idem, Clock clock,
                                                                                                 long accession, long study, tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.diagnostics.infrastructure.sync.DiagnosticsSyncHandlers.of(new LabService(joined, repo, dir, events, idem, clock, accession), new RadiologyService(joined, repo, dir, events, idem, clock, study), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
+        return com.opeshealth.diagnostics.infrastructure.sync.DiagnosticsSyncHandlers.of(new LabService(joined, repo, dir, events, idem, clock, accession).withAudit(auditRecorder), new RadiologyService(joined, repo, dir, events, idem, clock, study).withAudit(auditRecorder), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
     }
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler labOrderSyncHandler(DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir,

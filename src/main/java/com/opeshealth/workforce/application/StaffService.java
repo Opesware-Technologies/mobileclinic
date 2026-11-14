@@ -1,5 +1,6 @@
 package com.opeshealth.workforce.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
@@ -19,6 +20,15 @@ import java.util.UUID;
  * platform staff (saas_admin) are excluded. Employee numbers EMP-YYYY-NNN are tenant-wide from 1; payslip numbers PAIE-CM-YYYY-MM-NNN count per month (TypeScript: list length + 1 across all months).
  */
 public class StaffService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public StaffService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> ROLES = Set.of("admin");
 
     public record EmployeeInput(String facilityId, String fullName, Role role, SystemRole systemRole, Department department, Contract contract, String onmcLicenseNumber, LocalDate licenseExpiryDate,
@@ -50,6 +60,7 @@ public class StaffService {
                     blank(in.assignedWard()), blank(in.cnpsMatricule()), ctx.actorId(), now, 1));
             repo.insertEmployee(ctx.tenantId(), e);
             events.publish(ctx, e.facilityId(), e.id(), "staff_employee", "workforce.employee.onboarded", "{\"employeeId\":\"" + e.id() + "\",\"number\":\"" + e.employeeNumber() + "\"}");
+            audit.record(ctx, e.facilityId(), "CREATE_STAFF", e.id(), "Onboarded employee " + e.id());
             remember(ctx, key, "employee|" + in, e.id());
             return e;
         });
@@ -66,6 +77,7 @@ public class StaffService {
             Employee after = valid(() -> before.withChanges(replacement));
             if (!repo.saveEmployee(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "employee changed concurrently");
             events.publish(ctx, before.facilityId(), id, "staff_employee", "workforce.employee.updated", "{\"employeeId\":\"" + id + "\"}");
+            audit.record(ctx, before.facilityId(), "UPDATE_STAFF", id, "Updated staff record " + id);
             return repo.findEmployee(ctx.tenantId(), id, false).orElseThrow();
         });
     }
@@ -78,6 +90,7 @@ public class StaffService {
             Employee after = valid(before::offboarded);
             if (!repo.saveEmployee(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "employee changed concurrently");
             events.publish(ctx, before.facilityId(), id, "staff_employee", "workforce.employee.offboarded", "{\"employeeId\":\"" + id + "\"}");
+            audit.record(ctx, before.facilityId(), "DELETE_STAFF", id, "Archived staff member " + id);
             return repo.findEmployee(ctx.tenantId(), id, false).orElseThrow();
         });
     }
@@ -106,6 +119,7 @@ public class StaffService {
                     in.clinicalRiskAllowanceXaf(), in.transportHousingAllowanceXaf(), in.paymentMethod(), ctx.actorId(), now()));
             repo.insertPayslip(ctx.tenantId(), p);
             events.publish(ctx, e.facilityId(), p.id(), "payslip", "workforce.payslip.generated", "{\"payslipId\":\"" + p.id() + "\",\"period\":\"" + p.periodMonth() + "\"}");
+            audit.record(ctx, e.facilityId(), "GENERATE_PAYSLIP", p.id(), "Generated payslip " + p.id());
             remember(ctx, key, "payslip|" + in, p.id());
             return p;
         });

@@ -1,5 +1,6 @@
 package com.opeshealth.orders_medication.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.orders_medication.application.StockException.Kind;
 import com.opeshealth.orders_medication.application.StockRepository.Page;
 import com.opeshealth.orders_medication.application.StockRepository.Summary;
@@ -22,6 +23,15 @@ import java.util.UUID;
  * (TypeScript silently overwrote it); every receipt is a ledger entry.
  */
 public class StockService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public StockService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
 
@@ -75,6 +85,7 @@ public class StockService {
             }
             events.publish(ctx, result.facilityId(), result.id(), "stock_lot", "orders_medication.stock.received",
                     "{\"lotId\":\"" + result.id() + "\",\"quantity\":" + in.quantity() + ",\"onHand\":" + result.onHand() + "}");
+            audit.record(ctx, result.facilityId(), "RESTOCK_INVENTORY", result.id(), "Restocked inventory lot " + result.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, result.id());
             return result;
         });
