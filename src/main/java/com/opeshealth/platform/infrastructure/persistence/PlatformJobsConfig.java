@@ -31,16 +31,17 @@ public class PlatformJobsConfig {
 
     @Bean
     TenantJobRunner tenantJobRunner(TenantDirectory directory, ObjectProvider<TenantJob> jobs, ObjectProvider<MessagePublisherPort> publisher,
-            TenantScopedTransactions tx, JdbcTemplate jdbc, @Value("${opes.jobs.batch-size:100}") int batchSize) {
+            TenantScopedTransactions tx, JdbcTemplate jdbc, ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metricsProvider, @Value("${opes.jobs.batch-size:100}") int batchSize) {
+        com.opeshealth.platform.application.OpesMetrics metrics = metricsProvider.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP);
         List<TenantJob> all = new ArrayList<>(jobs.orderedStream().toList());
         publisher.ifAvailable(p -> {
-            OutboxRelay relay = new OutboxRelay(tx, jdbc, p, batchSize);
+            OutboxRelay relay = new OutboxRelay(tx, jdbc, p, batchSize, metrics);
             all.add(new TenantJob() {
                 @Override public String name() { return "platform.outbox_relay"; }
                 @Override public int run(TenantContext ctx) { return relay.relay(ctx); }
             });
         });
-        return new TenantJobRunner(directory, all);
+        return new TenantJobRunner(directory, all, metrics);
     }
 
     @Bean
