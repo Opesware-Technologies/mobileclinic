@@ -6,8 +6,12 @@
  * Developed by Opes Health Systems
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
+import { useInpatientSource } from '../api/inpatientDataSource';
+import { useWardReads } from '../api/overviewReadSource';
+import { toProblemInfo } from '../api/apiCommon';
 import {
   Patient,
   VitalSigns,
@@ -107,11 +111,23 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
 
   // Optional Fast-Track Inpatient Ward (IPD) Admission
   const [admitToIpd, setAdmitToIpd] = useState(false);
-  const wards = useMemo(() => offlineDb.getWards(), [savedSuccess]);
+  // D228: api.outpatient_clinical ON => triage + encounter on the server; api.inpatient_acute ON => server beds + admission.
+  const triageSource = useTriageQueueSource();
+  const encounterSink = useEncounterSink();
+  const inpatient = useInpatientSource();
+  const serverWards = useWardReads();
+  const apiMode = triageSource.mode === 'api';
+  const wards = useMemo(() => serverWards.data?.wards ?? offlineDb.getWards(), [savedSuccess, serverWards.data]);
   const availableBeds = useMemo(
-    () => offlineDb.getBeds().filter((b) => b.status === 'available'),
-    [savedSuccess]
+    () => (serverWards.data?.beds ?? offlineDb.getBeds()).filter((b) => b.status === 'available'),
+    [savedSuccess, serverWards.data]
   );
+  const [apiDurationValue, setApiDurationValue] = useState('');
+  const [apiDurationUnit, setApiDurationUnit] = useState<'hours' | 'days' | 'weeks' | 'months'>('days');
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [apiBusy, setApiBusy] = useState(false);
+  /** Steps already done on the server for this patient: a retry resumes after them (never repeats a completed step). */
+  const apiProgress = useRef<{ patientId: string; preconsultId?: string; encounterDone?: boolean } | null>(null);
   const [selectedBedId, setSelectedBedId] = useState<string>(
     () => availableBeds[0]?.id || ''
   );
@@ -151,6 +167,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   ];
 
   const handleCreateWalkInPatient = (e: React.FormEvent) => {
+    if (apiMode) { e.preventDefault(); setApiError('Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
     e.preventDefault();
     if (!newFullName.trim()) return;
 
@@ -198,8 +215,61 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
     }
   };
 
+  const handleSaveApi = async () => {
+    if (!selectedPatient) return;
+    const staffName = offlineDb.getCurrentUser()?.fullName;
+    const durationValue = parseInt(apiDurationValue, 10);
+    const missing = [
+      !staffName && 'signed-in clinician',
+      !assessment.chiefComplaint.trim() && 'chief complaint',
+      !assessment.examinationNotes.trim() && 'examination notes',
+      !diagnosis.primary.trim() && 'primary diagnosis',
+      !(Number.isInteger(durationValue) && durationValue >= 0) && 'symptom duration',
+    ].filter(Boolean);
+    if (missing.length) { setApiError(`Not saved. Required (no defaults are filled in server mode): ${missing.join(', ')}.`); return; }
+    if (!apiProgress.current || apiProgress.current.patientId !== selectedPatient.id) apiProgress.current = { patientId: selectedPatient.id };
+    const prog = apiProgress.current;
+    setApiError(null); setApiBusy(true);
+    try {
+      if (!prog.preconsultId) {
+        const t = await triageSource.recordTriage({
+          patientId: selectedPatient.id, reasonForVisit: assessment.chiefComplaint.trim(), symptoms: [assessment.chiefComplaint.trim()],
+          symptomNotes: assessment.examinationNotes, durationValue, durationUnit: apiDurationUnit, tookPriorMedication: false,
+          painScore: assessment.painScore, vitals,
+        });
+        prog.preconsultId = t.preconsult.id;
+      }
+      if (!prog.encounterDone) {
+        await encounterSink.recordEncounter({
+          patientId: selectedPatient.id, preconsultId: prog.preconsultId, clinicianName: staffName!,
+          clinicianRole: offlineDb.getCurrentUser()?.clinicianRole || 'doctor',
+          chiefComplaint: assessment.chiefComplaint.trim(), examinationNotes: assessment.examinationNotes.trim(),
+          primaryDiagnosis: diagnosis.primary.trim(), secondaryDiagnosis: diagnosis.secondary || null, vitals: toApiVitals(vitals),
+          labTests: [], prescriptions: [], followUpRequired: assessment.acuity !== 'routine', encounterNotes: diagnosis.plan || null,
+        });
+        prog.encounterDone = true;
+      }
+      let ipdNote = '';
+      if (admitToIpd && selectedBedId) {
+        const bed = availableBeds.find((b) => b.id === selectedBedId);
+        if (!bed) throw new Error('The selected bed is no longer available.');
+        if (inpatient.mode !== 'api') throw new Error('Admission was NOT recorded: the inpatient API is off for this tenant (the encounter is saved on the server).');
+        await inpatient.admit({ patientId: selectedPatient.id, wardId: bed.wardId, bedId: bed.id, provisionalDiagnosis: diagnosis.primary.trim(), admittedBy: staffName! });
+        ipdNote = ` & admitted to bed ${bed.label}`;
+      }
+      apiProgress.current = null;
+      setCommittedSummaryNote(`Triage + encounter saved on the server${ipdNote}.`);
+      setSavedSuccess(true);
+      onDataMutated?.();
+    } catch (e) {
+      const done = [prog.preconsultId && 'triage', prog.encounterDone && 'encounter'].filter(Boolean).join(' + ');
+      setApiError(`${done ? `Saved so far: ${done}. ` : ''}Failed: ${e instanceof Error && !('status' in (e as object)) ? e.message : toProblemInfo(e).message}. Retry continues from the failed step.`);
+    } finally { setApiBusy(false); }
+  };
+
   const handleSave = () => {
     if (!selectedPatient) return;
+    if (apiMode) { void handleSaveApi(); return; }
 
     const currentUser = offlineDb.getCurrentUser();
     const staffName = currentUser?.fullName || 'Dr. Kwame Mensah, MD';
@@ -953,6 +1023,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
+      {apiError && <div role="alert" className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{apiError}</div>}
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden">
         {/* Header */}
         <div className="px-6 py-6 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800">
@@ -1022,12 +1093,23 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
 
           {currentStep === 'summary' ? (
             !savedSuccess && (
+              <>
+              {apiMode && (
+                <span className="flex items-center gap-1 text-xs">
+                  <input aria-label="Symptom duration" inputMode="numeric" value={apiDurationValue} onChange={(e) => setApiDurationValue(e.target.value)} placeholder="Duration" className="w-20 px-2 py-1 border rounded" />
+                  <select aria-label="Duration unit" value={apiDurationUnit} onChange={(e) => setApiDurationUnit(e.target.value as typeof apiDurationUnit)} className="px-2 py-1 border rounded">
+                    <option value="hours">hours</option><option value="days">days</option><option value="weeks">weeks</option><option value="months">months</option>
+                  </select>
+                </span>
+              )}
               <button
+                disabled={apiBusy}
                 onClick={handleSave}
                 className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 <Save className="h-4 w-4" /> Commit Encounter & Triage
               </button>
+              </>
             )
           ) : (
             <button

@@ -1,3 +1,4 @@
+7D-6: intake wizard switched with resumable server steps (D228).
 7D-5: coverage-map van dispatch books on the server (D227).
 7D-4: mobile quick triage switched; fabricated offline triage values not sent in API mode (D226).
 7D-2: truthful offlineDb audit in FRONTEND_SWITCH_PLAN; TelehealthHistory switched (D222-D224).
