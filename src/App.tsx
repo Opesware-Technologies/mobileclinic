@@ -56,6 +56,8 @@ import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
 import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
 import { PlatformMultipliersHub } from './components/PlatformMultipliersHub.tsx';
 import { ApiAccessAdmin } from './components/ApiAccessAdmin.tsx';
+import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
+import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
 import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
 import { DataImportAdmin } from './components/DataImportAdmin.tsx';
 import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
@@ -199,6 +201,7 @@ export default function App() {
           />
         ) : (
           <>
+            <ApiAuthBanner language={language === 'fr' ? 'fr' : 'en'} />
             {currentTab === 'facility' && (
               <FacilityOverview
                 key={`facility-${dataVersion}-${language}`}
@@ -441,6 +444,7 @@ export default function App() {
             )}
 
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'go-live' && <GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'deid-exports' && <DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
 
