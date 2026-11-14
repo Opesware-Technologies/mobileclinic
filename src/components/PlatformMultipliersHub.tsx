@@ -9,7 +9,7 @@
  * Developed by Opes Health Systems
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   FileText,
   BookOpen,
@@ -35,8 +35,17 @@ import {
   TerminologySystem,
   NotificationCategory,
   NotificationChannel,
+  TerminologyConcept,
+  WorkflowRuleRecord,
+  ChangeRequestRecord,
+  BilingualNotificationTemplate,
+  FormSubmissionRecord,
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { createGovernanceApi } from '../api/governanceApi';
+import { createEngagementApi } from '../api/engagementApi';
+import { collectAll } from '../api/apiCommon';
 
 interface PlatformMultipliersHubProps {
   language: Language;
@@ -55,12 +64,70 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const patients = useMemo(() => offlineDb.getPatients(), [refreshTick]);
-  const versionedForms = useMemo(() => offlineDb.getVersionedForms(), [refreshTick]);
-  const formSubmissions = useMemo(() => offlineDb.getFormSubmissions(), [refreshTick]);
-  const workflowRules = useMemo(() => offlineDb.getWorkflowRules(), [refreshTick]);
-  const terminologyConcepts = useMemo(() => offlineDb.getTerminologyConcepts(), [refreshTick]);
-  const notificationTemplates = useMemo(() => offlineDb.getNotificationTemplates(), [refreshTick]);
-  const changeRequests = useMemo(() => offlineDb.getChangeRequests(), [refreshTick]);
+  const offlineForms = useMemo(() => offlineDb.getVersionedForms(), [refreshTick]);
+  const offlineSubmissions = useMemo(() => offlineDb.getFormSubmissions(), [refreshTick]);
+  const offlineRules = useMemo(() => offlineDb.getWorkflowRules(), [refreshTick]);
+  const offlineConcepts = useMemo(() => offlineDb.getTerminologyConcepts(), [refreshTick]);
+  const offlineTemplates = useMemo(() => offlineDb.getNotificationTemplates(), [refreshTick]);
+  const offlineCrs = useMemo(() => offlineDb.getChangeRequests(), [refreshTick]);
+
+  // api.governance / api.patient_engagement ON => typed clients; OFF => the offline path above, untouched.
+  const gov = useModuleApi('governance', createGovernanceApi);
+  const eng = useModuleApi('patient_engagement', createEngagementApi);
+  const idemWrite = useIdempotentWrite();
+  const [writeError, setWriteError] = useState<string | null>(null);
+  const [selectedFormIdForApi, setSelectedFormIdForApi] = useState<string | null>(null);
+
+  const formsRead = useApiRead(gov, async (a) =>
+    (await collectAll((cursor) => a.listForms({ cursor, limit: 200 }))).map((f): VersionedFormTemplate => ({
+      id: f.id, formCode: f.formCode, blueprintSection: f.blueprintSection ?? '', moduleNumber: f.moduleNumber ?? 0,
+      titleEn: f.titleEn ?? f.formCode, titleFr: f.titleFr ?? f.formCode, version: f.version, versionLabel: f.versionLabel,
+      status: f.status, updatedAt: f.updatedAt ?? '', updatedBy: '', changelogNote: f.changelogNote ?? '',
+      fields: f.fields.map((x): FormFieldDefinition => ({
+        id: x.id ?? x.key, key: x.key, labelEn: x.labelEn, labelFr: x.labelFr, type: x.type, required: x.required,
+        options: x.options, terminologyBinding: x.terminologyBinding ?? undefined,
+        conditionalOnFieldKey: x.conditionalOnFieldKey ?? undefined, conditionalEqualsValue: x.conditionalEqualsValue ?? undefined,
+      })),
+    })));
+  const conceptsRead = useApiRead(gov, async (a) =>
+    (await collectAll((cursor) => a.listTerminologyConcepts({ cursor, limit: 200 }))).map((c) => ({
+      id: c.id, domain: c.domain, primaryCode: c.primaryCode, primarySystem: c.primarySystem, displayEn: c.displayEn ?? '',
+      displayFr: c.displayFr ?? '', minsanteCategory: c.minsanteCategory ?? '', status: c.status,
+      mappings: c.mappings.map((m) => ({ ...m, display: m.display ?? '' })),
+    }) as unknown as TerminologyConcept));
+  const rulesRead = useApiRead(gov, async (a) =>
+    (await collectAll((cursor) => a.listWorkflowRules({ cursor, limit: 200 }))).map((r): WorkflowRuleRecord => ({
+      id: r.id, ruleCode: r.ruleCode, nameEn: r.nameEn ?? '', nameFr: r.nameFr ?? '', moduleNumber: r.moduleNumber ?? 0,
+      triggerEvent: r.triggerEvent ?? '', conditionExpression: r.conditionExpression ?? '', actionType: r.actionType ?? '',
+      actionTarget: r.actionTarget ?? '', isEnabled: r.isEnabled, lastTriggeredAt: r.lastTriggeredAt ?? undefined, triggerCount: r.triggerCount,
+    })));
+  const crsRead = useApiRead(gov, async (a) =>
+    (await collectAll((cursor) => a.listChangeRequests({ cursor, limit: 200 }))).map((c): ChangeRequestRecord => ({
+      id: c.id, crNumber: c.crNumber, title: c.title, waveOrPhase: c.waveOrPhase ?? '', modulesAffected: c.modulesAffected ?? [],
+      additiveOnlyVerified: c.additiveOnlyVerified ?? false, backupSnapshotId: c.backupSnapshotId ?? '', featureFlagKey: c.featureFlagKey ?? '',
+      pilotTenantId: c.pilotTenantId ?? '', rollbackPlan: c.rollbackPlan ?? '', status: c.status, requestedBy: c.requestedBy ?? '',
+      approvedBy: c.approvedBy ?? '', deployedAt: c.deployedAt ?? '',
+    })));
+  const templatesRead = useApiRead(eng, async (a) =>
+    (await collectAll((cursor) => a.listNotificationTemplates({ cursor, limit: 200 }))).map((t): BilingualNotificationTemplate => ({
+      id: t.id, templateCode: t.templateCode, category: t.category, nameEn: t.nameEn ?? '', nameFr: t.nameFr ?? '', channels: t.channels,
+      subjectEn: t.subjectEn ?? '', subjectFr: t.subjectFr ?? '', bodyEn: t.bodyEn, bodyFr: t.bodyFr, variables: t.variables ?? [],
+      isVerifiedBilingual: t.isVerifiedBilingual ?? false, isActive: t.isActive,
+    })));
+  const versionedForms = formsRead.items ?? offlineForms;
+  const workflowRules = rulesRead.items ?? offlineRules;
+  const terminologyConcepts = conceptsRead.items ?? offlineConcepts;
+  const notificationTemplates = templatesRead.items ?? offlineTemplates;
+  const changeRequests = crsRead.items ?? offlineCrs;
+  const subsRead = useApiRead(gov && selectedFormIdForApi ? gov : null, async (a) =>
+    (await collectAll((cursor) => a.listFormSubmissions(selectedFormIdForApi!, { cursor, limit: 200 }))).map((x): FormSubmissionRecord => ({
+      id: x.id, formId: x.formId, formCode: x.formCode ?? '', formTitle: x.formTitle ?? '', lockedVersion: x.lockedVersion,
+      lockedVersionLabel: x.lockedVersionLabel ?? '', patientId: x.patientId, patientName: x.patientName ?? '', submittedBy: '',
+      submittedAt: x.submittedAt ?? '', values: x.values, verificationHash: x.verificationHash,
+    })));
+  const formSubmissions = gov ? (selectedFormIdForApi ? (subsRead.items ?? offlineSubmissions) : []) : offlineSubmissions;
+  const readError = [formsRead, conceptsRead, rulesRead, crsRead, templatesRead, subsRead].map((r) => r.loadError).find(Boolean) ?? null;
+  const reloadAll = () => { formsRead.reload(); conceptsRead.reload(); rulesRead.reload(); crsRead.reload(); templatesRead.reload(); subsRead.reload(); };
 
   // --- Module 91: Form Builder & Runner State ---
   const [selectedFormId, setSelectedFormId] = useState<string>(versionedForms[0]?.id || 'vform-01');
@@ -103,6 +170,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
 
   const triggerToast = (msg: string) => {
     setRefreshTick((t) => t + 1);
+    reloadAll();
     onDataMutated?.();
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 4000);
@@ -112,6 +180,8 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
     () => versionedForms.find((f) => f.id === selectedFormId) || versionedForms[0],
     [versionedForms, selectedFormId]
   );
+  const selectedFormApiId = selectedForm?.id ?? null;
+  useEffect(() => { setSelectedFormIdForApi(selectedFormApiId); }, [selectedFormApiId]);
 
   const selectedPatientForNotif = useMemo(
     () => patients.find((p) => p.id === dispatchPatientId) || patients[0],
@@ -119,9 +189,21 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
   );
 
   // Handlers
-  const handleFillSubmitForm = (e: React.FormEvent) => {
+  const failWrite = (err: unknown) => setWriteError(problemMessage(err)); // visible; never falls back to offlineDb
+
+  const handleFillSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedForm) return;
+    if (gov) {
+      const input = { patientId: fillPatientId, values: formValues };
+      try {
+        setWriteError(null);
+        const sub = await idemWrite({ f: selectedForm.id, ...input }, (key) => gov.submitForm(selectedForm.id, input, key));
+        setFormValues({});
+        triggerToast(`Saved form ${sub.formCode ?? selectedForm.formCode} locked on schema ${sub.lockedVersionLabel ?? sub.lockedVersion} (${sub.verificationHash})`);
+      } catch (err) { failWrite(err); }
+      return;
+    }
     const sub = offlineDb.submitVersionedForm(selectedForm.id, fillPatientId, formValues);
     if (sub) {
       setFormValues({});
@@ -131,9 +213,24 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
     }
   };
 
-  const handlePublishNewFormVersion = (e: React.FormEvent) => {
+  const handlePublishNewFormVersion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedForm || !newFieldLabelEn.trim()) return;
+    if (gov) {
+      try {
+        setWriteError(null);
+        const key = newFieldLabelEn.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const updated = await gov.reviseForm(selectedForm.id, {
+          formCode: selectedForm.formCode, blueprintSection: selectedForm.blueprintSection, moduleNumber: selectedForm.moduleNumber,
+          titleEn: selectedForm.titleEn, titleFr: selectedForm.titleFr, changelogNote: versionChangelog,
+          fields: [...selectedForm.fields.map((f) => ({ ...f, terminologyBinding: f.terminologyBinding ?? null })),
+            { key, labelEn: newFieldLabelEn.trim(), labelFr: newFieldLabelFr.trim() || newFieldLabelEn.trim(), type: 'text' as const, required: false, terminologyBinding: newFieldBinding.trim() || null }],
+        });
+        setShowVersionEditorModal(false); setNewFieldLabelEn(''); setNewFieldLabelFr('');
+        triggerToast(`Published ${updated.formCode} ${updated.versionLabel}. Prior submissions remain locked on their original schema versions.`);
+      } catch (err) { failWrite(err); }
+      return;
+    }
 
     const addedField: FormFieldDefinition = {
       id: `fld-${Date.now()}`,
@@ -163,14 +260,33 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
     );
   };
 
-  const handleToggleRule = (ruleId: string) => {
+  const handleToggleRule = async (ruleId: string) => {
+    if (gov) {
+      try { setWriteError(null); await gov.toggleWorkflowRule(ruleId); triggerToast('Updated workflow rule state on the server.'); } catch (err) { failWrite(err); }
+      return;
+    }
     offlineDb.toggleWorkflowRule(ruleId);
     triggerToast('Updated workflow rule execution state in SQLite.');
   };
 
-  const handleAddConcept = (e: React.FormEvent) => {
+  const handleAddConcept = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newConceptCode.trim() || !newConceptEn.trim()) return;
+    if (gov) {
+      const input = {
+        domain: newConceptDomain, primaryCode: newConceptCode.trim(), primarySystem: newConceptSystem,
+        displayEn: newConceptEn.trim(), displayFr: newConceptFr.trim() || newConceptEn.trim(),
+        minsanteCategory: 'MINSANTE Terminology Extension',
+        mappings: [{ system: newMappedSystem, code: newMappedCode.trim(), display: newConceptEn.trim(), equivalence: 'exact' as const }],
+      };
+      try {
+        setWriteError(null);
+        const created = await idemWrite(input, (key) => gov.addTerminologyConcept(input, key));
+        setShowAddConceptModal(false);
+        triggerToast(`Registered terminology mapping ${created.primarySystem}:${created.primaryCode}`);
+      } catch (err) { failWrite(err); }
+      return;
+    }
 
     const created = offlineDb.addTerminologyConcept({
       domain: newConceptDomain,
@@ -192,7 +308,18 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
     triggerToast(`Registered terminology mapping ${created.primarySystem}:${created.primaryCode}`);
   };
 
-  const handleDispatchTemplate = (templateId: string) => {
+  const handleDispatchTemplate = async (templateId: string) => {
+    if (eng) {
+      // facilityName: the facility profile is not converted yet, so the caller supplies it (from the local profile, no invented value).
+      const input = { templateId, patientId: dispatchPatientId, channel: dispatchChannel, facilityName: offlineDb.getFacilityAccount().facilityName };
+      try {
+        setWriteError(null);
+        const log = await idemWrite(input, (key) => eng.dispatchNotification(input, key));
+        // The server only queues; never claim delivery.
+        triggerToast(`Notification ${log.status === 'queued' ? 'queued (not yet delivered)' : log.status}: ${log.message}`);
+      } catch (err) { failWrite(err); }
+      return;
+    }
     const log = offlineDb.dispatchNotificationFromTemplate(
       templateId,
       dispatchPatientId,
@@ -203,13 +330,30 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
     }
   };
 
-  const handleCreateCr = (e: React.FormEvent) => {
+  const handleCreateCr = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!crTitle.trim()) return;
     const mods = crModules
       .split(',')
       .map((s) => parseInt(s.trim(), 10))
       .filter((n) => !isNaN(n));
+
+    if (gov) {
+      // No fabricated approval: the offline code stamped 'approved_deployed' with a fixed approver and tenant. The server assigns the
+      // requester and the number; the request is submitted for approval (pending_approval) and nothing is verified on the user's behalf.
+      const input = {
+        title: crTitle.trim(), waveOrPhase: 'Wave 1 — Additive Enhancement', modulesAffected: mods.length > 0 ? mods : [91],
+        additiveOnlyVerified: false, backupSnapshotId: null, featureFlagKey: crFeatureFlag.trim() || null,
+        pilotTenantId: null, rollbackPlan: crRollbackPlan.trim(), submit: true,
+      };
+      try {
+        setWriteError(null);
+        const created = await idemWrite(input, (key) => gov.logChangeRequest(input, key));
+        setShowNewCrModal(false); setCrTitle('');
+        triggerToast(`Logged Change Request ${created.crNumber} (${created.status}).`);
+      } catch (err) { failWrite(err); }
+      return;
+    }
 
     const created = offlineDb.createChangeRequest({
       title: crTitle.trim(),
@@ -339,6 +483,14 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
         </div>
       </div>
 
+      {readError && (
+        <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+          Could not load some data from the server: {readError}. Showing the offline copy where available.
+        </div>
+      )}
+      {writeError && (
+        <div role="alert" className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>
+      )}
       {toastMsg && (
         <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

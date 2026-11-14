@@ -37,6 +37,9 @@ import {
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+import { useInpatientSource } from '../api/inpatientDataSource';
+import { usePatientDirectorySource } from '../api/patientDataSource';
+import { errorMessage } from '../api/dataSourceCommon';
 
 interface InpatientWardManagerProps {
   language: Language;
@@ -60,10 +63,19 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   const { currentUser } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
 
-  const wards = useMemo(() => offlineDb.getWards(), [refreshTick]);
-  const beds = useMemo(() => offlineDb.getBeds(), [refreshTick]);
-  const admissions = useMemo(() => offlineDb.getAdmissions(), [refreshTick]);
-  const patients = useMemo(() => offlineDb.getPatients(), [refreshTick]);
+  // DataSource switch: flag api.inpatient_acute OFF => offlineDb exactly as before; ON => typed client.
+  const src = useInpatientSource();
+  const patientSrc = usePatientDirectorySource();
+  const apiMode = src.mode === 'api';
+  const [writeError, setWriteError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [apiNotes, setApiNotes] = useState<NursingNote[]>([]);
+
+  const wards = useMemo(() => (apiMode && !src.loadError ? (src.snapshot?.wards ?? []) : offlineDb.getWards()), [refreshTick, apiMode, src.snapshot]);
+  const beds = useMemo(() => (apiMode && !src.loadError ? (src.snapshot?.beds ?? []) : offlineDb.getBeds()), [refreshTick, apiMode, src.snapshot]);
+  const admissions = useMemo(() => (apiMode && !src.loadError ? (src.snapshot?.admissions ?? []) : offlineDb.getAdmissions()), [refreshTick, apiMode, src.snapshot]);
+  const offlinePatients = useMemo(() => offlineDb.getPatients(), [refreshTick]);
+  const patients = apiMode && patientSrc.mode === 'api' && patientSrc.patients ? patientSrc.patients : offlinePatients;
 
   const [selectedWardId, setSelectedWardId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,6 +113,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
   const triggerRefresh = (msg?: string) => {
     setRefreshTick((t) => t + 1);
+    setWriteError(null);
     onDataMutated?.();
     if (msg) {
       setBannerMessage(msg);
@@ -149,13 +162,24 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     setIsAdmitModalOpen(true);
   };
 
-  const handleConfirmAdmission = (e: React.FormEvent) => {
+  const handleConfirmAdmission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!admitPatientId || !admitBedId || !admitDiagnosis.trim()) return;
     const pat = patients.find((p) => p.id === admitPatientId);
     if (!pat) return;
 
     const targetBed = beds.find((b) => b.id === admitBedId);
+    if (apiMode) {
+      setBusy(true);
+      try {
+        await src.admit({ patientId: pat.id, wardId: admitWardId, bedId: admitBedId, provisionalDiagnosis: admitDiagnosis.trim(), admittedBy: admitClinician });
+        setIsAdmitModalOpen(false);
+        triggerRefresh(`Admitted ${pat.fullName} to bed ${targetBed?.label || admitBedId}.`);
+      } catch (err) {
+        setWriteError(`Admission failed: ${errorMessage(err)}`);
+      } finally { setBusy(false); }
+      return;
+    }
     offlineDb.admitPatient({
       patientId: pat.id,
       patientName: pat.fullName,
@@ -172,9 +196,32 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     );
   };
 
-  const handleSaveNursingRound = (e: React.FormEvent) => {
+  const handleSaveNursingRound = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeRoundsAdmission || !roundObservation.trim()) return;
+
+    if (apiMode) {
+      // API mode never invents vitals: every entered value must be a number (the offline path keeps its silent defaults).
+      const entered: Record<string, string> = { systolicBp: roundSystolic, diastolicBp: roundDiastolic, heartRate: roundHr, temperatureC: roundTemp, spO2Percent: roundSpo2 };
+      const vitals: Record<string, number> = {};
+      for (const [k, v] of Object.entries(entered)) {
+        if (v.trim() === '') continue;
+        const n = Number(v);
+        if (!Number.isFinite(n)) { setWriteError(`Nursing round not saved: ${k} must be a number.`); return; }
+        vitals[k] = n;
+      }
+      setBusy(true);
+      try {
+        await src.addNote(activeRoundsAdmission.id, { nurseName: currentUser?.fullName ?? '', vitals, observation: roundObservation.trim(), interventions: roundInterventions.trim() });
+        setRoundObservation('');
+        setRoundInterventions('');
+        setApiNotes(await src.loadNotes(activeRoundsAdmission.id));
+        triggerRefresh(`Recorded bedside nursing round for ${activeRoundsAdmission.patientName}.`);
+      } catch (err) {
+        setWriteError(`Nursing round not saved: ${errorMessage(err)}`);
+      } finally { setBusy(false); }
+      return;
+    }
 
     offlineDb.addNursingNote({
       admissionId: activeRoundsAdmission.id,
@@ -198,9 +245,24 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     );
   };
 
-  const handleConfirmDischarge = (e: React.FormEvent) => {
+  const handleConfirmDischarge = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!dischargingAdmission) return;
+
+    if (apiMode) {
+      // Auto-billing uses client-side tariffs (hard-coded bed/nursing prices): refused in API mode, invoices come from the revenue module.
+      setBusy(true);
+      try {
+        await src.discharge(dischargingAdmission.id, dischargeSummary.trim());
+        const name = dischargingAdmission.patientName;
+        if (activeRoundsAdmission?.id === dischargingAdmission.id) setActiveRoundsAdmission(null);
+        setDischargingAdmission(null);
+        triggerRefresh(`Discharged ${name}. Bed marked for bio-cleaning & sanitization. No invoice was generated: create the inpatient invoice in the Revenue hub.`);
+      } catch (err) {
+        setWriteError(`Discharge failed: ${errorMessage(err)}`);
+      } finally { setBusy(false); }
+      return;
+    }
 
     offlineDb.dischargePatient(
       dischargingAdmission.id,
@@ -279,15 +341,35 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     );
   };
 
-  const handleSanitizeBed = (bed: BedType) => {
+  const handleSanitizeBed = async (bed: BedType) => {
+    if (apiMode) {
+      try {
+        await src.markClean(bed.id);
+        triggerRefresh(`Bed ${bed.label} sanitized and marked available for admission.`);
+      } catch (err) {
+        setWriteError(`Could not mark bed ${bed.label} clean: ${errorMessage(err)}`);
+      }
+      return;
+    }
     offlineDb.markBedClean(bed.id);
     triggerRefresh(`Bed ${bed.label} sanitized and marked available for admission.`);
   };
 
   const activeAdmissionNotes: NursingNote[] = useMemo(() => {
     if (!activeRoundsAdmission) return [];
+    if (apiMode) return apiNotes;
     return offlineDb.getNursingNotes(activeRoundsAdmission.id);
-  }, [activeRoundsAdmission, refreshTick]);
+  }, [activeRoundsAdmission, refreshTick, apiMode, apiNotes]);
+
+  React.useEffect(() => {
+    if (!apiMode || !activeRoundsAdmission) { setApiNotes([]); return; }
+    let live = true;
+    src.loadNotes(activeRoundsAdmission.id).then(
+      (n) => { if (live) setApiNotes(n); },
+      (err) => { if (live) setWriteError(`Could not load nursing notes: ${errorMessage(err)}`); },
+    );
+    return () => { live = false; };
+  }, [apiMode, activeRoundsAdmission?.id]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -317,6 +399,18 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
           </button>
         </div>
       </div>
+
+      {apiMode && src.loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
+          Could not load inpatient data from the server ({src.loadError}). Showing the offline copy, which may be out of date.
+        </div>
+      )}
+      {writeError && (
+        <div role="alert" className="fixed top-4 right-4 z-[100] max-w-md p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-red-900 shadow-lg flex items-start gap-2">
+          <span className="flex-1">{writeError}</span>
+          <button type="button" aria-label="Dismiss error" onClick={() => setWriteError(null)} className="cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
 
       {bannerMessage && (
         <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-200">
@@ -519,7 +613,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     const admission = admissions.find(
                       (a) => a.id === bed.currentAdmissionId
                     );
-                    const notesCount = admission
+                    const notesCount = admission && !apiMode
                       ? offlineDb.getNursingNotes(admission.id).length
                       : 0;
 
@@ -1115,14 +1209,20 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 <label className="flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-300 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={autoBillDischarge}
+                    checked={autoBillDischarge && !apiMode}
+                    disabled={apiMode}
                     onChange={(e) => setAutoBillDischarge(e.target.checked)}
                     className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
                   />
                   <Wallet className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                   <span>Auto-Generate Itemized Inpatient Stay Invoice</span>
                 </label>
-                {autoBillDischarge && (
+                {apiMode && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                    Not available in API mode: no invoice is generated on discharge (prices are owned by the server). Create the invoice in the Revenue hub.
+                  </p>
+                )}
+                {autoBillDischarge && !apiMode && (
                   <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
                     <div>
                       <span className="block text-[11px] text-slate-500 font-medium">Billed Bed Days:</span>

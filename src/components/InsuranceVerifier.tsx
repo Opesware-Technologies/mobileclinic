@@ -9,6 +9,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useRevenueSource } from '../api/revenueDataSource';
+import { usePatientDirectorySource } from '../api/patientDataSource';
+import { errorMessage } from '../api/dataSourceCommon';
 import {
   PatientInsurancePolicy,
   InsuranceVerificationLog,
@@ -45,14 +48,22 @@ function parseCoveragePercentage(coverageLevel?: string): number {
 export const InsuranceVerifier: React.FC = () => {
   const [policies, setPolicies] = useState<PatientInsurancePolicy[]>([]);
   const [patients, setPatients] = useState<Record<string, Patient>>({});
-  const [patientList, setPatientList] = useState<Patient[]>([]);
+  const [offlinePatientList, setPatientList] = useState<Patient[]>([]);
+  // DataSource switch: flag api.revenue_cycle OFF => offlineDb exactly as before; ON => typed client (conventions + letters of guarantee).
+  const rev = useRevenueSource('payer');
+  const patientSrc = usePatientDirectorySource();
+  const apiMode = rev.mode === 'api';
+  const [pecError, setPecError] = useState<string | null>(null);
+  const patientList = apiMode && patientSrc.mode === 'api' && patientSrc.patients ? patientSrc.patients : offlinePatientList;
   const [logs, setLogs] = useState<InsuranceVerificationLog[]>([]);
-  const [conventions, setConventions] = useState<PayerConvention[]>(() =>
+  const [offlineConventions, setConventions] = useState<PayerConvention[]>(() =>
     offlineDb.getPayerConventions()
   );
-  const [lettersOfGuarantee, setLettersOfGuarantee] = useState<LetterOfGuarantee[]>(() =>
+  const [offlineLetters, setLettersOfGuarantee] = useState<LetterOfGuarantee[]>(() =>
     offlineDb.getLettersOfGuarantee()
   );
+  const conventions = apiMode && !rev.loadError ? (rev.payer?.conventions ?? []) : offlineConventions;
+  const lettersOfGuarantee = apiMode && !rev.loadError ? (rev.payer?.letters ?? []) : offlineLetters;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPolicy, setSelectedPolicy] = useState<PatientInsurancePolicy | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -142,11 +153,31 @@ export const InsuranceVerifier: React.FC = () => {
     setShowEnrollModal(false);
   };
 
-  const handleIssuePec = (e: React.FormEvent) => {
+  const handleIssuePec = async (e: React.FormEvent) => {
     e.preventDefault();
-    const pat = patients[pecPatientId] || patientList[0];
+    const pat = (apiMode ? patientList.find((x) => x.id === pecPatientId) : undefined) || patients[pecPatientId] || patientList[0];
     const conv = conventions.find((c) => c.id === pecConventionId) || conventions[0];
     if (!pat || !conv) return;
+
+    if (apiMode) {
+      setPecError(null);
+      try {
+        await rev.issueLetter({
+          patientId: pat.id,
+          conventionId: conv.id,
+          coveragePct: pecCoveragePct,
+          ceilingAmountXaf: pecCeilingXaf,
+          coveredServices: ['consultation', 'laboratory', 'pharmacy', 'inpatient_bed'],
+          issuedAt: new Date().toISOString().split('T')[0],
+          expiresAt: pecExpiresAt,
+          diagnosisCode: pecDiagnosis,
+        });
+        setShowPecModal(false);
+      } catch (err) {
+        setPecError(`Letter of guarantee not issued: ${errorMessage(err)}`);
+      }
+      return;
+    }
 
     offlineDb.issueLetterOfGuarantee({
       patientId: pat.id,
@@ -187,6 +218,11 @@ export const InsuranceVerifier: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {apiMode && rev.loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
+          Could not load payer conventions and letters of guarantee from the server ({rev.loadError}). Showing the offline copy, which may be out of date.
+        </div>
+      )}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -617,7 +653,7 @@ export const InsuranceVerifier: React.FC = () => {
               </p>
             </div>
             <button
-              onClick={() => setShowPecModal(true)}
+              onClick={() => { setPecError(null); setShowPecModal(true); }}
               className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -730,6 +766,9 @@ export const InsuranceVerifier: React.FC = () => {
               </button>
             </div>
             <form onSubmit={handleIssuePec} className="space-y-3 text-xs">
+              {pecError && (
+                <div role="alert" className="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-900 font-bold">{pecError}</div>
+              )}
               <div>
                 <label className="block font-bold mb-1">Beneficiary Patient</label>
                 <select
@@ -765,6 +804,7 @@ export const InsuranceVerifier: React.FC = () => {
                     type="number"
                     required
                     value={pecCeilingXaf}
+                    aria-label="Ceiling amount"
                     onChange={(e) => setPecCeilingXaf(Number(e.target.value) || 0)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
                   />

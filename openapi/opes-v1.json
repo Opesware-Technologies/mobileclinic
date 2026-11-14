@@ -1059,75 +1059,6 @@
         "summary": "updateStaffShift"
       }
     },
-    "/api/v1/governance/audit-log-entries": {
-      "get": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "listAuditLogEntries",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuditLogEntryPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listAuditLogEntries"
-      }
-    },
-    "/api/v1/governance/audit-log-entries/{id}": {
-      "get": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "getAuditLogEntry",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuditLogEntry"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getAuditLogEntry"
-      }
-    },
     "/api/v1/research-ctms/export-jobs": {
       "get": {
         "tags": [
@@ -1790,241 +1721,6 @@
           }
         },
         "summary": "updateScrubbingLog"
-      }
-    },
-    "/api/v1/analytics-ai/ner-scrub-requests": {
-      "get": {
-        "tags": [
-          "analytics_ai"
-        ],
-        "operationId": "listNerScrubRequests",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NerScrubRequestPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listNerScrubRequests"
-      },
-      "post": {
-        "tags": [
-          "analytics_ai"
-        ],
-        "operationId": "createNerScrubRequest",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NerScrubRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NerScrubRequest"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createNerScrubRequest"
-      }
-    },
-    "/api/v1/analytics-ai/ner-scrub-requests/{id}": {
-      "get": {
-        "tags": [
-          "analytics_ai"
-        ],
-        "operationId": "getNerScrubRequest",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NerScrubRequest"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getNerScrubRequest"
-      },
-      "put": {
-        "tags": [
-          "analytics_ai"
-        ],
-        "operationId": "updateNerScrubRequest",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NerScrubRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NerScrubRequest"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateNerScrubRequest"
-      }
-    },
-    "/api/v1/analytics-ai/ai-decisions": {
-      "get": {
-        "tags": [
-          "analytics_ai"
-        ],
-        "operationId": "listAiDecisions",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiDecisionPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listAiDecisions"
-      }
-    },
-    "/api/v1/analytics-ai/ai-decisions/{id}": {
-      "get": {
-        "tags": [
-          "analytics_ai"
-        ],
-        "operationId": "getAiDecision",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiDecision"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getAiDecision"
       }
     },
     "/api/v1/patient-access/patients": {
@@ -8288,6 +7984,584 @@
         "summary": "runInpatientMigration"
       }
     },
+    "/api/v1/governance/audit-log-entries": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listAuditLogEntries",
+        "x-opes-product": "platform-governance",
+        "description": "Append-only trail, newest first; admin only (placeholder). Read-only: entries are written by the services, never over HTTP.",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOGIN",
+                "LOGOUT",
+                "CREATE_PATIENT",
+                "UPDATE_PATIENT",
+                "DELETE_PATIENT",
+                "GENERATE_DOCUMENT",
+                "CREATE_ENCOUNTER",
+                "CREATE_TRIAGE",
+                "EXPORT_DATA",
+                "IMPORT_DATA",
+                "UPDATE_SYSTEM_CONFIG",
+                "RESTOCK_INVENTORY",
+                "DISPENSE_INVENTORY",
+                "VERIFY_INSURANCE",
+                "ENROLL_INSURANCE",
+                "BOOK_RESOURCE",
+                "CREATE_SHIFT",
+                "CREATE_LAB_ORDER",
+                "UPDATE_LAB_ORDER",
+                "DELETE_LAB_ORDER",
+                "CREATE_INVOICE",
+                "RECORD_PAYMENT",
+                "UPDATE_FACILITY",
+                "CREATE_STAFF",
+                "UPDATE_STAFF",
+                "DELETE_STAFF",
+                "UPDATE_TARIFF",
+                "UPDATE_RBAC",
+                "CREATE_TENANT",
+                "UPDATE_TENANT",
+                "DELETE_TENANT",
+                "IMPERSONATE_TENANT",
+                "ISSUE_PRISE_EN_CHARGE",
+                "CREATE_PAYER_CONVENTION",
+                "OPEN_CASHIER_SHIFT",
+                "CLOSE_CASHIER_SHIFT",
+                "GENERATE_PAYSLIP",
+                "DECLARE_CNPS_DIPE",
+                "CREATE_FORM_VERSION",
+                "SUBMIT_VERSIONED_FORM",
+                "UPDATE_WORKFLOW_RULE",
+                "ADD_TERMINOLOGY_CONCEPT",
+                "DISPATCH_NOTIFICATION_TEMPLATE",
+                "CREATE_CHANGE_REQUEST",
+                "FACILITY_PROVISIONED",
+                "CONFIG_UPDATED",
+                "ADMIN_LOGIN",
+                "SUBSCRIPTION_CHANGE",
+                "STATUS_TOGGLED",
+                "CLINICAL_ACCESS",
+                "SCHEMA_MIGRATION",
+                "DISPENSATION_AUDIT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "success",
+                "failure"
+              ]
+            }
+          },
+          {
+            "name": "actorId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEntryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listAuditLogEntries"
+      }
+    },
+    "/api/v1/governance/audit-log-entries/verifications": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "verifyAuditLogChain",
+        "x-opes-product": "platform-governance",
+        "description": "Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; admin only (placeholder). Tenant chain needs access to every facility.",
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditChainVerification"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "verifyAuditLogChain"
+      }
+    },
+    "/api/v1/governance/audit-log-entries/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getAuditLogEntry",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEntry"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getAuditLogEntry"
+      }
+    },
+    "/api/v1/governance/platform-audit-entries": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listPlatformAuditEntries",
+        "x-opes-product": "platform-governance",
+        "description": "Append-only trail, newest first; saas_admin only (placeholder). Read-only: entries are written by the services, never over HTTP.",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOGIN",
+                "LOGOUT",
+                "CREATE_PATIENT",
+                "UPDATE_PATIENT",
+                "DELETE_PATIENT",
+                "GENERATE_DOCUMENT",
+                "CREATE_ENCOUNTER",
+                "CREATE_TRIAGE",
+                "EXPORT_DATA",
+                "IMPORT_DATA",
+                "UPDATE_SYSTEM_CONFIG",
+                "RESTOCK_INVENTORY",
+                "DISPENSE_INVENTORY",
+                "VERIFY_INSURANCE",
+                "ENROLL_INSURANCE",
+                "BOOK_RESOURCE",
+                "CREATE_SHIFT",
+                "CREATE_LAB_ORDER",
+                "UPDATE_LAB_ORDER",
+                "DELETE_LAB_ORDER",
+                "CREATE_INVOICE",
+                "RECORD_PAYMENT",
+                "UPDATE_FACILITY",
+                "CREATE_STAFF",
+                "UPDATE_STAFF",
+                "DELETE_STAFF",
+                "UPDATE_TARIFF",
+                "UPDATE_RBAC",
+                "CREATE_TENANT",
+                "UPDATE_TENANT",
+                "DELETE_TENANT",
+                "IMPERSONATE_TENANT",
+                "ISSUE_PRISE_EN_CHARGE",
+                "CREATE_PAYER_CONVENTION",
+                "OPEN_CASHIER_SHIFT",
+                "CLOSE_CASHIER_SHIFT",
+                "GENERATE_PAYSLIP",
+                "DECLARE_CNPS_DIPE",
+                "CREATE_FORM_VERSION",
+                "SUBMIT_VERSIONED_FORM",
+                "UPDATE_WORKFLOW_RULE",
+                "ADD_TERMINOLOGY_CONCEPT",
+                "DISPATCH_NOTIFICATION_TEMPLATE",
+                "CREATE_CHANGE_REQUEST",
+                "FACILITY_PROVISIONED",
+                "CONFIG_UPDATED",
+                "ADMIN_LOGIN",
+                "SUBSCRIPTION_CHANGE",
+                "STATUS_TOGGLED",
+                "CLINICAL_ACCESS",
+                "SCHEMA_MIGRATION",
+                "DISPENSATION_AUDIT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "success",
+                "failure"
+              ]
+            }
+          },
+          {
+            "name": "actorId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEntryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPlatformAuditEntries"
+      }
+    },
+    "/api/v1/governance/platform-audit-entries/verifications": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "verifyPlatformAuditChain",
+        "x-opes-product": "platform-governance",
+        "description": "Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; saas_admin only (placeholder). Tenant chain needs access to every facility.",
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditChainVerification"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "verifyPlatformAuditChain"
+      }
+    },
+    "/api/v1/governance/platform-audit-entries/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getPlatformAuditEntry",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEntry"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPlatformAuditEntry"
+      }
+    },
+    "/api/v1/analytics-ai/ner-scrub-requests": {
+      "post": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "requestNerScrub",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin or clinician (placeholder). 403 when the tenant has not enabled AI. Regex scrub first, model sees scrubbed text only, output re-scrubbed, one audit row (hashes only). Fails closed when no model is configured.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NerScrubRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggestion awaiting human review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NerScrubOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestNerScrub"
+      }
+    },
+    "/api/v1/analytics-ai/ai-decisions": {
+      "get": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "listAiDecisions",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin only (placeholder).",
+        "parameters": [
+          {
+            "name": "humanDecision",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING_HUMAN_REVIEW",
+                "ACCEPTED",
+                "REJECTED",
+                "EDITED"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDecisionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listAiDecisions"
+      }
+    },
+    "/api/v1/analytics-ai/ai-decisions/{id}": {
+      "get": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "getAiDecision",
+        "x-opes-product": "analytics-ai",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDecision"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getAiDecision"
+      },
+      "put": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "recordAiDecision",
+        "x-opes-product": "analytics-ai",
+        "description": "Records the human decision once; a second attempt is rejected (the database seals the row).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordAiDecision"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -8363,6 +8637,31 @@
           }
         },
         "summary": "syncPull"
+      }
+    },
+    "/api/v1/platform/api-flags": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getApiFlags",
+        "x-opes-product": "platform",
+        "description": "Read-only; the tenant comes from the verified token. A module whose flag is off answers 404 on its own endpoints.",
+        "responses": {
+          "200": {
+            "description": "Flags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiFlags"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
       }
     }
   },
@@ -8805,66 +9104,6 @@
           }
         }
       },
-      "AuditLogEntry": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "AuditLogEntryPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AuditLogEntry"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
       "ExportJob": {
         "type": "object",
         "required": [
@@ -9095,126 +9334,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ScrubbingLog"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "NerScrubRequest": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "NerScrubRequestPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NerScrubRequest"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "AiDecision": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "AiDecisionPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AiDecision"
             }
           },
           "nextCursor": {
@@ -15977,6 +16096,345 @@
           }
         }
       },
+      "AuditEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "sequence",
+          "timestamp",
+          "actorId",
+          "actorRoles",
+          "action",
+          "details",
+          "status",
+          "previousHash",
+          "entryHash"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Position in the tenant's chain, starting at 1"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Platform entries only"
+          },
+          "actorId": {
+            "type": "string",
+            "description": "The authenticated actor; never client-supplied"
+          },
+          "actorRoles": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "LOGIN",
+              "LOGOUT",
+              "CREATE_PATIENT",
+              "UPDATE_PATIENT",
+              "DELETE_PATIENT",
+              "GENERATE_DOCUMENT",
+              "CREATE_ENCOUNTER",
+              "CREATE_TRIAGE",
+              "EXPORT_DATA",
+              "IMPORT_DATA",
+              "UPDATE_SYSTEM_CONFIG",
+              "RESTOCK_INVENTORY",
+              "DISPENSE_INVENTORY",
+              "VERIFY_INSURANCE",
+              "ENROLL_INSURANCE",
+              "BOOK_RESOURCE",
+              "CREATE_SHIFT",
+              "CREATE_LAB_ORDER",
+              "UPDATE_LAB_ORDER",
+              "DELETE_LAB_ORDER",
+              "CREATE_INVOICE",
+              "RECORD_PAYMENT",
+              "UPDATE_FACILITY",
+              "CREATE_STAFF",
+              "UPDATE_STAFF",
+              "DELETE_STAFF",
+              "UPDATE_TARIFF",
+              "UPDATE_RBAC",
+              "CREATE_TENANT",
+              "UPDATE_TENANT",
+              "DELETE_TENANT",
+              "IMPERSONATE_TENANT",
+              "ISSUE_PRISE_EN_CHARGE",
+              "CREATE_PAYER_CONVENTION",
+              "OPEN_CASHIER_SHIFT",
+              "CLOSE_CASHIER_SHIFT",
+              "GENERATE_PAYSLIP",
+              "DECLARE_CNPS_DIPE",
+              "CREATE_FORM_VERSION",
+              "SUBMIT_VERSIONED_FORM",
+              "UPDATE_WORKFLOW_RULE",
+              "ADD_TERMINOLOGY_CONCEPT",
+              "DISPATCH_NOTIFICATION_TEMPLATE",
+              "CREATE_CHANGE_REQUEST",
+              "FACILITY_PROVISIONED",
+              "CONFIG_UPDATED",
+              "ADMIN_LOGIN",
+              "SUBSCRIPTION_CHANGE",
+              "STATUS_TOGGLED",
+              "CLINICAL_ACCESS",
+              "SCHEMA_MIGRATION",
+              "DISPENSATION_AUDIT"
+            ],
+            "description": "Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType"
+          },
+          "entityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failure"
+            ]
+          },
+          "previousHash": {
+            "type": "string",
+            "description": "entryHash of the previous entry (64 zeros for the first)"
+          },
+          "entryHash": {
+            "type": "string",
+            "description": "SHA-256 over previousHash and the canonical entry content"
+          }
+        }
+      },
+      "AuditEntryPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AuditChainVerification": {
+        "type": "object",
+        "required": [
+          "intact",
+          "entries"
+        ],
+        "properties": {
+          "intact": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "firstBrokenSequence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "NerScrubRequest": {
+        "type": "object",
+        "required": [
+          "rawText"
+        ],
+        "properties": {
+          "rawText": {
+            "type": "string",
+            "minLength": 1
+          },
+          "patientNameHint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "NerScrubOutcome": {
+        "type": "object",
+        "required": [
+          "auditId",
+          "scrubbedInput",
+          "suggestion",
+          "redactionCount"
+        ],
+        "properties": {
+          "auditId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scrubbedInput": {
+            "type": "string",
+            "description": "Stage-1 regex scrub of the input; the only text a model ever sees"
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "Model output, re-scrubbed"
+          },
+          "redactionCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "AiDecisionRequest": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "REJECTED",
+              "EDITED"
+            ]
+          }
+        }
+      },
+      "AiDecision": {
+        "type": "object",
+        "required": [
+          "id",
+          "actorId",
+          "model",
+          "requestHash",
+          "redactionCount",
+          "humanDecision",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "description": "Configured model name (OPES_AI_MODEL)"
+          },
+          "requestHash": {
+            "type": "string",
+            "description": "SHA-256 of the scrubbed prompt; no text is stored"
+          },
+          "redactionCount": {
+            "type": "integer"
+          },
+          "responseHash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "humanDecision": {
+            "type": "string",
+            "enum": [
+              "PENDING_HUMAN_REVIEW",
+              "ACCEPTED",
+              "REJECTED",
+              "EDITED"
+            ],
+            "description": "One-way: PENDING_HUMAN_REVIEW to a final decision, recorded once"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AiDecisionPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiDecision"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "SyncChange": {
         "type": "object",
         "required": [
@@ -16051,6 +16509,21 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ApiFlags": {
+        "type": "object",
+        "required": [
+          "flags"
+        ],
+        "properties": {
+          "flags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "api.<module> switches of the caller's own tenant, keyed by module name (patient_access, ...). false = off."
           }
         }
       }
