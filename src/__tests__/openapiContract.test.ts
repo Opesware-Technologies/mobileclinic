@@ -27,7 +27,7 @@ describe("OpenAPI v1 contract", () => {
   });
   it("lists are cursor-paginated", () => {
     for (const [p, v] of Object.entries<any>(spec.paths)) {
-      if (v.get && !/\}$/.test(p) && p !== "/api/v1/sync/pull" && p !== "/api/v1/platform/api-flags" && p !== "/api/v1/platform/webhooks/event-types") { // api-flags and the webhook event-type catalogue are single-object reads, not lists
+      if (v.get && !/\}$/.test(p) && p !== "/api/v1/sync/pull" && p !== "/api/v1/platform/api-flags" && p !== "/api/v1/platform/webhooks/event-types" && !p.startsWith("/api/v1/platform/roles")) { // api-flags and the webhook event-type catalogue are single-object reads, not lists; the role catalogue is a fixed small set and its histories are limit-bounded newest-first reads (D143)
         expect(v.get.parameters.map((x: any) => x.$ref)).toContain("#/components/parameters/Cursor");
       }
     }
