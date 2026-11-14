@@ -30,6 +30,15 @@ public class InpatientConfig {
         return new InpatientService(tx, repo, dir, events, idem, clock);
     }
 
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns inpatientMigrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.inpatient_acute.application.InpatientMigrationService inpatientMigrationService(TenantScopedTransactions tx, InpatientRepository repo, @Qualifier("inpatientPatientDirectory") PatientDirectory dir,
+            InpatientEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.inpatient_acute.application.InpatientMigrationService(tx, repo, dir, events, runs, clock);
+    }
+
     /** Sync handler: the same service joined to the sync batch's transaction (see CallerTransaction). */
     @Bean
     com.opeshealth.platform.application.EntitySyncHandler nursingNoteSyncHandler(InpatientRepository repo, @Qualifier("inpatientPatientDirectory") PatientDirectory dir, InpatientEvents events, IdempotencyKeys idem, Clock clock,

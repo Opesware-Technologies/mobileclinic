@@ -96,3 +96,9 @@ All module resources currently store free-form JSON (data). Required before enab
 - Billing import verifies totals but does not repair them: invoices with inconsistent legacy totals are rejected and payment/balance differences are only warnings. A finance owner must review every rejection and warning before relying on imported balances (D58).
 - Pharmacy opening balances are taken from the legacy browser state, which may be stale or per-device; a physical stock count should confirm them before dispensing against imported lots (D57).
 - Offline lab/radiology orders and nursing notes are create-only from sync: results, completion and cancellation need the REST API (online). The clinical owner must confirm that is acceptable at sites with long offline periods (D59).
+
+## Pass 5B diagnostics and inpatient migration (CLINICAL-RISK; NOT validated)
+- Lab results, flags and interpretations are imported exactly as the legacy browser state holds them; the legacy app never computed flags from reference ranges and let a completed order default the verifier to a demo doctor. The laboratory lead must review every rejection (orders completed without results/verifier are NOT imported) before the legacy data is retired (D70).
+- A completed legacy radiology study has no completion time: `completedAt = orderedAt` is a placeholder lower bound and the radiologist sign-off identity is `legacy-import`. A radiology owner must decide whether such studies need re-reading or a manual completion time (D71).
+- Bed occupancy comes from browser state that never enforced consistency. Rejected beds/admissions (inconsistent occupancy, second active admission for one bed) need a ward-by-ward manual census reconciliation by the nursing lead before go-live (D73).
+- Imported nursing-note vitals are stored without validation of clinical ranges (none exist in the legacy code); they are historical documentation only.

@@ -178,6 +178,11 @@
         "eventType": "diagnostics.radiology_study.completed",
         "aggregateType": "radiology_study",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "inpatient_acute": [
@@ -189,6 +194,11 @@
       {
         "eventType": "inpatient_acute.admission.discharged",
         "aggregateType": "admission",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
