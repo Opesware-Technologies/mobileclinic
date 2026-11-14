@@ -35,7 +35,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "patient-access/insurance-policies", "billing-claims");
         for (String r : new String[] {"patients", "numbering", "migrations"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
         PREFIXES.put(api + "analytics-ai", "analytics-ai");
-        for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
+        for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs", "deid-exports"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
         PREFIXES.put(api + "outpatient-clinical", "clinical-records");
         for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries", "migrations"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
         PREFIXES.put(api + "diagnostics", "lab-imaging-results");

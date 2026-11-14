@@ -8925,6 +8925,145 @@
         "summary": "retireDeidPipeline"
       }
     },
+    "/api/v1/research-ctms/deid-exports": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "listDeidExports",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of RESEARCH_DEID_EXPORT. Only jobs whose facilities the caller may access.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "running",
+                "completed",
+                "failed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidExportJobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDeidExports"
+      },
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "createDeidExport",
+        "x-opes-product": "de-identified-research-data",
+        "description": "CLINICAL-RISK. Runs the de-identification, consent gate, k-anonymity and residual-identifier scan in one transaction and records the payload artefact and its checksum. Never transmits or releases data. A gate that fails after acceptance leaves a failed job with a code and stores no payload.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeidExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created (completed or failed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidExportJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDeidExport"
+      }
+    },
+    "/api/v1/research-ctms/deid-exports/{id}": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "getDeidExport",
+        "x-opes-product": "de-identified-research-data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeidExportJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDeidExport"
+      }
+    },
     "/api/v1/workforce/staff-shifts": {
       "get": {
         "tags": [
@@ -19100,6 +19239,275 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DeidPipeline"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DeidExportRequest": {
+        "type": "object",
+        "required": [
+          "pipelineId",
+          "irbProtocol",
+          "intendedUse",
+          "kAnonymityThreshold",
+          "facilityIds"
+        ],
+        "properties": {
+          "pipelineId": {
+            "type": "string",
+            "description": "A live (not retired) de-identification pipeline; every standard rule must be on. Its version is recorded on the job."
+          },
+          "irbProtocol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Required; there is no default protocol (TypeScript silently used IRB-2026-MINSANTE-084)"
+          },
+          "intendedUse": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "kAnonymityThreshold": {
+            "type": "integer",
+            "minimum": 5,
+            "description": "Required, at least 5; there is no default"
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "More than one facility needs a research role; then only facilities with an active licensing agreement (consent) are included and the rest are listed as excluded."
+          }
+        }
+      },
+      "DeidExportArtefact": {
+        "type": "object",
+        "required": [
+          "filename",
+          "mimeType",
+          "recordCount",
+          "sourceRecordCount",
+          "removedByKAnonymity",
+          "recordsByFacility",
+          "checksumSha256",
+          "byteSize",
+          "zeroPhiAttested",
+          "residualPhiHits",
+          "certificateId",
+          "certificateStatus",
+          "scrubbingLogId",
+          "createdAt"
+        ],
+        "description": "The payload artefact RECORD. The payload itself is never returned and there is no download or release route (owner decision).",
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "recordCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Records actually in the payload (attested; the database re-checks it against the payload)"
+          },
+          "sourceRecordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "removedByKAnonymity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordsByFacility": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Adds up to recordCount"
+          },
+          "checksumSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "byteSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "zeroPhiAttested": {
+            "type": "boolean",
+            "description": "True only when the residual identifier scan found nothing"
+          },
+          "residualPhiHits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "certificateId": {
+            "type": "string"
+          },
+          "certificateStatus": {
+            "type": "string",
+            "enum": [
+              "COMPLIANT_ZERO_PHI",
+              "NOT_ATTESTED"
+            ]
+          },
+          "scrubbingLogId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DeidExportJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "pipelineId",
+          "pipelineVersion",
+          "irbProtocol",
+          "intendedUse",
+          "kAnonymityThreshold",
+          "requestedFacilityIds",
+          "includedFacilityIds",
+          "excludedFacilityIds",
+          "crossFacility",
+          "requestedBy",
+          "requestedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "pipelineId": {
+            "type": "string"
+          },
+          "pipelineVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "irbProtocol": {
+            "type": "string"
+          },
+          "intendedUse": {
+            "type": "string"
+          },
+          "kAnonymityThreshold": {
+            "type": "integer"
+          },
+          "requestedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "includedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "crossFacility": {
+            "type": "boolean"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "NO_ELIGIBLE_FACILITY",
+              "NO_RECORDS",
+              "K_ANONYMITY_REMOVED_ALL",
+              "PHI_RESIDUAL_DETECTED",
+              "RULE_BUDGET_EXCEEDED"
+            ]
+          },
+          "errorMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artefact": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DeidExportArtefact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present on a completed job (not in list pages)"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DeidExportJobPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeidExportJob"
             }
           },
           "nextCursor": {

@@ -71,3 +71,5 @@
 | 5D-3 standalone prescriptions | agent/5d-consult-dosing | draft PR | docs/PRESCRIPTIONS_DECISION.md only (D84); no aggregate | owner decisions pending |
 
 | 7.1/7.2 part 1 API clients, hashed keys with product scopes, key authentication path, per-key/per-tenant rate limits, usage metering + tenant usage read (flags `opes.api-keys.enabled` and `api.keys`, default OFF) | agent/5j-api-keys | PR to open | V1050, 8 ops, RLS read+write, hash-only, never logged, scope enforcement, rotation overlap, fake-clock rate limits, append-only usage | PARTNER ACCESS + DATA EXPOSURE |
+
+| 6C research_ctms de-identified export jobs + payload engine (typed, REST, OpenAPI, release disabled) | agent/6c-research-export | draft PR | V13200 (export_job, export_payload append-only with DB-verified checksum and count), DeidEngine/KAnonymity/ExportJobs/ExportService, 3 ops, golden vectors from the real TypeScript + 3 mutants killed, 12 integration tests (RLS read+write, consent, roles, k-anonymity, residual PHI, idempotency, append-only, HTTP), ArchUnit no-transmission | CLINICAL-RISK: zero-PHI attestation is a residual scan, not proof; release/accrual are owner decisions (D135-D139) |
