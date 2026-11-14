@@ -651,7 +651,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* D220: api.patient_access ON only (renders nothing when OFF) */}
-      <PatientDuplicatesPanel />
+      <PatientDuplicatesPanel language={language} />
       {/* Header Banner */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

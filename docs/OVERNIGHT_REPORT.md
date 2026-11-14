@@ -1,3 +1,4 @@
+7E-3: accessibility + French labels on the new admin screens (D263).
 7D-7: SaasProgressAuditor left offline (no count API); its fabricated counters recorded (D229).
 7D-6: intake wizard switched with resumable server steps (D228).
 7D-5: coverage-map van dispatch books on the server (D227).

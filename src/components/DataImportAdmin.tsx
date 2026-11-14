@@ -8,6 +8,7 @@
  * Each module's api.<module> flag state is shown; a module whose flag is OFF cannot be imported into (the server would 404).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { adminT, type AdminLanguage } from '../i18n/adminScreens';
 import { Upload, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { getApiRuntime, getApiRuntimeVersion, subscribeApiRuntime } from '../api/apiRuntime';
@@ -15,13 +16,13 @@ import { newIdempotencyKey, toProblemInfo } from '../api/apiCommon';
 import { createMigrationApi, IMPORT_TARGETS, type ReconciliationReport } from '../api/migrationApi';
 import type { ModuleFlags } from '../api/opesClient';
 
-const Report: React.FC<{ report: ReconciliationReport }> = ({ report }) => (
+const Report: React.FC<{ report: ReconciliationReport; t: (en: string) => string }> = ({ report, t }) => (
   <div data-testid="reconciliation-report" className="space-y-2 text-xs">
     <div className={`p-2 rounded font-bold ${report.reconciled ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}`}>
       {report.dryRun ? 'DRY RUN' : 'REAL RUN'} · run {report.runId} · {report.reconciled ? 'Reconciled: counts add up and checksums match' : 'NOT reconciled'}
     </div>
     <table className="w-full border text-left">
-      <thead><tr className="bg-slate-50"><th className="p-1">Entity</th><th className="p-1">Source</th><th className="p-1">Imported</th><th className="p-1">Skipped (existing)</th><th className="p-1">Rejected</th><th className="p-1">Checksum</th></tr></thead>
+      <thead><tr className="bg-slate-50"><th scope="col" className="p-1">{t('Entity')}</th><th scope="col" className="p-1">{t('Source')}</th><th scope="col" className="p-1">{t('Imported')}</th><th scope="col" className="p-1">{t('Skipped (existing)')}</th><th scope="col" className="p-1">{t('Rejected')}</th><th scope="col" className="p-1">{t('Checksum')}</th></tr></thead>
       <tbody>
         {report.entities.map((e) => (
           <tr key={e.entity} className="border-t">
@@ -40,13 +41,14 @@ const Report: React.FC<{ report: ReconciliationReport }> = ({ report }) => (
       </div>
     ))}
     {(report.warnings ?? []).length > 0 && (
-      <div className="p-2 rounded bg-amber-50 border border-amber-200"><strong>Warnings (nothing was adjusted)</strong>
+      <div className="p-2 rounded bg-amber-50 border border-amber-200"><strong>{t('Warnings (nothing was adjusted)')}</strong>
         <ul className="list-disc ml-5">{report.warnings!.map((w, i) => <li key={i}>{w}</li>)}</ul></div>
     )}
   </div>
 );
 
-export const DataImportAdmin: React.FC = () => {
+export const DataImportAdmin: React.FC<{ language?: AdminLanguage }> = ({ language = 'en' }) => {
+  const t = adminT(language);
   const [rtVersion, setRtVersion] = useState(getApiRuntimeVersion());
   useEffect(() => subscribeApiRuntime(() => setRtVersion(getApiRuntimeVersion())), []);
   const rt = useMemo(() => getApiRuntime(), [rtVersion]);
@@ -95,14 +97,14 @@ export const DataImportAdmin: React.FC = () => {
   };
 
   if (!api) {
-    return <div className="max-w-5xl mx-auto p-6"><div role="status" className="p-4 rounded-xl border bg-slate-50 text-sm">Data import needs the server API, which is not configured in this app. Nothing can be imported offline.</div></div>;
+    return <div className="max-w-5xl mx-auto p-6"><div role="status" aria-live="polite" className="p-4 rounded-xl border bg-slate-50 text-sm">Data import needs the server API, which is not configured in this app. Nothing can be imported offline.</div></div>;
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
-      <h1 className="text-lg font-bold flex items-center gap-2"><Upload className="w-5 h-5 text-teal-700" />Legacy data import (clinic onboarding)</h1>
+    <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-5" lang={language}>
+      <h1 className="text-lg font-bold flex items-center gap-2"><Upload className="w-5 h-5 text-teal-700" aria-hidden="true" />{t('Legacy data import (clinic onboarding)')}</h1>
       <table className="w-full text-xs border" data-testid="flag-states">
-        <thead><tr className="bg-slate-50"><th className="p-1 text-left">Importer</th><th className="p-1 text-left">Module flag</th></tr></thead>
+        <thead><tr className="bg-slate-50"><th scope="col" className="p-1 text-left">{t('Importer')}</th><th scope="col" className="p-1 text-left">{t('Module flag')}</th></tr></thead>
         <tbody>{IMPORT_TARGETS.map((t) => (
           <tr key={t.id} className="border-t"><td className="p-1">{t.label}</td><td className="p-1 font-mono">api.{t.module}: {flags[t.module] ? 'ON' : 'OFF'}</td></tr>
         ))}</tbody>
@@ -110,37 +112,37 @@ export const DataImportAdmin: React.FC = () => {
 
       <div className="grid md:grid-cols-2 gap-3 text-xs">
         <label className="space-y-1">Importer
-          <select aria-label="Importer" value={targetId} onChange={(e) => { setTargetId(e.target.value); setReport(null); }} className="w-full border rounded p-1.5">
+          <select aria-label={t('Importer')} value={targetId} onChange={(e) => { setTargetId(e.target.value); setReport(null); }} className="w-full border rounded p-1.5">
             {IMPORT_TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
         </label>
         {target.facilityScoped ? (
           <label className="space-y-1">Facility ID
-            <input aria-label="Facility ID" value={facilityId} onChange={(e) => setFacilityId(e.target.value)} className="w-full border rounded p-1.5" placeholder="facility the export belongs to" />
+            <input aria-label={t('Facility ID')} value={facilityId} onChange={(e) => setFacilityId(e.target.value)} className="w-full border rounded p-1.5" placeholder="facility the export belongs to" />
           </label>
-        ) : <div className="p-2 text-slate-500">Tenant-wide import (no facility).</div>}
+        ) : <div className="p-2 text-slate-500">{t('Tenant-wide import (no facility).')}</div>}
       </div>
       <p className="text-xs text-slate-500">Reads only: {target.reads.join(', ')}. Other keys in the export are ignored.</p>
       <div className="flex gap-2 text-xs">
-        <button type="button" className="px-3 py-1.5 border rounded" onClick={() => setJson(offlineDb.exportJson())}>Load this device's offline export</button>
-        <label className="px-3 py-1.5 border rounded cursor-pointer">Upload export file
-          <input type="file" accept="application/json,.json" className="hidden" aria-label="Upload export file"
+        <button type="button" className="px-3 py-1.5 border rounded" onClick={() => setJson(offlineDb.exportJson())}>{t('Load this device\'s offline export')}</button>
+        <label className="px-3 py-1.5 border rounded cursor-pointer">{t('Upload export file')}
+          <input type="file" accept="application/json,.json" className="hidden" aria-label={t('Upload export file')}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void f.text().then(setJson); }} />
         </label>
       </div>
-      <textarea aria-label="Export JSON" value={json} onChange={(e) => setJson(e.target.value)} rows={6} className="w-full border rounded p-2 font-mono text-[11px]" />
+      <textarea aria-label={t('Export JSON')} value={json} onChange={(e) => setJson(e.target.value)} rows={6} className="w-full border rounded p-2 font-mono text-[11px]" />
 
-      {!flagOn && <div role="alert" className="p-3 rounded bg-amber-50 border border-amber-200 text-xs"><AlertTriangle className="inline w-3 h-3" /> api.{target.module} is OFF for this tenant: this importer is unavailable until the module is switched on.</div>}
-      {error && <div role="alert" className="p-3 rounded bg-rose-50 border border-rose-200 text-xs text-rose-900">{error}</div>}
+      {!flagOn && <div role="alert" aria-live="assertive" className="p-3 rounded bg-amber-50 border border-amber-200 text-xs"><AlertTriangle className="inline w-3 h-3" aria-hidden="true" /> api.{target.module} is OFF for this tenant: this importer is unavailable until the module is switched on.</div>}
+      {error && <div role="alert" aria-live="assertive" className="p-3 rounded bg-rose-50 border border-rose-200 text-xs text-rose-900">{error}</div>}
 
       <div className="flex gap-2">
-        <button type="button" disabled={!flagOn || busy} onClick={() => run(true)} className="px-4 py-2 rounded-lg border border-teal-700 text-teal-800 text-xs font-bold disabled:opacity-50">Dry run</button>
+        <button type="button" disabled={!flagOn || busy} onClick={() => run(true)} className="px-4 py-2 rounded-lg border border-teal-700 text-teal-800 text-xs font-bold disabled:opacity-50">{t('Dry run')}</button>
         <button type="button" disabled={!flagOn || busy || !dryRunValid} onClick={() => run(false)} className="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-bold disabled:opacity-50 inline-flex items-center gap-1">
-          <ShieldCheck className="w-3 h-3" />Import for real
+          <ShieldCheck className="w-3 h-3" aria-hidden="true" />{t('Import for real')}
         </button>
-        {!dryRunValid && flagOn && <span className="text-xs text-slate-500 self-center">A dry run on this exact data is required first.</span>}
+        {!dryRunValid && flagOn && <span className="text-xs text-slate-500 self-center">{t('A dry run on this exact data is required first.')}</span>}
       </div>
-      {report && <Report report={report} />}
+      {report && <Report report={report} t={t} />}
     </div>
   );
 };
