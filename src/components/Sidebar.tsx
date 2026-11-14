@@ -90,6 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
               { id: 'platform-admin', label: 'SaaS Platform Admin', icon: Globe2 },
               { id: 'api-access', label: 'API Keys & Webhooks', icon: Network },
+              { id: 'deid-exports', label: 'Research De-identified Exports', icon: Network },
               { id: 'data-import', label: 'Legacy Data Import', icon: Network },
               { id: 'admin-hub', label: 'Admin & Facility Hub', icon: Building2 },
               { id: 'scheduling', label: 'Resource Planner', icon: CalendarCheck },
