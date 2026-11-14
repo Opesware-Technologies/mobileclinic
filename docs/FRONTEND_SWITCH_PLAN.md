@@ -82,3 +82,6 @@ Still offline in those screens: `getPatients` (API patient list only when `api.p
 Not switchable yet (no typed server contract): orders/prescriptions/dispensations, staff shifts, inventory items, remote consults, MPI/FHIR gateway, sync queue and snapshots, SaaS tenant admin, research/de-identification pipelines, payment gateways, platform subscriptions.
 
 Suggested order: patients elsewhere (TriageStation, wizard, portal) -> outpatient -> pharmacy stock -> diagnostics -> inpatient -> revenue -> the rest. Each slice: one hook like `usePatientDirectorySource`, tests for flag OFF / ON / error-without-fallback.
+
+
+Pass 7A (D150): `AuditLogModule.tsx` switched behind `api.governance`: reads `/governance/audit-log-entries`, chain verification via `POST /audit-log-entries/verifications` (server SHA-256); failed read = banner + offline copy; failed verification = visible error, no local hash, no offline audit write. Still NOT switched (no work in 7A): PatientOverview, OutreachReports, FacilityOverview reads, RemoteConsult (needs a typed client), MinistryExportHub, DoctorConsultation inventory/lab order, ClinicalIntakeWizard createInvoice, emergency modal, PaymentGatewayManager, PatientPortal.

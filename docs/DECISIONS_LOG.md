@@ -429,3 +429,5 @@ Reverse: leave `api.webhooks` and `opes.jobs.webhooks.enabled` off; V1750 object
 
 ## D119 Open questions deliberately left as placeholders (2026-11-14, Pass 7)
 - All listed in `docs/API_PRODUCT_OWNER_INPUTS.md`: webhook roles, retry numbers, secret key custody and rotation overlap, worker tenant directory, egress restriction, delivery-log retention, SDK publishing, developer-docs languages, sandbox lifecycle.
+
+- **D150** (7A) AuditLogModule in API mode shows the server's hash-chained audit log and uses server chain verification only. TypeScript defect: the offline verifier labels an FNV-1a fold as `SHA256-CHAIN` and reports `logs.length + 1` entries; API mode reports the server's real count/integrity and never computes or logs a local hash. Actor shown as server actorId (no display name is invented).

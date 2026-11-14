@@ -72,3 +72,4 @@
 
 | 7.1/7.2 part 1 API clients, hashed keys with product scopes, key authentication path, per-key/per-tenant rate limits, usage metering + tenant usage read (flags `opes.api-keys.enabled` and `api.keys`, default OFF) | agent/5j-api-keys | PR to open | V1050, 8 ops, RLS read+write, hash-only, never logged, scope enforcement, rotation overlap, fake-clock rate limits, append-only usage | PARTNER ACCESS + DATA EXPOSURE |
 | 7.3/7.6 outbound webhooks + developer docs + TS SDK + sandbox seeder (API as a product, part 2) | agent/5k-api-product-webhooks-docs | draft PR | V1750 + demo V1901, 10 webhook ops, signed/retried/dead-letter worker (default OFF), docs/developer generated + staleness test, sdk/typescript generated + tests, seeder guard tests | SSRF/PHI-EGRESS RISK (see D115) |
+| 7A | AuditLogModule -> api.governance audit log read + verification (D150) | frontend | AuditLogSwitch.test.tsx (3) |
