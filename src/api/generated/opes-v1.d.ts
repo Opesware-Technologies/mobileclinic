@@ -3933,6 +3933,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/identity/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getIdentityMe
+         * @description The caller as the server sees it (tenant, server facility ids, roles, permissions). Any authenticated caller.
+         */
+        get: operations["getIdentityMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}/login-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMembershipLoginRoles
+         * @description Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own.
+         */
+        get: operations["getMembershipLoginRoles"];
+        /**
+         * setMembershipLoginRoles
+         * @description Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. Used when tenant, facilities and roles are read from the membership on every request (opes.security.identity.claim-source=membership): takes effect on the user's next request. Appends a membership history event.
+         */
+        put: operations["setMembershipLoginRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/identity/token-exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * exchangeIdentityToken
+         * @description Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.
+         */
+        post: operations["exchangeIdentityToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -7396,6 +7460,43 @@ export interface components {
         };
         UserMembershipReason: {
             reason?: string | null;
+        };
+        IdentityMe: {
+            tenantId: string;
+            actorId: string;
+            roles: string[];
+            /** @description Server facility ids the caller may access; '*' = whole tenant */
+            facilityIds: string[];
+            mfaVerified: boolean;
+            permissions: string[];
+        };
+        MembershipLoginRoles: {
+            subjectId: string;
+            /** @description Login roles of the membership (the roles the modules check today, e.g. admin, clinician) */
+            roles: string[];
+            /**
+             * Format: int64
+             * @description Version of the membership (shared optimistic lock with the other membership changes)
+             */
+            version: number;
+        };
+        MembershipLoginRolesChange: {
+            /** @description The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician) */
+            roles: string[];
+            /** Format: int64 */
+            version: number;
+            reason: string;
+        };
+        TokenExchangeRequest: {
+            /** @description The upstream (Firebase) ID token */
+            subjectToken: string;
+        };
+        TokenExchangeResponse: {
+            accessToken: string;
+            /** @enum {string} */
+            tokenType: "Bearer";
+            /** @description Seconds */
+            expiresIn: number;
         };
         SyncChange: {
             opId: string;
@@ -14664,6 +14765,112 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getIdentityMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caller identity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityMe"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMembershipLoginRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Login roles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipLoginRoles"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setMembershipLoginRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipLoginRolesChange"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipLoginRoles"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    exchangeIdentityToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Backend token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenExchangeResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

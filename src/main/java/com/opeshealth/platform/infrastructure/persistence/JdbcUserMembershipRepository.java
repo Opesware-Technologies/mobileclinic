@@ -60,6 +60,13 @@ public class JdbcUserMembershipRepository implements UserMembershipRepository {
                 (rs, i) -> new Event(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getTimestamp(7).toInstant()), subjectId, limit);
     }
 
+    @Override
+    public java.util.Set<String> existingFacilities(List<String> ids) {
+        if (ids.isEmpty()) return java.util.Set.of();
+        return new java.util.HashSet<>(jdbc.queryForList(
+                "select facility_id from platform.facilities where tenant_id = platform.current_tenant_id() and facility_id = any(?::text[])", String.class, toArray(ids)));
+    }
+
     private static String toArray(List<String> l) {
         StringBuilder sb = new StringBuilder("{");
         for (int i = 0; i < l.size(); i++) sb.append(i == 0 ? "" : ",").append('"').append(l.get(i).replace("\\", "\\\\").replace("\"", "\\\"")).append('"');

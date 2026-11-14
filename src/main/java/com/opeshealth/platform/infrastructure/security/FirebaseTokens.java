@@ -29,7 +29,24 @@ public final class FirebaseTokens {
 
     public static String issuer(String projectId) { return "https://securetoken.google.com/" + projectId; }
 
+    /** Hosts the signing keys may be fetched from: Google's securetoken key set only (finding F3, D247). */
+    public static final java.util.Set<String> JWKS_HOSTS = java.util.Set.of("www.googleapis.com");
+
+    /** Fails closed (startup failure) unless the JWKS URI is https on an allowed host, without user-info. */
+    public static String requireTrustedJwksUri(String jwksUri) {
+        java.net.URI u;
+        try {
+            u = java.net.URI.create(jwksUri == null ? "" : jwksUri.trim());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("opes.security.firebase-jwks-uri is not a valid URI");
+        }
+        if (!"https".equalsIgnoreCase(u.getScheme()) || u.getHost() == null || !JWKS_HOSTS.contains(u.getHost().toLowerCase(java.util.Locale.ROOT)) || u.getUserInfo() != null)
+            throw new IllegalStateException("opes.security.firebase-jwks-uri must be an https URI on " + JWKS_HOSTS + " (JWKS host allow-list)");
+        return u.toString();
+    }
+
     public static JwtDecoder decoder(String projectId, String jwksUri, Clock clock) {
+        jwksUri = requireTrustedJwksUri(jwksUri);
         NimbusJwtDecoder d = NimbusJwtDecoder.withJwkSetUri(jwksUri).jwsAlgorithm(SignatureAlgorithm.RS256).build();
         d.setJwtValidator(validator(projectId, clock));
         return d;

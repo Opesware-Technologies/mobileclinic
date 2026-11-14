@@ -1,7 +1,7 @@
 /* AUTO-GENERATED from docs/LAUNCH_BLOCKERS.md by scripts/generate-launch-blockers.ts. Do not edit by hand. */
 import type { LaunchBlocker } from './launchBlockersParser';
 
-export const LAUNCH_BLOCKERS_SOURCE_HASH = '35cdc693';
+export const LAUNCH_BLOCKERS_SOURCE_HASH = '5c5b12d7';
 export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
   {
     "key": "I1",

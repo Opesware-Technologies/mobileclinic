@@ -23,3 +23,6 @@ Replace the unconsumed browser `sync_queue` with an incremental, idempotent, per
 
 ## Open questions for approval
 Per-entity conflict rules, tombstone retention, maximum batch size (default 100), client clock handling.
+
+## Authentication (8A)
+How a device authenticates, what happens offline, on reconnect and on revocation is defined in `OFFLINE_AUTH_PROTOCOL.md` (AWAITING APPROVAL): the user token, never a device token.

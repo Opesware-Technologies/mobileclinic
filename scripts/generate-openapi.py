@@ -1462,6 +1462,44 @@ def typed_user_memberships(paths, schemas):
         "parameters": [sub], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("UserMembershipReason")}}}, "responses": {**jok("200", "Result", ref("UserClaimsPublication")), **forb, **nf, **err}}}
 
 
+def typed_identity(paths, schemas):
+    """Membership-enforced identity bridge (8A part 2, D237-D249), on top of the user membership of D232: who am I, the login roles of a membership,
+    token exchange (option B, only when enabled). Kernel (no flag). Product 'platform' (no API-key access). Tenant, facilities and roles always
+    come from verified server-side data, never from the request."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    schemas["IdentityMe"] = {"type": "object", "required": ["tenantId", "actorId", "roles", "facilityIds", "mfaVerified", "permissions"], "properties": {
+        "tenantId": s_("string"), "actorId": s_("string"), "roles": arr(s_("string")), "facilityIds": {**arr(s_("string")), "description": "Server facility ids the caller may access; '*' = whole tenant"},
+        "mfaVerified": s_("boolean"), "permissions": arr(s_("string"))}}
+    schemas["MembershipLoginRoles"] = {"type": "object", "required": ["subjectId", "roles", "version"], "properties": {"subjectId": s_("string"),
+        "roles": {**arr(s_("string")), "description": "Login roles of the membership (the roles the modules check today, e.g. admin, clinician)"},
+        "version": s_("integer", format="int64", description="Version of the membership (shared optimistic lock with the other membership changes)")}}
+    schemas["MembershipLoginRolesChange"] = {"type": "object", "required": ["roles", "version", "reason"], "properties": {
+        "roles": {**arr(s_("string")), "description": "The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician)"},
+        "version": s_("integer", format="int64"), "reason": s_("string", maxLength=500)}}
+    schemas["TokenExchangeRequest"] = {"type": "object", "required": ["subjectToken"], "properties": {"subjectToken": s_("string", description="The upstream (Firebase) ID token")}}
+    schemas["TokenExchangeResponse"] = {"type": "object", "required": ["accessToken", "tokenType", "expiresIn"], "properties": {"accessToken": s_("string"), "tokenType": s_("string", enum=["Bearer"]), "expiresIn": s_("integer", description="Seconds")}}
+    P = {"$ref": "#/components/responses/Problem"}
+    bad, una, forb, nf, conf, err = {"400": P}, {"401": P}, {"403": P}, {"404": P}, {"409": P}, {"default": P}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    sid = {"name": "subjectId", "in": "path", "required": True, "schema": s_("string")}
+    adm = "Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. "
+    paths["/api/v1/platform/identity/me"] = {"get": {"tags": tag, "operationId": "getIdentityMe", "x-opes-product": prod, "security": sec,
+        "description": "The caller as the server sees it (tenant, server facility ids, roles, permissions). Any authenticated caller.", "responses": {**jok("200", "Caller identity", ref("IdentityMe")), **una, **forb, **err}}}
+    paths["/api/v1/platform/user-memberships/{subjectId}/login-roles"] = {
+        "get": {"tags": tag, "operationId": "getMembershipLoginRoles", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [sid],
+            "responses": {**jok("200", "Login roles", ref("MembershipLoginRoles")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "setMembershipLoginRoles", "x-opes-product": prod, "security": sec,
+            "description": adm + "Used when tenant, facilities and roles are read from the membership on every request (opes.security.identity.claim-source=membership): takes effect on the user's next request. Appends a membership history event.",
+            "parameters": [sid], "requestBody": jbody("MembershipLoginRolesChange"), "responses": {**jok("200", "Updated", ref("MembershipLoginRoles")), **bad, **forb, **nf, **conf, **err}}}
+    paths["/api/v1/platform/identity/token-exchange"] = {"post": {"tags": tag, "operationId": "exchangeIdentityToken", "x-opes-product": prod, "security": [],
+        "description": "Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.",
+        "requestBody": jbody("TokenExchangeRequest"), "responses": {**jok("200", "Backend token", ref("TokenExchangeResponse")), **una, **forb, **err}}}
+
+
+
+
 def typed_webhooks(paths, schemas):
     """Outbound webhooks (Pass 7.3, API as a product). Flag api.webhooks (default OFF => 404). Admin only (placeholder). The signing secret appears only in create/rotate responses."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1815,6 +1853,7 @@ def build():
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)
     typed_user_memberships(paths, schemas)
+    typed_identity(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

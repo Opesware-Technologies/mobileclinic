@@ -47,16 +47,30 @@ public class PlatformJobsConfig {
     @Bean
     TenantJobScheduler tenantJobScheduler(TenantJobRunner runner) { return new TenantJobScheduler(runner); }
 
-    /** Spring-scheduled trigger; fixedDelay (not fixedRate) so a slow pass never overlaps itself. */
-    public static class TenantJobScheduler {
+    /**
+     * Spring-scheduled trigger; fixedDelay (not fixedRate) so a slow pass never overlaps itself. A {@link org.springframework.context.SmartLifecycle} in the
+     * LATEST stop phase (D274): on shutdown the runner is told to stop before the web server drains and before the scheduler waits for the in-flight pass,
+     * so a pass ends at the next tenant boundary (each tenant's work is its own transaction) instead of being cut mid-transaction.
+     */
+    public static class TenantJobScheduler implements org.springframework.context.SmartLifecycle {
         private final TenantJobRunner runner;
+        private volatile boolean running;
 
         TenantJobScheduler(TenantJobRunner runner) { this.runner = runner; }
 
         @Scheduled(initialDelayString = "${opes.jobs.initial-delay-ms:10000}", fixedDelayString = "${opes.jobs.interval-ms:5000}")
-        public void tick() { runner.runOnce(); }
+        public void tick() { if (running) runner.runOnce(); }
+
+        @Override public void start() { running = true; }
+
+        @Override public void stop() { running = false; runner.stop(); }
+
+        @Override public boolean isRunning() { return running; }
+
+        /** Highest phase: stopped first on shutdown. */
+        @Override public int getPhase() { return Integer.MAX_VALUE; }
 
         @PreDestroy
-        void shutdown() { runner.stop(); }
+        void shutdown() { stop(); }
     }
 }

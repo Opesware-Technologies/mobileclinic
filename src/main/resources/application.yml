@@ -62,3 +62,23 @@ opes:
     currency: "XAF"
     hmac-master-secret: "${EXPORT_HMAC_MASTER_SECRET:OPES-SERVER-KMS-SECRET-2026}"
     strict-firebase-auth: "${STRICT_FIREBASE_AUTH:false}"
+
+# D276 log redaction: these framework loggers write request bodies, SQL bind parameters and auth headers at DEBUG/TRACE, i.e. PHI and secrets.
+# They are pinned at INFO so raising the root level (or a package above them) can never expose patient data; LogRedactionE2eTest enforces it.
+# Do not lower them in any environment that holds real data (docs/OPERATIONS.md).
+logging:
+  level:
+    org.springframework.web: INFO
+    org.springframework.jdbc: INFO
+    org.springframework.security: INFO
+    org.springframework.transaction: INFO
+    org.springframework.orm: INFO
+    org.postgresql: INFO
+    org.hibernate.SQL: INFO
+    org.hibernate.orm.jdbc.bind: INFO
+    org.hibernate.type: INFO
+    org.apache.catalina: INFO
+    org.apache.coyote: INFO
+    org.apache.tomcat: INFO
+    com.zaxxer.hikari: INFO
+    org.flywaydb: INFO
