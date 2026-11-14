@@ -34,6 +34,13 @@ public class OutpatientConfig {
         return new com.opeshealth.outpatient_clinical.application.OutpatientMigrationService(tx, repo, dir, events, runs, clock);
     }
 
+    @Bean
+    com.opeshealth.outpatient_clinical.application.RemoteConsultMigrationService remoteConsultMigrationService(TenantScopedTransactions tx, ConsultRepository consults, OutpatientRepository repo,
+            @org.springframework.beans.factory.annotation.Qualifier("outpatientPatientDirectory") PatientDirectory dir, OutpatientEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs) {
+        return new com.opeshealth.outpatient_clinical.application.RemoteConsultMigrationService(tx, consults, repo, dir, events, runs);
+    }
+
     @Bean OutpatientRepository outpatientRepository(JdbcTemplate jdbc) { return new JdbcOutpatientRepository(jdbc); }
     @Bean OutpatientEvents outpatientEvents(JdbcTemplate jdbc) { return new OutboxOutpatientEvents(jdbc); }
     @Bean(name = "outpatientPatientDirectory") PatientDirectory patientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }

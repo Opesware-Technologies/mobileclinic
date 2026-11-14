@@ -76,6 +76,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `outpatient_clinical.preconsult.recorded` | preconsult | 1 |
 | `outpatient_clinical.remote_consult.requested` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |
+| `outpatient_clinical.remote_consult_migration.completed` | migration_run | 1 |
 
 ## patient_access
 

@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 16 operations.
+Product slug: `clinical-records`. 17 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -14,6 +14,7 @@ Product slug: `clinical-records`. 16 operations.
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult` | escalateFollowUpToConsult |
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
+| POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
 | GET | `/api/v1/outpatient-clinical/remote-consults` | listRemoteConsults |
@@ -225,6 +226,27 @@ Tag: outpatient_clinical
 Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.
 
 Request body: `OutpatientMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/migrations/remote-consults`
+
+Operation: `runRemoteConsultMigration`  
+Tag: outpatient_clinical
+
+Admin only. Patients resolved through patient_access and must belong to the facility; existing ids are skipped, never overwritten; creator 'legacy-import'.
+
+Request body: `RemoteConsultMigrationRequest`
 
 | Field | Type | Required |
 |---|---|---|
