@@ -98,11 +98,16 @@ public class InpatientService {
                     in.provisionalDiagnosis(), AdmissionStatus.ADMITTED, null, null, null, 1));
             repo.insertAdmission(ctx.tenantId(), a);
             if (!repo.saveBed(ctx.tenantId(), bed, taken)) throw new InpatientException(Kind.VERSION_CONFLICT, "bed changed concurrently");
-            events.publish(ctx, a.facilityId(), id, "admission", "inpatient_acute.admission.admitted", "{\"admissionId\":\"" + id + "\",\"patientId\":\"" + pt.id() + "\",\"bedId\":\"" + bed.id() + "\"}");
+            events.publish(ctx, a.facilityId(), id, "admission", "inpatient_acute.admission.admitted", "{\"admissionId\":\"" + id + "\",\"patientId\":\"" + pt.id() + "\",\"bedId\":\"" + bed.id() + "\",\"wardId\":\"" + bed.wardId() + "\",\"wardCategory\":\"" + wardCategory(ctx, bed.wardId()) + "\",\"admittedAt\":\"" + a.admittedAt() + "\"}");
             audit.record(ctx, a.facilityId(), "CREATE_ENCOUNTER", id, "Admitted inpatient, admission " + id);
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, id);
             return a;
         });
+    }
+
+    /** Ward category of the bed's ward for the admitted event (the bed-day charge uses it to choose the clinic's bed catalogue item); empty when the ward is unknown. */
+    private String wardCategory(TenantContext ctx, String wardId) {
+        return repo.findWard(ctx.tenantId(), wardId).map(w -> w.category().db()).orElse("");
     }
 
     public Admission discharge(TenantContext ctx, String admissionId, String summary) {
@@ -114,7 +119,7 @@ public class InpatientService {
             repo.findBed(ctx.tenantId(), before.bedId(), true).ifPresent(b -> {
                 if (admissionId.equals(b.currentAdmissionId())) repo.saveBed(ctx.tenantId(), b, b.released());
             });
-            events.publish(ctx, after.facilityId(), admissionId, "admission", "inpatient_acute.admission.discharged", "{\"admissionId\":\"" + admissionId + "\",\"patientId\":\"" + after.patientId() + "\"}");
+            events.publish(ctx, after.facilityId(), admissionId, "admission", "inpatient_acute.admission.discharged", "{\"admissionId\":\"" + admissionId + "\",\"patientId\":\"" + after.patientId() + "\",\"admittedAt\":\"" + after.admittedAt() + "\",\"dischargedAt\":\"" + after.dischargedAt() + "\"}");
             audit.record(ctx, after.facilityId(), "UPDATE_PATIENT", admissionId, "Discharged inpatient, admission " + admissionId);
             return loadAdmission(ctx, admissionId, false);
         });

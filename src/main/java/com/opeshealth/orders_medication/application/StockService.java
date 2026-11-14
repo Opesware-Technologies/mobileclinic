@@ -142,6 +142,45 @@ public class StockService {
         });
     }
 
+    /** Roles that may dispense (pharmacy dispensing from the worklist); {@code system} is the workflow consumer identity. */
+    public static final Set<String> DISPENSE_ROLES = Set.of("admin", "clinician", "system");
+
+    /**
+     * The pharmacist dispenses one prescribed item: deducts {@code min(onHand, quantity)} from the lot (the TypeScript rule: stock never goes below zero) and writes a ledger movement referenced
+     * by {@code sourceKey}. The missing quantity, if any, is recorded as an open shortfall (TypeScript discarded it). IDEMPOTENT: a database guard allows one dispense movement per lot and
+     * {@code sourceKey}, so a replay deducts nothing again ({@link Dispensed#replay()} is true).
+     */
+    public record Dispensed(String lotId, String name, String unit, int requested, int deducted, int missing, boolean replay) {}
+
+    public Dispensed dispense(TenantContext ctx, String facilityId, String medicationRef, int quantity, String sourceKey) {
+        requireRole(ctx, DISPENSE_ROLES);
+        if (quantity <= 0) throw new StockException(Kind.INVALID, "quantity must be greater than 0");
+        if (sourceKey == null || sourceKey.isBlank()) throw new StockException(Kind.INVALID, "a dispense needs a source key");
+        return tx.execute(ctx, () -> {
+            StockLot lot = repo.findLot(ctx.tenantId(), medicationRef, true).orElse(null);
+            Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            if (lot == null || (lot.facilityId() != null && !lot.facilityId().equals(facilityId))) {
+                String reason = lot == null ? "no stock lot matches this medication id" : "the lot belongs to another facility";
+                recordShortfall(ctx, facilityId, lot == null ? null : lot.id(), medicationRef, sourceKey, quantity, 0, reason, at);
+                return new Dispensed(lot == null ? null : lot.id(), null, null, quantity, 0, quantity, false);
+            }
+            if (repo.dispensed(ctx.tenantId(), lot.id(), sourceKey)) return new Dispensed(lot.id(), lot.name(), lot.unit(), quantity, 0, 0, true);
+            var plan = com.opeshealth.orders_medication.domain.Dispensing.plan(lot.onHand(), quantity);
+            if (plan.deduct() > 0) {
+                repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.DISPENSE, -plan.deduct(), sourceKey, "dispensed " + sourceKey, lot.isExpiredOn(java.time.LocalDate.ofInstant(at, java.time.ZoneOffset.UTC)), ctx.actorId(), at);
+                audit.record(ctx, lot.facilityId(), "DISPENSE_INVENTORY", lot.id(), "Dispensed " + plan.deduct() + " " + lot.unit() + " from lot " + lot.id() + " for " + sourceKey);
+            }
+            if (plan.missing() > 0) recordShortfall(ctx, lot.facilityId(), lot.id(), medicationRef, sourceKey, quantity, plan.deduct(), "insufficient stock (" + lot.onHand() + " on hand)", at);
+            return new Dispensed(lot.id(), lot.name(), lot.unit(), quantity, plan.deduct(), plan.missing(), false);
+        });
+    }
+
+    private void recordShortfall(TenantContext ctx, String facilityId, String lotId, String ref, String sourceKey, int requested, int deducted, String reason, Instant at) {
+        Shortfall s = new Shortfall(UUID.randomUUID().toString(), facilityId, lotId, ref, sourceKey, requested, deducted, requested - deducted, reason, Shortfall.Status.OPEN, null, null, null, at);
+        repo.insertShortfall(ctx.tenantId(), s);
+        events.publish(ctx, facilityId, s.id(), "stock_shortfall", "orders_medication.stock.shortfall_recorded", "{\"shortfallId\":\"" + s.id() + "\",\"reference\":\"" + sourceKey + "\",\"missing\":" + s.missing() + "}");
+    }
+
     private static void requireRole(TenantContext ctx, Set<String> allowed) {
         if (ctx.roles().stream().noneMatch(allowed::contains)) throw new StockException(Kind.FORBIDDEN, "role not permitted");
     }

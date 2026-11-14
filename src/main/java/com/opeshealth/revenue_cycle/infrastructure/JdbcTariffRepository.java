@@ -84,6 +84,13 @@ public class JdbcTariffRepository implements TariffRepository {
     }
 
     @Override
+    public Optional<TariffPrice> findTariffByCodeOrName(String t, String ref) {
+        if (ref == null || ref.isBlank()) return Optional.empty();
+        return jdbc.query("select " + TAR + " from revenue_cycle.tariff_price where tenant_id = ? and (lower(minsante_tariff_code) = lower(?) or lower(name) = lower(?)) order by (lower(minsante_tariff_code) = lower(?)) desc, id limit 1",
+                JdbcTariffRepository::tariff, t, ref.trim(), ref.trim(), ref.trim()).stream().findFirst();
+    }
+
+    @Override
     public boolean saveTariff(String t, TariffPrice before, TariffPrice a) {
         return jdbc.update("update revenue_cycle.tariff_price set name = ?, standard_price_xaf = ?, cnps_co_pay_pct = ?, subsidized_price_xaf = ?, ledger_account_code = ?, ledger_account_name = ?, is_tax_exempt = ?, last_modified_at = ?, last_modified_by_actor = ?, version = ? where tenant_id = ? and id = ? and version = ?",
                 a.name(), a.standardPriceXaf(), a.cnpsCoPayPct(), a.subsidizedPriceXaf(), a.ledgerAccountCode(), a.ledgerAccountName(), a.taxExempt(), ts(a.lastModifiedAt()), a.lastModifiedByActor(), a.version(), t, a.id(), before.version()) == 1;

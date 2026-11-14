@@ -50,7 +50,13 @@ public class DispenseConsumer {
     }
 
     /** Processes up to {@code limit} pending events of the tenant in {@code ctx}. */
-    public Result drain(TenantContext ctx, int limit) {
+    public Result drain(TenantContext ctx, int limit) { return drain(ctx, limit, true); }
+
+    /**
+     * With {@code applyDeduction=false} the events are marked processed and the offset advances but NOTHING is deducted: used when the tenant runs the real clinic workflow
+     * (flag {@code api.hospital_operations} ON), where stock is deducted when the pharmacist DISPENSES the worklist item (D373), not when the doctor saves the encounter.
+     */
+    public Result drain(TenantContext ctx, int limit, boolean applyDeduction) {
         if (!ctx.hasRole(SYSTEM_ROLE)) throw new StockException(StockException.Kind.FORBIDDEN, "the dispense consumer runs as the system identity");
         var offset = tx.execute(ctx, () -> repo.offset(ctx.tenantId(), CONSUMER));
         List<DispenseEvent> pending = feed.after(ctx, offset.map(StockRepository.Offset::at).orElse(null), offset.map(StockRepository.Offset::eventId).orElse(null), Math.max(1, Math.min(limit, 500)));
@@ -58,7 +64,7 @@ public class DispenseConsumer {
         for (DispenseEvent e : pending) {
             int[] r = tx.execute(ctx, () -> {
                 int[] counts = {0, 0};
-                if (repo.markProcessed(ctx.tenantId(), CONSUMER, e.eventId())) apply(ctx, e, counts);
+                if (repo.markProcessed(ctx.tenantId(), CONSUMER, e.eventId()) && applyDeduction) apply(ctx, e, counts);
                 repo.saveOffset(ctx.tenantId(), CONSUMER, e.occurredAt(), e.eventId());
                 return counts;
             });

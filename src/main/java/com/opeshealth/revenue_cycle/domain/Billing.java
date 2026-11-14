@@ -30,12 +30,19 @@ public final class Billing {
         public static Status fromDb(String s) { return valueOf(s.toUpperCase()); }
     }
 
-    public record Line(String description, int quantity, long unitPrice, Category category) {
+    /**
+     * An invoice line. {@code unpriced} marks an automatic charge for which the clinic configured no tariff: its unit price is 0 and the cashier must price it (never a guessed price).
+     * {@code tariffCode} and {@code sourceKey} are set on automatic charge lines only (the tariff that priced it; the business event that produced it).
+     */
+    public record Line(String description, int quantity, long unitPrice, Category category, boolean unpriced, String tariffCode, String sourceKey) {
+        public Line(String description, int quantity, long unitPrice, Category category) { this(description, quantity, unitPrice, category, false, null, null); }
+
         public Line {
             if (description == null || description.isBlank()) throw new BillingValidationException("line description is required");
             if (quantity <= 0) throw new BillingValidationException("line quantity must be positive");
             if (unitPrice < 0) throw new BillingValidationException("line unit price cannot be negative");
             if (category == null) throw new BillingValidationException("line category is required");
+            if (unpriced && unitPrice != 0) throw new BillingValidationException("an unpriced line has unit price 0");
         }
 
         public long total() { return Math.multiplyExact((long) quantity, unitPrice); }
@@ -66,6 +73,23 @@ public final class Billing {
             long total = sub + tax - discount;
             if (total < 0) throw new BillingValidationException("discount exceeds subtotal plus tax");
             return new Invoice(id, facilityId, number, patientId, patientName, issuedAt, dueDate, initial, lines, sub, tax, discount, total, total, policyId, actor, 1);
+        }
+
+        /**
+         * Adds one charge line to an invoice that can still change (draft, unpaid or partial): subtotal, total and balance grow by the line total, status is unchanged.
+         * A paid or void invoice is never reopened; the caller opens a new invoice instead.
+         */
+        public Invoice withLine(Line line) {
+            if (status != Status.DRAFT && status != Status.UNPAID && status != Status.PARTIAL) throw new BillingValidationException("the invoice is " + status.db() + " and cannot take new lines");
+            long add = line.total();
+            java.util.List<Line> next = new java.util.ArrayList<>(lines);
+            next.add(line);
+            try {
+                return new Invoice(id, facilityId, invoiceNumber, patientId, patientName, issuedAt, dueDate, status, next, Math.addExact(subtotal, add), tax, discount, Math.addExact(totalAmount, add),
+                        Math.addExact(balanceDue, add), insurancePolicyId, createdByActor, version);
+            } catch (ArithmeticException e) {
+                throw new BillingValidationException("amount too large");
+            }
         }
 
         /**

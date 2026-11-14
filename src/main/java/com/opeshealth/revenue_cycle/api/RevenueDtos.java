@@ -8,7 +8,7 @@ public final class RevenueDtos {
     private RevenueDtos() {}
 
     public record LineDto(String description, int quantity, long unitPrice, String category) {}
-    public record LineView(String description, int quantity, long unitPrice, long total, String category) {}
+    public record LineView(String description, int quantity, long unitPrice, long total, String category, boolean unpriced, String tariffCode) {}
 
     public record InvoiceRequest(String patientId, String dueDate, String status, List<LineDto> lines, Long tax, Long discount, String insurancePolicyId) {}
 
@@ -25,7 +25,7 @@ public final class RevenueDtos {
 
     public static InvoiceView view(Invoice i) {
         return new InvoiceView(i.id(), i.facilityId(), i.invoiceNumber(), i.patientId(), i.patientName(), i.issuedAt().toString(), i.dueDate().toString(), i.status().db(),
-                i.lines().stream().map(l -> new LineView(l.description(), l.quantity(), l.unitPrice(), l.total(), l.category().db())).toList(), i.subtotal(), i.tax(), i.discount(), i.totalAmount(), i.balanceDue(),
+                i.lines().stream().map(l -> new LineView(l.description(), l.quantity(), l.unitPrice(), l.total(), l.category().db(), l.unpriced(), l.tariffCode())).toList(), i.subtotal(), i.tax(), i.discount(), i.totalAmount(), i.balanceDue(),
                 i.insurancePolicyId(), i.version());
     }
 
