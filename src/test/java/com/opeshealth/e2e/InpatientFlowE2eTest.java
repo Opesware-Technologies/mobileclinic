@@ -38,7 +38,7 @@ class InpatientFlowE2eTest extends E2eBase {
         assertThat(json(post("/api/v1/inpatient-acute/admissions", clinician, "{\"patientId\":\"" + pid + "\",\"bedId\":\"" + bedId + "\",\"provisionalDiagnosis\":\"Malaria\"}", "e2e-adm-1")).get("id").asString()).isEqualTo(admId);
         int taken = post("/api/v1/inpatient-acute/admissions", clinician, "{\"patientId\":\"" + pid2 + "\",\"bedId\":\"" + bedId + "\",\"provisionalDiagnosis\":\"X\"}", "e2e-adm-2").andReturn().getResponse().getStatus();
         assertThat(taken).isIn(400, 409);
-        assertThat(owned("select count(*) from inpatient_acute.admission where tenant_id = 'ten_a' and bed_id = ?::uuid and status = 'admitted'", bedId)).isEqualTo(1);
+        assertThat(owned("select count(*) from inpatient_acute.admission where tenant_id = 'ten_a' and bed_id = ? and status = 'admitted'", bedId)).isEqualTo(1);
         post("/api/v1/inpatient-acute/beds/" + bedId + "/clean", clinician, null, null).andExpect(status().is4xxClientError());   // an occupied bed is not cleaned
 
         post("/api/v1/inpatient-acute/admissions/" + admId + "/nursing-notes", clinician, "{\"vitals\":{\"heartRate\":90},\"observation\":\"stable\",\"interventions\":\"fluids\"}", null).andExpect(status().isCreated());
@@ -55,7 +55,7 @@ class InpatientFlowE2eTest extends E2eBase {
         assertThat(bed(bedId).get("status").asString()).isEqualTo("occupied");
 
         List<String> events = OWNER.queryForList("select event_type from platform.outbox_events where tenant_id = 'ten_a' and event_type like 'inpatient_acute.%'", String.class);
-        assertThat(events).hasSizeGreaterThanOrEqualTo(4);
+        assertThat(events).containsExactlyInAnyOrder("inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged", "inpatient_acute.admission.admitted");
         // tenant B sees nothing of it
         get("/api/v1/inpatient-acute/admissions/" + admId, login(B, "clinician")).andExpect(status().isNotFound());
         get("/api/v1/inpatient-acute/beds", login(B, "clinician")).andExpect(status().isNotFound());
