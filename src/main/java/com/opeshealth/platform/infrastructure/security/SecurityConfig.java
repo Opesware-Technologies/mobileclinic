@@ -18,7 +18,8 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties props) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties props,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.ApiKeyGateway> apiKeys) throws Exception {
         ProductionSecurityGuard.check(props);
         http.csrf(AbstractHttpConfigurer::disable);
         if (!props.keycloak()) {
@@ -27,13 +28,17 @@ public class SecurityConfig {
         }
         JwtAuthenticationConverter conv = new JwtAuthenticationConverter();
         conv.setJwtGrantedAuthoritiesConverter(KeycloakJwtConverter::authorities);
-        return http
+        http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
-                .addFilterAfter(new TenantContextFilter(), BearerTokenAuthenticationFilter.class)
-                .build();
+                .addFilterAfter(new TenantContextFilter(), BearerTokenAuthenticationFilter.class);
+        // API keys (flag opes.api-keys.enabled, default OFF): an extra, independent path that only handles "Authorization: ApiKey ...".
+        // The bearer/JWT chain above is unchanged and runs for everything else.
+        com.opeshealth.platform.application.ApiKeyGateway gateway = apiKeys.getIfAvailable();
+        if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway), BearerTokenAuthenticationFilter.class);
+        return http.build();
     }
 
     @Bean

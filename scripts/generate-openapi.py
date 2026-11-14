@@ -825,6 +825,61 @@ def typed_hospital_operations(paths, schemas):
         "requestBody": jbody("BookingCancelRequest"), "responses": {**jok("200", "Cancelled", ref("ResourceBooking")), **bad, **forb, **nf, **err}}}
 
 
+def typed_api_keys(paths, schemas):
+    """API clients, keys, usage (Pass 7.1/7.2 part 1). Platform flag opes.api-keys.enabled AND tenant flag api.keys (both default OFF => 404). Admin login only."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    prods = ["billing-claims", "billing-payments", "clinical-records", "e-prescribing-pharmacy", "hr-payroll", "inpatient-ward-management", "lab-imaging-results",
+             "patient-health-id", "patient-messaging", "platform-governance", "public-health-surveillance", "resource-scheduling", "specialty-programs"]
+    schemas["ApiClientRequest"] = {"type": "object", "required": ["name"], "properties": {"name": s_("string", minLength=1, maxLength=120, description="Unique among active clients (case-insensitive)"),
+        "facilityIds": arr(s_("string")), "rateLimitPerMinute": nul("integer", minimum=1, maximum=100000, description="Overrides the per-key default limit of this client's keys")}}
+    schemas["ApiClient"] = {"type": "object", "required": ["id", "name", "status", "facilityIds", "createdAt"], "properties": {"id": s_("string"), "name": s_("string"), "status": s_("string", enum=["active", "revoked"]),
+        "facilityIds": arr(s_("string")), "rateLimitPerMinute": nul("integer"), "createdAt": s_("string", format="date-time"), "revokedAt": nul("string", format="date-time")},
+        "description": "facilityIds empty = whole tenant (facility scope is optional)."}
+    schemas["ApiClientPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ApiClient")), "nextCursor": nul("string")}}
+    schemas["ApiKeyScope"] = {"type": "object", "required": ["product", "access"], "properties": {"product": s_("string", enum=prods, description="An x-opes-product value"), "access": s_("string", enum=["read", "write"], description="read = GET/HEAD; write = every method (includes read)")}}
+    schemas["ApiKeyRequest"] = {"type": "object", "required": ["scopes"], "properties": {"scopes": {"type": "array", "minItems": 1, "items": ref("ApiKeyScope")}, "ttlDays": nul("integer", minimum=1, description="Placeholder default 90, maximum 365 (owner input)")}}
+    schemas["ApiKeyRotateRequest"] = {"type": "object", "properties": {"overlapDays": nul("integer", minimum=0, description="The old key keeps working this long (placeholder default 7, max 30)"), "ttlDays": nul("integer", minimum=1)}}
+    schemas["ApiKeyView"] = {"type": "object", "required": ["id", "clientId", "prefix", "scopes", "status", "createdAt", "expiresAt"], "properties": {"id": s_("string"), "clientId": s_("string"), "prefix": s_("string", description="Public lookup handle; not secret"),
+        "scopes": arr(ref("ApiKeyScope")), "status": s_("string", enum=["active", "expired", "revoked"]), "createdAt": s_("string", format="date-time"), "expiresAt": s_("string", format="date-time"),
+        "revokedAt": nul("string", format="date-time"), "rotatedTo": nul("string")}}
+    schemas["ApiKeyPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ApiKeyView")), "nextCursor": nul("string")}}
+    schemas["ApiKeyIssued"] = {"type": "object", "required": ["key", "apiKey"], "properties": {"key": ref("ApiKeyView"), "apiKey": s_("string", description="The full key (opk_<prefix>_<secret>), returned ONLY in this response. Only its SHA-256 is stored. Send as 'Authorization: ApiKey <key>'.")}}
+    schemas["ApiUsageRow"] = {"type": "object", "required": ["day", "keyId", "productId", "calls", "errors", "rateLimited"], "properties": {"day": s_("string", format="date"), "keyId": s_("string"), "productId": s_("string", description="'-' when the path belongs to no product"),
+        "calls": s_("integer", format="int64"), "errors": s_("integer", format="int64", description="Responses with status >= 400, excluding rate-limited"), "rateLimited": s_("integer", format="int64")}}
+    schemas["ApiUsagePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ApiUsageRow")), "nextCursor": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["platform"], "platform"
+    sec = [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/platform"
+    paths[base + "/api-clients"] = {
+        "get": {"tags": tag, "operationId": "listApiClients", "x-opes-product": prod, "security": sec, "description": "Tenant admin only (own tenant).", "parameters": cl, "responses": {**jok("200", "Page", ref("ApiClientPage")), **forb, **err}},
+        "post": {"tags": tag, "operationId": "createApiClient", "x-opes-product": prod, "security": sec, "description": "Tenant admin only. A facility-limited admin can only list its own facilities.", "requestBody": jbody("ApiClientRequest"),
+                 "responses": {**jok("201", "Created", ref("ApiClient")), **bad, **forb, **err}}}
+    paths[base + "/api-clients/{id}/revoke"] = {"post": {"tags": tag, "operationId": "revokeApiClient", "x-opes-product": prod, "security": sec, "description": "Revokes the client and every key it has; idempotent.", "parameters": [pid],
+        "responses": {**jok("200", "Revoked", ref("ApiClient")), **forb, **nf, **err}}}
+    paths[base + "/api-clients/{id}/keys"] = {
+        "get": {"tags": tag, "operationId": "listApiKeys", "x-opes-product": prod, "security": sec, "description": "Never returns a secret.", "parameters": [pid] + cl, "responses": {**jok("200", "Page", ref("ApiKeyPage")), **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "issueApiKey", "x-opes-product": prod, "security": sec, "description": "The full key is in this response only (shown once).", "parameters": [pid], "requestBody": jbody("ApiKeyRequest"),
+                 "responses": {**jok("201", "Issued", ref("ApiKeyIssued")), **bad, **forb, **nf, **err}}}
+    paths[base + "/api-keys/{id}/revoke"] = {"post": {"tags": tag, "operationId": "revokeApiKey", "x-opes-product": prod, "security": sec, "description": "Immediate and final; idempotent.", "parameters": [pid],
+        "responses": {**jok("200", "Revoked", ref("ApiKeyView")), **forb, **nf, **err}}}
+    paths[base + "/api-keys/{id}/rotate"] = {"post": {"tags": tag, "operationId": "rotateApiKey", "x-opes-product": prod, "security": sec,
+        "description": "Issues a successor with the same scopes; the old key stops working after overlapDays (never extended).", "parameters": [pid],
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("ApiKeyRotateRequest")}}}, "responses": {**jok("201", "Rotated", ref("ApiKeyIssued")), **bad, **forb, **nf, **err}}}
+    paths[base + "/api-usage"] = {"get": {"tags": tag, "operationId": "getApiUsage", "x-opes-product": prod, "security": sec,
+        "description": "The caller's own tenant, aggregated per day, key and product (UTC days, at most 92 days). Counts only: no payloads or personal data.",
+        "parameters": [{"name": "from", "in": "query", "schema": s_("string", format="date")}, {"name": "to", "in": "query", "schema": s_("string", format="date")},
+                       {"name": "product", "in": "query", "schema": s_("string", enum=prods)}, {"name": "keyId", "in": "query", "schema": s_("string")}] + cl,
+        "responses": {**jok("200", "Page", ref("ApiUsagePage")), **bad, **forb, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -907,6 +962,7 @@ def build():
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
+    typed_api_keys(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -938,7 +994,7 @@ def build():
             op["summary"] = op["operationId"]
     schemas["ApiFlags"] = {"type": "object", "required": ["flags"], "properties": {"flags": {"type": "object", "additionalProperties": {"type": "boolean"},
         "description": "api.<module> switches of the caller's own tenant, keyed by module name (patient_access, ...). false = off."}}}
-    paths["/api/v1/platform/api-flags"] = {"get": {"tags": ["platform"], "operationId": "getApiFlags", "x-opes-product": "platform",
+    paths["/api/v1/platform/api-flags"] = {"get": {"tags": ["platform"], "operationId": "getApiFlags", "x-opes-product": "platform", "security": [{"bearerAuth": []}],
         "description": "Read-only; the tenant comes from the verified token. A module whose flag is off answers 404 on its own endpoints.",
         "responses": {"200": {"description": "Flags", "content": {"application/json": {"schema": ref("ApiFlags")}}}, "default": {"$ref": "#/components/responses/Problem"}}}}
     spec = {
@@ -947,11 +1003,13 @@ def build():
                  "description": "Contract-first API (v1). Errors are RFC 9457 problem details; lists use cursor pagination; "
                                 "create/payment endpoints take an Idempotency-Key. Generated by scripts/generate-openapi.py."},
         "servers": [{"url": "/"}],
-        "security": [{"bearerAuth": []}],
+        "security": [{"bearerAuth": []}, {"apiKeyAuth": []}],
         "tags": tags,
         "paths": paths,
         "components": {
-            "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}},
+            "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+                                "apiKeyAuth": {"type": "http", "scheme": "ApiKey", "description": "Partner API key, 'Authorization: ApiKey opk_...'. Only when the platform flag opes.api-keys.enabled and the tenant flag api.keys are on; "
+                                               "scoped per x-opes-product (read/write); 401 invalid key, 403 missing scope, 429 rate limited with Retry-After."}},
             "parameters": {
                 "Cursor": {"name": "cursor", "in": "query", "schema": {"type": "string"}},
                 "Limit": {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 500, "default": 50}},
@@ -959,7 +1017,9 @@ def build():
                 "IdempotencyKeyRequired": {"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "maxLength": 128}},
             },
             "responses": {"Problem": {"description": "RFC 9457 problem details", "content": {
-                "application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemDetail"}}}}},
+                "application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemDetail"}}}},
+                "RateLimited": {"description": "Rate limit exceeded (API key path); RFC 9457 problem details with a Retry-After header (seconds)", "headers": {"Retry-After": {"schema": {"type": "integer"}}},
+                                "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/ProblemDetail"}}}}},
             "schemas": {"ProblemDetail": {"type": "object", "properties": {
                 "type": {"type": "string", "format": "uri"}, "title": {"type": "string"}, "status": {"type": "integer"},
                 "detail": {"type": "string"}, "instance": {"type": "string"}}}, **schemas},

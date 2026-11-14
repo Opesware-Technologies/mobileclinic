@@ -1,0 +1,65 @@
+package com.opeshealth.platform.domain;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Catalogue of API products a key can be scoped to. Names are exactly the {@code x-opes-product} values of
+ * openapi/opes-v1.json (a parity test keeps them aligned). The path map is deny-by-default: a path that is not
+ * listed belongs to no product, so no API key can reach it. The {@code platform} product (key management, flags,
+ * usage) is deliberately NOT grantable: those endpoints are for a tenant admin's own login only.
+ */
+public final class ApiProducts {
+    /** read = GET/HEAD; write = every other method (write also allows read). */
+    public enum Access {
+        READ, WRITE;
+
+        public String db() { return name().toLowerCase(); }
+
+        public static Access fromDb(String v) { return valueOf(v.toUpperCase()); }
+
+        public boolean allows(Access needed) { return this == WRITE || needed == READ; }
+    }
+
+    public static final Set<String> PRODUCTS = Set.of(
+            "billing-claims", "billing-payments", "clinical-records", "e-prescribing-pharmacy", "hr-payroll",
+            "inpatient-ward-management", "lab-imaging-results", "patient-health-id", "patient-messaging",
+            "platform-governance", "public-health-surveillance", "resource-scheduling", "specialty-programs");
+
+    private static final Map<String, String> PREFIXES = new LinkedHashMap<>();
+
+    static {
+        String api = "/api/v1/";
+        PREFIXES.put(api + "patient-access/insurance-policies", "billing-claims");
+        for (String r : new String[] {"patients", "numbering", "migrations"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
+        PREFIXES.put(api + "outpatient-clinical", "clinical-records");
+        for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
+        PREFIXES.put(api + "diagnostics", "lab-imaging-results");
+        PREFIXES.put(api + "inpatient-acute", "inpatient-ward-management");
+        PREFIXES.put(api + "specialties", "specialty-programs");
+        PREFIXES.put(api + "public-health", "public-health-surveillance");
+        PREFIXES.put(api + "patient-engagement", "patient-messaging");
+        PREFIXES.put(api + "revenue-cycle", "billing-payments");
+        for (String r : new String[] {"bookings", "resources"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
+        for (String r : new String[] {"payslips", "staff-employees"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
+        for (String r : new String[] {"change-requests", "form-submissions", "forms", "terminology-concepts", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+    }
+
+    private ApiProducts() {}
+
+    /** The product of a request path, or empty (deny). Matches whole path segments only. */
+    public static Optional<String> productFor(String path) {
+        if (path == null || !path.startsWith("/api/v1/") || path.contains("..") || path.contains("//")) return Optional.empty();
+        for (var e : PREFIXES.entrySet()) {
+            String p = e.getKey();
+            if (path.equals(p) || path.startsWith(p + "/")) return Optional.of(e.getValue());
+        }
+        return Optional.empty();
+    }
+
+    public static Access accessFor(String httpMethod) {
+        return "GET".equalsIgnoreCase(httpMethod) || "HEAD".equalsIgnoreCase(httpMethod) ? Access.READ : Access.WRITE;
+    }
+}

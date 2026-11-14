@@ -89,3 +89,7 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 3E-2 staff and payslips (PERSONAL DATA + FINANCE/LEGAL-RISK; NOT validated)
 - Payslip arithmetic is the D39 rule: exact parity with TypeScript, NOT validated against current Cameroon statute (see the Pass 3E-1 entry); a payroll/tax specialist must confirm it before this flag is enabled.
 - Owner decisions: who may view/maintain personnel files and run payroll (currently any admin; a dedicated HR/payroll role and a separate approver are needed), retention and access logging for personnel data (licence numbers, phones, emergency contacts, salaries), the real CNPS matricule and DIPE declaration process, how a payslip becomes a payment (no bank/mobile-money file is produced), and whether offboarded staff keep read access to their own payslips.
+
+## Pass 7 part 1 API keys (PARTNER ACCESS + DATA-EXPOSURE RISK; no clinical rule)
+- No partner may receive a production key until the owner has decided: which roles a product scope maps to (`opes.api-keys.product-roles.*`, default none => keys are refused by role-gated services), the real plan quotas and rate limits, key lifetime and rotation overlap, and who approves a partner. See docs/API_PRODUCT_OWNER_INPUTS.md.
+- The per-call patient-consent check and the immutable partner audit are NOT implemented yet (plan 7.2). Until then keys must not be enabled for a tenant with real patient data.
