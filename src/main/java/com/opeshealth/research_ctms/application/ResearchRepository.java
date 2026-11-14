@@ -27,6 +27,7 @@ public interface ResearchRepository {
     boolean saveAgreement(String tenantId, Agreement before, Agreement after);
     Page<Agreement> agreements(String tenantId, Set<String> facilityScope, String cursor, int limit);
     void insertLedger(String tenantId, LedgerEntry e);
+    Optional<LedgerEntry> findLedger(String tenantId, String facilityId, String id);
     Page<LedgerEntry> ledger(String tenantId, String facilityId, String cursor, int limit);
 
     void insertScrubbing(String tenantId, Entry e);

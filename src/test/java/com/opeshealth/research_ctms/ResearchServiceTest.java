@@ -460,4 +460,38 @@ class ResearchServiceTest {
         mvc.perform(get("/api/v1/research-ctms/pipelines")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/research-ctms/scrubbing-logs")).andExpect(status().isForbidden());
     }
+
+    // ---- Codex regressions -------------------------------------------------------------------------------------------------
+    @Test
+    void pipelineIdempotencyFingerprintCoversEveryPersistedField() {
+        var a = admin("ten_r13");
+        var base = pipe("Fingerprint", Origin.CUSTOM, "salt", null);
+        var p = svc.savePipeline(a, base, "fp1");
+        assertThat(svc.savePipeline(a, base, "fp1").id()).isEqualTo(p.id());
+        var variants = List.of(
+                new PipelineInput(base.name(), "other description", base.origin(), base.pseudonymSalt(), base.pseudonymPrefix(), base.age(), base.temporal(), base.geo(), base.standardRules(), null),
+                new PipelineInput(base.name(), base.description(), base.origin(), base.pseudonymSalt(), "XX", base.age(), base.temporal(), base.geo(), base.standardRules(), null),
+                new PipelineInput(base.name(), base.description(), base.origin(), base.pseudonymSalt(), base.pseudonymPrefix(), Age.SUPPRESS_AGE, base.temporal(), base.geo(), base.standardRules(), null),
+                new PipelineInput(base.name(), base.description(), base.origin(), base.pseudonymSalt(), base.pseudonymPrefix(), base.age(), Temporal.YEAR_ONLY, base.geo(), base.standardRules(), null),
+                new PipelineInput(base.name(), base.description(), base.origin(), base.pseudonymSalt(), base.pseudonymPrefix(), base.age(), base.temporal(), Geo.COUNTRY_ONLY, base.standardRules(), null),
+                new PipelineInput(base.name(), base.description(), base.origin(), base.pseudonymSalt(), base.pseudonymPrefix(), base.age(), base.temporal(), base.geo(), new StandardRules(false, true, true, true, true, true, true), null));
+        for (var v : variants) assertThat(fail(() -> svc.savePipeline(a, v, "fp1")).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+    }
+
+    @Test
+    void ledgerReplayIsLookedUpByIdEvenBeyondTheFirstPageAndFacilityIsCheckedBeforeReplay() {
+        var a = admin("ten_r14");
+        active(a, "f1", 500, "lr1");
+        svc.accrueRecords(a, "f1", 1_000_000);
+        var first = svc.cashPayout(a, "f1", 10, "momo", "237600001234", "first");
+        for (int i = 0; i < 205; i++) svc.cashPayout(a, "f1", 1, "momo", "237600001234", "bulk" + i);           // pushes the first entry off a 200-row first page
+        assertThat(svc.cashPayout(a, "f1", 10, "momo", "237600001234", "first").id()).isEqualTo(first.id());
+        var claim = svc.claimInKind(a, "f1", "prod-med-act", 1, "claim-first");
+        for (int i = 0; i < 205; i++) svc.cashPayout(a, "f1", 1, "momo", "237600001234", "more" + i);
+        assertThat(svc.claimInKind(a, "f1", "prod-med-act", 1, "claim-first").id()).isEqualTo(claim.id());
+        // an actor without the facility cannot learn about (or replay) another facility's entry through the shared key
+        var f2 = ctx("ten_r14", "admin", Set.of("f2"));
+        assertThat(fail(() -> svc.cashPayout(f2, "f1", 10, "momo", "237600001234", "first")).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        assertThat(fail(() -> svc.claimInKind(f2, "f1", "prod-med-act", 1, "claim-first")).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
+    }
 }

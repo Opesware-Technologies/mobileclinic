@@ -130,6 +130,7 @@ public class ResearchService {
      */
     public LedgerEntry cashPayout(TenantContext ctx, String facilityId, long amountXaf, String payoutMethod, String accountDetails, String key) {
         requireRole(ctx, AGREEMENT_MANAGE);
+        requireFacility(ctx, facilityId);
         return tx.execute(ctx, () -> {
             String material = "payout|" + facilityId + "|" + amountXaf + "|" + payoutMethod + "|" + IdempotencyKeys.sha256(String.valueOf(accountDetails));
             var replay = replay(ctx, key, material);
@@ -152,6 +153,7 @@ public class ResearchService {
 
     public LedgerEntry claimInKind(TenantContext ctx, String facilityId, String productId, int quantity, String key) {
         requireRole(ctx, AGREEMENT_MANAGE);
+        requireFacility(ctx, facilityId);
         return tx.execute(ctx, () -> {
             String material = "claim|" + facilityId + "|" + productId + "|" + quantity;
             var replay = replay(ctx, key, material);
@@ -216,7 +218,7 @@ public class ResearchService {
     public Pipeline savePipeline(TenantContext ctx, PipelineInput in, String key) {
         requireRole(ctx, PIPELINE_MANAGE);
         return tx.execute(ctx, () -> {
-            String material = "pipeline|" + in.name() + "|" + in.origin() + "|" + IdempotencyKeys.sha256(String.valueOf(in.pseudonymSalt())) + "|" + in.customRules();
+            String material = "pipeline|" + new PipelineInput(in.name(), in.description(), in.origin(), IdempotencyKeys.sha256(String.valueOf(in.pseudonymSalt())), in.pseudonymPrefix(), in.age(), in.temporal(), in.geo(), in.standardRules(), in.customRules());
             var replay = replay(ctx, key, material);
             if (replay != null) return pipeline(ctx, replay, false);
             Instant now = now();
@@ -273,7 +275,7 @@ public class ResearchService {
     }
 
     private LedgerEntry ledgerEntry(TenantContext ctx, String facilityId, String id) {
-        return repo.ledger(ctx.tenantId(), facilityId, null, 200).items().stream().filter(e -> e.id().equals(id)).findFirst().orElseThrow();
+        return repo.findLedger(ctx.tenantId(), facilityId, id).orElseThrow(() -> new ResearchException(Kind.NOT_FOUND, "ledger entry not found"));
     }
 
     private Pipeline pipeline(TenantContext ctx, String id, boolean forUpdate) {

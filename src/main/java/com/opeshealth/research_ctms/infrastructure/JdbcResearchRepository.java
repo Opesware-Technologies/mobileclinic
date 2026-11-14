@@ -96,7 +96,12 @@ public class JdbcResearchRepository implements ResearchRepository {
     public void insertAgreement(String t, Agreement a) {
         var c = a.compensation();
         jdbc.update("insert into research_ctms.licensing_agreements (tenant_id, id, facility_id, facility_name, facility_code, consent_status, license_type, purposes_allowed, compliance_standard, enforce_safe_harbor, prohibit_reidentification, "
-                        + "compensation_model, cash_per_hundred_records_xaf, hybrid_cash_percentage, hybrid_in_kind_percentage, preferred_partner_id, preferred_in_kind_category, created_by_actor, created_at, updated_at, version) values (?,?,?,?,?,?,?,?::jsonb,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + "compensation_model, cash_per_hundred_records_xaf, hybrid_cash_percentage, hybrid_in_kind_percentage, preferred_partner_id, preferred_in_kind_category, created_by_actor, created_at, updated_at, version) values (?,?,?,?,?,?,?,?::jsonb,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                        + "on conflict (tenant_id, facility_id) do update set id = excluded.id, facility_name = excluded.facility_name, facility_code = excluded.facility_code, consent_status = excluded.consent_status, license_type = excluded.license_type, "
+                        + "purposes_allowed = excluded.purposes_allowed, compliance_standard = excluded.compliance_standard, enforce_safe_harbor = excluded.enforce_safe_harbor, prohibit_reidentification = excluded.prohibit_reidentification, "
+                        + "compensation_model = excluded.compensation_model, cash_per_hundred_records_xaf = excluded.cash_per_hundred_records_xaf, hybrid_cash_percentage = excluded.hybrid_cash_percentage, hybrid_in_kind_percentage = excluded.hybrid_in_kind_percentage, "
+                        + "preferred_partner_id = excluded.preferred_partner_id, preferred_in_kind_category = excluded.preferred_in_kind_category, created_by_actor = excluded.created_by_actor, created_at = excluded.created_at, updated_at = excluded.updated_at, version = 1 "
+                        + "where research_ctms.licensing_agreements.id is null",
                 t, a.id(), a.facilityId(), a.facilityName(), a.facilityCode(), a.status().db(), a.terms().licenseType().db(), json(purposeNames(a)), a.terms().complianceStandard().db(), a.terms().enforceSafeHarbor(),
                 a.terms().prohibitReidentification(), c.model().db(), c.cashPerHundredRecordsXaf(), c.hybridCashPercentage(), c.hybridInKindPercentage(), c.preferredPartnerId(), c.preferredCategory() == null ? null : c.preferredCategory().db(),
                 a.createdByActor(), ts(a.createdAt()), ts(a.createdAt()), a.version());
@@ -153,6 +158,11 @@ public class JdbcResearchRepository implements ResearchRepository {
                         + "estimated_arrival, actor, created_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 t, e.id(), e.facilityId(), e.agreementId(), e.kind(), e.amountXaf(), e.records(), e.balanceAfterXaf(), e.reference(), e.payoutMethod(), e.accountHint(), e.productId(), e.productName(), e.partnerName(), e.quantity(),
                 e.deliveryStatus(), ts(e.estimatedArrival()), e.actor(), ts(e.createdAt()));
+    }
+
+    @Override
+    public Optional<LedgerEntry> findLedger(String t, String facilityId, String id) {
+        return jdbc.query("select " + LG + " from research_ctms.licence_ledger where tenant_id = ? and facility_id = ? and id = ?", JdbcResearchRepository::ledger, t, facilityId, id).stream().findFirst();
     }
 
     @Override

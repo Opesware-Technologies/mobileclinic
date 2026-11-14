@@ -46,9 +46,10 @@ ALTER TABLE research_ctms.licensing_agreements
     ADD COLUMN created_at                 timestamptz,
     ADD COLUMN version                    bigint       NOT NULL DEFAULT 1;
 ALTER TABLE research_ctms.licensing_agreements ADD CONSTRAINT licensing_id_uq UNIQUE (tenant_id, id);
+-- LEGACY STRATEGY: rows written by V13000 have id IS NULL (the typed columns did not exist); they keep their consent_status untouched, so cross-facility eligibility is unchanged, and are invisible to the typed API until re-created through it.
 -- an active agreement is a signed one, with a real contract seal (TypeScript fabricated a signed date and a placeholder hash on creation)
 ALTER TABLE research_ctms.licensing_agreements ADD CONSTRAINT licensing_active_is_signed
-    CHECK (consent_status <> 'active' OR (signatory_director_name IS NOT NULL AND signatory_title IS NOT NULL AND signed_at IS NOT NULL AND legal_contract_hash ~ '^SHA256:[0-9a-f]{64}$'));
+    CHECK (id IS NULL OR consent_status <> 'active' OR (signatory_director_name IS NOT NULL AND signatory_title IS NOT NULL AND signed_at IS NOT NULL AND legal_contract_hash ~ '^SHA256:[0-9a-f]{64}$'));
 ALTER TABLE research_ctms.licensing_agreements ADD CONSTRAINT licensing_hybrid_split_sums
     CHECK (compensation_model IS DISTINCT FROM 'hybrid_split' OR hybrid_cash_percentage + hybrid_in_kind_percentage = 100);
 
