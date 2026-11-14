@@ -82,3 +82,5 @@ Still offline in those screens: `getPatients` (API patient list only when `api.p
 Not switchable yet (no typed server contract): orders/prescriptions/dispensations, staff shifts, inventory items, remote consults, MPI/FHIR gateway, sync queue and snapshots, SaaS tenant admin, research/de-identification pipelines, payment gateways, platform subscriptions.
 
 Suggested order: patients elsewhere (TriageStation, wizard, portal) -> outpatient -> pharmacy stock -> diagnostics -> inpatient -> revenue -> the rest. Each slice: one hook like `usePatientDirectorySource`, tests for flag OFF / ON / error-without-fallback.
+
+Pass 7B-3 (D193-D194): new `ApiAccessAdmin` screen (sidebar 'API Keys & Webhooks', tab `api-access`) over `src/api/apiAccessApi.ts`: API clients (create/revoke), keys (issue/rotate/revoke, scope = product + read/write) behind `api.keys`; webhook subscriptions (create with Idempotency-Key, rotate secret), deliveries (redeliver) behind `api.webhooks`. Full key / signing secret shown ONCE in a copy dialog, held only in component state. No offline equivalent existed: flags OFF => notice only.
