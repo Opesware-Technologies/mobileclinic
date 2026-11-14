@@ -1343,6 +1343,38 @@ def typed_api_keys(paths, schemas):
         "responses": {**jok("200", "Page", ref("ApiUsagePage")), **bad, **forb, **err}}}
 
 
+def typed_sync_review(paths, schemas):
+    """Human review queue of the offline sync (Pass 6L, D260). Registered with opes.sync.enabled. Admin login only; product 'platform' (no API-key access)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    schemas["SyncReviewResolution"] = {"type": "object", "required": ["decision", "resolvedBy", "resultStatus", "resolvedAt"], "properties": {
+        "decision": s_("string", enum=["accept_server", "reapply_client", "reject"]), "resolvedBy": s_("string"), "note": nul("string"),
+        "resultStatus": s_("string", enum=["kept_server", "applied", "rejected"]), "resultVersion": nul("integer", format="int64"), "resultDetail": nul("string"),
+        "resolvedAt": s_("string", format="date-time")}}
+    schemas["SyncReviewItem"] = {"type": "object", "required": ["reviewId", "entity", "recordId", "clientVersion", "serverVersion", "payloadJson", "reason", "status", "createdAt"], "properties": {
+        "reviewId": s_("string", format="uuid"), "facilityId": nul("string"), "entity": s_("string"), "recordId": s_("string"), "clientVersion": s_("integer", format="int64"),
+        "serverVersion": s_("integer", format="int64"), "payloadJson": s_("string", description="The parked client change, verbatim"), "reason": s_("string"),
+        "status": s_("string", enum=["pending", "resolved"]), "createdAt": s_("string", format="date-time"), "resolution": {"oneOf": [ref("SyncReviewResolution"), {"type": "null"}]}}}
+    schemas["SyncReviewPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("SyncReviewItem")), "nextCursor": nul("string")}}
+    schemas["SyncReviewResolveRequest"] = {"type": "object", "required": ["decision"], "properties": {"decision": s_("string", enum=["accept_server", "reapply_client", "reject"]), "note": nul("string", maxLength=500)}}
+    adm = "Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible)."
+    base = "/api/v1/platform/sync-review"
+    rid = {"name": "reviewId", "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    paths[base] = {"get": {"tags": tag, "operationId": "listSyncReviewItems", "x-opes-product": prod, "security": sec, "description": adm + " Oldest first; cursor = last reviewId of the previous page.",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["pending", "resolved"])}, {"name": "entity", "in": "query", "schema": s_("string")},
+                       {"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=200)}],
+        "responses": {**jok("200", "Page of review items", ref("SyncReviewPage")), "400": P, "403": P, "default": P}}}
+    paths[base + "/{reviewId}"] = {"get": {"tags": tag, "operationId": "getSyncReviewItem", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [rid],
+        "responses": {**jok("200", "Review item", ref("SyncReviewItem")), "403": P, "404": P, "default": P}}}
+    paths[base + "/{reviewId}/resolution"] = {"post": {"tags": tag, "operationId": "resolveSyncReviewItem", "x-opes-product": prod, "security": sec,
+        "description": adm + " Resolves once and appends a resolution record. accept_server / reject write nothing to business data; reapply_client pushes the parked change again through the normal sync path against the current server version (the module handler validates it). Repeating the same decision returns the existing resolution; a different one is 409.",
+        "parameters": [rid], "requestBody": jbody("SyncReviewResolveRequest"),
+        "responses": {**jok("200", "Resolved item", ref("SyncReviewItem")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+
+
 def typed_roles(paths, schemas):
     """Role and permission catalogue (module 87, D140-D144). Kernel (no flag). Admin login only, default deny; product 'platform' (no API-key access)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1774,6 +1806,7 @@ def build():
     typed_migrations_6j_research(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
+    typed_sync_review(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
     typed_migrations_6j_consults(paths, schemas)
