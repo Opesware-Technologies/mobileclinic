@@ -1,6 +1,6 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 26 operations.
+Product slug: `unassigned`. 22 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
@@ -26,10 +26,6 @@ These operations are generic module resources that are not assigned to an API pr
 | POST | `/api/v1/patient-access/appointments` | createAppointment |
 | GET | `/api/v1/patient-access/appointments/{id}` | getAppointment |
 | PUT | `/api/v1/patient-access/appointments/{id}` | updateAppointment |
-| GET | `/api/v1/research-ctms/export-jobs` | listExportJobs |
-| POST | `/api/v1/research-ctms/export-jobs` | createExportJob |
-| GET | `/api/v1/research-ctms/export-jobs/{id}` | getExportJob |
-| PUT | `/api/v1/research-ctms/export-jobs/{id}` | updateExportJob |
 | GET | `/api/v1/sync/pull` | syncPull |
 | POST | `/api/v1/sync/push` | syncPush |
 
@@ -459,92 +455,6 @@ Request body: `Appointment`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Updated | Appointment |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/research-ctms/export-jobs`
-
-Operation: `listExportJobs`  
-Tag: research_ctms
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | ExportJobPage |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/research-ctms/export-jobs`
-
-Operation: `createExportJob`  
-Tag: research_ctms
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `Idempotency-Key` | header | yes | string |
-
-Request body: `ExportJob`
-
-| Field | Type | Required |
-|---|---|---|
-| `createdAt` | string (date-time) | no |
-| `data` | object | no |
-| `facilityId` | string or null | no |
-| `id` | string | yes |
-| `tenantId` | string | yes |
-| `updatedAt` | string (date-time) | no |
-| `version` | integer (int64) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 201 | Created | ExportJob |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/research-ctms/export-jobs/{id}`
-
-Operation: `getExportJob`  
-Tag: research_ctms
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | ExportJob |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/research-ctms/export-jobs/{id}`
-
-Operation: `updateExportJob`  
-Tag: research_ctms
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | string |
-
-Request body: `ExportJob`
-
-| Field | Type | Required |
-|---|---|---|
-| `createdAt` | string (date-time) | no |
-| `data` | object | no |
-| `facilityId` | string or null | no |
-| `id` | string | yes |
-| `tenantId` | string | yes |
-| `updatedAt` | string (date-time) | no |
-| `version` | integer (int64) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Updated | ExportJob |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

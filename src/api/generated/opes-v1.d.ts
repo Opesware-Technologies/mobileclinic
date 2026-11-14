@@ -184,42 +184,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/research-ctms/export-jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listExportJobs */
-        get: operations["listExportJobs"];
-        put?: never;
-        /** createExportJob */
-        post: operations["createExportJob"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/research-ctms/export-jobs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getExportJob */
-        get: operations["getExportJob"];
-        /** updateExportJob */
-        put: operations["updateExportJob"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/patient-access/patients": {
         parameters: {
             query?: never;
@@ -4075,26 +4039,6 @@ export interface components {
             items: components["schemas"]["InventoryItem"][];
             nextCursor?: string | null;
         };
-        ExportJob: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        ExportJobPage: {
-            items: components["schemas"]["ExportJob"][];
-            nextCursor?: string | null;
-        };
         PatientInput: {
             /** @description Registering site; null = organisation-wide */
             facilityId: string | null;
@@ -7946,114 +7890,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InventoryItem"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listExportJobs: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportJobPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createExportJob: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportJob"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportJob"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getExportJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportJob"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateExportJob: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportJob"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportJob"];
                 };
             };
             409: components["responses"]["Problem"];
