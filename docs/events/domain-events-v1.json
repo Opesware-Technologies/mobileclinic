@@ -341,11 +341,6 @@
     ],
     "governance": [
       {
-        "eventType": "governance.audit-log-entry.recorded",
-        "aggregateType": "audit-log-entry",
-        "schemaVersion": 1
-      },
-      {
         "eventType": "governance.form.published",
         "aggregateType": "form",
         "schemaVersion": 1
@@ -423,23 +418,7 @@
         "schemaVersion": 1
       }
     ],
-    "analytics_ai": [
-      {
-        "eventType": "analytics_ai.ner-scrub-request.created",
-        "aggregateType": "ner-scrub-request",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "analytics_ai.ner-scrub-request.updated",
-        "aggregateType": "ner-scrub-request",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "analytics_ai.ai-decision.recorded",
-        "aggregateType": "ai-decision",
-        "schemaVersion": 1
-      }
-    ],
+    "analytics_ai": [],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",
