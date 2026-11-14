@@ -21,24 +21,20 @@ Every operation belongs to one product (`x-opes-product` in the OpenAPI document
 |---|---|---|
 | Billing and claims | 5 | [billing-claims](products/billing-claims.md) |
 | Clinical records | 16 | [clinical-records](products/clinical-records.md) |
-| HR and payroll | 17 | [hr-payroll](products/hr-payroll.md) |
+| HR and payroll | 18 | [hr-payroll](products/hr-payroll.md) |
 | Inpatient and ward management | 12 | [inpatient-ward-management](products/inpatient-ward-management.md) |
 | Lab and imaging results | 11 | [lab-imaging-results](products/lab-imaging-results.md) |
 | Patient and Health ID | 9 | [patient-health-id](products/patient-health-id.md) |
-| Patient messaging | 8 | [patient-messaging](products/patient-messaging.md) |
+| Patient messaging | 9 | [patient-messaging](products/patient-messaging.md) |
 | Payments | 27 | [billing-payments](products/billing-payments.md) |
 | Platform | 18 | [platform](products/platform.md) |
-| Platform governance | 25 | [platform-governance](products/platform-governance.md) |
+| Platform governance | 26 | [platform-governance](products/platform-governance.md) |
 | Public health reporting | 3 | [public-health-surveillance](products/public-health-surveillance.md) |
-| Scheduling and resources | 8 | [resource-scheduling](products/resource-scheduling.md) |
+| Scheduling and resources | 9 | [resource-scheduling](products/resource-scheduling.md) |
 | Specialty programmes | 6 | [specialty-programs](products/specialty-programs.md) |
 | analytics-ai | 4 | [analytics-ai](products/analytics-ai.md) |
 | de-identified-research-data | 15 | [de-identified-research-data](products/de-identified-research-data.md) |
 | e-Prescribing and pharmacy | 8 | [e-prescribing-pharmacy](products/e-prescribing-pharmacy.md) |
-| governance | 1 | [governance](products/governance.md) |
-| operations | 1 | [operations](products/operations.md) |
-| patient-engagement | 1 | [patient-engagement](products/patient-engagement.md) |
-| staff-payroll | 1 | [staff-payroll](products/staff-payroll.md) |
 | Unassigned operations (generic resources) | 26 | [unassigned](products/unassigned.md) |
 
 ## Conventions

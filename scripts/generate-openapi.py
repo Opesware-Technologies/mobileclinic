@@ -1306,10 +1306,10 @@ def typed_migrations_5c(paths, schemas):
         paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
                                 "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": forbid, **err}}}
     route("/api/v1/revenue-cycle/migrations/cash", "runCashMigration", "revenue_cycle", "billing-payments", "CashMigrationRequest", "Admin only. Whole XAF; ledger rebuilt; shift variance recomputed; counters raised past imported numbers.")
-    route("/api/v1/hospital-operations/migrations", "runOperationsMigration", "hospital_operations", "operations", "OperationsMigrationRequest", "Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.")
-    route("/api/v1/workforce/migrations", "runWorkforceMigration", "workforce", "staff-payroll", "WorkforceMigrationRequest", "Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.")
-    route("/api/v1/governance/migrations", "runGovernanceMigration", "governance", "governance", "GovernanceMigrationRequest", "Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.")
-    route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-engagement", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
+    route("/api/v1/hospital-operations/migrations", "runOperationsMigration", "hospital_operations", "resource-scheduling", "OperationsMigrationRequest", "Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.")
+    route("/api/v1/workforce/migrations", "runWorkforceMigration", "workforce", "hr-payroll", "WorkforceMigrationRequest", "Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.")
+    route("/api/v1/governance/migrations", "runGovernanceMigration", "governance", "platform-governance", "GovernanceMigrationRequest", "Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.")
+    route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-messaging", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
 
 
 def build():

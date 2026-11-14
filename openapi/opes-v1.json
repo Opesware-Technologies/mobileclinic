@@ -10496,7 +10496,7 @@
           "hospital_operations"
         ],
         "operationId": "runOperationsMigration",
-        "x-opes-product": "operations",
+        "x-opes-product": "resource-scheduling",
         "description": "Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.",
         "requestBody": {
           "required": true,
@@ -10535,7 +10535,7 @@
           "workforce"
         ],
         "operationId": "runWorkforceMigration",
-        "x-opes-product": "staff-payroll",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.",
         "requestBody": {
           "required": true,
@@ -10574,7 +10574,7 @@
           "governance"
         ],
         "operationId": "runGovernanceMigration",
-        "x-opes-product": "governance",
+        "x-opes-product": "platform-governance",
         "description": "Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.",
         "requestBody": {
           "required": true,
@@ -10613,7 +10613,7 @@
           "patient_engagement"
         ],
         "operationId": "runEngagementMigration",
-        "x-opes-product": "patient-engagement",
+        "x-opes-product": "patient-messaging",
         "description": "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.",
         "requestBody": {
           "required": true,
