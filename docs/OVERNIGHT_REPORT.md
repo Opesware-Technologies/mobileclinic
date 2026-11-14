@@ -1,3 +1,4 @@
+7D-4: mobile quick triage switched; fabricated offline triage values not sent in API mode (D226).
 7D-2: truthful offlineDb audit in FRONTEND_SWITCH_PLAN; TelehealthHistory switched (D222-D224).
 7D-1: patient duplicate candidates + merge-request review (record only, no merge) (D220-D221).
 7C-2: research de-identified export screen, counts + checksum only (D198-D199).
