@@ -95,3 +95,7 @@ All module resources currently store free-form JSON (data). Required before enab
 - AI: no model is integrated and none is called; real integration, the tenant AI terms wording, which roles may request or decide (placeholder admin|clinician) and whether a decision needs a second reviewer are owner decisions. Human decision values are the existing ACCEPTED|REJECTED|EDITED; the EDITED text itself is not stored.
 ## Pass 5E outpatient frontend switch
 - API mode stops fabricating default vitals (the offline path still inserts 120/80/72/37.0 when none were recorded: clinical review should decide whether to remove that default). The offline triage preview and the server score can differ until the rules are confirmed identical.
+
+## Pass 5F frontend switch: stock and diagnostics (CLINICAL-RISK display only)
+- Critical lab results: in API mode the screen shows the server `hasCriticalResult` plus technician-set `critical` flags with the existing red row, counter and filter. No threshold is computed in the client. A clinician must confirm that critical-result NOTIFICATION (who is called, how fast) exists server-side before the flag is enabled; the screen only displays.
+- Stock deduction in API mode happens only via the encounter dispensing event; shortfalls (requested vs deducted) must be reviewed and resolved by a pharmacist role (currently any user who can call the endpoint).
