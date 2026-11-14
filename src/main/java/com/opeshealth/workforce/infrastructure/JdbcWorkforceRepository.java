@@ -3,6 +3,8 @@ package com.opeshealth.workforce.infrastructure;
 import com.opeshealth.platform.domain.TenantContext;
 import com.opeshealth.workforce.application.WorkforceRepository;
 import com.opeshealth.workforce.domain.CameroonPayroll;
+import com.opeshealth.workforce.domain.Shifts.Shift;
+import com.opeshealth.workforce.domain.Shifts.ShiftStatus;
 import com.opeshealth.workforce.domain.Staff.*;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -161,5 +163,63 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
         if (periodMonth != null) { sql.append(" and period_month = ?"); args.add(periodMonth); }
         if (status != null) { sql.append(" and status = ?"); args.add(status.db()); }
         return page(sql, args, "generated_at", cursor, limit, JdbcWorkforceRepository::payslip, Payslip::id, Payslip::generatedAt);
+    }
+
+    @Override
+    public void ensureSequenceAtLeast(String t, String name, String scope, long nextValue) {
+        jdbc.update("insert into workforce.sequence_counter (tenant_id, name, scope, next_value) values (?,?,?,?) on conflict (tenant_id, name, scope) do update set next_value = greatest(workforce.sequence_counter.next_value, excluded.next_value)",
+                t, name, scope, nextValue);
+    }
+
+    @Override
+    public boolean employeeNumberTaken(String t, String number) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.staff_employee where tenant_id = ? and employee_number = ?)", Boolean.class, t, number));
+    }
+
+    @Override
+    public boolean payslipNumberTaken(String t, String number) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.payslip where tenant_id = ? and payslip_number = ?)", Boolean.class, t, number));
+    }
+
+    // ---- shifts ----------------------------------------------------------------------------------------------------------
+    private static final String SH = "id, facility_id, user_id, user_name, start_time, end_time, role, assigned_area, status, created_by_actor, created_at, version";
+
+    private static Shift shift(ResultSet rs, int n) throws SQLException {
+        return new Shift(rs.getString("id"), rs.getString("facility_id"), rs.getString("user_id"), rs.getString("user_name"), rs.getTimestamp("start_time").toInstant(), rs.getTimestamp("end_time").toInstant(), rs.getString("role"),
+                rs.getString("assigned_area"), ShiftStatus.fromDb(rs.getString("status")), rs.getString("created_by_actor"), rs.getTimestamp("created_at").toInstant(), rs.getLong("version"));
+    }
+
+    @Override
+    public void insertShift(String t, Shift s) {
+        jdbc.update("insert into workforce.shift (tenant_id, id, facility_id, user_id, user_name, start_time, end_time, role, assigned_area, status, created_by_actor, created_at, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, s.id(), s.facilityId(), s.userId(), s.userName(), ts(s.startTime()), ts(s.endTime()), s.role(), s.assignedArea(), s.status().db(), s.createdByActor(), ts(s.createdAt()), s.version());
+    }
+
+    @Override
+    public Optional<Shift> findShift(String t, String id, boolean forUpdate) {
+        return jdbc.query("select " + SH + " from workforce.shift where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), JdbcWorkforceRepository::shift, t, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean saveShift(String t, Shift before, Shift a) {
+        return jdbc.update("update workforce.shift set status = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?", a.status().db(), t, a.id(), before.version()) > 0;
+    }
+
+    @Override
+    public boolean overlappingShiftExists(String t, String userId, Instant start, Instant end) {
+        Integer n = jdbc.queryForObject("select count(*) from workforce.shift where tenant_id = ? and user_id = ? and status <> 'absent' and tstzrange(start_time, end_time) && tstzrange(?::timestamptz, ?::timestamptz)", Integer.class, t, userId, ts(start), ts(end));
+        return n != null && n > 0;
+    }
+
+    @Override
+    public Page<Shift> shifts(String t, String userId, ShiftStatus status, Instant from, Instant to, Set<String> facilityScope, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + SH + " from workforce.shift where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (userId != null) { sql.append(" and user_id = ?"); args.add(userId); }
+        if (status != null) { sql.append(" and status = ?"); args.add(status.db()); }
+        if (from != null) { sql.append(" and end_time > ?"); args.add(ts(from)); }
+        if (to != null) { sql.append(" and start_time < ?"); args.add(ts(to)); }
+        scope(sql, args, facilityScope);
+        return page(sql, args, "start_time", cursor, limit, JdbcWorkforceRepository::shift, Shift::id, Shift::startTime);
     }
 }

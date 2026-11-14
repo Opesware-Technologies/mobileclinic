@@ -178,6 +178,46 @@
         "eventType": "diagnostics.radiology_study.completed",
         "aggregateType": "radiology_study",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_order.ordered",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_order.specimen_updated",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_result.recorded",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_result.critical",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_order.cancelled",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.radiology_study.ordered",
+        "aggregateType": "radiology_study",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.radiology_study.completed",
+        "aggregateType": "radiology_study",
+        "schemaVersion": 1
       }
     ],
     "inpatient_acute": [
@@ -189,6 +229,11 @@
       {
         "eventType": "inpatient_acute.admission.discharged",
         "aggregateType": "admission",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
@@ -215,6 +260,11 @@
       {
         "eventType": "patient_engagement.notification.queued",
         "aggregateType": "notification",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
@@ -273,6 +323,46 @@
         "eventType": "revenue_cycle.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.invoice.issued",
+        "aggregateType": "invoice",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.payment.recorded",
+        "aggregateType": "payment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.convention.registered",
+        "aggregateType": "payer_convention",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.pec.issued",
+        "aggregateType": "letter_of_guarantee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.pec.consumed",
+        "aggregateType": "letter_of_guarantee",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.shift.opened",
+        "aggregateType": "cashier_shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.shift.closed",
+        "aggregateType": "cashier_shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.cash_migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "hospital_operations": [
@@ -305,19 +395,14 @@
         "eventType": "hospital_operations.booking.cancelled",
         "aggregateType": "booking",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "workforce": [
-      {
-        "eventType": "workforce.staff-shift.created",
-        "aggregateType": "staff-shift",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.staff-shift.updated",
-        "aggregateType": "staff-shift",
-        "schemaVersion": 1
-      },
       {
         "eventType": "workforce.employee.onboarded",
         "aggregateType": "staff_employee",
@@ -351,6 +436,11 @@
       {
         "eventType": "workforce.payslip.dipe_declared",
         "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
@@ -389,6 +479,11 @@
         "eventType": "governance.change_request.rolled_back",
         "aggregateType": "change_request",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "research_ctms": [
@@ -403,33 +498,48 @@
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.pipeline.created",
-        "aggregateType": "pipeline",
+        "eventType": "research_ctms.licence.created",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.pipeline.updated",
-        "aggregateType": "pipeline",
+        "eventType": "research_ctms.licence.updated",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.licensing-agreement.created",
-        "aggregateType": "licensing-agreement",
+        "eventType": "research_ctms.licence.signed",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.licensing-agreement.updated",
-        "aggregateType": "licensing-agreement",
+        "eventType": "research_ctms.licence.accrued",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.scrubbing-log.created",
-        "aggregateType": "scrubbing-log",
+        "eventType": "research_ctms.licence.cash_payout_recorded",
+        "aggregateType": "licensing_agreement",
         "schemaVersion": 1
       },
       {
-        "eventType": "research_ctms.scrubbing-log.updated",
-        "aggregateType": "scrubbing-log",
+        "eventType": "research_ctms.licence.in_kind_claimed",
+        "aggregateType": "licensing_agreement",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.scrubbing_log.recorded",
+        "aggregateType": "scrubbing_log",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.pipeline.saved",
+        "aggregateType": "deid_pipeline",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "research_ctms.pipeline.retired",
+        "aggregateType": "deid_pipeline",
         "schemaVersion": 1
       }
     ],

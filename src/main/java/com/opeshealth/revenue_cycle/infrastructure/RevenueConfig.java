@@ -56,4 +56,10 @@ public class RevenueConfig {
                                                                       RevenueEvents events, IdempotencyKeys idem, Clock clock) {
         return new com.opeshealth.revenue_cycle.application.CashService(tx, repo, dir, events, idem, clock);
     }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.CashMigrationService cashMigrationService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.CashRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir,
+            RevenueEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.CashMigrationService(tx, repo, dir, events, runs, clock);
+    }
 }

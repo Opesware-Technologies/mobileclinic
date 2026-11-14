@@ -3,6 +3,7 @@ package com.opeshealth.workforce.infrastructure;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.workforce.application.ShiftService;
 import com.opeshealth.workforce.application.StaffService;
 import com.opeshealth.workforce.application.WorkforceEvents;
 import com.opeshealth.workforce.application.WorkforceRepository;
@@ -21,7 +22,18 @@ public class WorkforceConfig {
     @Bean WorkforceRepository workforceRepository(JdbcTemplate jdbc) { return new JdbcWorkforceRepository(jdbc); }
     @Bean WorkforceEvents workforceEvents(JdbcTemplate jdbc) { return new OutboxWorkforceEvents(jdbc); }
 
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns migrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.workforce.application.WorkforceMigrationService workforceMigrationService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.workforce.application.WorkforceMigrationService(tx, repo, events, runs, clock);
+    }
+
     @Bean
     StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new StaffService(tx, repo, events, idem, clock); }
-}
 
+    @Bean
+    ShiftService shiftService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new ShiftService(tx, repo, events, idem, clock); }
+}

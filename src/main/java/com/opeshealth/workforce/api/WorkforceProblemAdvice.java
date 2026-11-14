@@ -16,7 +16,7 @@ public class WorkforceProblemAdvice {
         HttpStatus s = switch (e.kind()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case FORBIDDEN, FACILITY_FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case IDEMPOTENCY_CONFLICT, VERSION_CONFLICT -> HttpStatus.CONFLICT;
+            case IDEMPOTENCY_CONFLICT, VERSION_CONFLICT, SHIFT_OVERLAP -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
