@@ -2610,6 +2610,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runDiagnosticsMigration
+         * @description Admin only; flag api.diagnostics. Idempotent (existing ids skipped, never overwritten). Legacy accession and study numbers, status and timestamps are kept; a completed order must carry results, completion time and verifier or it is rejected; the numbering counters are raised past the imported numbers. CLINICAL-RISK: a completed legacy radiology study has no completion time, so completedAt = orderedAt is used and reported as a warning.
+         */
+        post: operations["runDiagnosticsMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runInpatientMigration
+         * @description Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.
+         */
+        post: operations["runInpatientMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -5174,6 +5214,40 @@ export interface components {
         StaffShiftPage: {
             items: components["schemas"]["StaffShift"][];
             nextCursor?: string | null;
+        };
+        DiagnosticsMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only labOrders and radiologyStudies are read, other keys are ignored */
+            data: {
+                labOrders?: Record<string, never>[];
+                radiologyStudies?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        InpatientMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only wards, beds, admissions and nursingNotes are read */
+            data: {
+                wards?: Record<string, never>[];
+                beds?: Record<string, never>[];
+                admissions?: Record<string, never>[];
+                nursingNotes?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
         };
         SyncChange: {
             opId: string;
@@ -10443,6 +10517,58 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runDiagnosticsMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagnosticsMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runInpatientMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InpatientMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

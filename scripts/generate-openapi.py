@@ -1113,6 +1113,26 @@ def typed_staff_shifts(paths, schemas):
         paths[base + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("StaffShift")), **bad, **forb, **nf, **err}}}
 
 
+def typed_migrations_5b(paths, schemas):
+    """Legacy-export importers (Pass 5B): diagnostics (lab orders, radiology) and inpatient_acute (wards, beds, admissions, nursing notes). Reuses the shared ReconciliationReport."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    def req(name, keys, desc):
+        schemas[name] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+            "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+            "data": {"type": "object", "description": desc, "additionalProperties": True, "properties": {k: arr({"type": "object"}, maxItems=10000) for k in keys}}}}
+    req("DiagnosticsMigrationRequest", ["labOrders", "radiologyStudies"], "The legacy offline state (exportJson()); only labOrders and radiologyStudies are read, other keys are ignored")
+    req("InpatientMigrationRequest", ["wards", "beds", "admissions", "nursingNotes"], "The legacy offline state; only wards, beds, admissions and nursingNotes are read")
+    def route(path, op, tag, prod, reqname, desc):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
+                                "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    route("/api/v1/diagnostics/migrations", "runDiagnosticsMigration", "diagnostics", "laboratory-radiology", "DiagnosticsMigrationRequest",
+          "Admin only; flag api.diagnostics. Idempotent (existing ids skipped, never overwritten). Legacy accession and study numbers, status and timestamps are kept; a completed order must carry results, completion time and verifier or it is rejected; the numbering counters are raised past the imported numbers. CLINICAL-RISK: a completed legacy radiology study has no completion time, so completedAt = orderedAt is used and reported as a warning.")
+    route("/api/v1/inpatient-acute/migrations", "runInpatientMigration", "inpatient_acute", "inpatient-care", "InpatientMigrationRequest",
+          "Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.")
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -1200,6 +1220,7 @@ def build():
     typed_migrations(paths, schemas)
     typed_research(paths, schemas)
     typed_staff_shifts(paths, schemas)
+    typed_migrations_5b(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -1295,13 +1316,17 @@ def build():
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
-    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle")]:
+    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),
         ("research_ctms.licence.signed", "licensing_agreement"), ("research_ctms.licence.accrued", "licensing_agreement"), ("research_ctms.licence.cash_payout_recorded", "licensing_agreement"),
         ("research_ctms.licence.in_kind_claimed", "licensing_agreement"), ("research_ctms.scrubbing_log.recorded", "scrubbing_log"), ("research_ctms.pipeline.saved", "deid_pipeline"), ("research_ctms.pipeline.retired", "deid_pipeline")]]
     events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
         ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
+    events["modules"]["diagnostics"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
+        ("diagnostics.lab_order.ordered", "lab_order"), ("diagnostics.lab_order.specimen_updated", "lab_order"), ("diagnostics.lab_result.recorded", "lab_order"),
+        ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
+        ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

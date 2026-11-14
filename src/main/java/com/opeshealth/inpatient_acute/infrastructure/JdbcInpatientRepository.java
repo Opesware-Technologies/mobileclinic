@@ -138,6 +138,19 @@ public class JdbcInpatientRepository implements InpatientRepository {
     }
 
     @Override
+    public void importAdmission(String t, Admission a) {
+        jdbc.update("insert into inpatient_acute.admission (tenant_id, id, facility_id, patient_id, patient_name, ward_id, bed_id, admitted_at, admitted_by, admitted_by_actor, provisional_diagnosis, status, "
+                        + "discharged_at, discharged_by_actor, summary, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, a.id(), a.facilityId(), a.patientId(), a.patientName(), a.wardId(), a.bedId(), ts(a.admittedAt()), a.admittedBy(), a.admittedByActor(), a.provisionalDiagnosis(), a.status().db(),
+                ts(a.dischargedAt()), a.dischargedByActor(), a.summary(), 1L);
+    }
+
+    @Override
+    public boolean bedLabelExists(String t, String wardId, String label) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from inpatient_acute.bed where tenant_id = ? and ward_id = ? and label = ?)", Boolean.class, t, wardId, label));
+    }
+
+    @Override
     public Optional<Admission> findAdmission(String t, String id, boolean forUpdate) {
         return jdbc.query("select " + ADM + " from inpatient_acute.admission where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), JdbcInpatientRepository::adm, t, id).stream().findFirst();
     }
