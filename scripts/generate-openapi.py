@@ -1227,6 +1227,45 @@ def typed_api_keys(paths, schemas):
         "responses": {**jok("200", "Page", ref("ApiUsagePage")), **bad, **forb, **err}}}
 
 
+def typed_roles(paths, schemas):
+    """Role and permission catalogue (module 87, D140-D144). Kernel (no flag). Admin login only, default deny; product 'platform' (no API-key access)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    schemas["RolePermissionState"] = {"type": "object", "required": ["code", "label", "allowed"], "properties": {"code": s_("string"), "label": s_("string"), "allowed": s_("boolean")}}
+    schemas["RoleView"] = {"type": "object", "required": ["roleKey", "name", "badge", "description", "permissions"], "properties": {"roleKey": s_("string"), "name": s_("string"), "badge": s_("string"),
+        "description": s_("string"), "permissions": arr(ref("RolePermissionState"))}}
+    schemas["RoleList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RoleView"))}}
+    schemas["RolePermissionChange"] = {"type": "object", "required": ["allowed"], "properties": {"allowed": s_("boolean"), "reason": nul("string", maxLength=500)}}
+    schemas["RoleAssignmentChange"] = {"type": "object", "required": ["subjectId", "roleKey"], "properties": {"subjectId": s_("string", maxLength=120), "roleKey": s_("string"), "reason": nul("string", maxLength=500)}}
+    schemas["RoleAssignments"] = {"type": "object", "required": ["subjectId", "roles"], "properties": {"subjectId": s_("string"), "roles": arr(s_("string"))}}
+    schemas["RoleAssignmentEvent"] = {"type": "object", "required": ["eventId", "subjectId", "roleKey", "action", "actorId", "occurredAt"], "properties": {"eventId": s_("string"), "subjectId": s_("string"), "roleKey": s_("string"),
+        "action": s_("string", enum=["grant", "revoke"]), "actorId": s_("string"), "reason": nul("string"), "occurredAt": s_("string", format="date-time")}}
+    schemas["RoleAssignmentEventList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RoleAssignmentEvent"))}}
+    schemas["RolePermissionEvent"] = {"type": "object", "required": ["eventId", "roleKey", "permissionCode", "allowed", "actorId", "occurredAt"], "properties": {"eventId": s_("string"), "roleKey": s_("string"),
+        "permissionCode": s_("string"), "allowed": s_("boolean"), "actorId": s_("string"), "reason": nul("string"), "occurredAt": s_("string", format="date-time")}}
+    schemas["RolePermissionEventList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RolePermissionEvent"))}}
+    P = {"$ref": "#/components/responses/Problem"}
+    bad, forb, nf, err = {"400": P}, {"403": P}, {"404": P}, {"default": P}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    adm = "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds."
+    base = "/api/v1/platform/roles"
+    lim = {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=200)}
+    paths[base] = {"get": {"tags": tag, "operationId": "listRoles", "x-opes-product": prod, "security": sec, "description": adm, "responses": {**jok("200", "Roles with permissions", ref("RoleList")), **forb, **err}}}
+    paths[base + "/{roleKey}/permissions/{code}"] = {"put": {"tags": tag, "operationId": "setRolePermission", "x-opes-product": prod, "security": sec, "description": adm + " Appends a permission-history event.",
+        "parameters": [{"name": "roleKey", "in": "path", "required": True, "schema": s_("string")}, {"name": "code", "in": "path", "required": True, "schema": s_("string")}], "requestBody": jbody("RolePermissionChange"),
+        "responses": {**jok("200", "Updated role", ref("RoleView")), **bad, **forb, **nf, **err}}}
+    paths[base + "/permission-history"] = {"get": {"tags": tag, "operationId": "listRolePermissionHistory", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [{"name": "roleKey", "in": "query", "schema": s_("string")}, lim],
+        "responses": {**jok("200", "Newest first", ref("RolePermissionEventList")), **forb, **err}}}
+    paths[base + "/assignments"] = {"get": {"tags": tag, "operationId": "getRoleAssignments", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [{"name": "subjectId", "in": "query", "required": True, "schema": s_("string")}],
+        "responses": {**jok("200", "Active roles", ref("RoleAssignments")), **bad, **forb, **err}}}
+    for op, name in (("grant", "grantRole"), ("revoke", "revokeRole")):
+        paths[base + "/assignments/" + op] = {"post": {"tags": tag, "operationId": name, "x-opes-product": prod, "security": sec, "description": adm + " Idempotent; appends an event only when the state changes. Never deletes.",
+            "requestBody": jbody("RoleAssignmentChange"), "responses": {**jok("200", "Active roles of the subject", ref("RoleAssignments")), **bad, **forb, **nf, **err}}}
+    paths[base + "/assignment-history"] = {"get": {"tags": tag, "operationId": "listRoleAssignmentHistory", "x-opes-product": prod, "security": sec, "description": adm,
+        "parameters": [{"name": "subjectId", "in": "query", "schema": s_("string")}, {"name": "roleKey", "in": "query", "schema": s_("string")}, lim], "responses": {**jok("200", "Newest first", ref("RoleAssignmentEventList")), **forb, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -1317,6 +1356,7 @@ def build():
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
     typed_api_keys(paths, schemas)
+    typed_roles(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

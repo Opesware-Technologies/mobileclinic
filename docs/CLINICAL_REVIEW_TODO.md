@@ -140,3 +140,6 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 7 part 1 API keys (PARTNER ACCESS + DATA-EXPOSURE RISK; no clinical rule)
 - No partner may receive a production key until the owner has decided: which roles a product scope maps to (`opes.api-keys.product-roles.*`, default none => keys are refused by role-gated services), the real plan quotas and rate limits, key lifetime and rotation overlap, and who approves a partner. See docs/API_PRODUCT_OWNER_INPUTS.md.
 - The per-call patient-consent check and the immutable partner audit are NOT implemented yet (plan 7.2). Until then keys must not be enabled for a tenant with real patient data.
+
+## Pass 6D role catalogue (ACCESS-CONTROL RISK; no clinical rule)
+- Placeholders needing owner sign-off: the escalation rule of D142 (hold the role or every permission it carries; admin only); `clinician` mapping to `senior_doctor` (nurse variant needs a claim); `research_officer`/`fhir_partner` have no matrix role. The `cashier`, `triage_nurse` and `pharmacist` roles carry few or no permissions in the TypeScript, so a module switched to real permissions would change who may act (docs/ROLE_MIGRATION_PLAN.md). Until the owner decides, modules keep the placeholder roles through the compatibility adapter.
