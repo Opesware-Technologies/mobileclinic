@@ -69,6 +69,8 @@ opes:
     # facilities and roles; a suspended user or a deprovisioned tenant is refused at once; no custom claim is needed.
     identity:
       claim-source: ${OPES_IDENTITY_CLAIM_SOURCE:token}     # token (signed claims, as before) | membership
+      # owner decision 2026-11-14: a suspended user may still deliver queued offline work (sync push only, with a warning); refuse = never
+      suspended-user-offline-sync: ${OPES_IDENTITY_SUSPENDED_OFFLINE_SYNC:accept}
       exchange:
         enabled: ${OPES_IDENTITY_EXCHANGE_ENABLED:false}    # option B (firebase mode only): short-lived backend bearer
         signing-secret: ${OPES_IDENTITY_EXCHANGE_SECRET:}   # secret manager only; required (>= 32 bytes) when the exchange is enabled

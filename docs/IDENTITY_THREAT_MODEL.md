@@ -104,7 +104,7 @@ Control ids (M..) are referenced by the tests in `IdentityTokenVerifierTest`, `I
 | Id | STRIDE | Threat | Control |
 |---|---|---|---|
 | M28 | S/R | Queued operations pushed under another user's token; shared tablets | The push is attributed to the user whose token is presented; the client must not merge queues across sign-ins; the queue is bound to the subject that created it and refused by the client otherwise |
-| M29 | E | A user disabled while the device was offline pushes on reconnect | Membership is checked at push time: the push is refused (403) and nothing is applied; the queue stays on the device for a supervisor (owner decision O-1 of the protocol) |
+| M29 | E | A user suspended while the device was offline pushes on reconnect | OWNER DECISION (D247 amended): the push IS accepted, with a warning, on `POST /api/v1/sync/push` only; every other route is 403; deprovisioned tenant, unknown subject and invalid token still refused; switch `suspended-user-offline-sync=refuse`. Accepted residual R10 |
 | M30 | T | Client clock used to defeat token expiry | Token validity uses the SERVER clock only; client timestamps are data, never authorisation |
 | M31 | I | Long-lived credential on a lost device | No device secret is introduced; the Firebase refresh token stays in Firebase's own storage; revocation = disable the membership (immediate, server side) plus Firebase session revocation by the owner (runbook) |
 
@@ -127,8 +127,8 @@ Control ids (M..) are referenced by the tests in `IdentityTokenVerifierTest`, `I
 | R7 | Login roles are still the placeholder roles (`admin`, `clinician`); per-facility roles do not exist | Blocker I3 / D144 are owner decisions | Decide I3; catalogue roles can already be assigned per subject |
 | R8 | Mode B and mode C adapters are unit-tested but never ran against a real Firebase project or Keycloak realm; mode A never verified a real Google-signed token | Hard limit: no live system, no real keys | A staging proof with a synthetic account is the exit criterion of I1 |
 | R9 | Rate limiting of failed authentications is not implemented | No shared store (Redis not built, S8) | Rely on the load balancer / Cloud Armor; revisit with S8 |
-| R10 | Offline: operations queued by a user who is later disabled are refused at push and stay on the device | Accepting them would let a revoked user write; discarding them may lose clinical data | Owner decision O-1 in `OFFLINE_AUTH_PROTOCOL.md` (supervisor re-submission) |
-| R11 | Suspended tenants (unpaid subscription) are NOT blocked by default, only deprovisioned ones | Locking a clinic out of patient records is a clinical-risk decision that was not invented here | Owner sets `opes.security.identity.blocked-tenant-statuses` |
+| R10 | A suspended user can keep writing through sync push: the server cannot tell when a record was created on the device, and no time limit was decided | Owner decision of 2026-11-14: queued offline work must not be lost | Accepted by the owner. To tighten later: set the switch to `refuse`, add a grace period after suspension, or route such records to the review queue |
+| R11 | Suspended tenants (unpaid subscription) are not blocked, only deprovisioned ones | OWNER DECISION of 2026-11-14: staff keep working and are warned; nothing is deleted | Decided. The warning is in `identity/me`; no screen shows it yet |
 
 ## 2.5 Findings on the merged part 1 (F1 fixed by the coordinator in #116, D236; F2-F4 fixed here at the coordinator's request)
 | # | Finding | Effect | Suggested owner/coordinator action |

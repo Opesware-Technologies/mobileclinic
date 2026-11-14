@@ -30,11 +30,13 @@ public final class IdentityBridgeFactory {
             throw new IllegalStateException("opes.security.identity.claim-source must be token or membership (got '" + p.claimSource() + "')");
         if (p.exchangeEnabled() && !firebaseMode)
             throw new IllegalStateException("opes.security.identity.exchange.enabled needs opes.security.mode=firebase (the exchange verifies Firebase ID tokens)");
+        if (!Set.of("accept", "refuse").contains(p.suspendedUserOfflineSync()))
+            throw new IllegalStateException("opes.security.identity.suspended-user-offline-sync must be accept or refuse (got '" + p.suspendedUserOfflineSync() + "')");
         policy(p); // validates blocked statuses and grantable roles
     }
 
     public static IdentityPolicy policy(IdentityProperties p) {
-        return new IdentityPolicy(set(p.blockedTenantStatuses()), p.platformAdminTenantId(), set(p.grantableRoles()));
+        return new IdentityPolicy(set(p.blockedTenantStatuses()), p.platformAdminTenantId(), set(p.grantableRoles()), "accept".equals(p.suspendedUserOfflineSync()));
     }
 
     public static FirebaseTokenVerifier firebaseVerifier(String projectId, String jwksUri, IdentityProperties p, JwksFetcher fetcher, Clock clock) {

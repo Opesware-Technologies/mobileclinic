@@ -7469,6 +7469,10 @@ export interface components {
             facilityIds: string[];
             mfaVerified: boolean;
             permissions: string[];
+            /** @description Subscription status of the caller's organisation; null when it has no control-plane record */
+            tenantStatus?: string | null;
+            /** @description Conditions the user must be told about. tenant_suspended: the organisation's subscription is suspended; work continues and nothing is deleted */
+            warnings?: "tenant_suspended"[];
         };
         MembershipLoginRoles: {
             subjectId: string;

@@ -25486,6 +25486,23 @@
             "items": {
               "type": "string"
             }
+          },
+          "tenantStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Subscription status of the caller's organisation; null when it has no control-plane record"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "tenant_suspended"
+              ]
+            },
+            "description": "Conditions the user must be told about. tenant_suspended: the organisation's subscription is suspended; work continues and nothing is deleted"
           }
         }
       },

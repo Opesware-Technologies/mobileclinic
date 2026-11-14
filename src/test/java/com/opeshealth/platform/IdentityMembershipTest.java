@@ -145,6 +145,13 @@ class IdentityMembershipTest {
         return roles.isEmpty() ? 1 : loginRoles.set(admin(tenant), subject, roles, 1L, "test").version();
     }
 
+    /** A fresh active clinician of tenant 1 (no control-plane record). */
+    private static String member1() {
+        String u = uid();
+        member("ten_i1", u, Set.of("clinician"), Set.of("fac_a1"));
+        return u;
+    }
+
     private static String bearer(String subject) { return "Bearer " + token(google, subject, clock.instant(), null); }
 
     /** Owner-role SQL inside ONE transaction bound to a tenant (FORCE RLS applies to the owner too; the setting must not outlive the transaction). */
@@ -241,7 +248,13 @@ class IdentityMembershipTest {
         assertThat(bridge.authenticate(token(google, u, clock.instant(), null)).tenantId()).isEqualTo("ten_i3");
         // suspended: allowed by default (owner decision), blocked when the owner configures it
         owner.update("update platform.cp_subscriptions set status = 'suspended' where tenant_id = 'ten_i3'");
-        assertThat(bridge.authenticate(token(google, u, clock.instant(), null)).tenantId()).isEqualTo("ten_i3");
+        TenantContext inSuspendedClinic = bridge.authenticate(token(google, u, clock.instant(), null));
+        assertThat(inSuspendedClinic.tenantId()).isEqualTo("ten_i3");
+        // owner decision: staff of a suspended clinic keep working and are WARNED; nothing is deleted
+        var me = loginRoles.me(inSuspendedClinic);
+        assertThat(me.tenantStatus()).isEqualTo("suspended");
+        assertThat(me.warnings()).containsExactly("tenant_suspended");
+        assertThat(loginRoles.me(bridge.authenticate(token(google, member1(), clock.instant(), null))).warnings()).as("a clinic in good standing: no warning").isEmpty();
         IdentityBridge strict = IdentityBridgeFactory.firebaseMembership(verifier, repo, new IdentityPolicy(Set.of("deprovisioned", "suspended"), null, null));
         refused(() -> strict.authenticate(token(google, u, clock.instant(), null)), Reason.TENANT_BLOCKED);
         owner.update("update platform.cp_subscriptions set status = 'deprovisioned' where tenant_id = 'ten_i3'");
@@ -561,6 +574,76 @@ class IdentityMembershipTest {
             assertThat(ApiProducts.productFor(p)).as(p).isEmpty();
     }
 
+    // ---- owner decision 2026-11-14: queued offline work of a suspended user is accepted, at sync push only ------------------------------
+
+    @org.springframework.web.bind.annotation.RestController
+    static class SyncProbe {
+        @org.springframework.web.bind.annotation.RequestMapping("/api/v1/sync/**")
+        Map<String, Object> any() {
+            TenantContext c = TenantContextHolder.require();
+            return Map.of("tenant", c.tenantId(), "actor", c.actorId(), "roles", List.copyOf(c.roles()));
+        }
+    }
+
+    private static MockMvc syncMvc(IdentityPolicy policy) {
+        return MockMvcBuilders.standaloneSetup(new SyncProbe(), new IdentityController(loginRoles)).setControllerAdvice(new IdentityProblemAdvice())
+                .addFilters(new IdentityBridgeAuthenticationFilter(IdentityBridgeFactory.firebaseMembership(verifier, repo, policy))).build();
+    }
+
+    @Test
+    void suspendedUserCanDeliverQueuedOfflineWorkAndNothingElse() throws Exception {
+        MockMvc sync = syncMvc(IdentityPolicy.defaults());
+        String u = uid();
+        long v = member("ten_i1", u, Set.of("clinician"), Set.of("fac_a1"));
+        String push = IdentityBridgeAuthenticationFilter.OFFLINE_PUSH_PATH, warn = IdentityBridgeAuthenticationFilter.ACCOUNT_STATUS_HEADER;
+        // active: no warning
+        sync.perform(post(push).header("Authorization", bearer(u))).andExpect(status().isOk()).andExpect(header().doesNotExist(warn));
+        memberships.suspend(admin("ten_i1"), u, v, "left the clinic while a tablet was in the field");
+        // suspended: the queued work is accepted under the user's own identity and tenant, and the device is told
+        sync.perform(post(push).header("Authorization", bearer(u)).header("X-Tenant-Id", "ten_i2")).andExpect(status().isOk()).andExpect(header().string(warn, "suspended"))
+                .andExpect(jsonPath("$.tenant").value("ten_i1")).andExpect(jsonPath("$.actor").value(u));
+        // ... and NOTHING else: no pull, no other method, no look-alike path, no other API
+        sync.perform(get("/api/v1/sync/pull").header("Authorization", bearer(u))).andExpect(status().isForbidden()).andExpect(header().doesNotExist(warn));
+        sync.perform(put(push).header("Authorization", bearer(u))).andExpect(status().isForbidden());
+        sync.perform(get(push).header("Authorization", bearer(u))).andExpect(status().isForbidden());
+        for (String path : List.of(push + "/", push + "/extra", push + "x", push + ";a=b", "/api/v1/sync/push/../pull", "/api/v1/sync", "/API/V1/SYNC/PUSH"))
+            sync.perform(post(path).header("Authorization", bearer(u))).andExpect(status().isForbidden());
+        sync.perform(get("/api/v1/platform/identity/me").header("Authorization", bearer(u))).andExpect(status().isForbidden());
+        // the account is kept, never deleted: reactivation restores everything
+        assertThat(memberships.get(admin("ten_i1"), u).status()).isEqualTo("suspended");
+        memberships.reactivate(admin("ten_i1"), u, v + 1, "back");
+        sync.perform(get("/api/v1/sync/pull").header("Authorization", bearer(u))).andExpect(status().isOk());
+        sync.perform(post(push).header("Authorization", bearer(u))).andExpect(status().isOk()).andExpect(header().doesNotExist(warn));
+    }
+
+    @Test
+    void offlinePushExceptionCoversOnlySuspendedMembersOfLiveTenants() throws Exception {
+        MockMvc sync = syncMvc(IdentityPolicy.defaults());
+        String push = IdentityBridgeAuthenticationFilter.OFFLINE_PUSH_PATH;
+        // no membership at all, or a bad token: unchanged
+        sync.perform(post(push).header("Authorization", bearer(uid()))).andExpect(status().isForbidden());
+        sync.perform(post(push).header("Authorization", "Bearer garbage")).andExpect(status().isUnauthorized());
+        // no bearer: no context is invented (in the real chain this is a 401, see IdentitySecurityChainTest)
+        assertThatThrownBy(() -> sync.perform(post(push))).hasRootCauseInstanceOf(com.opeshealth.platform.application.TenantContextMissingException.class);
+        String u = uid();
+        long v = member("ten_i4", u, Set.of("clinician"), Set.of());
+        memberships.suspend(admin("ten_i4"), u, v, "x");
+        String expired = "Bearer " + token(google, u, clock.instant().minusSeconds(7200), null);
+        sync.perform(post(push).header("Authorization", expired)).andExpect(status().isUnauthorized());
+        sync.perform(post(push).header("Authorization", "Bearer " + token(google, u, clock.instant(), b -> b.claim("tenant_id", "ten_i2")))).andExpect(status().isForbidden());
+        sync.perform(post(push).header("Authorization", bearer(u))).andExpect(status().isOk());
+        // a deprovisioned tenant stays closed, also for this route
+        owner.update("insert into platform.cp_subscriptions (tenant_id, plan_id, status, monthly_fee_xaf, billing_cycle, updated_at, updated_by) "
+                + "select 'ten_i4', (select plan_id from platform.cp_plans limit 1), 'deprovisioned', 0, 'monthly', now(), 'test'");
+        sync.perform(post(push).header("Authorization", bearer(u))).andExpect(status().isForbidden());
+        // the owner can switch the exception off: then a suspended user is refused everywhere
+        String w = uid();
+        long vw = member("ten_i1", w, Set.of("clinician"), Set.of());
+        memberships.suspend(admin("ten_i1"), w, vw, "x");
+        syncMvc(new IdentityPolicy(null, null, null, false)).perform(post(push).header("Authorization", bearer(w))).andExpect(status().isForbidden());
+        sync.perform(post(push).header("Authorization", bearer(w))).andExpect(status().isOk());
+    }
+
     // ---- option B: exchange ---------------------------------------------------------------------------------------------------------------
 
     @Test
@@ -589,9 +672,17 @@ class IdentityMembershipTest {
         refused(() -> b.authenticate(access), Reason.STALE_MEMBERSHIP);
         String access2 = exchange.exchange(token(google, u, clock.instant(), null)).token();
         assertThat(b.authenticate(access2).allowedFacilityIds()).containsExactlyInAnyOrder("fac_a1", "fac_a2");
-        // suspension kills the backend token at once and blocks a new exchange
+        // suspension kills the backend token at once (the version moved)
         memberships.suspend(admin("ten_i1"), u, v + 1, "left");
         assertThatThrownBy(() -> b.authenticate(access2)).isInstanceOf(IdentityException.class);
-        refused(() -> exchange.exchange(token(google, u, clock.instant(), null)), Reason.USER_INACTIVE);
+        // owner decision: a suspended user can still obtain a bearer, but it opens the offline push route and nothing else
+        String access3 = exchange.exchange(token(google, u, clock.instant(), null)).token();
+        refused(() -> b.authenticate(access3), Reason.USER_INACTIVE);
+        assertThat(b.authenticateForOfflinePush(access3).actorId()).isEqualTo(u);
+        // with the switch on "refuse" the exchange itself is refused
+        IdentityPolicy refuse = new IdentityPolicy(null, null, null, false);
+        TokenExchangeService strict = new TokenExchangeService(verifier, new MembershipClaimMapper(repo, refuse), tokens);
+        refused(() -> strict.exchange(token(google, u, clock.instant(), null)), Reason.USER_INACTIVE);
+        refused(() -> IdentityBridgeFactory.exchange(tokens, repo, refuse).authenticateForOfflinePush(access3), Reason.USER_INACTIVE);
     }
 }

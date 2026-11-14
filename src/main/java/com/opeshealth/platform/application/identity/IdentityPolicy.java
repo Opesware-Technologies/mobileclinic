@@ -10,8 +10,14 @@ import java.util.Set;
  * @param blockedTenantStatuses control-plane statuses whose users are refused (default: deprovisioned only)
  * @param platformAdminTenantId the platform operator's tenant; restricts platform_admin to it (membership: null = nobody; signed claims: null = unrestricted, D200)
  * @param grantableRoles        login roles a tenant admin may hand out through the membership endpoints
+ * @param acceptSuspendedOfflineSync whether a SUSPENDED user may still push queued offline work (sync push only, nothing else)
  */
-public record IdentityPolicy(Set<String> blockedTenantStatuses, String platformAdminTenantId, Set<String> grantableRoles) {
+public record IdentityPolicy(Set<String> blockedTenantStatuses, String platformAdminTenantId, Set<String> grantableRoles, boolean acceptSuspendedOfflineSync) {
+    /** Owner decision of 2026-11-14 (D247 amended): the queued offline work of a suspended user is accepted at sync push. */
+    public IdentityPolicy(Set<String> blockedTenantStatuses, String platformAdminTenantId, Set<String> grantableRoles) {
+        this(blockedTenantStatuses, platformAdminTenantId, grantableRoles, true);
+    }
+
     public static final String PLATFORM_ADMIN = "platform_admin";
     public static final Set<String> DEFAULT_BLOCKED = Set.of("deprovisioned");
     public static final Set<String> DEFAULT_GRANTABLE = Set.of("admin", "clinician");
