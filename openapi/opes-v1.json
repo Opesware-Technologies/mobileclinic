@@ -9697,6 +9697,240 @@
         "summary": "runInpatientMigration"
       }
     },
+    "/api/v1/specialties/migrations": {
+      "post": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "runSpecialtiesMigration",
+        "x-opes-product": "specialty-programs",
+        "description": "Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Pregnancy and HIV/ART enrolments keep their ids; patients resolve through patient_access only and must belong to facilityId. HIV values are never echoed: a rejection reason names the field only. enrolledAt is the import time (the legacy records have none).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecialtiesMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runSpecialtiesMigration"
+      }
+    },
+    "/api/v1/public-health/migrations": {
+      "post": {
+        "tags": [
+          "public_health"
+        ],
+        "operationId": "runPublicHealthMigration",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin only; flag api.public_health. Idempotent (existing ids skipped, never overwritten). Alerts keep their ids and publishedDate (publishedAt = that date 00:00 UTC) and are scoped to facilityId.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicHealthMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runPublicHealthMigration"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-migrations": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "runTariffLedgerMigration",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only; flag api.revenue_cycle. Idempotent (existing ids skipped, never overwritten). Journal entries are checked and rejected, never fixed: whole positive XAF, distinct debit/credit accounts, tariff-update amounts recomputed as |new - old|. Legacy voucher numbers are kept when valid and unique; the voucher counter is raised past them.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffLedgerMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runTariffLedgerMigration"
+      }
+    },
+    "/api/v1/governance/migrations/form-submissions": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "runFormSubmissionMigration",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormSubmissionMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runFormSubmissionMigration"
+      }
+    },
+    "/api/v1/patient-engagement/migrations/chat-messages": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "runChatMigration",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runChatMigration"
+      }
+    },
+    "/api/v1/workforce/migrations/staff-shifts": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "runShiftMigration",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only; flag api.workforce. Idempotent. endTime must be after startTime; a shift overlapping another non-absent shift of the same person (in the database or earlier in the same file) is rejected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runShiftMigration"
+      }
+    },
     "/api/v1/platform/api-clients": {
       "get": {
         "tags": [
@@ -11143,6 +11377,223 @@
           }
         },
         "summary": "runEngagementMigration"
+      }
+    },
+    "/api/v1/patient-access/duplicate-candidates": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listDuplicateCandidates",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Read only. admin|clinician. Only pairs where BOTH patients are inside the caller's facility scope; unarchived patients only.",
+        "responses": {
+          "200": {
+            "description": "Page of candidate pairs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateCandidatePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDuplicateCandidates"
+      }
+    },
+    "/api/v1/patient-access/merge-requests": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listMergeRequests",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_review",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequestPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMergeRequests"
+      },
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "requestPatientMerge",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequestInput"
+              }
+            }
+          }
+        },
+        "description": "Records a pending_review request for a matching pair (re-verified server-side). No data is merged. Idempotent by Idempotency-Key; one request per pair.",
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestPatientMerge"
+      }
+    },
+    "/api/v1/patient-access/merge-requests/{id}": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getMergeRequest",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMergeRequest"
+      }
+    },
+    "/api/v1/patient-access/merge-requests/{id}/decision": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "decideMergeRequest",
+        "x-opes-product": "patient-health-id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeDecisionInput"
+              }
+            }
+          }
+        },
+        "description": "Admin only; never the requester (separation of duties). Records the decision; merge execution is an owner decision and is not implemented.",
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decideMergeRequest"
       }
     },
     "/api/v1/platform/control-plane/tenants": {
@@ -21427,6 +21878,212 @@
           }
         }
       },
+      "SpecialtiesMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state (exportJson()); only pregnancyRecords and hivRecords are read, other keys are ignored",
+            "additionalProperties": true,
+            "properties": {
+              "pregnancyRecords": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "hivRecords": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "PublicHealthMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only alerts are read",
+            "additionalProperties": true,
+            "properties": {
+              "alerts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "TariffLedgerMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only tariffPrices and accountingJournal are read. Money must be whole XAF",
+            "additionalProperties": true,
+            "properties": {
+              "tariffPrices": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "accountingJournal": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "FormSubmissionMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state (exportJson()); only formSubmissions is read, other keys are ignored",
+            "additionalProperties": true,
+            "properties": {
+              "formSubmissions": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "ChatMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only chatMessages is read",
+            "additionalProperties": true,
+            "properties": {
+              "chatMessages": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "ShiftMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only staffShifts is read",
+            "additionalProperties": true,
+            "properties": {
+              "staffShifts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
       "ApiClientRequest": {
         "type": "object",
         "required": [
@@ -22490,6 +23147,212 @@
           "facilityId": {
             "type": "string",
             "description": "Facility the exported browser data belongs to"
+          }
+        }
+      },
+      "DuplicateSide": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "clinicNumber",
+          "fullName"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clinicNumber": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        }
+      },
+      "DuplicateCandidate": {
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "matchedFields"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "b": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "matchedFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "nationalHealthId",
+                "phone"
+              ]
+            },
+            "description": "Exact-equality rule ported from offlineSqlEngine.importMpiPatientToLocal; no score, no threshold"
+          }
+        }
+      },
+      "DuplicateCandidatePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateCandidate"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MergeRequestInput": {
+        "type": "object",
+        "required": [
+          "patientIdA",
+          "patientIdB",
+          "reason"
+        ],
+        "properties": {
+          "patientIdA": {
+            "type": "string"
+          },
+          "patientIdB": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "MergeDecisionInput": {
+        "type": "object",
+        "required": [
+          "decision",
+          "note"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "MergeRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "a",
+          "b",
+          "matchedFields",
+          "reason",
+          "requestedBy",
+          "requestedAt",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "a": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "b": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "matchedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_review",
+              "approved",
+              "rejected"
+            ],
+            "description": "A decision is a record only: no patient data is merged or moved"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MergeRequestPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeRequest"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

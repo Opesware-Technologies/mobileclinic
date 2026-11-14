@@ -1176,6 +1176,63 @@ def typed_migrations_5b(paths, schemas):
           "Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.")
 
 
+def typed_migrations_6e(paths, schemas):
+    """Legacy-export importers (Pass 6E, D161/D162): specialties (pregnancy and HIV/ART programme records) and public_health (alerts). Reuses the shared ReconciliationReport."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    def req(name, keys, desc):
+        schemas[name] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+            "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+            "data": {"type": "object", "description": desc, "additionalProperties": True, "properties": {k: arr({"type": "object"}, maxItems=10000) for k in keys}}}}
+    req("SpecialtiesMigrationRequest", ["pregnancyRecords", "hivRecords"], "The legacy offline state (exportJson()); only pregnancyRecords and hivRecords are read, other keys are ignored")
+    req("PublicHealthMigrationRequest", ["alerts"], "The legacy offline state; only alerts are read")
+    def route(path, op, tag, prod, reqname, desc):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
+                                "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    route("/api/v1/specialties/migrations", "runSpecialtiesMigration", "specialties", "specialty-programs", "SpecialtiesMigrationRequest",
+          "Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Pregnancy and HIV/ART enrolments keep their ids; patients resolve through patient_access only and must belong to facilityId. HIV values are never echoed: a rejection reason names the field only. enrolledAt is the import time (the legacy records have none).")
+    route("/api/v1/public-health/migrations", "runPublicHealthMigration", "public_health", "public-health-surveillance", "PublicHealthMigrationRequest",
+          "Admin only; flag api.public_health. Idempotent (existing ids skipped, never overwritten). Alerts keep their ids and publishedDate (publishedAt = that date 00:00 UTC) and are scoped to facilityId.")
+
+
+def typed_migrations_6e_admin(paths, schemas):
+    """Legacy-export importers (Pass 6E): governance (sealed form submissions), patient_engagement (staff chat), workforce (staff shifts). Reuses the shared ReconciliationReport."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    def req(name, keys, desc):
+        schemas[name] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+            "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+            "data": {"type": "object", "description": desc, "additionalProperties": True, "properties": {k: arr({"type": "object"}, maxItems=10000) for k in keys}}}}
+    req("FormSubmissionMigrationRequest", ["formSubmissions"], "The legacy offline state (exportJson()); only formSubmissions is read, other keys are ignored")
+    req("ChatMigrationRequest", ["chatMessages"], "The legacy offline state; only chatMessages is read")
+    req("ShiftMigrationRequest", ["staffShifts"], "The legacy offline state; only staffShifts is read")
+    def route(path, op, tag, prod, reqname, desc):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
+                                "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    route("/api/v1/governance/migrations/form-submissions", "runFormSubmissionMigration", "governance", "platform-governance", "FormSubmissionMigrationRequest",
+          "Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.")
+    route("/api/v1/patient-engagement/migrations/chat-messages", "runChatMigration", "patient_engagement", "patient-messaging", "ChatMigrationRequest",
+          "Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.")
+    route("/api/v1/workforce/migrations/staff-shifts", "runShiftMigration", "workforce", "hr-payroll", "ShiftMigrationRequest",
+          "Admin only; flag api.workforce. Idempotent. endTime must be after startTime; a shift overlapping another non-absent shift of the same person (in the database or earlier in the same file) is rejected.")
+
+
+def typed_migrations_6e_tariff(paths, schemas):
+    """Legacy-export importer (Pass 6E, D166-D167): revenue_cycle tariff price list and append-only accounting journal. Reuses the shared ReconciliationReport."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    schemas["TariffLedgerMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+        "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+        "data": {"type": "object", "description": "The legacy offline state; only tariffPrices and accountingJournal are read. Money must be whole XAF", "additionalProperties": True,
+                 "properties": {k: arr({"type": "object"}, maxItems=10000) for k in ["tariffPrices", "accountingJournal"]}}}}
+    paths["/api/v1/revenue-cycle/tariff-migrations"] = {"post": {"tags": ["revenue_cycle"], "operationId": "runTariffLedgerMigration", "x-opes-product": "billing-payments",
+        "description": "Admin only; flag api.revenue_cycle. Idempotent (existing ids skipped, never overwritten). Journal entries are checked and rejected, never fixed: whole positive XAF, distinct debit/credit accounts, tariff-update amounts recomputed as |new - old|. Legacy voucher numbers are kept when valid and unique; the voucher counter is raised past them.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("TariffLedgerMigrationRequest")}}},
+        "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, "default": {"$ref": "#/components/responses/Problem"}}}}
+
+
 def typed_remote_consults(paths, schemas):
     """Typed remote (tele) consultations (Pass 5D, D80). Flag api.outpatient_clinical (default OFF). Status vocabulary and 'any status may follow any other' are exactly the TypeScript behaviour; no routing rules."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1394,6 +1451,46 @@ def typed_migrations_5c(paths, schemas):
     route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-messaging", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
 
 
+def typed_mpi_duplicates(paths, schemas):
+    """Duplicate detection (read only) and merge-REQUEST records, patient_access (D180-D184). Nothing merges or moves data."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["patient_access"], "patient-health-id"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    schemas["DuplicateSide"] = {"type": "object", "required": ["patientId", "clinicNumber", "fullName"], "properties": {
+        "patientId": s_("string"), "facilityId": nul("string"), "clinicNumber": s_("string"), "fullName": s_("string")}}
+    schemas["DuplicateCandidate"] = {"type": "object", "required": ["a", "b", "matchedFields"], "properties": {
+        "a": ref("DuplicateSide"), "b": ref("DuplicateSide"),
+        "matchedFields": {"type": "array", "items": s_("string", enum=["nationalHealthId", "phone"]), "description": "Exact-equality rule ported from offlineSqlEngine.importMpiPatientToLocal; no score, no threshold"}}}
+    schemas["DuplicateCandidatePage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("DuplicateCandidate")}, "nextCursor": nul("string")}}
+    schemas["MergeRequestInput"] = {"type": "object", "required": ["patientIdA", "patientIdB", "reason"], "properties": {
+        "patientIdA": s_("string"), "patientIdB": s_("string"), "reason": s_("string", maxLength=500)}}
+    schemas["MergeDecisionInput"] = {"type": "object", "required": ["decision", "note"], "properties": {"decision": s_("string", enum=["approved", "rejected"]), "note": s_("string", maxLength=500)}}
+    schemas["MergeRequest"] = {"type": "object", "required": ["id", "a", "b", "matchedFields", "reason", "requestedBy", "requestedAt", "status"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "a": ref("DuplicateSide"), "b": ref("DuplicateSide"), "matchedFields": {"type": "array", "items": s_("string")},
+        "reason": s_("string"), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"),
+        "status": s_("string", enum=["pending_review", "approved", "rejected"], description="A decision is a record only: no patient data is merged or moved"),
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string")}}
+    schemas["MergeRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("MergeRequest")}, "nextCursor": nul("string")}}
+    cur, lim = {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}
+    idpath = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    base = "/api/v1/patient-access"
+    paths[base + "/duplicate-candidates"] = {"get": {"tags": tag, "operationId": "listDuplicateCandidates", "x-opes-product": prod, "parameters": [cur, lim],
+        "description": "Read only. admin|clinician. Only pairs where BOTH patients are inside the caller's facility scope; unarchived patients only.",
+        "responses": {**jok("200", "Page of candidate pairs", ref("DuplicateCandidatePage")), "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests"] = {
+        "get": {"tags": tag, "operationId": "listMergeRequests", "x-opes-product": prod, "parameters": [
+            {"name": "status", "in": "query", "schema": s_("string", enum=["pending_review", "approved", "rejected"])}, cur, lim],
+                "responses": {**jok("200", "Page", ref("MergeRequestPage")), **err}},
+        "post": {"tags": tag, "operationId": "requestPatientMerge", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("MergeRequestInput"),
+                 "description": "Records a pending_review request for a matching pair (re-verified server-side). No data is merged. Idempotent by Idempotency-Key; one request per pair.",
+                 "responses": {**jok("201", "Recorded", ref("MergeRequest")), "400": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests/{id}"] = {"get": {"tags": tag, "operationId": "getMergeRequest", "x-opes-product": prod, "parameters": [idpath],
+        "responses": {**jok("200", "OK", ref("MergeRequest")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/merge-requests/{id}/decision"] = {"post": {"tags": tag, "operationId": "decideMergeRequest", "x-opes-product": prod, "parameters": [idpath], "requestBody": jbody("MergeDecisionInput"),
+        "description": "Admin only; never the requester (separation of duties). Records the decision; merge execution is an owner decision and is not implemented.",
+        "responses": {**jok("200", "Decided", ref("MergeRequest")), "400": {"$ref": "#/components/responses/Problem"}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
 def typed_control_plane(paths, schemas):
     """Platform control plane (module 85, D130-D134): tenants, subscriptions, provisioning, time-boxed impersonation. Product 'platform' (no API key access).
     Tenant flag api.platform_admin (default OFF => 404) on the caller's tenant, then the platform_admin role (placeholder)."""
@@ -1544,10 +1641,14 @@ def build():
     typed_staff_shifts(paths, schemas)
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
+    typed_migrations_6e(paths, schemas)
+    typed_migrations_6e_tariff(paths, schemas)
+    typed_migrations_6e_admin(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
+    typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
@@ -1629,7 +1730,8 @@ def build():
         {"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
             ("patient_access.patient.registered", "patient"), ("patient_access.patient.updated", "patient"), ("patient_access.patient.archived", "patient"),
             ("patient_access.patient.clinic_number_changed", "patient"), ("patient_access.migration.completed", "migration"), ("patient_access.numbering.updated", "numbering"),
-            ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy")]]
+            ("patient_access.insurance_policy.enrolled", "insurance_policy"), ("patient_access.insurance_policy.verified", "insurance_policy"),
+            ("patient_access.merge_request.created", "merge_request"), ("patient_access.merge_request.decided", "merge_request")]]
     events["modules"]["outpatient_clinical"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
         ("outpatient_clinical.preconsult.recorded", "preconsult"), ("outpatient_clinical.encounter.recorded", "encounter"), ("outpatient_clinical.follow_up.created", "follow_up"),
         ("outpatient_clinical.follow_up.status_changed", "follow_up")]]
@@ -1648,7 +1750,7 @@ def build():
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
-    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute")]:
+    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute"), ("specialties", "specialties"), ("public_health", "public_health")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),
         ("research_ctms.licence.signed", "licensing_agreement"), ("research_ctms.licence.accrued", "licensing_agreement"), ("research_ctms.licence.cash_payout_recorded", "licensing_agreement"),

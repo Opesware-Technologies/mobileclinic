@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ProgramsContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {PregnancyRecordsController.class, HivProgramRecordsController.class, PublicHealthAlertsController.class}) {
+        for (Class<?> c : new Class<?>[] {PregnancyRecordsController.class, HivProgramRecordsController.class, PublicHealthAlertsController.class, com.opeshealth.specialties.api.MigrationController.class, com.opeshealth.public_health.api.MigrationController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -46,7 +46,7 @@ class ProgramsContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(9);
+        assertThat(declared).hasSize(11);   // 9 + specialties and public-health migrations
         for (String create : new String[] {"/api/v1/specialties/pregnancy-records", "/api/v1/specialties/hiv-program-records", "/api/v1/public-health/public-health-alerts"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

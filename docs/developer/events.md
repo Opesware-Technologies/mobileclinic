@@ -85,6 +85,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.appointment.updated` | appointment | 1 |
 | `patient_access.insurance_policy.enrolled` | insurance_policy | 1 |
 | `patient_access.insurance_policy.verified` | insurance_policy | 1 |
+| `patient_access.merge_request.created` | merge_request | 1 |
+| `patient_access.merge_request.decided` | merge_request | 1 |
 | `patient_access.migration.completed` | migration | 1 |
 | `patient_access.numbering.updated` | numbering | 1 |
 | `patient_access.patient.archived` | patient | 1 |
@@ -110,6 +112,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `public_health.alert.published` | alert | 1 |
+| `public_health.migration.completed` | migration_run | 1 |
 
 ## research_ctms
 
@@ -151,6 +154,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `specialties.hiv_program.enrolled` | hiv_program_record | 1 |
+| `specialties.migration.completed` | migration_run | 1 |
 | `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
 
 ## workforce

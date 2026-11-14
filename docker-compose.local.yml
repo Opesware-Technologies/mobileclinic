@@ -1,0 +1,81 @@
+# LOCAL DEVELOPMENT ONLY. Every credential below is a SYNTHETIC placeholder that only works against this throw-away container.
+# Never reuse any of these values anywhere else; never point this stack at real data. No real patient or staff data, ever.
+#
+#   docker compose -f docker-compose.local.yml up --build
+#
+# Flow: db (Postgres) -> migrate (Flyway as the OWNER role, per-module folders in version order) -> roles (login role joins opes_app) -> app.
+# The app connects as a NON-owner login role that is a member of opes_app (NOBYPASSRLS), exactly like production.
+# The local app has NO Keycloak: it is started with the permit-all legacy security mode and demo environment so it can be poked at with curl.
+# That is why this file is not a production template (scripts/preflight-check.sh rejects it by design).
+name: opes-local
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: opes
+      POSTGRES_USER: opes_owner_local
+      POSTGRES_PASSWORD: local-synthetic-owner-pw
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ./scripts/local/init-db.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opes_owner_local -d opes"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: flyway/flyway:11-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./src/main/resources/db/migration:/migrations:ro
+    # Per-module folders only. NOT the folder root (db/migration/V1__init_15_domains_schema.sql is the legacy H2-era baseline) and NOT db/demo.
+    # Flyway orders by version across locations: platform 1000s, patient_access 2000s ... governance 15000s.
+    command: >
+      -url=jdbc:postgresql://db:5432/opes -user=opes_owner_local -password=local-synthetic-owner-pw
+      -locations=filesystem:/migrations/platform,filesystem:/migrations/patient_access,filesystem:/migrations/outpatient_clinical,filesystem:/migrations/orders_medication,filesystem:/migrations/diagnostics,filesystem:/migrations/inpatient_acute,filesystem:/migrations/specialties,filesystem:/migrations/public_health,filesystem:/migrations/patient_engagement,filesystem:/migrations/revenue_cycle,filesystem:/migrations/hospital_operations,filesystem:/migrations/workforce,filesystem:/migrations/research_ctms,filesystem:/migrations/analytics_ai,filesystem:/migrations/governance
+      -connectRetries=5 migrate
+
+  roles:
+    image: postgres:16-alpine
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: local-synthetic-owner-pw
+    # opes_app is created by migration V1000 as NOLOGIN; the login role only becomes a member of it.
+    command: ["psql", "-h", "db", "-U", "opes_owner_local", "-d", "opes", "-v", "ON_ERROR_STOP=1", "-c", "GRANT opes_app TO opes_app_login_local"]
+
+  app:
+    build: .
+    depends_on:
+      roles:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      # the local stack deliberately does NOT use SPRING_PROFILES_ACTIVE=prod (no Keycloak locally)
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/opes
+      SPRING_DATASOURCE_USERNAME: opes_app_login_local
+      SPRING_DATASOURCE_PASSWORD: local-synthetic-app-pw
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_HIBERNATE_DDL_AUTO: none
+      SPRING_FLYWAY_ENABLED: "false"
+      SPRING_H2_CONSOLE_ENABLED: "false"
+      OPES_SECURITY_MODE: disabled          # permit-all, LOCAL ONLY
+      OPES_SECURITY_ENVIRONMENT: local
+      OPES_API_V1_ENABLED: "true"
+      OPES_JOBS_ENABLED: "false"
+      EXPORT_HMAC_MASTER_SECRET: local-synthetic-hmac-not-a-real-secret
+      OPES_SECURITY_STEP_UP_SECRET: local-synthetic-step-up-not-a-real-secret
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health/liveness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s

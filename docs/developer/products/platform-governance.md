@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 26 operations.
+Product slug: `platform-governance`. 27 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -20,6 +20,7 @@ Product slug: `platform-governance`. 26 operations.
 | GET | `/api/v1/governance/forms/{id}/versions` | listFormVersions |
 | POST | `/api/v1/governance/forms/{id}/versions` | reviseForm |
 | POST | `/api/v1/governance/migrations` | runGovernanceMigration |
+| POST | `/api/v1/governance/migrations/form-submissions` | runFormSubmissionMigration |
 | GET | `/api/v1/governance/platform-audit-entries` | listPlatformAuditEntries |
 | POST | `/api/v1/governance/platform-audit-entries/verifications` | verifyPlatformAuditChain |
 | GET | `/api/v1/governance/platform-audit-entries/{id}` | getPlatformAuditEntry |
@@ -364,6 +365,27 @@ Request body: `GovernanceMigrationRequest`
 |---|---|---|
 | `data` | object | yes |
 | `dryRun` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/migrations/form-submissions`
+
+Operation: `runFormSubmissionMigration`  
+Tag: governance
+
+Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.
+
+Request body: `FormSubmissionMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
 
 | Response | Meaning | Schema |
 |---|---|---|

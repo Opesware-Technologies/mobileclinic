@@ -62,6 +62,16 @@
         "eventType": "patient_access.insurance_policy.verified",
         "aggregateType": "insurance_policy",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.merge_request.created",
+        "aggregateType": "merge_request",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.merge_request.decided",
+        "aggregateType": "merge_request",
+        "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [
@@ -222,12 +232,22 @@
         "eventType": "specialties.hiv_program.enrolled",
         "aggregateType": "hiv_program_record",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "specialties.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "public_health": [
       {
         "eventType": "public_health.alert.published",
         "aggregateType": "alert",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "public_health.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
