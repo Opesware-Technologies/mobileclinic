@@ -51,10 +51,10 @@ class InpatientFlowE2eTest extends E2eBase {
         post("/api/v1/inpatient-acute/beds/" + bedId + "/clean", clinician, null, null).andExpect(status().isOk());
         assertThat(bed(bedId).get("status").asString()).isEqualTo("available");
         // the freed bed can be used again
-        post("/api/v1/inpatient-acute/admissions", clinician, "{\"patientId\":\"" + pid2 + "\",\"bedId\":\"" + bedId + "\",\"provisionalDiagnosis\":\"Next\"}", "e2e-adm-3").andExpect(status().isCreated());
+        String nextAdmId = json(post("/api/v1/inpatient-acute/admissions", clinician, "{\"patientId\":\"" + pid2 + "\",\"bedId\":\"" + bedId + "\",\"provisionalDiagnosis\":\"Next\"}", "e2e-adm-3").andExpect(status().isCreated())).get("id").asString();
         assertThat(bed(bedId).get("status").asString()).isEqualTo("occupied");
 
-        List<String> events = OWNER.queryForList("select event_type from platform.outbox_events where tenant_id = 'ten_a' and event_type like 'inpatient_acute.%'", String.class);
+        List<String> events = OWNER.queryForList("select event_type from platform.outbox_events where tenant_id = 'ten_a' and event_type like 'inpatient_acute.%' and aggregate_id in (?, ?)", String.class, admId, nextAdmId);   // only THIS test's admissions: other e2e classes share tenant ten_a and its outbox
         assertThat(events).containsExactlyInAnyOrder("inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged", "inpatient_acute.admission.admitted");
         // tenant B sees nothing of it
         get("/api/v1/inpatient-acute/admissions/" + admId, login(B, "clinician")).andExpect(status().isNotFound());

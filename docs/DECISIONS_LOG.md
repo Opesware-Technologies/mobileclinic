@@ -649,3 +649,9 @@ Same transaction writes the platform audit chain (`CONFIG_UPDATED`: actor, tenan
 `typed_tenant_flag_admin`: GET `/api/v1/platform/control-plane/tenants/{id}/api-flags`, PUT/DELETE `.../{module}`; `x-opes-product: platform` (no API key reaches it); ApiKeyDomainTest parity unchanged. Flag `api.platform_admin` stays default OFF.
 ## D204 Docs (2026-11-14, Pass 6I)
 PR #82 had merged: docs/LAUNCH_BLOCKERS.md (I6, O8) and docs/GO_LIVE_RUNBOOK.md (items 3-4, section 7) updated; docs/PLATFORM_FLAG_ADMIN.md is the short reference. Rollback: leave `api.platform_admin` OFF (no token carries the role anyway); V1072 drops cleanly in a contract PR (drop functions, policy and grants).
+
+### D230 - Firebase ID tokens verified by the backend (identity bridge option A)
+`opes.security.mode=firebase` verifies Firebase Auth ID tokens: RS256 only, Google JWKS, issuer and audience pinned to `opes.security.firebase-project-id`, exp/nbf/iat/auth_time with a 2 minute skew cap, non-empty sub of at most 128 characters. Default stays OFF; production must not run permit-all. Options B and C are documented in docs/IDENTITY_BRIDGE_DECISION.md; the owner still chooses. Tests: FirebaseTokenTest with synthetic RSA keys (no network), mutation-checked (audience check removed makes a test fail).
+
+### D231 - Claim mapping for Firebase tokens
+`FirebaseJwtConverter` builds the TenantContext only from the server-set custom claims `tenant_id`, `allowed_facility_ids` and `roles`; no `tenant_id` means no context (403); unknown roles dropped; `realm_access` ignored; MFA only with `firebase.sign_in_second_factor` and a staff role. Provisioning of the claims (Admin SDK) is NOT implemented (needs live credentials): launch blocker I1 stays open until the owner decides and provisions. Threat model: docs/IDENTITY_THREAT_MODEL.md.
