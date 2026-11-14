@@ -12,6 +12,19 @@ Rules for every later slice: flag OFF = old code path untouched; flag ON = typed
 
 Still offline inside PatientDirectory: `getEncounters`, `getFollowUps`, `getPreconsultQueue`, `getPatientHistoricalVitals`, `getAgeBracketStats` (outpatient slice); `deletePatients` and `bulkAssignFollowUp` are refused in API mode (see D61).
 
+## Switched (Pass 5H, flags default OFF; helpers in `src/api/moduleSource.ts`)
+| Screen | File | Client / flag | Notes |
+|---|---|---|---|
+| Pregnancy / HIV programme lists + enrol | `SpecializedClinics.tsx` | `specialtiesApi` / `api.specialties` | HIV only fetched on the HIV tab, no offline HIV copy on a failed read, nothing logged. TB DOTS stays local. |
+| Public health alerts list + publish | `PublicHealthAlerts.tsx` | `publicHealthApi` / `api.public_health` | Protocol acknowledgement (offline audit log) refused visibly in API mode. |
+| Staff chat + SMS log | `ClinicianCommunication.tsx` | `engagementApi` / `api.patient_engagement` | Server stamps the sender. Free-text SMS refused (no contract; use template dispatch). SMS log = notification log (status `queued`). |
+| Notification templates + dispatch | `PlatformMultipliersHub.tsx` (notifications tab) | `engagementApi` / `api.patient_engagement` | Shows "queued (not yet delivered)", never "delivered". |
+| Forms + submissions, terminology, workflow rules, change requests | `PlatformMultipliersHub.tsx` | `governanceApi` / `api.governance` | CRs are submitted as `pending_approval`; no fabricated approver, tenant or snapshot (offline code stamps `approved_deployed`). |
+| Resources + bookings | `ResourcePlanner.tsx` | `hospitalOperationsApi` / `api.hospital_operations` | 409 shown as "Double booking refused"; retry reuses key and slot. Shifts stay offline and are refused in API mode. |
+| Staff directory | `FacilityManagementHub.tsx` (HR tab) | `workforceApi` / `api.workforce` | Payroll, RBAC, tariffs, journal stay offline. Offboarding delete path unchanged offline. |
+
+Not switched in this pass: `MinistryExportHub`, `FacilityOverview` (reads), `AuditLogModule` (governance audit log), `PlatformMultipliersHub` form editing of existing versions beyond adding a field. The patient picker on these screens still reads offline patients (patients slice owns it).
+
 ## Candidate screens per module (next slices)
 | Module / flag | Client | Screen (file) | offlineDb calls to replace |
 |---|---|---|---|
