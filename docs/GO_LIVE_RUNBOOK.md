@@ -148,6 +148,7 @@ Gate for EVERY step: the clinic's legacy browser export for that module has been
 | 11 | `api.specialties` | HIV confidentiality decision (blocker P3) | HIV enrolments readable by synced devices (D77) | **OFF** until decided |
 | 12 | `api.public_health` | publish-role decision | `Protocol acknowledgement` refused in API mode | optional |
 | 13 | `api.research_ctms`, `api.analytics_ai`, `api.keys`, `api.webhooks` | see section 10 | | **OFF** |
+| 14 | `api.platform_admin` | blocker I6 | control plane; read on the OPERATOR's own tenant only, never on a clinic tenant (it is not in the 14-flag list of `GET /api/v1/platform/api-flags`) | **OFF** on all four clinic tenants |
 
 ### 7.1 Data import order (per clinic, per facility; admin token; every call has `dryRun`)
 Endpoints are `POST /api/v1/<module>/migrations` (revenue cycle also `/migrations/cash`). Body: `{ "facilityId": "...", "dryRun": true|false, "data": <the legacy export JSON> }`. The export is the legacy `exportJson` browser state, produced on the clinic's existing device. Max 10,000 records per entity per call; rejections list capped at 200.
