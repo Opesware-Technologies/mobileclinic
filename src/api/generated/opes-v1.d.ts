@@ -2433,6 +2433,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/api-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only; the tenant comes from the verified token. A module whose flag is off answers 404 on its own endpoints. */
+        get: operations["getApiFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4751,6 +4768,12 @@ export interface components {
             /** Format: int64 */
             version?: number | null;
             detail?: string | null;
+        };
+        ApiFlags: {
+            /** @description api.<module> switches of the caller's own tenant, keyed by module name (patient_access, ...). false = off. */
+            flags: {
+                [key: string]: boolean;
+            };
         };
     };
     responses: {
@@ -9711,6 +9734,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getApiFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Flags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiFlags"];
+                };
             };
             default: components["responses"]["Problem"];
         };

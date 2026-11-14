@@ -1084,6 +1084,11 @@ def build():
     for pv in paths.values():
         for op in pv.values():
             op["summary"] = op["operationId"]
+    schemas["ApiFlags"] = {"type": "object", "required": ["flags"], "properties": {"flags": {"type": "object", "additionalProperties": {"type": "boolean"},
+        "description": "api.<module> switches of the caller's own tenant, keyed by module name (patient_access, ...). false = off."}}}
+    paths["/api/v1/platform/api-flags"] = {"get": {"tags": ["platform"], "operationId": "getApiFlags", "x-opes-product": "platform",
+        "description": "Read-only; the tenant comes from the verified token. A module whose flag is off answers 404 on its own endpoints.",
+        "responses": {"200": {"description": "Flags", "content": {"application/json": {"schema": ref("ApiFlags")}}}, "default": {"$ref": "#/components/responses/Problem"}}}}
     spec = {
         "openapi": "3.1.0",
         "info": {"title": "OPES Health Platform API", "version": "1.0.0",
