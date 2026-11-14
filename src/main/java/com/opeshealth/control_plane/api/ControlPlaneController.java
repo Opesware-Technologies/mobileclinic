@@ -1,0 +1,108 @@
+package com.opeshealth.control_plane.api;
+
+import com.opeshealth.control_plane.application.ControlPlaneException;
+import com.opeshealth.control_plane.application.ControlPlaneException.Kind;
+import com.opeshealth.control_plane.application.ControlPlaneRepository.Plan;
+import com.opeshealth.control_plane.application.ControlPlaneService;
+import com.opeshealth.control_plane.application.ControlPlaneService.*;
+import com.opeshealth.control_plane.domain.ControlPlane;
+import com.opeshealth.control_plane.domain.ControlPlane.Metrics;
+import com.opeshealth.platform.application.TenantContextHolder;
+import com.opeshealth.platform.application.TenantFeatureFlags;
+import com.opeshealth.platform.domain.TenantContext;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * Platform control plane (module 85). Product "platform": no API key can reach it (ApiProducts has no entry for /api/v1/platform/**).
+ * Per-tenant flag {@code api.platform_admin} on the CALLER's tenant (default OFF => 404), then the platform_admin role (403), then the service rules.
+ */
+@RestController
+@RequestMapping("/api/v1/platform/control-plane")
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class ControlPlaneController {
+    public record ProvisionRequest(String tenantId, String displayName, Boolean demo, String facilityId, String facilityName, String facilityLevel, String legalEntity,
+                                   String minsanteCode, String category, String region, String district, String address, String directorName, String directorEmail,
+                                   String directorPhone, String adminEmail, String adminName, Integer bedCapacity, List<String> activeModules, String planId,
+                                   String status, Long monthlyFeeXaf, String billingCycle) {}
+
+    public record SubscriptionRequest(String planId, String status, Long monthlyFeeXaf, String billingCycle, String reason) {}
+
+    public record PlanPriceRequest(Long monthlyFeeXaf) {}
+
+    public record ImpersonationRequest(String reason, Integer ttlMinutes) {}
+
+    public record PlanView(String id, String name, Long monthlyFeeXaf) {}
+
+    public record GrantView(String sessionId, String tenantId, Instant startedAt, Instant expiresAt, Set<String> grantedRoles) {}
+
+    private final ControlPlaneService service;
+    private final TenantFeatureFlags flags;
+
+    public ControlPlaneController(ControlPlaneService service, TenantFeatureFlags flags) { this.service = service; this.flags = flags; }
+
+    private TenantContext gate() {
+        TenantContext ctx = TenantContextHolder.require();
+        if (!flags.isEnabled(ctx, ControlPlane.FLAG)) throw new ControlPlaneException(Kind.NOT_FOUND, "control plane is not enabled for this tenant");
+        return ctx;
+    }
+
+    private static <T> T body(T b) {
+        if (b == null) throw new ControlPlaneException(Kind.INVALID, "request body is required");
+        return b;
+    }
+
+    @GetMapping("/tenants")
+    public TenantPage list(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) { return service.listTenants(gate(), cursor, limit); }
+
+    @GetMapping("/tenants/{id}")
+    public TenantView get(@PathVariable String id) { return service.getTenant(gate(), id); }
+
+    @PostMapping("/tenants")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TenantView provision(@RequestBody ProvisionRequest r) {
+        var ctx = gate();
+        body(r);
+        return service.provision(ctx, new ProvisionInput(r.tenantId(), r.displayName(), Boolean.TRUE.equals(r.demo()), r.facilityId(), r.facilityName(), r.facilityLevel(), r.legalEntity(),
+                r.minsanteCode(), r.category(), r.region(), r.district(), r.address(), r.directorName(), r.directorEmail(), r.directorPhone(), r.adminEmail(), r.adminName(),
+                r.bedCapacity(), r.activeModules(), r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle()));
+    }
+
+    @PutMapping("/tenants/{id}/subscription")
+    public TenantView changeSubscription(@PathVariable String id, @RequestBody SubscriptionRequest r) {
+        var ctx = gate();
+        body(r);
+        return service.changeSubscription(ctx, id, new SubscriptionChange(r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle(), r.reason()));
+    }
+
+    @GetMapping("/plans")
+    public List<PlanView> plans() { return service.plans(gate()).stream().map(ControlPlaneController::view).toList(); }
+
+    @PutMapping("/plans/{id}/price")
+    public PlanView setPrice(@PathVariable String id, @RequestBody PlanPriceRequest r) {
+        var ctx = gate();
+        body(r);
+        return view(service.setPlanFee(ctx, id, r.monthlyFeeXaf()));
+    }
+
+    @GetMapping("/metrics")
+    public Metrics metrics() { return service.metrics(gate()); }
+
+    @PostMapping("/tenants/{id}/impersonations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public GrantView impersonate(@PathVariable String id, @RequestBody ImpersonationRequest r) {
+        var ctx = gate();
+        body(r);
+        Grant g = service.startImpersonation(ctx, id, r.reason(), r.ttlMinutes());
+        return new GrantView(g.sessionId(), g.tenantId(), g.startedAt(), g.expiresAt(), g.grantedRoles());
+    }
+
+    @PostMapping("/impersonations/{sessionId}/end")
+    public void endImpersonation(@PathVariable String sessionId) { service.endImpersonation(gate(), sessionId); }
+
+    private static PlanView view(Plan p) { return new PlanView(p.planId(), p.displayName(), p.monthlyFeeXaf()); }
+}
