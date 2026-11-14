@@ -1,3 +1,4 @@
+7B-2: SaasPlatformAdmin switched to the control plane behind api.platform_admin (D191-D192); flag not yet reported by api-flags.
 7B-1: RBAC tab switched to the server role catalogue (D190).
 7A-4: MinistryExportHub reads switched; mobile-money gateway actions refused in API mode (D157-D159).
 7A-3: DoctorConsultation lab orders/stock + RemoteConsult switched (D154-D156); fabricated tele-consult vitals refused in API mode.
