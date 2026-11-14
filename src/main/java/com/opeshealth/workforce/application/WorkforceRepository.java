@@ -12,6 +12,11 @@ public interface WorkforceRepository {
     /** Atomically returns the current value and increments it; initialises at {@code start}. */
     long nextSequence(String tenantId, String name, String scope, long start);
 
+    /** Raises the counter so the next generated number is at least {@code nextValue} (never lowers it); migration only. */
+    void ensureSequenceAtLeast(String tenantId, String name, String scope, long nextValue);
+    boolean employeeNumberTaken(String tenantId, String number);
+    boolean payslipNumberTaken(String tenantId, String number);
+
     void insertEmployee(String tenantId, Employee e);
     Optional<Employee> findEmployee(String tenantId, String id, boolean forUpdate);
     boolean saveEmployee(String tenantId, Employee before, Employee after);

@@ -162,4 +162,20 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
         if (status != null) { sql.append(" and status = ?"); args.add(status.db()); }
         return page(sql, args, "generated_at", cursor, limit, JdbcWorkforceRepository::payslip, Payslip::id, Payslip::generatedAt);
     }
+
+    @Override
+    public void ensureSequenceAtLeast(String t, String name, String scope, long nextValue) {
+        jdbc.update("insert into workforce.sequence_counter (tenant_id, name, scope, next_value) values (?,?,?,?) on conflict (tenant_id, name, scope) do update set next_value = greatest(workforce.sequence_counter.next_value, excluded.next_value)",
+                t, name, scope, nextValue);
+    }
+
+    @Override
+    public boolean employeeNumberTaken(String t, String number) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.staff_employee where tenant_id = ? and employee_number = ?)", Boolean.class, t, number));
+    }
+
+    @Override
+    public boolean payslipNumberTaken(String t, String number) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.payslip where tenant_id = ? and payslip_number = ?)", Boolean.class, t, number));
+    }
 }

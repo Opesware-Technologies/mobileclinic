@@ -837,7 +837,7 @@ def typed_migrations(paths, schemas):
         "sourceChecksum": s_("string", description="Order-independent SHA-256 over the canonical source records"), "targetChecksum": s_("string", description="Same checksum recomputed from the database (a dry run reconciles the parsed records with themselves)"),
         "checksumMatch": s_("boolean")}}
     schemas["ReconciliationReport"] = {"type": "object", "required": ["runId", "module", "dryRun", "facilityId", "entities", "reconciled"], "properties": {
-        "runId": s_("string"), "module": s_("string"), "dryRun": s_("boolean"), "facilityId": s_("string"), "entities": arr(ref("ReconciliationEntityReport")),
+        "runId": s_("string"), "module": s_("string"), "dryRun": s_("boolean"), "facilityId": nul("string", description="Null for tenant-wide imports (governance)"), "entities": arr(ref("ReconciliationEntityReport")),
         "reconciled": s_("boolean", description="True when every entity's counts add up and source and target checksums match"),
         "warnings": arr(s_("string"), description="Cross-record findings that are not a per-record rejection, e.g. an invoice whose payments do not add up to the legacy balance; nothing is adjusted")}}
     def req(name, keys, desc):
@@ -857,6 +857,32 @@ def typed_migrations(paths, schemas):
           "Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.")
     route("/api/v1/revenue-cycle/migrations", "runBillingMigration", "revenue_cycle", "billing-payments", "BillingMigrationRequest",
           "Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.")
+
+
+def typed_migrations_5c(paths, schemas):
+    """Legacy-export importers (Pass 5C): revenue_cycle cash entities, hospital_operations, workforce, governance, patient_engagement. Same report as typed_migrations."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    def req(name, keys, desc, facility=True):
+        props = {"dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+                 "data": {"type": "object", "description": desc, "additionalProperties": True, "properties": {k: arr({"type": "object"}, maxItems=10000) for k in keys}}}
+        if facility: props["facilityId"] = s_("string", description="Facility the exported browser data belongs to")
+        schemas[name] = {"type": "object", "required": (["facilityId"] if facility else []) + ["data"], "properties": props}
+    req("CashMigrationRequest", ["conventions", "letters", "shifts"], "Payer conventions, letters of guarantee (consumed total rebuilt as ONE ledger entry) and CLOSED cashier shifts; an open shift is rejected")
+    req("OperationsMigrationRequest", ["resources", "bookings"], "Resources and bookings; an overlapping non-cancelled booking or an end before the start is rejected")
+    req("WorkforceMigrationRequest", ["staffEmployees", "payrollSlips"], "Staff records and payslips. Payslips are RECOMPUTED with the ported statutory rule and rejected on any mismatch; only drafts are imported")
+    req("GovernanceMigrationRequest", ["terminologyConcepts", "formTemplates", "workflowRules", "changeRequests"], "Tenant-wide governance data; every record of formTemplates with one id is one version of that form; change requests are imported as draft or pending only", facility=False)
+    req("EngagementMigrationRequest", ["notificationTemplates", "smsLogs"], "Templates and the SMS log; no imported log is ever 'delivered' (queued, or failed when the legacy record failed)")
+    forbid = {"$ref": "#/components/responses/Problem"}
+    def route(path, op, tag, prod, reqname, desc):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
+                                "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": forbid, **err}}}
+    route("/api/v1/revenue-cycle/migrations/cash", "runCashMigration", "revenue_cycle", "billing-payments", "CashMigrationRequest", "Admin only. Whole XAF; ledger rebuilt; shift variance recomputed; counters raised past imported numbers.")
+    route("/api/v1/hospital-operations/migrations", "runOperationsMigration", "hospital_operations", "operations", "OperationsMigrationRequest", "Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.")
+    route("/api/v1/workforce/migrations", "runWorkforceMigration", "workforce", "staff-payroll", "WorkforceMigrationRequest", "Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.")
+    route("/api/v1/governance/migrations", "runGovernanceMigration", "governance", "governance", "GovernanceMigrationRequest", "Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.")
+    route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-engagement", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
 
 
 def build():
@@ -942,6 +968,7 @@ def build():
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
     typed_migrations(paths, schemas)
+    typed_migrations_5c(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -1036,6 +1063,9 @@ def build():
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
     for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
+    for m, n in [("hospital_operations", "hospital_operations"), ("workforce", "workforce"), ("governance", "governance"), ("patient_engagement", "patient_engagement")]:
+        events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
+    events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.cash_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

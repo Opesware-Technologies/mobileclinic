@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RevenueContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {InvoicesController.class, PaymentsController.class, PayerConventionsController.class, LettersOfGuaranteeController.class, CashierShiftsController.class, com.opeshealth.revenue_cycle.api.MigrationController.class}) {
+        for (Class<?> c : new Class<?>[] {InvoicesController.class, PaymentsController.class, PayerConventionsController.class, LettersOfGuaranteeController.class, CashierShiftsController.class, com.opeshealth.revenue_cycle.api.MigrationController.class, com.opeshealth.revenue_cycle.api.CashMigrationController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -47,7 +47,7 @@ class RevenueContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(19);   // + the legacy-export importer
+        assertThat(declared).hasSize(20);   // + the legacy-export importers (4C invoices/payments, 5C cash entities)
         for (String create : new String[] {"/api/v1/revenue-cycle/invoices", "/api/v1/revenue-cycle/invoices/{id}/payments", "/api/v1/revenue-cycle/payer-conventions", "/api/v1/revenue-cycle/letters-of-guarantee", "/api/v1/revenue-cycle/cashier-shifts"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

@@ -12,6 +12,15 @@ public interface CashRepository {
     /** Atomically returns the current value and increments it; initialises at {@code start}. Scope '' = tenant-wide. */
     long nextSequence(String tenantId, String scope, String name, int year, long start);
 
+    /** Raises the counter so the next generated number is at least {@code nextValue} (never lowers it); used by the migration so new numbers cannot collide with imported ones. */
+    void ensureSequenceAtLeast(String tenantId, String scope, String name, int year, long nextValue);
+    boolean conventionCodeTaken(String tenantId, String code);
+    boolean pecNumberTaken(String tenantId, String number);
+    boolean shiftCodeTaken(String tenantId, String code);
+    /** Migration only: inserts an already closed shift with its tallies (the normal path opens a shift and closes it through {@link #saveShift}). */
+    void insertClosedShift(String tenantId, Shift s);
+    java.util.List<Long> consumptionsOf(String tenantId, String pecId);
+
     void insertConvention(String tenantId, Convention c);
     Optional<Convention> findConvention(String tenantId, String id);
     Page<Convention> conventions(String tenantId, ConventionStatus status, String cursor, int limit);
