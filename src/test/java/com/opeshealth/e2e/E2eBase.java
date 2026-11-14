@@ -14,7 +14,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /** Whole Spring application on embedded PostgreSQL as the non-bypass app role, real (keycloak/JWT) security mode. */
-@SpringBootTest
+@SpringBootTest(classes = E2eApp.class)
 @AutoConfigureMockMvc
 abstract class E2eBase {
     static final EmbeddedPostgres PG;
