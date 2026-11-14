@@ -82,3 +82,5 @@ Still offline in those screens: `getPatients` (API patient list only when `api.p
 Not switchable yet (no typed server contract): orders/prescriptions/dispensations, staff shifts, inventory items, remote consults, MPI/FHIR gateway, sync queue and snapshots, SaaS tenant admin, research/de-identification pipelines, payment gateways, platform subscriptions.
 
 Suggested order: patients elsewhere (TriageStation, wizard, portal) -> outpatient -> pharmacy stock -> diagnostics -> inpatient -> revenue -> the rest. Each slice: one hook like `usePatientDirectorySource`, tests for flag OFF / ON / error-without-fallback.
+
+Pass 7B-1 (D190): `FacilityManagementHub` RBAC tab -> role catalogue `/api/v1/platform/roles` (typed `src/api/roleCatalogueApi.ts`), switched with `api.workforce` (the role catalogue is kernel and has no flag of its own). Toggle sends an explicit `{allowed}`; escalation refusals are shown verbatim; append-only permission history shown; failed read = banner + offline matrix read-only (no writes).
