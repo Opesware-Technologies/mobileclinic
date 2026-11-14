@@ -92,6 +92,7 @@ public final class OutpatientSyncHandlers {
         public void apply(TenantContext ctx, Change c) {
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("follow-ups cannot be deleted");
             StatusRequest in = parse(mapper, c.payloadJson(), StatusRequest.class);
+            if (in.status() == null || in.status().isBlank()) throw new SyncRejectedException("status is required");
             run(() -> service.updateStatus(ctx, c.recordId(), FollowUp.Status.fromDb(in.status()), in.note()));
         }
     }

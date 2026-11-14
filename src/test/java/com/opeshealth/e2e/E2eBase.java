@@ -1,0 +1,115 @@
+package com.opeshealth.e2e;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+
+import com.opeshealth.platform.infrastructure.security.KeycloakJwtConverter;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import java.io.File;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import org.flywaydb.core.Flyway;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The whole Spring application on embedded PostgreSQL, connected as the NOBYPASSRLS application role, in the real (keycloak/JWT) security mode.
+ * Two tenants: A has every module flag ON, B has none (the default). All data is synthetic.
+ */
+@SpringBootTest(classes = E2eApp.class)
+@AutoConfigureMockMvc
+@Import(E2eFakes.class)
+abstract class E2eBase {
+    static final EmbeddedPostgres PG;
+    /** Owner connection: sees every tenant (used only to ASSERT on stored rows, never by the application). */
+    static final JdbcTemplate OWNER;
+    static final JsonMapper JSON = JsonMapper.builder().build();
+    static final String A = "ten_a";
+    static final String B = "ten_b";
+    static final List<String> MODULE_FLAGS = List.of("api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle", "api.orders_medication",
+            "api.inpatient_acute", "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
+            "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks");
+
+    static {
+        try {
+            PG = EmbeddedPostgres.builder().start();
+            List<String> locations = new ArrayList<>();
+            File root = new File(E2eBase.class.getResource("/db/migration").toURI());
+            for (File d : Objects.requireNonNull(root.listFiles(File::isDirectory))) locations.add("classpath:db/migration/" + d.getName());
+            Flyway.configure().dataSource(PG.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
+            try (Connection c = PG.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
+                s.execute("CREATE ROLE e2e_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
+                s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_a','Tenant A'),('ten_b','Tenant B')");
+                for (String f : MODULE_FLAGS) s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_a','" + f + "',true)");
+            }
+            OWNER = new JdbcTemplate(PG.getPostgresDatabase());
+        } catch (Exception e) { throw new ExceptionInInitializerError(e); }
+    }
+
+    @DynamicPropertySource
+    static void props(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> PG.getJdbcUrl("e2e_login", "postgres"));
+        r.add("spring.datasource.username", () -> "e2e_login");
+        r.add("spring.datasource.password", () -> "x");
+        r.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        r.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        r.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
+        r.add("spring.flyway.enabled", () -> "false");
+        r.add("opes.security.mode", () -> "keycloak");
+        r.add("opes.security.environment", () -> "test");
+        r.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> "http://127.0.0.1:1/jwks");
+        r.add("opes.api.v1.enabled", () -> "true");
+        r.add("opes.sync.enabled", () -> "true");
+        r.add("opes.api-keys.enabled", () -> "true");
+        r.add("opes.api-keys.per-key-per-minute", () -> "1000");
+        r.add("opes.api-keys.per-tenant-per-minute", () -> "10000");
+        r.add("opes.api-keys.product-roles.patient-health-id", () -> "clinician");
+        r.add("opes.jobs.webhooks.enabled", () -> "true");
+        r.add("opes.webhooks.secret-key", () -> Base64.getEncoder().encodeToString(new byte[32]));
+        r.add("opes.webhooks.fan-out-lag-seconds", () -> "0");
+    }
+
+    @Autowired MockMvc mvc;
+
+    /** A verified-token login (the same Authentication the JWT filter would build), for tenant {@code tenant} with the given role. */
+    static RequestPostProcessor login(String tenant, String role) {
+        Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").subject("u-" + role + "-" + tenant).claim("tenant_id", tenant)
+                .claim("realm_access", Map.of("roles", List.of(role))).claim("allowed_facility_ids", List.of("*")).build();
+        return authentication(new JwtAuthenticationToken(jwt, KeycloakJwtConverter.authorities(jwt)));
+    }
+
+    ResultActions send(String method, String url, RequestPostProcessor who, String body, String idemKey) throws Exception {
+        MockHttpServletRequestBuilder r = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(org.springframework.http.HttpMethod.valueOf(method), url);
+        if (body != null) r.contentType(MediaType.APPLICATION_JSON).content(body);
+        if (idemKey != null) r.header("Idempotency-Key", idemKey);
+        if (who != null) r.with(who);
+        return mvc.perform(r);
+    }
+
+    ResultActions post(String url, RequestPostProcessor who, String body, String idemKey) throws Exception { return send("POST", url, who, body, idemKey); }
+
+    ResultActions get(String url, RequestPostProcessor who) throws Exception { return send("GET", url, who, null, null); }
+
+    static JsonNode json(ResultActions a) throws Exception { return JSON.readTree(a.andReturn().getResponse().getContentAsString()); }
+
+    static int owned(String sql, Object... args) { return OWNER.queryForObject(sql, Integer.class, args); }
+}
