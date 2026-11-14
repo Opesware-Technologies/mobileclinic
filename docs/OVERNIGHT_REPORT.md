@@ -1,3 +1,4 @@
+7A-4: MinistryExportHub reads switched; mobile-money gateway actions refused in API mode (D157-D159).
 7A-3: DoctorConsultation lab orders/stock + RemoteConsult switched (D154-D156); fabricated tele-consult vitals refused in API mode.
 7A-2: PatientOverview/OutreachReports/FacilityOverview reads switched (D151-D153); OutreachReports fabricated seed counts dropped in API mode.
 7A: AuditLogModule switched behind api.governance (D150); other remaining screens not yet switched.

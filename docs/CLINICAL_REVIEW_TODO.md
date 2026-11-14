@@ -150,3 +150,4 @@ All module resources currently store free-form JSON (data). Required before enab
 - SSRF defence (URL policy re-checked before every send) still needs network-level egress restriction in production (D115).
 
 - (7A, D156) Offline RemoteConsult "commit to encounter" writes fabricated vitals and a fixed follow-up date into the patient record. API mode refuses it; owner/clinical review should decide whether to fix or remove the offline action.
+- (7A, D159) DoctorConsultation offline auto-billing uses hard-coded prices (consultation 2500 XAF, 1000 XAF per lab/prescription line) and coverage 90/80/70% by tier. Not ported; needs an owner-approved tariff source.

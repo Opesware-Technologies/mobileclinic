@@ -26,6 +26,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Language, Patient, ClinicalEncounter, PreconsultRecord } from '../types/index.ts';
+import { useOutpatientReads } from '../api/overviewReadSource';
+import { useModuleApi, useApiRead } from '../api/moduleSource';
+import { createSpecialtiesApi } from '../api/specialtiesApi';
+import { collectAll } from '../api/apiCommon';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface MinistryExportHubProps {
@@ -41,10 +45,23 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const patients = offlineDb.getPatients();
-  const encounters = offlineDb.getEncounters();
-  const preconsults = offlineDb.getPreconsultQueue();
-  const pregnancies = offlineDb.getPregnancyRecords();
-  const hivRecords = offlineDb.getHivRecords();
+  // D157: api.outpatient_clinical ON => server encounters / waiting queue; api.specialties ON => server ANC + HIV cohort counts.
+  // OFF => offlineDb exactly as before. Failed reads => banner + offline copy. This screen exports; it writes nothing to the API.
+  const outpatient = useOutpatientReads();
+  const encounters = outpatient.data?.encounters ?? offlineDb.getEncounters();
+  const preconsults = outpatient.data?.queue ?? offlineDb.getPreconsultQueue();
+  const specialtiesApi = useModuleApi('specialties', createSpecialtiesApi);
+  const cohorts = useApiRead(specialtiesApi, async (a) => {
+    const [preg, hiv] = await Promise.all([
+      collectAll((cursor) => a.listPregnancyRecords({ cursor, limit: 200 })),
+      collectAll((cursor) => a.listHivProgramRecords({ cursor, limit: 200 })),
+    ]);
+    return [{ pregnancies: preg.length, hiv: hiv.length }];
+  });
+  const serverCohort = cohorts.items && cohorts.items.length ? cohorts.items[0] : null;
+  const pregnancyCount = serverCohort ? serverCohort.pregnancies : offlineDb.getPregnancyRecords().length;
+  const hivCount = serverCohort ? serverCohort.hiv : offlineDb.getHivRecords().length;
+  const readErrors = [outpatient.loadError, cohorts.loadError].filter(Boolean) as string[];
   const inventory = offlineDb.getInventory();
 
   // Region filtering
@@ -243,13 +260,13 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
         { dataElement: 'SNIS_OUTPATIENT_TOTAL_REGISTERED', categoryOptionCombo: 'default', value: String(filteredPatients.length), comment: 'Total MPI / Outpatient Registrations' },
         { dataElement: 'SNIS_CONSULTATIONS_COMPLETED', categoryOptionCombo: 'default', value: String(filteredEncounters.length), comment: 'Completed Clinical SOAP Encounters' },
         { dataElement: 'PNLP_MALARIA_CONFIRMED_CASES', categoryOptionCombo: 'default', value: String(Math.max(1, malariaCount)), comment: 'Confirmed Uncomplicated/Severe Malaria' },
-        { dataElement: 'DSF_ANC_ACTIVE_COHORT', categoryOptionCombo: 'default', value: String(pregnancies.length), comment: 'Active Antenatal Care (CPN) Mothers' },
-        { dataElement: 'CNLS_HIV_ART_ACTIVE_COHORT', categoryOptionCombo: 'default', value: String(hivRecords.length), comment: 'Active PLHIV on TLD Regimen' },
+        { dataElement: 'DSF_ANC_ACTIVE_COHORT', categoryOptionCombo: 'default', value: String(pregnancyCount), comment: 'Active Antenatal Care (CPN) Mothers' },
+        { dataElement: 'CNLS_HIV_ART_ACTIVE_COHORT', categoryOptionCombo: 'default', value: String(hivCount), comment: 'Active PLHIV on TLD Regimen' },
         { dataElement: 'SNIS_EMERGENCY_TRIAGE_ADMISSIONS', categoryOptionCombo: 'default', value: String(emergencyTriageCount), comment: 'Red-Tag MEWS/ETAT Triage Cases' },
         { dataElement: 'CENAME_ESSENTIAL_DRUG_LOW_STOCK', categoryOptionCombo: 'default', value: String(lowStockMedsCount), comment: 'Essential Medicines Below Reorder Threshold' },
       ],
     };
-  }, [filteredPatients, filteredEncounters, filteredTriage, pregnancies, hivRecords, inventory, selectedRegion]);
+  }, [filteredPatients, filteredEncounters, filteredTriage, pregnancyCount, hivCount, inventory, selectedRegion]);
 
   // Trigger CSV or DHIS2 JSON Download
   const handleDownloadCsv = () => {
@@ -302,6 +319,11 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-xs">
+      {readErrors.length > 0 && (
+        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Server data unavailable ({readErrors.join('; ')}). Export figures use the offline copy on this device.
+        </div>
+      )}
       {/* Toast */}
       {toastMessage && (
         <div className="no-print fixed top-18 right-6 z-50 p-3 rounded-xl bg-teal-800 text-white shadow-lg flex items-center gap-2 border border-teal-600 text-xs font-semibold">
