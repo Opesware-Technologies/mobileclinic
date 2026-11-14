@@ -1,3 +1,4 @@
+9A: authorization matrix sweep over all 266 operations + generated docs/AUTHORIZATION_MATRIX.md; found and fixed missing role checks on generic document-store routes and /sync, and unique violations answering 500 (D290-D292).
 7G: clinic training guides (EN/FR) + synthetic screenshots; switch-plan audit made reproducible (D280-D282).
 7F-3: Firebase ID-token seam behind VITE_OPES_API_AUTH_MODE (D264-D266).
 7F-2: tenant flags panel (read/set/clear one flag with confirmation, audited) (D273-D274).
