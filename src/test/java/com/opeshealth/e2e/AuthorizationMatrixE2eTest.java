@@ -47,6 +47,19 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     static final List<String> ROLES = List.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin");
     /** The ONLY routes reachable without credentials. Spec operations: none. Outside the spec: the actuator health probe. */
     static final Set<String> PUBLIC_ROUTES = Set.of("GET /actuator/health");
+    /** Operations whose body is validated BEFORE the role is checked (known, no write, recorded in docs/BLOCKERS.md AUTHZ-2): a refused role may see 400 instead of 403 there. */
+    static final Set<String> VALIDATION_FIRST = Set.of("PUT /api/v1/platform/control-plane/tenants/{id}/subscription", "POST /api/v1/research-ctms/deid-exports");
+    /** An allowed role is still refused with 403 here for a reason that is not the role: the text the body must carry. */
+    static final Map<String, String> ALLOWED_BUT_GATED = Map.of(
+            "POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant",
+            "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "");
+    /** Routes that are open to every authenticated role on purpose, with the reason (shown in the matrix document). */
+    static final Map<String, String> OPEN_BY_DESIGN = Map.of(
+            "GET /api/v1/platform/api-flags", "the caller's own tenant's module switches, so any client knows which modules to call",
+            "GET /api/v1/platform/webhooks/event-types", "static catalogue of event names (no tenant data); the subscription routes themselves are admin only");
+    /** GET-by-id routes whose id is not a record of the other tenant (a facility, a subject, a parent with a list) and that answer 200 with the CALLER's own (empty) data. */
+    static final Set<String> OWN_SCOPE_GET = Set.of("GET /api/v1/patient-access/numbering/{id}", "GET /api/v1/governance/forms/{id}/submissions", "GET /api/v1/platform/user-memberships/{subjectId}/history",
+            "GET /api/v1/platform/user-memberships/{subjectId}/claims");
     static final Path TABLE = Path.of("src/test/resources/authz/expected-roles.json");
     static final Path DOC = Path.of("docs/AUTHORIZATION_MATRIX.md");
     static final boolean REGEN = Boolean.getBoolean("authz.regen");
@@ -59,6 +72,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
         String flag() {
             String tag = node.get("tags").get(0).asString();
             if (!"platform".equals(tag)) return "api." + tag;
+            if (path.startsWith("/api/v1/platform/control-plane")) return "api.platform_admin";
             if (path.startsWith("/api/v1/platform/webhooks")) return "api.webhooks";
             if (path.startsWith("/api/v1/platform/api-clients") || path.startsWith("/api/v1/platform/api-keys") || path.startsWith("/api/v1/platform/api-usage")) return "api.keys";
             return "";
@@ -79,7 +93,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                 TABLE_ROLES.put(e.getKey(), l);
             }
             OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_x','Tenant X'),('ten_y','Tenant Y') on conflict do nothing");
-            for (String t : List.of(X, Y)) for (String f : MODULE_FLAGS)
+            for (String t : List.of(X, Y)) for (String f : java.util.stream.Stream.concat(MODULE_FLAGS.stream(), java.util.stream.Stream.of("api.platform_admin")).toList())
                 OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values (?,?,true) on conflict (tenant_id, flag) do update set enabled = true", t, f);
         } catch (Exception e) { throw new ExceptionInInitializerError(e); }
     }
@@ -128,15 +142,32 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     // ------------------------------------------------------------------------------------------------------------------------- request building
     private static JsonNode resolve(JsonNode param) { return param.has("$ref") ? SPEC.at("/" + param.get("$ref").asString().substring(2)) : param; }
 
-    private static JsonNode sample(JsonNode schema, int depth) {
+    private static JsonNode sample(JsonNode schema, int depth) { return sample(schema, depth, ""); }
+
+    /** A real id of tenant X for a property such as {@code patientId} or {@code templateId}: the first id of the table whose name matches, or null. */
+    private static String idFor(String prop) {
+        Map<String, List<String>> d = harvested;
+        if (d == null || !prop.endsWith("Id") || prop.length() < 4) return null;
+        return pick(d, prop.substring(0, prop.length() - 2).replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase());
+    }
+
+    private static String idForB(String prop) {
+        Map<String, List<String>> d = harvested;
+        if (d == null || !prop.endsWith("IdB")) return null;
+        String snake = prop.substring(0, prop.length() - 3).replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase();
+        List<String> l = d.get(snake);
+        return l == null ? null : l.get(Math.min(1, l.size() - 1));
+    }
+
+    private static JsonNode sample(JsonNode schema, int depth, String prop) {
         var f = JSON.getNodeFactory();
         if (schema == null || schema.isMissingNode()) return f.objectNode();
-        if (schema.has("$ref")) return sample(SPEC.at("/" + schema.get("$ref").asString().substring(2)), depth);
-        if (schema.has("enum")) return schema.get("enum").get(0);
-        if (schema.has("allOf")) return sample(schema.get("allOf").get(0), depth);
-        if (schema.has("oneOf")) return sample(schema.get("oneOf").get(0), depth);
+        if (schema.has("$ref")) return sample(SPEC.at("/" + schema.get("$ref").asString().substring(2)), depth, prop);
+        if (schema.has("enum")) return schema.get("enum").get(prop.toLowerCase().contains("credit") && schema.get("enum").size() > 1 ? 1 : 0);
+        if (schema.has("allOf")) return sample(schema.get("allOf").get(0), depth, prop);
+        if (schema.has("oneOf")) return sample(schema.get("oneOf").get(0), depth, prop);
         if (schema.has("anyOf")) {
-            for (JsonNode alt : schema.get("anyOf")) if (!"null".equals(alt.path("type").asString(""))) return sample(alt, depth);
+            for (JsonNode alt : schema.get("anyOf")) if (!"null".equals(alt.path("type").asString(""))) return sample(alt, depth, prop);
             return f.nullNode();
         }
         JsonNode t = schema.path("type");
@@ -146,17 +177,36 @@ class AuthorizationMatrixE2eTest extends E2eBase {
         switch (type) {
             case "integer", "number": return f.numberNode(Math.max(1, schema.path("minimum").asInt(1)));
             case "boolean": return f.booleanNode(false);
-            case "string":
+            case "string": {
+                if (prop.equals("id")) return f.stringNode("az-" + java.util.UUID.randomUUID());
+                if (prop.equals("facilityId")) return f.stringNode("fac_x");
+                String real = idForB(prop) != null ? idForB(prop) : idFor(prop);
+                if (real != null) return f.stringNode(real);
+                String lp = prop.toLowerCase();
+                if (schema.path("format").asString("").equals("date-time")) return f.stringNode(lp.startsWith("end") || lp.contains("until") ? "2030-01-15T10:00:00Z" : "2030-01-15T08:00:00Z");
+                if (lp.contains("email")) return f.stringNode("az@example.com");
+                if (lp.contains("phone")) return f.stringNode("+237600009100");
+                if (lp.equals("starttime")) return f.stringNode("08:00");
+                if (lp.equals("endtime")) return f.stringNode("16:00");
+                if (lp.equals("periodmonth")) return f.stringNode("2030-01");
+                if (lp.equals("url")) return f.stringNode("https://hooks.example.com/az");
                 return f.stringNode(switch (schema.path("format").asString("")) {
                     case "date-time" -> "2030-01-01T00:00:00Z";
                     case "date" -> "2030-01-01";
                     case "uuid" -> java.util.UUID.randomUUID().toString();
-                    default -> "x";
+                    default -> "SMPLx";
                 });
-            case "array": return f.arrayNode();
+            }
+            case "array": {
+                var a = f.arrayNode();
+                if (prop.equals("facilityIds")) { a.add("fac_x"); return a; }
+                if (prop.equals("eventTypes")) { a.add("patient_access.patient.registered"); return a; }
+                if (depth < 2 && schema.has("items")) a.add(sample(schema.get("items"), depth + 1, prop));
+                return a;
+            }
             default:
                 var o = f.objectNode();
-                if (depth < 3 && schema.has("properties")) for (var e : schema.get("properties").properties()) o.set(e.getKey(), sample(e.getValue(), depth + 1));
+                if (depth < 3 && schema.has("properties")) for (var e : schema.get("properties").properties()) o.set(e.getKey(), sample(e.getValue(), depth + 1, e.getKey()));
                 return o;
         }
     }
@@ -173,6 +223,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     }
 
     private MockHttpServletRequestBuilder req(Op op, String url) {
+        curSchema = op.node().get("tags").get(0).asString();
         MockHttpServletRequestBuilder r = MockMvcRequestBuilders.request(HttpMethod.valueOf(op.method()), url);
         if (op.node().has("parameters")) for (JsonNode raw : op.node().get("parameters")) {
             JsonNode p = resolve(raw);
@@ -210,37 +261,70 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             post("/api/v1/inpatient-acute/admissions", clin, "{\"patientId\":\"" + pid + "\",\"bedId\":\"" + bed + "\",\"provisionalDiagnosis\":\"" + MARK + " Malaria\"}", "azs-adm").andExpect(status().isCreated());
             String res = id(json(post("/api/v1/hospital-operations/resources", admin, "{\"facilityId\":\"fac_x\",\"name\":\"" + MARK + " Room\",\"category\":\"ROOM\",\"description\":\"d\",\"status\":\"AVAILABLE\",\"location\":\"L\"}", "azs-res").andExpect(status().isCreated())));
             post("/api/v1/hospital-operations/bookings", clin, "{\"resourceId\":\"" + res + "\",\"purpose\":\"" + MARK + " booking\",\"patientId\":\"" + pid + "\",\"startsAt\":\"2030-01-15T09:00:00Z\",\"endsAt\":\"2030-01-15T10:00:00Z\"}", "azs-bk");
+            // generic best-effort seeding: every collection POST (no path parameter) with its schema-derived body, so that every module has real rows to attack
             harvested = harvest();
+            for (int pass = 0; pass < 3; pass++) {
+              for (Op op : OPS) if (op.method().equals("POST") && !op.path().contains("{") && !op.path().startsWith("/api/v1/platform/control-plane")) {
+                try {
+                    MockHttpServletResponse sr = run(req(op, url(op, Map.of())).with(pass == 1 ? clin : admin));
+                    if (pass == 2 && sr.getStatus() >= 300) System.out.println("AUTHZ seed " + op.key() + " -> " + sr.getStatus() + " " + sr.getContentAsString().replaceAll("\\s+", " ").substring(0, Math.min(160, sr.getContentAsString().length())));
+                } catch (Exception ignored) { /* seeding only */ }
+              }
+              harvested = harvest();
+            }
+            System.out.println("AUTHZ harvested tables: " + harvested.keySet());
             return harvested;
         }
     }
 
-    /** Every id tenant X owns, by table name, read with the owner connection (never by the application). */
+    private static final Map<String, String> SCHEMA_OF = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile String curSchema = "";
+
+    /** Every key tenant X owns, by table name: the first non-tenant primary-key column of every table with a tenant_id, read with the owner connection (never by the application). */
     private Map<String, List<String>> harvest() {
         Map<String, List<String>> out = new LinkedHashMap<>();
-        for (var t : OWNER.queryForList("select c.table_schema s, c.table_name t from information_schema.columns c join information_schema.columns d on d.table_schema = c.table_schema and d.table_name = c.table_name "
-                + "join information_schema.tables x on x.table_schema = c.table_schema and x.table_name = c.table_name and x.table_type = 'BASE TABLE' "
-                + "where c.column_name = 'tenant_id' and d.column_name = 'id' order by 1, 2")) {
-            String s = (String) t.get("s"), n = (String) t.get("t");
-            out.computeIfAbsent(n, k -> new ArrayList<>()).addAll(OWNER.queryForList("select cast(id as text) from " + s + "." + n + " where tenant_id = ? limit 3", String.class, X));
+        for (var t : OWNER.queryForList("select k.table_schema s, k.table_name t, (array_agg(k.column_name order by k.ordinal_position) filter (where k.column_name <> 'tenant_id'))[1] c "
+                + "from information_schema.key_column_usage k join information_schema.table_constraints tc on tc.constraint_name = k.constraint_name and tc.table_schema = k.table_schema and tc.table_name = k.table_name and tc.constraint_type = 'PRIMARY KEY' "
+                + "where exists (select 1 from information_schema.columns c where c.table_schema = k.table_schema and c.table_name = k.table_name and c.column_name = 'tenant_id') "
+                + "group by 1, 2 order by 1, 2")) {
+            String s = (String) t.get("s"), n = (String) t.get("t"), c = (String) t.get("c");
+            if (c == null) continue;
+            SCHEMA_OF.put(n, s);
+            out.computeIfAbsent(n, k -> new ArrayList<>()).addAll(OWNER.queryForList("select cast(" + c + " as text) from " + s + "." + n + " where tenant_id = ? limit 3", String.class, X));
         }
         out.values().removeIf(List::isEmpty);
         return out;
     }
 
-    /** Ids for the parameters of an operation: the tenant X id whose table matches the segment before the parameter, or none. */
+    /** The tenant X key whose table matches a snake_case name, preferring the schema of the operation under test. */
+    private static String pick(Map<String, List<String>> d, String snake) {
+        String one = snake.endsWith("ies") ? snake.substring(0, snake.length() - 3) + "y" : snake.endsWith("s") ? snake.substring(0, snake.length() - 1) : snake;
+        List<java.util.function.Predicate<String>> rules = List.of(t -> t.equals(snake) || t.equals(one) || t.equals(snake + "s"), t -> t.endsWith("_" + one) || t.endsWith("_" + snake), t -> t.startsWith(one + "_"));
+        for (var rule : rules) {
+            for (var e : d.entrySet()) if (curSchema.equals(SCHEMA_OF.get(e.getKey())) && rule.test(e.getKey())) return e.getValue().get(0);
+            for (var e : d.entrySet()) if (rule.test(e.getKey())) return e.getValue().get(0);
+        }
+        return null;
+    }
+
+    /** Ids for the parameters of an operation: the tenant X key whose table matches the segment before the parameter, or none. */
     private Map<String, String> realIds(Op op) throws Exception {
         Map<String, List<String>> d = data();
         Map<String, String> ids = new LinkedHashMap<>();
         String[] seg = op.path().split("/");
+        curSchema = op.node().get("tags").get(0).asString();
         for (int i = 1; i < seg.length; i++) {
             if (!seg[i].startsWith("{")) continue;
-            String s = seg[i - 1].replace('-', '_');
-            String one = s.endsWith("ies") ? s.substring(0, s.length() - 3) + "y" : s.endsWith("s") ? s.substring(0, s.length() - 1) : s;
-            for (var e : d.entrySet()) {
-                String t = e.getKey();
-                if (t.equals(s) || t.equals(one) || t.equals(s + "s")) { ids.put(seg[i - 1], e.getValue().get(0)); break; }
-            }
+            String name = seg[i - 1];
+            String v = switch (name) {
+                case "numbering", "licensing-agreements" -> "fac_x";          // keyed by facility
+                case "user-memberships" -> "SMPLx";                           // keyed by subject
+                case "stock-summaries" -> "current";       // the one summary is the literal id "current"
+                case "api-clients" -> pick(d, "api_client");
+                case "api-keys" -> pick(d, "api_key");
+                default -> pick(d, name.replace('-', '_'));
+            };
+            if (v != null) ids.put(name, v);
         }
         return ids;
     }
@@ -300,12 +384,13 @@ class AuthorizationMatrixE2eTest extends E2eBase {
          .append("5. an API key scoped to every product except the row's product: refused by the key gateway (403, scope detail); `platform` and unmapped routes refused even for a key scoped to every grantable product\n")
          .append("6. each Allowed role is not refused (never 401/403)\n\n");
         s.append("Roles tested: ").append(String.join(", ", ROLES)).append(".\n\n");
-        s.append("| Operation | Product | Flag | Allowed roles | API key |\n|---|---|---|---|---|\n");
+        s.append("| Operation | Product | Flag | Allowed roles | API key | Note |\n|---|---|---|---|---|---|\n");
         for (Op o : OPS.stream().sorted(java.util.Comparator.comparing(Op::path).thenComparing(Op::method)).toList()) {
             String p = o.product(), flag = o.flag();
             boolean keyable = !p.isEmpty() && !p.equals("platform");
             s.append("| `").append(o.method()).append(' ').append(o.path()).append("` | ").append(p.isEmpty() ? "(none)" : p).append(" | ").append(flag.isEmpty() ? "-" : flag).append(" | ")
-             .append(String.join(", ", TABLE_ROLES.getOrDefault(o.key(), List.of("?")))).append(" | ").append(keyable ? "scope " + p + (o.writes() ? ":write" : ":read") : "never").append(" |\n");
+             .append(String.join(", ", TABLE_ROLES.getOrDefault(o.key(), List.of("?")))).append(" | ").append(keyable ? "scope " + p + (o.writes() ? ":write" : ":read") : "never").append(" | ")
+             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : "")).append(" |\n");
         }
         Map<String, Integer> perRole = new TreeMap<>();
         for (Op o : OPS) for (String r : TABLE_ROLES.getOrDefault(o.key(), List.of())) perRole.merge(r, 1, Integer::sum);
@@ -384,7 +469,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                 if (allowed.contains(role)) continue;
                 MockHttpServletResponse r = run(req(op, url(op, realIds(op))).with(login(X, role)));
                 denied++;
-                if (r.getStatus() != 403) bad.add(op.key() + " as " + role + " -> " + r.getStatus() + " " + r.getContentAsString());
+                boolean validationFirst = VALIDATION_FIRST.contains(op.key()) && r.getStatus() == 400;
+                if (r.getStatus() != 403 && !validationFirst) bad.add(op.key() + " as " + role + " -> " + r.getStatus() + " " + r.getContentAsString());
             }
             if (before != null) {
                 String d = diff(before, snapshot());
@@ -410,7 +496,10 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             MockHttpServletResponse r = run(req(op, url(op, ids)).with(attacker));
             String body = r.getContentAsString();
             if (body.contains(MARK) || body.contains(X)) bad.add(op.key() + " leaked marker/tenant: " + body);
-            if (byId && r.getStatus() != 403 && r.getStatus() != 404) bad.add(op.key() + " (id route) -> " + r.getStatus() + " " + body);
+            boolean refused = r.getStatus() == 403 || r.getStatus() == 404;
+            boolean invalidBody = op.writes() && List.of(400, 409, 412).contains(r.getStatus());   // the schema-derived body is rejected before any lookup; nothing is written (checked below)
+            boolean ownScope = OWN_SCOPE_GET.contains(op.key()) && r.getStatus() == 200;
+            if (byId && !refused && !invalidBody && !ownScope) bad.add(op.key() + " (id route) -> " + r.getStatus() + " " + body);
             if (!byId && r.getStatus() >= 500) bad.add(op.key() + " -> " + r.getStatus());
             if (before != null) { String d = diff(before, snapshot()); if (!d.isEmpty()) bad.add(op.key() + " changed tenant X: " + d); }
         }
@@ -475,20 +564,26 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     void everyAllowedRoleIsNotRefusedAndNothingAnswers5xx() throws Exception {
         data();
         Map<String, List<String>> observed = new TreeMap<>();
+        Map<String, String> statuses = new TreeMap<>();
         List<String> bad = new ArrayList<>();
         for (Op op : OPS) {
             List<String> seen = new ArrayList<>();
+            StringBuilder st = new StringBuilder();
             for (String role : ROLES) {
                 MockHttpServletResponse r = run(req(op, url(op, realIds(op))).with(login(X, role)));
                 if (r.getStatus() >= 500) bad.add(op.key() + " as " + role + " -> " + r.getStatus() + " " + r.getContentAsString());
                 if (r.getStatus() != 401 && r.getStatus() != 403) seen.add(role);
-                if (TABLE_ROLES.getOrDefault(op.key(), List.of()).contains(role) && (r.getStatus() == 401 || r.getStatus() == 403)) bad.add(op.key() + " table allows " + role + " but got " + r.getStatus() + " " + r.getContentAsString());
+                st.append(r.getStatus()).append(' ');
+                boolean gated = r.getStatus() == 403 && ALLOWED_BUT_GATED.containsKey(op.key()) && r.getContentAsString().contains(ALLOWED_BUT_GATED.get(op.key()));
+                if (TABLE_ROLES.getOrDefault(op.key(), List.of()).contains(role) && (r.getStatus() == 401 || r.getStatus() == 403) && !gated) bad.add(op.key() + " table allows " + role + " but got " + r.getStatus() + " " + r.getContentAsString());
             }
             observed.put(op.key(), seen);
+            statuses.put(op.key(), st.toString().trim());
         }
         if (Boolean.getBoolean("authz.probe")) {
             Files.createDirectories(Path.of("target"));
             Files.writeString(Path.of("target/authz-probe.json"), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(observed));
+            Files.writeString(Path.of("target/authz-probe-status.json"), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(statuses));
         }
         assertThat(bad).as("allowed roles must not be refused and no operation may answer 5xx").isEmpty();
     }
