@@ -34,6 +34,17 @@ public class PlatformPersistenceConfig {
     }
 
     @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(com.opeshealth.platform.application.ClaimsPublisher.class)
+    com.opeshealth.platform.application.ClaimsPublisher claimsPublisher() { return new LoggingClaimsPublisher(); }
+
+    @Bean
+    com.opeshealth.platform.application.UserMembershipService userMembershipService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            com.opeshealth.platform.application.ClaimsPublisher publisher, org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {
+        return new com.opeshealth.platform.application.UserMembershipService(tx, new JdbcUserMembershipRepository(jdbcTemplate), new JdbcRoleRepository(jdbcTemplate), publisher,
+                clock.getIfAvailable(java.time.Clock::systemUTC));
+    }
+
+    @Bean
     com.opeshealth.platform.application.PermissionChecker permissionChecker(com.opeshealth.platform.application.RoleCatalogueService service) { return service; }
 
     @Bean

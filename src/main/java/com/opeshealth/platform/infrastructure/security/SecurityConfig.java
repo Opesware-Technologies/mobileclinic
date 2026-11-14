@@ -22,23 +22,30 @@ public class SecurityConfig {
             org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.ApiKeyGateway> apiKeys) throws Exception {
         ProductionSecurityGuard.check(props);
         http.csrf(AbstractHttpConfigurer::disable);
-        if (!props.keycloak()) {
+        if (!props.jwt()) {
             // Legacy/demo mode until per-tenant cut-over: behaviour unchanged.
             return http.authorizeHttpRequests(a -> a.anyRequest().permitAll()).build();
         }
         JwtAuthenticationConverter conv = new JwtAuthenticationConverter();
-        conv.setJwtGrantedAuthoritiesConverter(KeycloakJwtConverter::authorities);
+        conv.setJwtGrantedAuthoritiesConverter(props.firebase() ? FirebaseJwtConverter::authorities : KeycloakJwtConverter::authorities);
         http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
-                .addFilterAfter(new TenantContextFilter(), BearerTokenAuthenticationFilter.class);
+                .addFilterAfter(props.firebase() ? new TenantContextFilter(FirebaseJwtConverter::toContext) : new TenantContextFilter(), BearerTokenAuthenticationFilter.class);
         // API keys (flag opes.api-keys.enabled, default OFF): an extra, independent path that only handles "Authorization: ApiKey ...".
         // The bearer/JWT chain above is unchanged and runs for everything else.
         com.opeshealth.platform.application.ApiKeyGateway gateway = apiKeys.getIfAvailable();
         if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway), BearerTokenAuthenticationFilter.class);
         return http.build();
+    }
+
+    /** Firebase mode only (D230): the decoder that verifies Firebase ID tokens; keycloak mode keeps Spring's property-configured decoder. */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.security.mode", havingValue = "firebase")
+    org.springframework.security.oauth2.jwt.JwtDecoder firebaseJwtDecoder(SecurityProperties p) {
+        return FirebaseTokens.decoder(p.firebaseProjectId(), p.firebaseJwksUri(), Clock.systemUTC());
     }
 
     @Bean
