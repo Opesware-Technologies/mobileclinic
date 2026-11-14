@@ -121,14 +121,18 @@ resource "google_sql_database" "keycloak" {
 
 # ---- Secret Manager (values are set out-of-band, never in Terraform) ----
 resource "google_secret_manager_secret" "secrets" {
-  for_each  = toset(["db-app-password", "db-keycloak-password", "step-up-secret", "keycloak-admin-password"])
+  for_each  = toset([
+    "db-app-password", "db-keycloak-password", "step-up-secret", "keycloak-admin-password",
+    # added by the deployment pack (docs/INFRA_REVIEW.md): names only, values are set out-of-band
+    "hmac-master-secret", "webhooks-secret-key", "identity-exchange-secret", "db-migration-password",
+  ])
   secret_id = "${local.name}-${each.key}"
   replication {
     auto {}
   }
 }
 resource "google_secret_manager_secret_iam_member" "api_access" {
-  for_each  = toset(["db-app-password", "step-up-secret"])
+  for_each  = toset(["db-app-password", "step-up-secret", "hmac-master-secret", "webhooks-secret-key", "identity-exchange-secret"])
   secret_id = google_secret_manager_secret.secrets[each.key].id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.api.email}"
