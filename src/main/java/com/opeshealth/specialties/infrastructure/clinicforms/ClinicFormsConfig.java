@@ -39,4 +39,5 @@ public class ClinicFormsConfig {
     @Bean ClinicFormService neurologyFormService() { return of(com.opeshealth.specialties.application.neurology.NeurologyForms.SPEC); }
     @Bean ClinicFormService cardiologyFormService() { return of(com.opeshealth.specialties.application.cardiology.CardiologyForms.SPEC); }
     @Bean ClinicFormService nephrologyFormService() { return of(com.opeshealth.specialties.application.nephrology.NephrologyForms.SPEC); }
+    @Bean ClinicFormService behaviouralHealthFormService() { return of(com.opeshealth.specialties.application.behavioural.BehaviouralHealthForms.SPEC); }
 }
