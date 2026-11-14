@@ -28,6 +28,23 @@ public class ProblemAdvice {
         return p;
     }
 
+    /** D291: a unique-constraint violation that no service translated is a conflict, never a 500; the SQL text is not echoed. */
+    @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
+    ProblemDetail duplicate(org.springframework.dao.DuplicateKeyException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "a record with the same unique value already exists");
+        p.setType(URI.create("https://opeshealth.example/problems/conflict"));
+        p.setTitle("CONFLICT");
+        return p;
+    }
+
+    @ExceptionHandler(RoleNotPermittedException.class)
+    ProblemDetail role(RoleNotPermittedException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "role not permitted");
+        p.setType(URI.create("https://opeshealth.example/problems/forbidden"));
+        p.setTitle("FORBIDDEN");
+        return p;
+    }
+
     @ExceptionHandler(TenantContextMissingException.class)
     ProblemDetail noTenant(TenantContextMissingException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "no verified tenant context");
