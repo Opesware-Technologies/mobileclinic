@@ -1148,11 +1148,11 @@ def typed_migrations_6e(paths, schemas):
     def route(path, op, tag, prod, reqname, desc):
         paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
                                 "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
-    route("/api/v1/governance/migrations", "runFormSubmissionMigration", "governance", "platform-governance", "FormSubmissionMigrationRequest",
+    route("/api/v1/governance/migrations/form-submissions", "runFormSubmissionMigration", "governance", "platform-governance", "FormSubmissionMigrationRequest",
           "Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.")
-    route("/api/v1/patient-engagement/migrations", "runChatMigration", "patient_engagement", "patient-messaging", "ChatMigrationRequest",
+    route("/api/v1/patient-engagement/migrations/chat-messages", "runChatMigration", "patient_engagement", "patient-messaging", "ChatMigrationRequest",
           "Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.")
-    route("/api/v1/workforce/migrations", "runShiftMigration", "workforce", "hr-payroll", "ShiftMigrationRequest",
+    route("/api/v1/workforce/migrations/staff-shifts", "runShiftMigration", "workforce", "hr-payroll", "ShiftMigrationRequest",
           "Admin only; flag api.workforce. Idempotent. endTime must be after startTime; a shift overlapping another non-absent shift of the same person (in the database or earlier in the same file) is rejected.")
 
 
@@ -1424,10 +1424,10 @@ def build():
     typed_staff_shifts(paths, schemas)
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
-    typed_migrations_6e(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
+    typed_migrations_6e(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -1527,7 +1527,7 @@ def build():
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
-    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute"), ("governance", "governance"), ("patient_engagement", "patient_engagement"), ("workforce", "workforce")]:
+    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),
         ("research_ctms.licence.signed", "licensing_agreement"), ("research_ctms.licence.accrued", "licensing_agreement"), ("research_ctms.licence.cash_payout_recorded", "licensing_agreement"),

@@ -10646,6 +10646,123 @@
         "summary": "runEngagementMigration"
       }
     },
+    "/api/v1/governance/migrations/form-submissions": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "runFormSubmissionMigration",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormSubmissionMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runFormSubmissionMigration"
+      }
+    },
+    "/api/v1/patient-engagement/migrations/chat-messages": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "runChatMigration",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runChatMigration"
+      }
+    },
+    "/api/v1/workforce/migrations/staff-shifts": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "runShiftMigration",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only; flag api.workforce. Idempotent. endTime must be after startTime; a shift overlapping another non-absent shift of the same person (in the database or earlier in the same file) is rejected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runShiftMigration"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -21040,6 +21157,102 @@
           "facilityId": {
             "type": "string",
             "description": "Facility the exported browser data belongs to"
+          }
+        }
+      },
+      "FormSubmissionMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state (exportJson()); only formSubmissions is read, other keys are ignored",
+            "additionalProperties": true,
+            "properties": {
+              "formSubmissions": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "ChatMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only chatMessages is read",
+            "additionalProperties": true,
+            "properties": {
+              "chatMessages": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "ShiftMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only staffShifts is read",
+            "additionalProperties": true,
+            "properties": {
+              "staffShifts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
           }
         }
       },

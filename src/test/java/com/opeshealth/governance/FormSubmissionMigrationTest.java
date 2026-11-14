@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.opeshealth.governance.api.GovernanceProblemAdvice;
-import com.opeshealth.governance.api.MigrationController;
+import com.opeshealth.governance.api.FormSubmissionMigrationController;
 import com.opeshealth.governance.application.FormService;
 import com.opeshealth.governance.application.FormSubmissionMigrationService;
 import com.opeshealth.governance.application.FormSubmissionMigrationService.LegacyExport;
@@ -54,7 +54,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  * Legacy form submissions -> governance.form_submission on real PostgreSQL as the NOBYPASSRLS app role: seal re-hash (mismatch rejected, never re-sealed), counts,
  * reasons, dry run == real run, idempotent re-run, checksum, RLS read/write isolation, roles, audit row, HTTP. Fixtures are synthetic.
  */
-class GovernanceMigrationTest {
+class FormSubmissionMigrationTest {
     private static EmbeddedPostgres pg;
     private static JdbcTemplate app;
     private static RlsTenantScopedTransactions tx;
@@ -67,7 +67,7 @@ class GovernanceMigrationTest {
     static void start() throws Exception {
         pg = EmbeddedPostgres.builder().start();
         List<String> locations = new ArrayList<>();
-        java.io.File root = new java.io.File(GovernanceMigrationTest.class.getResource("/db/migration").toURI());
+        java.io.File root = new java.io.File(FormSubmissionMigrationTest.class.getResource("/db/migration").toURI());
         for (java.io.File d : java.util.Objects.requireNonNull(root.listFiles(java.io.File::isDirectory))) locations.add("classpath:db/migration/" + d.getName());
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
@@ -85,7 +85,7 @@ class GovernanceMigrationTest {
         var dir = new PatientAccessPatientDirectory(patients);
         forms = new FormService(tx, repo, dir, events, null, clock);
         service = new FormSubmissionMigrationService(tx, repo, dir, events, new JdbcMigrationRuns(app));
-        mvc = MockMvcBuilders.standaloneSetup(new MigrationController(service, new JdbcTenantFeatureFlags(tx, app))).setControllerAdvice(new GovernanceProblemAdvice()).build();
+        mvc = MockMvcBuilders.standaloneSetup(new FormSubmissionMigrationController(service, new JdbcTenantFeatureFlags(tx, app))).setControllerAdvice(new GovernanceProblemAdvice()).build();
     }
 
     @AfterAll
@@ -206,13 +206,13 @@ class GovernanceMigrationTest {
         String body = "{\"facilityId\":\"fac_h\",\"dryRun\":true,\"data\":{\"formSubmissions\":[{\"id\":\"fsub-h\",\"formId\":\"nope\",\"formCode\":\"X\",\"formTitle\":\"X\",\"lockedVersion\":1,"
                 + "\"lockedVersionLabel\":\"v1.0\",\"patientId\":\"p\",\"patientName\":\"P\",\"submittedBy\":\"Dr\",\"submittedAt\":\"2026-02-01T00:00:00Z\",\"values\":{},\"verificationHash\":\"SHA256-FRM-X\"}],\"changelog\":[]}}";
         TenantContextHolder.set(admin("ten_g3", "*"));
-        mvc.perform(post("/api/v1/governance/migrations").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/governance/migrations/form-submissions").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNotFound());
         TenantContextHolder.set(new TenantContext("ten_g4", Set.of("*"), "u", Set.of("clinician"), false));
-        mvc.perform(post("/api/v1/governance/migrations").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/governance/migrations/form-submissions").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
         TenantContextHolder.set(admin("ten_g4", "*"));
-        mvc.perform(post("/api/v1/governance/migrations").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk())
+        mvc.perform(post("/api/v1/governance/migrations/form-submissions").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.module").value("governance")).andExpect(jsonPath("$.dryRun").value(true)).andExpect(jsonPath("$.reconciled").value(true))
                 .andExpect(jsonPath("$.entities[0].rejected").value(1));
-        mvc.perform(post("/api/v1/governance/migrations").contentType(MediaType.APPLICATION_JSON).content("{\"dryRun\":true,\"data\":{}}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/governance/migrations/form-submissions").contentType(MediaType.APPLICATION_JSON).content("{\"dryRun\":true,\"data\":{}}")).andExpect(status().isBadRequest());
     }
 }
