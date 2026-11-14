@@ -1,0 +1,41 @@
+package com.opeshealth.patient_engagement.api;
+
+import com.opeshealth.patient_engagement.api.EngagementDtos.*;
+import com.opeshealth.patient_engagement.application.EngagementService;
+import com.opeshealth.patient_engagement.domain.Engagement.Channel;
+import com.opeshealth.patient_engagement.domain.Engagement.LogStatus;
+import com.opeshealth.platform.application.TenantFeatureFlags;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+/** Dispatch renders a template for a patient and queues it; nothing is sent until a messaging provider adapter exists (D41). */
+@RestController
+@RequestMapping("/api/v1/patient-engagement/notifications")
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class NotificationsController extends EngagementApi {
+    private final EngagementService service;
+
+    public NotificationsController(EngagementService service, TenantFeatureFlags flags) {
+        super(flags);
+        this.service = service;
+    }
+
+    @GetMapping
+    public NotificationLogPage list(@RequestParam(required = false) String patientId, @RequestParam(required = false) String status, @RequestParam(required = false) String cursor,
+                                    @RequestParam(defaultValue = "50") int limit) {
+        var page = service.logs(gate(), patientId, parse(status, LogStatus::fromDb, "status"), cursor, bounded(limit));
+        return new NotificationLogPage(page.items().stream().map(EngagementDtos::view).toList(), page.nextCursor());
+    }
+
+    @GetMapping("/{id}")
+    public NotificationLogView get(@PathVariable String id) { return EngagementDtos.view(service.getLog(gate(), id)); }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public NotificationLogView dispatch(@RequestBody DispatchRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        requireKey(key);
+        return EngagementDtos.view(service.dispatch(ctx, new EngagementService.DispatchInput(in.templateId(), in.patientId(), parse(in.channel(), Channel::fromDb, "channel"), in.overrideLanguage(), in.facilityName()), key));
+    }
+}

@@ -203,23 +203,8 @@
     ],
     "patient_engagement": [
       {
-        "eventType": "patient_engagement.message.created",
-        "aggregateType": "message",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "patient_engagement.message.updated",
-        "aggregateType": "message",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "patient_engagement.sms-log.created",
-        "aggregateType": "sms-log",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "patient_engagement.sms-log.updated",
-        "aggregateType": "sms-log",
+        "eventType": "patient_engagement.notification.queued",
+        "aggregateType": "notification",
         "schemaVersion": 1
       }
     ],

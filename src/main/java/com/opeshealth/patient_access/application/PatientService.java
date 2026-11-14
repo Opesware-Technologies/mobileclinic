@@ -197,7 +197,7 @@ public class PatientService {
         requireRole(ctx, READ_ROLES);
         return tx.execute(ctx, () -> repo.find(ctx.tenantId(), patientId, false).map(p -> {
             requireFacility(ctx, p.facilityId());
-            return new PatientSummary(p.id(), p.facilityId(), p.clinicNumber(), p.fullName(), p.ageYears(), p.gender().db(), p.phone());
+            return new PatientSummary(p.id(), p.facilityId(), p.clinicNumber(), p.fullName(), p.ageYears(), p.gender().db(), p.phone(), p.preferredLanguage() == null ? null : p.preferredLanguage().db());
         }));
     }
 

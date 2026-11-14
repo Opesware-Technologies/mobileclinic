@@ -1,3 +1,5 @@
+# SESSION UPDATE (3D-1, 2026-11-14): the Pass 3 stack (#31-#46) is merged into main (owner lifted the no-merge limit). patient_engagement typed on `agent/3d-01-patient-engagement` (D41). Next: governance/forms/terminology/change requests (wave1Engine), payslip persistence + staff aggregate, hospital_operations, research_ctms, analytics_ai, outpatient data migration, frontend switch behind flags.
+
 # SESSION UPDATE (3C-3): conventions, letters of guarantee and cashier shifts typed on `agent/3c-03-pec-cashier` (D40), stacked on payroll parity #45. Next: patient_engagement (templates, SMS, messages), governance/forms/terminology, payslip persistence, hospital_operations, research, analytics; outpatient data migration.
 
 # SESSION UPDATE (3C-2): specialties + public_health typed on `agent/3c-02-specialties` (D38), stacked on revenue_cycle #43. Next: patient_engagement, hospital_operations, workforce, governance, research_ctms, analytics_ai; outpatient data migration.

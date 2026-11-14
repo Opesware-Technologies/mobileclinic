@@ -80,3 +80,6 @@ All module resources currently store free-form JSON (data). Required before enab
 
 ## Pass 3C-3 guarantees and cashier shifts (CLINICAL-RISK flag: billing; NOT validated by finance)
 - Needs finance/owner decisions: cashier, supervisor and billing roles (currently admin-only), whether a supervisor must differ from the cashier, variance tolerance and escalation, refund and float top-up flows, how insurance payments should consume a PEC (link invoice lines to covered services and coverage %), PEC validity checks against the convention (status, validity dates, annual ceiling per beneficiary), co-pay/discount application, automatic expiry/revocation, and PEC/convention/shift numbering formats.
+
+## Pass 3D-1 patient engagement (patient-facing text; NOT validated)
+- The 34 seeded bilingual templates are unreviewed medical communications: a clinician/communications owner must verify wording and translations (`isVerifiedBilingual`) before any dispatch flag is enabled. Needs decisions: patient consent/opt-out for SMS, WhatsApp and email, quiet hours, retention of message content (it contains patient names), which roles may dispatch, and the real delivery provider.
