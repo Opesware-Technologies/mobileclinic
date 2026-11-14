@@ -12,6 +12,11 @@ public interface RevenueRepository {
     /** Atomically returns the current value and increments it; initialises at {@code start}. */
     long nextSequence(String tenantId, String facilityId, String name, int year, long start);
 
+    /** Raises the counter so the next generated number is at least {@code nextValue} (never lowers it); used after importing legacy numbers. */
+    void ensureSequenceAtLeast(String tenantId, String facilityId, String name, int year, long nextValue);
+    boolean invoiceNumberTaken(String tenantId, String facilityId, String number);
+    boolean paymentNumberTaken(String tenantId, String facilityId, String number);
+
     void insertInvoice(String tenantId, Invoice i);
     Optional<Invoice> findInvoice(String tenantId, String id, boolean forUpdate);
     /** Persists status + balance and bumps the version; false = version mismatch. */

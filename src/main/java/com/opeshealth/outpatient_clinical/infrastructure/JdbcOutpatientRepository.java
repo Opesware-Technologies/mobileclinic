@@ -91,6 +91,14 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
         return jdbc.query("select " + PRE_COLS + " from outpatient_clinical.preconsult where tenant_id = ? and id = ?", (rs, i) -> mapPre(rs, t), t, id).stream().findFirst();
     }
 
+    @Override
+    public Optional<TriageVitals> findVitals(String t, String id) {
+        return jdbc.query("select id, preconsult_id, patient_id, systolic_bp, diastolic_bp, heart_rate, respiratory_rate, temperature_c, spo2_percent, blood_glucose_mg_dl, weight_kg, acuity, recorded_by, recorded_at "
+                        + "from outpatient_clinical.triage_vitals where tenant_id = ? and id = ?",
+                (rs, i) -> new TriageVitals(rs.getString("id"), rs.getString("preconsult_id"), rs.getString("patient_id"), vitals(rs), Acuity.valueOf(rs.getString("acuity").toUpperCase()),
+                        rs.getString("recorded_by"), rs.getTimestamp("recorded_at").toInstant()), t, id).stream().findFirst();
+    }
+
     private Optional<TriageVitals> latestVitals(String t, String preconsultId) {
         return jdbc.query("select id, preconsult_id, patient_id, systolic_bp, diastolic_bp, heart_rate, respiratory_rate, temperature_c, spo2_percent, blood_glucose_mg_dl, weight_kg, acuity, recorded_by, recorded_at "
                         + "from outpatient_clinical.triage_vitals where tenant_id = ? and preconsult_id = ? order by recorded_at desc, id desc limit 1",

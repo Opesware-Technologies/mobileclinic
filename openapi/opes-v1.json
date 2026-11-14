@@ -4403,6 +4403,346 @@
         "summary": "closeCashierShift"
       }
     },
+    "/api/v1/revenue-cycle/tariff-prices": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listTariffPrices",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "consultation",
+                "laboratory",
+                "pharmacy",
+                "inpatient_bed",
+                "procedure"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffPricePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTariffPrices"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "createTariffPrice",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffPriceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffPrice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createTariffPrice"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-prices/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getTariffPrice",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffPrice"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTariffPrice"
+      },
+      "put": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "updateTariffPrice",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffPriceUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffPrice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateTariffPrice"
+      }
+    },
+    "/api/v1/revenue-cycle/journal-entries": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listJournalEntries",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (placeholder).",
+        "parameters": [
+          {
+            "name": "transactionType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "patient_billing",
+                "momo_collection",
+                "tariff_adjustment",
+                "cnps_subsidy"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listJournalEntries"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "recordJournalEntry",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalEntryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordJournalEntry"
+      }
+    },
+    "/api/v1/revenue-cycle/journal-entries/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getJournalEntry",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntry"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getJournalEntry"
+      }
+    },
     "/api/v1/specialties/pregnancy-records": {
       "get": {
         "tags": [
@@ -7701,6 +8041,123 @@
           }
         },
         "summary": "recordAiDecision"
+      }
+    },
+    "/api/v1/outpatient-clinical/migrations": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "runOutpatientMigration",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutpatientMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runOutpatientMigration"
+      }
+    },
+    "/api/v1/orders-medication/migrations": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "runStockMigration",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runStockMigration"
+      }
+    },
+    "/api/v1/revenue-cycle/migrations": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "runBillingMigration",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runBillingMigration"
       }
     },
     "/api/v1/research-ctms/licensing-agreements": {
@@ -13310,6 +13767,353 @@
           }
         }
       },
+      "TariffPriceRequest": {
+        "type": "object",
+        "required": [
+          "category",
+          "minsanteTariffCode",
+          "name",
+          "standardPriceXaf",
+          "cnpsCoPayPercentage",
+          "subsidizedPriceXaf",
+          "ledgerAccountCode",
+          "ledgerAccountName",
+          "isTaxExempt"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "consultation",
+              "laboratory",
+              "pharmacy",
+              "inpatient_bed",
+              "procedure"
+            ]
+          },
+          "minsanteTariffCode": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Unique per tenant"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "standardPriceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "cnpsCoPayPercentage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "subsidizedPriceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "ledgerAccountCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ledgerAccountName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "isTaxExempt": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TariffPriceUpdateRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Current version (optimistic concurrency)"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "standardPriceXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "cnpsCoPayPercentage": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "subsidizedPriceXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "ledgerAccountCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ledgerAccountName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isTaxExempt": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "TariffPrice": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "minsanteTariffCode",
+          "name",
+          "standardPriceXaf",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "consultation",
+              "laboratory",
+              "pharmacy",
+              "inpatient_bed",
+              "procedure"
+            ]
+          },
+          "minsanteTariffCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "standardPriceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "cnpsCoPayPercentage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "subsidizedPriceXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "ledgerAccountCode": {
+            "type": "string"
+          },
+          "ledgerAccountName": {
+            "type": "string"
+          },
+          "isTaxExempt": {
+            "type": "boolean"
+          },
+          "lastModifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastModifiedBy": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TariffPricePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TariffPrice"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "JournalEntryRequest": {
+        "type": "object",
+        "required": [
+          "transactionType",
+          "accountDebitCode",
+          "accountDebitName",
+          "accountCreditCode",
+          "accountCreditName",
+          "amountXaf",
+          "referenceId",
+          "description"
+        ],
+        "properties": {
+          "transactionType": {
+            "type": "string",
+            "enum": [
+              "patient_billing",
+              "momo_collection",
+              "tariff_adjustment",
+              "cnps_subsidy"
+            ]
+          },
+          "accountDebitCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accountDebitName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accountCreditCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accountCreditName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "referenceId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Invoice, payment or tariff id"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "JournalEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "voucherNumber",
+          "transactionType",
+          "amountXaf"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "entryDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "voucherNumber": {
+            "type": "string",
+            "description": "JRN-YYYY-MM-NNN, per tenant and month from 1"
+          },
+          "transactionType": {
+            "type": "string",
+            "enum": [
+              "patient_billing",
+              "momo_collection",
+              "tariff_adjustment",
+              "cnps_subsidy"
+            ]
+          },
+          "accountDebitCode": {
+            "type": "string"
+          },
+          "accountDebitName": {
+            "type": "string"
+          },
+          "accountCreditCode": {
+            "type": "string"
+          },
+          "accountCreditName": {
+            "type": "string"
+          },
+          "amountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string",
+            "description": "The authenticated actor"
+          }
+        }
+      },
+      "JournalEntryPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JournalEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "PregnancyRequest": {
         "type": "object",
         "required": [
@@ -16080,6 +16884,232 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ReconciliationEntityReport": {
+        "type": "object",
+        "required": [
+          "entity",
+          "source",
+          "imported",
+          "skippedExisting",
+          "rejected",
+          "sourceChecksum",
+          "targetChecksum",
+          "checksumMatch"
+        ],
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "source": {
+            "type": "integer"
+          },
+          "imported": {
+            "type": "integer"
+          },
+          "skippedExisting": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer",
+            "description": "source = imported + skippedExisting + rejected: nothing is silently dropped"
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "First 200, each with the reason"
+          },
+          "sourceChecksum": {
+            "type": "string",
+            "description": "Order-independent SHA-256 over the canonical source records"
+          },
+          "targetChecksum": {
+            "type": "string",
+            "description": "Same checksum recomputed from the database (a dry run reconciles the parsed records with themselves)"
+          },
+          "checksumMatch": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReconciliationReport": {
+        "type": "object",
+        "required": [
+          "runId",
+          "module",
+          "dryRun",
+          "facilityId",
+          "entities",
+          "reconciled"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationEntityReport"
+            }
+          },
+          "reconciled": {
+            "type": "boolean",
+            "description": "True when every entity's counts add up and source and target checksums match"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Cross-record findings that are not a per-record rejection, e.g. an invoice whose payments do not add up to the legacy balance; nothing is adjusted"
+          }
+        }
+      },
+      "OutpatientMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state (exportJson()); only preconsults, vitals, encounters and followups are read, other keys are ignored",
+            "additionalProperties": true,
+            "properties": {
+              "preconsults": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "vitals": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "encounters": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "followups": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "StockMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only inventory is read",
+            "additionalProperties": true,
+            "properties": {
+              "inventory": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "BillingMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only invoices and payments are read. Money must be whole XAF",
+            "additionalProperties": true,
+            "properties": {
+              "invoices": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
           }
         }
       },

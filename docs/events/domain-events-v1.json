@@ -84,6 +84,11 @@
         "eventType": "outpatient_clinical.follow_up.status_changed",
         "aggregateType": "follow_up",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "orders_medication": [
@@ -130,6 +135,11 @@
       {
         "eventType": "orders_medication.stock.shortfall_resolved",
         "aggregateType": "stock_shortfall",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
@@ -243,6 +253,26 @@
         "eventType": "revenue_cycle.shift.closed",
         "aggregateType": "cashier_shift",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.tariff.created",
+        "aggregateType": "tariff_price",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.tariff.updated",
+        "aggregateType": "tariff_price",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.journal.recorded",
+        "aggregateType": "journal_entry",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "hospital_operations": [
@@ -311,61 +341,6 @@
       {
         "eventType": "workforce.payslip.dipe_declared",
         "aggregateType": "payslip",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.employee.onboarded",
-        "aggregateType": "staff_employee",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.employee.updated",
-        "aggregateType": "staff_employee",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.employee.offboarded",
-        "aggregateType": "staff_employee",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.payslip.generated",
-        "aggregateType": "payslip",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.payslip.approved",
-        "aggregateType": "payslip",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.payslip.paid",
-        "aggregateType": "payslip",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.payslip.dipe_declared",
-        "aggregateType": "payslip",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.shift.scheduled",
-        "aggregateType": "staff_shift",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.shift.started",
-        "aggregateType": "staff_shift",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.shift.completed",
-        "aggregateType": "staff_shift",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.shift.absent",
-        "aggregateType": "staff_shift",
         "schemaVersion": 1
       }
     ],

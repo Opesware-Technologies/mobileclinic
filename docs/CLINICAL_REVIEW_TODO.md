@@ -93,6 +93,29 @@ All module resources currently store free-form JSON (data). Required before enab
 - Audit: decide retention and legal-hold rules for `audit_entry` (it is append-only; nothing can ever be purged by the application), who may read it (placeholder: admin; platform chain saas_admin), whether `details` needs automated PII/secret detection (only a length cap exists), and whether the hash chain head should be anchored outside the database (e.g. periodic export) so a database owner cannot rewrite the whole chain.
 - Other modules must adopt `AuditTrail`; until then their actions are not in this trail. The action vocabulary is the TypeScript one; actions for new modules (e.g. payroll approval) need owner-approved names.
 - AI: no model is integrated and none is called; real integration, the tenant AI terms wording, which roles may request or decide (placeholder admin|clinician) and whether a decision needs a second reviewer are owner decisions. Human decision values are the existing ACCEPTED|REJECTED|EDITED; the EDITED text itself is not stored.
+## Pass 5E outpatient frontend switch
+- API mode stops fabricating default vitals (the offline path still inserts 120/80/72/37.0 when none were recorded: clinical review should decide whether to remove that default). The offline triage preview and the server score can differ until the rules are confirmed identical.
+
+## Pass 5F frontend switch: stock and diagnostics (CLINICAL-RISK display only)
+- Critical lab results: in API mode the screen shows the server `hasCriticalResult` plus technician-set `critical` flags with the existing red row, counter and filter. No threshold is computed in the client. A clinician must confirm that critical-result NOTIFICATION (who is called, how fast) exists server-side before the flag is enabled; the screen only displays.
+- Stock deduction in API mode happens only via the encounter dispensing event; shortfalls (requested vs deducted) must be reviewed and resolved by a pharmacist role (currently any user who can call the endpoint).
+
+## Pass 5G inpatient/billing frontend switch (FINANCE-RISK; NOT validated)
+- API mode refuses discharge auto-billing (client prices removed); the owner must decide the real inpatient billing rule (D96/D99).
+- The insurance co-pay discount in the new-invoice modal is still a client calculation from the policy tier text; it must move server-side or be confirmed by finance before `api.revenue_cycle` is switched ON (D97).
+- Nursing vitals in API mode are sent exactly as entered; the offline defaults (120/80/76/37.0/98) were fabricated values and are not used.
+
+## Pass 5i tariff price list and accounting journal (BILLING AMOUNTS; NOT validated)
+- Tariffs: the accountant must confirm that a price change posts |new - old| to the tariff's ledger account against 311000 regardless of direction (kept from TypeScript), and whether increases and decreases need different accounts; whether `subsidizedPriceXaf` and `cnpsCoPayPercentage` are independent inputs or derived (TypeScript stores both, computes neither); which price applies to an invoice line (not wired yet: lines still carry a caller-supplied unit price).
+- Roles are placeholders (write = admin; journal read = admin|saas_admin); a finance role and segregation of duties (who may change prices vs who may post entries) need owner approval.
+- Journal vouchers are numbered per tenant per month (JRN-YYYY-MM-NNN); confirm this matches the statutory numbering the accountant needs (OHADA/SYSCOHADA journal conventions were not applied; none existed in TypeScript).
+## Pass 4C data migration and offline sync (CLINICAL-RISK + FINANCE; NOT validated)
+- Outpatient import keeps the legacy STORED triage acuity; it is not re-scored. The owner must decide whether historical acuity should be recomputed once the triage rules are signed off (D56). Imported prescriptions are history only: no stock is deducted.
+- Imported clinical records carry the actor `legacy-import` (the legacy state has no identity); an encounter's time is its date at 00:00 UTC. A clinical owner must accept that provenance for audit purposes.
+- Legacy waiting visits that were removed when their encounter was recorded cannot be restored; vitals that reference them are rejected and need a manual decision.
+- Billing import verifies totals but does not repair them: invoices with inconsistent legacy totals are rejected and payment/balance differences are only warnings. A finance owner must review every rejection and warning before relying on imported balances (D58).
+- Pharmacy opening balances are taken from the legacy browser state, which may be stale or per-device; a physical stock count should confirm them before dispensing against imported lots (D57).
+- Offline lab/radiology orders and nursing notes are create-only from sync: results, completion and cancellation need the REST API (online). The clinical owner must confirm that is acceptable at sites with long offline periods (D59).
 ## Pass 4A staff shifts (OPERATIONAL; NOT validated)
 - Shift status transitions (scheduled->active|absent, active->completed|absent) are the minimum the TypeScript states imply, not a validated workflow. No rest-period, maximum-hours, minimum-staffing or leave rules exist; a clinical/operations owner must define them before shifts drive any staffing decision. Roles are placeholders (admin writes).
 

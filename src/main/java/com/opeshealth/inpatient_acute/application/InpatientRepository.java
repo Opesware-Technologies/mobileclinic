@@ -24,5 +24,6 @@ public interface InpatientRepository {
     Page<Admission> admissions(String tenantId, String patientId, AdmissionStatus status, Set<String> facilityScope, String cursor, int limit);
 
     void insertNote(String tenantId, NursingNote n);
+    java.util.Optional<NursingNote> findNote(String tenantId, String id);
     Page<NursingNote> notes(String tenantId, String admissionId, String cursor, int limit);
 }

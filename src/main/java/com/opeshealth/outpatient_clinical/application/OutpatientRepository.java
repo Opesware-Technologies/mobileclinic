@@ -18,6 +18,7 @@ public interface OutpatientRepository {
     void insertPreconsult(String tenantId, Preconsult p);
     void insertVitals(String tenantId, String facilityId, TriageVitals v);
     Optional<Preconsult> findPreconsult(String tenantId, String id);
+    Optional<TriageVitals> findVitals(String tenantId, String id);
     Page<QueueEntry> waitingQueue(String tenantId, String text, Set<String> facilityScope, String cursor, int limit);
     /** Marks every WAITING visit of the patient as completed by this encounter; returns how many. */
     int closeWaitingPreconsults(String tenantId, String patientId, String encounterId);

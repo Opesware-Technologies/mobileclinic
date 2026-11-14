@@ -1237,6 +1237,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/tariff-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listTariffPrices */
+        get: operations["listTariffPrices"];
+        put?: never;
+        /**
+         * createTariffPrice
+         * @description CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.
+         */
+        post: operations["createTariffPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-prices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getTariffPrice */
+        get: operations["getTariffPrice"];
+        /**
+         * updateTariffPrice
+         * @description CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.
+         */
+        put: operations["updateTariffPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/journal-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listJournalEntries
+         * @description Admin or saas_admin (placeholder).
+         */
+        get: operations["listJournalEntries"];
+        put?: never;
+        /**
+         * recordJournalEntry
+         * @description CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.
+         */
+        post: operations["recordJournalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/journal-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getJournalEntry */
+        get: operations["getJournalEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/pregnancy-records": {
         parameters: {
             query?: never;
@@ -2146,6 +2229,66 @@ export interface paths {
          */
         put: operations["recordAiDecision"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runOutpatientMigration
+         * @description Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.
+         */
+        post: operations["runOutpatientMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runStockMigration
+         * @description Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
+         */
+        post: operations["runStockMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runBillingMigration
+         * @description Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.
+         */
+        post: operations["runBillingMigration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3720,6 +3863,115 @@ export interface components {
             supervisorSignOff: string;
             notes?: string | null;
         };
+        TariffPriceRequest: {
+            /** @enum {string} */
+            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+            /** @description Unique per tenant */
+            minsanteTariffCode: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            standardPriceXaf: number;
+            cnpsCoPayPercentage: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            subsidizedPriceXaf: number;
+            ledgerAccountCode: string;
+            ledgerAccountName: string;
+            isTaxExempt: boolean;
+        };
+        TariffPriceUpdateRequest: {
+            /**
+             * Format: int64
+             * @description Current version (optimistic concurrency)
+             */
+            version: number;
+            name?: string | null;
+            /** Format: int64 */
+            standardPriceXaf?: number | null;
+            cnpsCoPayPercentage?: number | null;
+            /** Format: int64 */
+            subsidizedPriceXaf?: number | null;
+            ledgerAccountCode?: string | null;
+            ledgerAccountName?: string | null;
+            isTaxExempt?: boolean | null;
+        };
+        TariffPrice: {
+            id: string;
+            /** @enum {string} */
+            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+            minsanteTariffCode: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            standardPriceXaf: number;
+            cnpsCoPayPercentage?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            subsidizedPriceXaf?: number;
+            ledgerAccountCode?: string;
+            ledgerAccountName?: string;
+            isTaxExempt?: boolean;
+            /** Format: date-time */
+            lastModifiedAt?: string;
+            lastModifiedBy?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        TariffPricePage: {
+            items: components["schemas"]["TariffPrice"][];
+            nextCursor?: string | null;
+        };
+        JournalEntryRequest: {
+            /** @enum {string} */
+            transactionType: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+            accountDebitCode: string;
+            accountDebitName: string;
+            accountCreditCode: string;
+            accountCreditName: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amountXaf: number;
+            /** @description Invoice, payment or tariff id */
+            referenceId: string;
+            description: string;
+        };
+        JournalEntry: {
+            id: string;
+            /** Format: date-time */
+            entryDate?: string;
+            /** @description JRN-YYYY-MM-NNN, per tenant and month from 1 */
+            voucherNumber: string;
+            /** @enum {string} */
+            transactionType: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+            accountDebitCode?: string;
+            accountDebitName?: string;
+            accountCreditCode?: string;
+            accountCreditName?: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            amountXaf: number;
+            referenceId?: string;
+            description?: string;
+            /** @description The authenticated actor */
+            recordedBy?: string;
+        };
+        JournalEntryPage: {
+            items: components["schemas"]["JournalEntry"][];
+            nextCursor?: string | null;
+        };
         PregnancyRequest: {
             patientId: string;
             /** Format: date */
@@ -4504,6 +4756,84 @@ export interface components {
         AiDecisionPage: {
             items: components["schemas"]["AiDecision"][];
             nextCursor?: string | null;
+        };
+        ReconciliationEntityReport: {
+            entity: string;
+            source: number;
+            imported: number;
+            skippedExisting: number;
+            /** @description source = imported + skippedExisting + rejected: nothing is silently dropped */
+            rejected: number;
+            /** @description First 200, each with the reason */
+            rejections?: {
+                id?: string | null;
+                reason?: string;
+            }[];
+            /** @description Order-independent SHA-256 over the canonical source records */
+            sourceChecksum: string;
+            /** @description Same checksum recomputed from the database (a dry run reconciles the parsed records with themselves) */
+            targetChecksum: string;
+            checksumMatch: boolean;
+        };
+        ReconciliationReport: {
+            runId: string;
+            module: string;
+            dryRun: boolean;
+            facilityId: string;
+            entities: components["schemas"]["ReconciliationEntityReport"][];
+            /** @description True when every entity's counts add up and source and target checksums match */
+            reconciled: boolean;
+            /** @description Cross-record findings that are not a per-record rejection, e.g. an invoice whose payments do not add up to the legacy balance; nothing is adjusted */
+            warnings?: string[];
+        };
+        OutpatientMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only preconsults, vitals, encounters and followups are read, other keys are ignored */
+            data: {
+                preconsults?: Record<string, never>[];
+                vitals?: Record<string, never>[];
+                encounters?: Record<string, never>[];
+                followups?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        StockMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only inventory is read */
+            data: {
+                inventory?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        BillingMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only invoices and payments are read. Money must be whole XAF */
+            data: {
+                invoices?: Record<string, never>[];
+                payments?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
         };
         LicensingAgreementRequest: {
             /** @description One agreement per facility; the agreement is addressed by this id */
@@ -7470,6 +7800,201 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listTariffPrices: {
+        parameters: {
+            query?: {
+                category?: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPricePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTariffPrice: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTariffPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateTariffPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffPriceUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPrice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listJournalEntries: {
+        parameters: {
+            query?: {
+                transactionType?: "patient_billing" | "momo_collection" | "tariff_adjustment" | "cnps_subsidy";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordJournalEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listPregnancyRecords: {
         parameters: {
             query?: {
@@ -9248,6 +9773,84 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runOutpatientMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutpatientMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runStockMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runBillingMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

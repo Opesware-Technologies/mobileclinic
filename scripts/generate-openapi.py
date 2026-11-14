@@ -577,6 +577,54 @@ def typed_cash(paths, schemas):
         "parameters": [pid], "requestBody": jbody("CloseCashierShiftRequest"), "responses": {**jok("200", "Closed", ref("CashierShift")), **bad, **forb, **nf, **err}}}
 
 
+def typed_tariff_ledger(paths, schemas):
+    """Typed tariff price list (checklist 50) and append-only journal (checklist 55), Pass 5i. Flag api.revenue_cycle (default OFF). CLINICAL-RISK flag: billing amounts. Whole XAF."""
+    s_ = lambda t, **k: {"type": t, **k}
+    arr = lambda items: {"type": "array", "items": items}
+    xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    cats = ["consultation", "laboratory", "pharmacy", "inpatient_bed", "procedure"]
+    types = ["patient_billing", "momo_collection", "tariff_adjustment", "cnps_subsidy"]
+    pct = lambda: s_("integer", minimum=0, maximum=100)
+    schemas["TariffPriceRequest"] = {"type": "object", "required": ["category", "minsanteTariffCode", "name", "standardPriceXaf", "cnpsCoPayPercentage", "subsidizedPriceXaf", "ledgerAccountCode", "ledgerAccountName", "isTaxExempt"], "properties": {
+        "category": s_("string", enum=cats), "minsanteTariffCode": s_("string", minLength=1, description="Unique per tenant"), "name": s_("string", minLength=1), "standardPriceXaf": xaf(), "cnpsCoPayPercentage": pct(), "subsidizedPriceXaf": xaf(),
+        "ledgerAccountCode": s_("string", minLength=1), "ledgerAccountName": s_("string", minLength=1), "isTaxExempt": s_("boolean")}}
+    schemas["TariffPriceUpdateRequest"] = {"type": "object", "required": ["version"], "properties": {"version": s_("integer", format="int64", description="Current version (optimistic concurrency)"), "name": nul("string"), "standardPriceXaf": nul("integer", format="int64", minimum=0),
+        "cnpsCoPayPercentage": nul("integer", minimum=0, maximum=100), "subsidizedPriceXaf": nul("integer", format="int64", minimum=0), "ledgerAccountCode": nul("string"), "ledgerAccountName": nul("string"), "isTaxExempt": nul("boolean")}}
+    schemas["TariffPrice"] = {"type": "object", "required": ["id", "category", "minsanteTariffCode", "name", "standardPriceXaf", "version"], "properties": {"id": s_("string"), "category": s_("string", enum=cats), "minsanteTariffCode": s_("string"), "name": s_("string"),
+        "standardPriceXaf": xaf(), "cnpsCoPayPercentage": pct(), "subsidizedPriceXaf": xaf(), "ledgerAccountCode": s_("string"), "ledgerAccountName": s_("string"), "isTaxExempt": s_("boolean"), "lastModifiedAt": s_("string", format="date-time"),
+        "lastModifiedBy": s_("string"), "version": s_("integer", format="int64")}}
+    page("TariffPricePage", "TariffPrice")
+    schemas["JournalEntryRequest"] = {"type": "object", "required": ["transactionType", "accountDebitCode", "accountDebitName", "accountCreditCode", "accountCreditName", "amountXaf", "referenceId", "description"], "properties": {
+        "transactionType": s_("string", enum=types), "accountDebitCode": s_("string", minLength=1), "accountDebitName": s_("string", minLength=1), "accountCreditCode": s_("string", minLength=1), "accountCreditName": s_("string", minLength=1),
+        "amountXaf": {**xaf(), "minimum": 1}, "referenceId": s_("string", minLength=1, description="Invoice, payment or tariff id"), "description": s_("string", minLength=1)}}
+    schemas["JournalEntry"] = {"type": "object", "required": ["id", "voucherNumber", "transactionType", "amountXaf"], "properties": {"id": s_("string"), "entryDate": s_("string", format="date-time"), "voucherNumber": s_("string", description="JRN-YYYY-MM-NNN, per tenant and month from 1"),
+        "transactionType": s_("string", enum=types), "accountDebitCode": s_("string"), "accountDebitName": s_("string"), "accountCreditCode": s_("string"), "accountCreditName": s_("string"), "amountXaf": xaf(), "referenceId": s_("string"),
+        "description": s_("string"), "recordedBy": s_("string", description="The authenticated actor")}}
+    page("JournalEntryPage", "JournalEntry")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["revenue_cycle"], "billing-payments"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/revenue-cycle"
+    paths[base + "/tariff-prices"] = {
+        "get": {"tags": tag, "operationId": "listTariffPrices", "x-opes-product": prod, "parameters": [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}] + cl, "responses": {**jok("200", "Page", ref("TariffPricePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createTariffPrice", "x-opes-product": prod, "description": "CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.", "parameters": [idp], "requestBody": jbody("TariffPriceRequest"), "responses": {**jok("201", "Created", ref("TariffPrice")), **bad, **forb, **err}}}
+    paths[base + "/tariff-prices/{id}"] = {
+        "get": {"tags": tag, "operationId": "getTariffPrice", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("TariffPrice")), **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateTariffPrice", "x-opes-product": prod, "description": "CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.",
+                "parameters": [pid], "requestBody": jbody("TariffPriceUpdateRequest"), "responses": {**jok("200", "Updated", ref("TariffPrice")), **bad, **forb, **nf, **err}}}
+    paths[base + "/journal-entries"] = {
+        "get": {"tags": tag, "operationId": "listJournalEntries", "x-opes-product": prod, "description": "Admin or saas_admin (placeholder).", "parameters": [{"name": "transactionType", "in": "query", "schema": s_("string", enum=types)}] + cl, "responses": {**jok("200", "Page", ref("JournalEntryPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "recordJournalEntry", "x-opes-product": prod, "description": "CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.", "parameters": [idp], "requestBody": jbody("JournalEntryRequest"), "responses": {**jok("201", "Recorded", ref("JournalEntry")), **bad, **forb, **err}}}
+    paths[base + "/journal-entries/{id}"] = {"get": {"tags": tag, "operationId": "getJournalEntry", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("JournalEntry")), **forb, **nf, **err}}}
+
+
 def typed_patient_engagement(paths, schemas):
     """Typed staff chat, notification templates and dispatch log (Pass 3D-1). Flag api.patient_engagement (default OFF)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -885,6 +933,40 @@ def typed_audit_and_ai(paths, schemas):
                 "responses": {"204": {"description": "Recorded"}, **bad, **forb, **nf, **err}}}
 
 
+def typed_migrations(paths, schemas):
+    """Legacy-export importers (Pass 4C): outpatient_clinical, orders_medication (stock), revenue_cycle. Admin only, flag api.<module>, one shared reconciliation report."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    schemas["ReconciliationEntityReport"] = {"type": "object", "required": ["entity", "source", "imported", "skippedExisting", "rejected", "sourceChecksum", "targetChecksum", "checksumMatch"], "properties": {
+        "entity": s_("string"), "source": s_("integer"), "imported": s_("integer"), "skippedExisting": s_("integer"), "rejected": s_("integer", description="source = imported + skippedExisting + rejected: nothing is silently dropped"),
+        "rejections": arr({"type": "object", "properties": {"id": nul("string"), "reason": s_("string")}}, description="First 200, each with the reason"),
+        "sourceChecksum": s_("string", description="Order-independent SHA-256 over the canonical source records"), "targetChecksum": s_("string", description="Same checksum recomputed from the database (a dry run reconciles the parsed records with themselves)"),
+        "checksumMatch": s_("boolean")}}
+    schemas["ReconciliationReport"] = {"type": "object", "required": ["runId", "module", "dryRun", "facilityId", "entities", "reconciled"], "properties": {
+        "runId": s_("string"), "module": s_("string"), "dryRun": s_("boolean"), "facilityId": s_("string"), "entities": arr(ref("ReconciliationEntityReport")),
+        "reconciled": s_("boolean", description="True when every entity's counts add up and source and target checksums match"),
+        "warnings": arr(s_("string"), description="Cross-record findings that are not a per-record rejection, e.g. an invoice whose payments do not add up to the legacy balance; nothing is adjusted")}}
+    def req(name, keys, desc):
+        schemas[name] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+            "facilityId": s_("string", description="Facility the exported browser data belongs to"), "dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing. Counts equal those of the real run"),
+            "data": {"type": "object", "description": desc, "additionalProperties": True, "properties": {k: arr({"type": "object"}, maxItems=10000) for k in keys}}}}
+    req("OutpatientMigrationRequest", ["preconsults", "vitals", "encounters", "followups"], "The legacy offline state (exportJson()); only preconsults, vitals, encounters and followups are read, other keys are ignored")
+    req("StockMigrationRequest", ["inventory"], "The legacy offline state; only inventory is read")
+    req("BillingMigrationRequest", ["invoices", "payments"], "The legacy offline state; only invoices and payments are read. Money must be whole XAF")
+    forbid = {"$ref": "#/components/responses/Problem"}
+    def route(path, op, tag, prod, reqname, desc):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
+                                "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": forbid, **err}}}
+    route("/api/v1/outpatient-clinical/migrations", "runOutpatientMigration", "outpatient_clinical", "clinical-records", "OutpatientMigrationRequest",
+          "Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.")
+    route("/api/v1/orders-medication/migrations", "runStockMigration", "orders_medication", "e-prescribing-pharmacy", "StockMigrationRequest",
+          "Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.")
+    route("/api/v1/revenue-cycle/migrations", "runBillingMigration", "revenue_cycle", "billing-payments", "BillingMigrationRequest",
+          "Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.")
+
+
 def typed_research(paths, schemas):
     """Typed data-licensing agreements, scrubbing log and de-identification pipeline configuration (Pass 4A, D46-D48). Flag api.research_ctms (default OFF). FINANCE/LEGAL-RISK. Whole XAF. export-jobs stays generic (D49)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1108,12 +1190,14 @@ def build():
     typed_inpatient_acute(paths, schemas)
     typed_revenue_cycle(paths, schemas)
     typed_cash(paths, schemas)
+    typed_tariff_ledger(paths, schemas)
     typed_programs_and_alerts(paths, schemas)
     typed_patient_engagement(paths, schemas)
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
     typed_audit_and_ai(paths, schemas)
+    typed_migrations(paths, schemas)
     typed_research(paths, schemas)
     typed_staff_shifts(paths, schemas)
     # platform sync
@@ -1203,22 +1287,21 @@ def build():
         ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
         ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
-    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift")]]
+    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
     events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}]
     events["modules"]["governance"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("governance.form.published", "form"), ("governance.form.submitted", "form_submission"), ("governance.rule.toggled", "workflow_rule"),
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
-    events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
-        ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
+    for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle")]:
+        events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),
         ("research_ctms.licence.signed", "licensing_agreement"), ("research_ctms.licence.accrued", "licensing_agreement"), ("research_ctms.licence.cash_payout_recorded", "licensing_agreement"),
         ("research_ctms.licence.in_kind_claimed", "licensing_agreement"), ("research_ctms.scrubbing_log.recorded", "scrubbing_log"), ("research_ctms.pipeline.saved", "deid_pipeline"), ("research_ctms.pipeline.retired", "deid_pipeline")]]
     events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
-        ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip"),
-        ("workforce.shift.scheduled", "staff_shift"), ("workforce.shift.started", "staff_shift"), ("workforce.shift.completed", "staff_shift"), ("workforce.shift.absent", "staff_shift")]]
+        ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

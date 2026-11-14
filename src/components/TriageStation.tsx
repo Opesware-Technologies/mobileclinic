@@ -26,6 +26,8 @@ import {
 import { Patient, Language, TriageAcuity, VitalSigns, CdsAlert } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useTriageQueueSource } from '../api/outpatientDataSource';
+import { toProblemInfo } from '../api/apiCommon';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
 import { QRScannerModal } from './QRScannerModal.tsx';
 
@@ -93,7 +95,10 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
   const patients = offlineDb.getPatients();
-  const preconsultQueue = offlineDb.getPreconsultQueue();
+  const triageSource = useTriageQueueSource();
+  const [apiWriteError, setApiWriteError] = useState<string | null>(null);
+  // Flag OFF (or API read failed): the offline queue, exactly as before.
+  const preconsultQueue = triageSource.queue ?? offlineDb.getPreconsultQueue();
 
   // Search patients across local SQLite storage (by Name, ID, Clinic Number, Village, or Phone)
   const filteredPatients = offlineDb.searchPatients(searchQuery);
@@ -172,9 +177,10 @@ export const TriageStation: React.FC<TriageStationProps> = ({
     }
   };
 
-  const handleSubmitTriage = (e: React.FormEvent) => {
+  const handleSubmitTriage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPatientId) return;
+    setApiWriteError(null);
 
     const vitals: VitalSigns = {
       systolicBp: systolicBp ? parseInt(systolicBp, 10) : undefined,
@@ -186,6 +192,34 @@ export const TriageStation: React.FC<TriageStationProps> = ({
       bloodGlucoseMgDl: bloodGlucoseMgDl ? parseInt(bloodGlucoseMgDl, 10) : undefined,
       weightKg: weightKg ? parseFloat(weightKg) : undefined,
     };
+
+    if (triageSource.mode === 'api') {
+      // API mode: the server computes acuity and score; a failure is shown, the form is kept and nothing is written offline.
+      try {
+        const out = await triageSource.recordTriage({
+          patientId: selectedPatientId,
+          reasonForVisit: reasonForVisit.trim() || 'General health consultation',
+          symptoms: selectedSymptoms.length > 0 ? selectedSymptoms : ['Unspecified discomfort'],
+          symptomNotes: symptomNotes.trim() || undefined,
+          durationValue: Number(durationValue) || 1,
+          durationUnit,
+          tookPriorMedication: tookPriorMeds,
+          priorMedicationDetails: tookPriorMeds ? priorMedDetails.trim() : undefined,
+          painScore,
+          vitals,
+        });
+        setFeedbackMsg(`${t.triageCompleted} (${out.score.label}, score ${out.score.score})`);
+        onDataMutated();
+        setReasonForVisit(''); setSelectedSymptoms([]); setSymptomNotes(''); setDurationValue(2);
+        setTookPriorMeds(false); setPriorMedDetails(''); setPainScore(3);
+        setSystolicBp(''); setDiastolicBp(''); setHeartRate(''); setTemperatureC(''); setSpO2Percent('');
+        setRespiratoryRate(''); setBloodGlucoseMgDl(''); setWeightKg(''); setSelectedPatientId('');
+        setTimeout(() => setFeedbackMsg(null), 3000);
+      } catch (err) {
+        setApiWriteError(`Triage was not recorded: ${toProblemInfo(err).message}`);
+      }
+      return;
+    }
 
     offlineDb.createPreconsult(
       {
@@ -272,6 +306,17 @@ export const TriageStation: React.FC<TriageStationProps> = ({
         </div>
       </div>
 
+      {apiWriteError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
+          <span>{apiWriteError}</span>
+          <button type="button" onClick={() => setApiWriteError(null)} className="font-semibold underline">Dismiss</button>
+        </div>
+      )}
+      {triageSource.mode === 'api' && triageSource.loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+          Could not load the pre-consult queue from the server ({triageSource.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
       {feedbackMsg && (
         <div className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 flex items-center gap-3 text-sm">
           <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />

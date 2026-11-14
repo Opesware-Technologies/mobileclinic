@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class OutpatientContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {TriageController.class, EncountersController.class, FollowUpsController.class}) {
+        for (Class<?> c : new Class<?>[] {TriageController.class, EncountersController.class, FollowUpsController.class, com.opeshealth.outpatient_clinical.api.MigrationController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -45,7 +45,7 @@ class OutpatientContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(10);   // preconsults 2 + alerts 1 + encounters 3 + follow-ups 4
+        assertThat(declared).hasSize(11);   // preconsults 2 + alerts 1 + encounters 3 + follow-ups 4 + migration 1
         for (String create : List.of("/api/v1/outpatient-clinical/preconsults", "/api/v1/outpatient-clinical/encounters")) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
