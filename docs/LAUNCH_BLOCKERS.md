@@ -84,6 +84,7 @@ Key mapping: Keys here (I1, C1, F1, ...) are referenced from `GO_LIVE_RUNBOOK.md
 | O10 | W | Product owner + legal | API product: plan names, quotas, prices, SLA, DPA text, deprecation notice, partner lifecycle, sandbox lifecycle, SDK publishing, docs languages (French/English), usage retention | Defer; no partner access during the trial | API_PRODUCT_OWNER_INPUTS, CLINICAL_REVIEW API product |
 | O11 | W | Product owner | Not built and not needed for the trial: HAPI FHIR, Redis, OpenSearch, OpenTelemetry (spec stack); insurer eligibility integrations (default port returns ERROR: manual paper-certificate override); AI model adapter (`OPES_AI_MODEL` blank, fail closed) | Defer | BLOCKERS specs, 3A-1b, 9 |
 | O12 | W | Product owner | Behaviour of the frontend default fabricated values in the offline path (120/80/72/37.0 vitals) | Decide whether to remove the offline defaults; API mode does not use them | CLINICAL_REVIEW 5E, 5G |
+| O13 | W | Platform owner | Metrics (D270-D272) are collected in-process but not exported from prod; readiness checks failed migrations only, because the app role cannot read flyway_schema_history: choose a metrics export (private scrape port or OTLP/Cloud Monitoring) and whether to grant SELECT on the Flyway history so `opes.health.migrations.required=true` can be set | Pick the export path; decide the grant | D272, D273, OPERATIONS.md |
 
 ## G. Legacy data import (Pass 6E/6J importers)
 | Key | Pri | Owner role | Question (one line) | Minimal decision needed | Sources |
