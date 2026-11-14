@@ -14,6 +14,7 @@ import java.util.Map;
  * - 83: ★ Data Warehouse & Master Data (Facility, provider & service master lists)
  * - 84: ★ AI Services Layer (Ambient clinical scribe, ICD-10/ATC coding suggestions, model drift monitoring)
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-n")
 @CrossOrigin(origins = "*")
