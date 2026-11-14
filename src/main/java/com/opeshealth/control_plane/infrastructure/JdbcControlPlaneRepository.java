@@ -118,4 +118,25 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
         Integer n = jdbc.queryForObject("select platform.cp_end_impersonation(?::uuid, ?::timestamptz)", Integer.class, sessionId, Timestamp.from(at));
         return n != null && n > 0;
     }
+
+    @Override
+    public List<UsageRow> usage(String tenantId, Instant fromInclusive, Instant toExclusive) {
+        return jdbc.query("select month, source, module, n from platform.cp_tenant_usage(?, ?::timestamptz, ?::timestamptz)",
+                (rs, i) -> new UsageRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getLong(4)), tenantId, Timestamp.from(fromInclusive), Timestamp.from(toExclusive));
+    }
+
+    @Override
+    public HealthRow health(String tenantId) {
+        Instant[] sync = new Instant[1], oldest = new Instant[1];
+        long[] unpublished = new long[1];
+        List<ChainCheckRow> chains = jdbc.query("select * from platform.cp_tenant_health(?)", (rs, i) -> {
+            sync[0] = instant(rs, "last_sync_push_at");
+            oldest[0] = instant(rs, "outbox_oldest_unpublished_at");
+            unpublished[0] = rs.getLong("outbox_unpublished");
+            return new ChainCheckRow(rs.getString("chain"), rs.getString("outcome"), (Boolean) rs.getObject("intact"),
+                    rs.getObject("entries_checked") == null ? null : rs.getLong("entries_checked"),
+                    rs.getObject("first_broken_seq") == null ? null : rs.getLong("first_broken_seq"), instant(rs, "verified_at"));
+        }, tenantId);
+        return new HealthRow(sync[0], unpublished[0], oldest[0], chains);
+    }
 }

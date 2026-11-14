@@ -1,7 +1,7 @@
 /* AUTO-GENERATED from docs/LAUNCH_BLOCKERS.md by scripts/generate-launch-blockers.ts. Do not edit by hand. */
 import type { LaunchBlocker } from './launchBlockersParser';
 
-export const LAUNCH_BLOCKERS_SOURCE_HASH = '5c5b12d7';
+export const LAUNCH_BLOCKERS_SOURCE_HASH = '460832ca';
 export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
   {
     "key": "I1",
@@ -572,6 +572,26 @@ export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
     "owner": "Platform owner",
     "why": "Metrics (D270-D272) are collected in-process but not exported from prod; readiness checks failed migrations only, because the app role cannot read flyway_schema_history: choose a metrics export (private scrape port or OTLP/Cloud Monitoring) and whether to grant SELECT on the Flyway history so opes.health.migrations.required=true can be set",
     "decision": "Pick the export path; decide the grant"
+  },
+  {
+    "key": "O14",
+    "section": "F. Operations",
+    "priority": "W",
+    "level": "W",
+    "flags": [],
+    "owner": "Platform owner + legal",
+    "why": "Backup policy: retention of PITR logs and dumps (incl. any Cameroon/CEMAC legal minimum or maximum), encryption key holder and the second copy's country, acceptable data loss (RPO) and restore time (RTO), drill cadence and evidence: which values?",
+    "decision": "Set the values; run scripts/backup-restore-rehearsal.sh against a non-production copy"
+  },
+  {
+    "key": "O15",
+    "section": "F. Operations",
+    "priority": "W (LC before any tenant leaves)",
+    "level": "W",
+    "flags": [],
+    "owner": "Owner + legal",
+    "why": "Tenant offboarding: which retention law applies, delete or anonymise after export, archive format, key holder and delivery channel, legal hold, signed-letter fallback, backups still holding the tenant, step-up MFA enforced first?",
+    "decision": "Decide the listed items; then implement the export per the spec"
   },
   {
     "key": "M1",

@@ -60,6 +60,8 @@ export const OPERATIONS = {
   getCpMetrics: { method: "get", path: "/api/v1/platform/control-plane/metrics", product: "platform", idempotencyRequired: false },
   getCpTenant: { method: "get", path: "/api/v1/platform/control-plane/tenants/{id}", product: "platform", idempotencyRequired: false },
   getCpTenantFlags: { method: "get", path: "/api/v1/platform/control-plane/tenants/{id}/api-flags", product: "platform", idempotencyRequired: false },
+  getCpTenantHealth: { method: "get", path: "/api/v1/platform/control-plane/tenants/{id}/health", product: "platform", idempotencyRequired: false },
+  getCpTenantUsage: { method: "get", path: "/api/v1/platform/control-plane/tenants/{id}/usage", product: "platform", idempotencyRequired: false },
   getDeidExport: { method: "get", path: "/api/v1/research-ctms/deid-exports/{id}", product: "de-identified-research-data", idempotencyRequired: false },
   getDeidPipeline: { method: "get", path: "/api/v1/research-ctms/pipelines/{id}", product: "de-identified-research-data", idempotencyRequired: false },
   getDispensation: { method: "get", path: "/api/v1/orders-medication/dispensations/{id}", product: null, idempotencyRequired: false },
