@@ -135,6 +135,20 @@ class OutpatientSyncTest {
     }
 
     @Test
+    void facilityMismatchInsideABatchIsRejectedWithoutRollingBackTheBatch() {
+        var admin = ctx("ten_s6", "admin");
+        var other = patients.register(admin, "fac_other", new Patient(null, null, null, null, "Elsewhere", 40, Patient.Gender.MALE, "+237600000081", "V", null, null, null, null, List.of(), List.of(), null, null, 0));
+        var own = patient("ten_s6");
+        var restricted = new TenantContext("ten_s6", Set.of("fac_s"), "dev-clin", Set.of("clinician"), false);   // may NOT see fac_other patients
+        List<Result> rs = sync.push(restricted, List.of(
+                ch("op-m1", "preconsult", "dev-pre-m1", 0, "UPSERT", triageJson(own.id())),
+                ch("op-m2", "preconsult", "dev-pre-m2", 0, "UPSERT", triageJson(other.id())),
+                ch("op-m3", "preconsult", "dev-pre-m3", 0, "UPSERT", triageJson(own.id()))));
+        assertThat(rs.stream().map(Result::status).toList()).containsExactly(Status.APPLIED, Status.REJECTED, Status.APPLIED);
+        assertThat(count(admin, "select count(*) from outpatient_clinical.preconsult")).isEqualTo(2);   // the batch committed; only the mismatching change was refused
+    }
+
+    @Test
     void tenantIsolation() {
         var a = ctx("ten_s4", "clinician");
         var p = patient("ten_s4");

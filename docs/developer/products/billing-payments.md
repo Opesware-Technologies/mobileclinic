@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 18 operations.
+Product slug: `billing-payments`. 26 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,15 +13,23 @@ Product slug: `billing-payments`. 18 operations.
 | GET | `/api/v1/revenue-cycle/invoices/{id}` | getInvoice |
 | GET | `/api/v1/revenue-cycle/invoices/{id}/payments` | listInvoicePayments |
 | POST | `/api/v1/revenue-cycle/invoices/{id}/payments` | recordPayment |
+| GET | `/api/v1/revenue-cycle/journal-entries` | listJournalEntries |
+| POST | `/api/v1/revenue-cycle/journal-entries` | recordJournalEntry |
+| GET | `/api/v1/revenue-cycle/journal-entries/{id}` | getJournalEntry |
 | GET | `/api/v1/revenue-cycle/letters-of-guarantee` | listLettersOfGuarantee |
 | POST | `/api/v1/revenue-cycle/letters-of-guarantee` | issueLetterOfGuarantee |
 | GET | `/api/v1/revenue-cycle/letters-of-guarantee/{id}` | getLetterOfGuarantee |
 | POST | `/api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions` | consumeLetterOfGuarantee |
+| POST | `/api/v1/revenue-cycle/migrations` | runBillingMigration |
 | GET | `/api/v1/revenue-cycle/payer-conventions` | listPayerConventions |
 | POST | `/api/v1/revenue-cycle/payer-conventions` | registerPayerConvention |
 | GET | `/api/v1/revenue-cycle/payer-conventions/{id}` | getPayerConvention |
 | GET | `/api/v1/revenue-cycle/payments` | listPayments |
 | GET | `/api/v1/revenue-cycle/payments/{id}` | getPayment |
+| GET | `/api/v1/revenue-cycle/tariff-prices` | listTariffPrices |
+| POST | `/api/v1/revenue-cycle/tariff-prices` | createTariffPrice |
+| GET | `/api/v1/revenue-cycle/tariff-prices/{id}` | getTariffPrice |
+| PUT | `/api/v1/revenue-cycle/tariff-prices/{id}` | updateTariffPrice |
 
 ### `GET /api/v1/revenue-cycle/cashier-shifts`
 
@@ -225,6 +233,76 @@ Request body: `PaymentRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/revenue-cycle/journal-entries`
+
+Operation: `listJournalEntries`  
+Tag: revenue_cycle
+
+Admin or saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `transactionType` | query | no | string (patient_billing, momo_collection, tariff_adjustment, cnps_subsidy) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | JournalEntryPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/journal-entries`
+
+Operation: `recordJournalEntry`  
+Tag: revenue_cycle
+
+CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `JournalEntryRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `accountCreditCode` | string | yes |
+| `accountCreditName` | string | yes |
+| `accountDebitCode` | string | yes |
+| `accountDebitName` | string | yes |
+| `amountXaf` | integer (int64) | yes |
+| `description` | string | yes |
+| `referenceId` | string | yes |
+| `transactionType` | string (patient_billing, momo_collection, tariff_adjustment, cnps_subsidy) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | JournalEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/journal-entries/{id}`
+
+Operation: `getJournalEntry`  
+Tag: revenue_cycle
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | JournalEntry |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/revenue-cycle/letters-of-guarantee`
 
 Operation: `listLettersOfGuarantee`  
@@ -317,6 +395,27 @@ Request body: `PecConsumeRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/migrations`
+
+Operation: `runBillingMigration`  
+Tag: revenue_cycle
+
+Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.
+
+Request body: `BillingMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/revenue-cycle/payer-conventions`
@@ -418,4 +517,102 @@ Tag: revenue_cycle
 |---|---|---|
 | 200 | OK | Payment |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/tariff-prices`
+
+Operation: `listTariffPrices`  
+Tag: revenue_cycle
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `category` | query | no | string (consultation, laboratory, pharmacy, inpatient_bed, procedure) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | TariffPricePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/tariff-prices`
+
+Operation: `createTariffPrice`  
+Tag: revenue_cycle
+
+CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TariffPriceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `category` | string (consultation, laboratory, pharmacy, inpatient_bed, procedure) | yes |
+| `cnpsCoPayPercentage` | integer | yes |
+| `isTaxExempt` | boolean | yes |
+| `ledgerAccountCode` | string | yes |
+| `ledgerAccountName` | string | yes |
+| `minsanteTariffCode` | string | yes |
+| `name` | string | yes |
+| `standardPriceXaf` | integer (int64) | yes |
+| `subsidizedPriceXaf` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | TariffPrice |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/tariff-prices/{id}`
+
+Operation: `getTariffPrice`  
+Tag: revenue_cycle
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | TariffPrice |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/revenue-cycle/tariff-prices/{id}`
+
+Operation: `updateTariffPrice`  
+Tag: revenue_cycle
+
+CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `TariffPriceUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `cnpsCoPayPercentage` | integer or null | no |
+| `isTaxExempt` | boolean or null | no |
+| `ledgerAccountCode` | string or null | no |
+| `ledgerAccountName` | string or null | no |
+| `name` | string or null | no |
+| `standardPriceXaf` | integer or null (int64) | no |
+| `subsidizedPriceXaf` | integer or null (int64) | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | TariffPrice |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

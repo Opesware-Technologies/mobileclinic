@@ -1,10 +1,18 @@
 # Platform
 
-Product slug: `platform`. 10 operations.
+Product slug: `platform`. 18 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/platform/api-clients` | listApiClients |
+| POST | `/api/v1/platform/api-clients` | createApiClient |
+| GET | `/api/v1/platform/api-clients/{id}/keys` | listApiKeys |
+| POST | `/api/v1/platform/api-clients/{id}/keys` | issueApiKey |
+| POST | `/api/v1/platform/api-clients/{id}/revoke` | revokeApiClient |
 | GET | `/api/v1/platform/api-flags` | getApiFlags |
+| POST | `/api/v1/platform/api-keys/{id}/revoke` | revokeApiKey |
+| POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
+| GET | `/api/v1/platform/api-usage` | getApiUsage |
 | GET | `/api/v1/platform/webhooks/deliveries` | listWebhookDeliveries |
 | GET | `/api/v1/platform/webhooks/deliveries/{id}` | getWebhookDelivery |
 | POST | `/api/v1/platform/webhooks/deliveries/{id}/redeliver` | redeliverWebhook |
@@ -14,6 +22,115 @@ Product slug: `platform`. 10 operations.
 | GET | `/api/v1/platform/webhooks/subscriptions/{id}` | getWebhookSubscription |
 | PUT | `/api/v1/platform/webhooks/subscriptions/{id}` | updateWebhookSubscription |
 | POST | `/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | rotateWebhookSecret |
+
+### `GET /api/v1/platform/api-clients`
+
+Operation: `listApiClients`  
+Tag: platform
+
+Tenant admin only (own tenant).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ApiClientPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/api-clients`
+
+Operation: `createApiClient`  
+Tag: platform
+
+Tenant admin only. A facility-limited admin can only list its own facilities.
+
+Request body: `ApiClientRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityIds` | array of string | no |
+| `name` | string | yes |
+| `rateLimitPerMinute` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ApiClient |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/api-clients/{id}/keys`
+
+Operation: `listApiKeys`  
+Tag: platform
+
+Never returns a secret.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ApiKeyPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/api-clients/{id}/keys`
+
+Operation: `issueApiKey`  
+Tag: platform
+
+The full key is in this response only (shown once).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ApiKeyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `scopes` | array of ApiKeyScope | yes |
+| `ttlDays` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Issued | ApiKeyIssued |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/api-clients/{id}/revoke`
+
+Operation: `revokeApiClient`  
+Tag: platform
+
+Revokes the client and every key it has; idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | ApiClient |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/api-flags`
 
@@ -25,6 +142,76 @@ Read-only; the tenant comes from the verified token. A module whose flag is off 
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Flags | ApiFlags |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/api-keys/{id}/revoke`
+
+Operation: `revokeApiKey`  
+Tag: platform
+
+Immediate and final; idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | ApiKeyView |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/api-keys/{id}/rotate`
+
+Operation: `rotateApiKey`  
+Tag: platform
+
+Issues a successor with the same scopes; the old key stops working after overlapDays (never extended).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ApiKeyRotateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `overlapDays` | integer or null | no |
+| `ttlDays` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Rotated | ApiKeyIssued |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/api-usage`
+
+Operation: `getApiUsage`  
+Tag: platform
+
+The caller's own tenant, aggregated per day, key and product (UTC days, at most 92 days). Counts only: no payloads or personal data.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+| `product` | query | no | string (analytics-ai, billing-claims, billing-payments, clinical-records, e-prescribing-pharmacy, hr-payroll, inpatient-ward-management, lab-imaging-results, patient-health-id, patient-messaging, platform-governance, public-health-surveillance, resource-scheduling, specialty-programs) |
+| `keyId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ApiUsagePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/webhooks/deliveries`

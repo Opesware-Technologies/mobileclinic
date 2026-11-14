@@ -1,6 +1,6 @@
 # Inpatient and ward management
 
-Product slug: `inpatient-ward-management`. 11 operations.
+Product slug: `inpatient-ward-management`. 12 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -12,6 +12,7 @@ Product slug: `inpatient-ward-management`. 11 operations.
 | POST | `/api/v1/inpatient-acute/admissions/{id}/nursing-notes` | addNursingNote |
 | GET | `/api/v1/inpatient-acute/beds` | listBeds |
 | POST | `/api/v1/inpatient-acute/beds/{id}/clean` | markBedClean |
+| POST | `/api/v1/inpatient-acute/migrations` | runInpatientMigration |
 | GET | `/api/v1/inpatient-acute/wards` | listWards |
 | POST | `/api/v1/inpatient-acute/wards` | createWard |
 | POST | `/api/v1/inpatient-acute/wards/{id}/beds` | addBed |
@@ -187,6 +188,27 @@ Sanitised -> available. An occupied bed is rejected (TypeScript allowed it, orph
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/migrations`
+
+Operation: `runInpatientMigration`  
+Tag: inpatient_acute
+
+Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.
+
+Request body: `InpatientMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/wards`

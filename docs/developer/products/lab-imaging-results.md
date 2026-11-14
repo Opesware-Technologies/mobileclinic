@@ -1,6 +1,6 @@
 # Lab and imaging results
 
-Product slug: `lab-imaging-results`. 10 operations.
+Product slug: `lab-imaging-results`. 11 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -10,6 +10,7 @@ Product slug: `lab-imaging-results`. 10 operations.
 | POST | `/api/v1/diagnostics/lab-orders/{id}/cancel` | cancelLabOrder |
 | POST | `/api/v1/diagnostics/lab-orders/{id}/results` | recordLabResults |
 | POST | `/api/v1/diagnostics/lab-orders/{id}/specimen` | updateLabSpecimen |
+| POST | `/api/v1/diagnostics/migrations` | runDiagnosticsMigration |
 | GET | `/api/v1/diagnostics/radiology-studies` | listRadiologyStudies |
 | POST | `/api/v1/diagnostics/radiology-studies` | orderRadiologyStudy |
 | GET | `/api/v1/diagnostics/radiology-studies/{id}` | getRadiologyStudy |
@@ -160,6 +161,27 @@ Request body: `LabSpecimenRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/migrations`
+
+Operation: `runDiagnosticsMigration`  
+Tag: diagnostics
+
+Admin only; flag api.diagnostics. Idempotent (existing ids skipped, never overwritten). Legacy accession and study numbers, status and timestamps are kept; a completed order must carry results, completion time and verifier or it is rejected; the numbering counters are raised past the imported numbers. CLINICAL-RISK: a completed legacy radiology study has no completion time, so completedAt = orderedAt is used and reported as a warning.
+
+Request body: `DiagnosticsMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/diagnostics/radiology-studies`

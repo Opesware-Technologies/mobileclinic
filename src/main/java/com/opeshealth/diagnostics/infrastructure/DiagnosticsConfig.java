@@ -38,4 +38,29 @@ public class DiagnosticsConfig {
                                       DiagnosticsEvents events, IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.study-start:41}") long start) {
         return new RadiologyService(tx, repo, dir, events, idem, clock, start);
     }
+
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns diagnosticsMigrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.diagnostics.application.DiagnosticsMigrationService diagnosticsMigrationService(TenantScopedTransactions tx, DiagnosticsRepository repo,
+            @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir, DiagnosticsEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock, @Value("${opes.diagnostics.accession-start:81}") long accession, @Value("${opes.diagnostics.study-start:41}") long study) {
+        return new com.opeshealth.diagnostics.application.DiagnosticsMigrationService(tx, repo, dir, events, runs, clock, accession, study);
+    }
+
+    /** Sync handlers run inside the sync batch's transaction: same services, joined to the caller's transaction (see CallerTransaction). */
+    private static java.util.List<com.opeshealth.platform.application.EntitySyncHandler> syncSet(DiagnosticsRepository repo, PatientDirectory dir, DiagnosticsEvents events, IdempotencyKeys idem, Clock clock,
+                                                                                                long accession, long study, tools.jackson.databind.json.JsonMapper mapper) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return com.opeshealth.diagnostics.infrastructure.sync.DiagnosticsSyncHandlers.of(new LabService(joined, repo, dir, events, idem, clock, accession), new RadiologyService(joined, repo, dir, events, idem, clock, study), mapper);
+    }
+
+    @Bean com.opeshealth.platform.application.EntitySyncHandler labOrderSyncHandler(DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir,
+            DiagnosticsEvents events, IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.accession-start:81}") long accession, @Value("${opes.diagnostics.study-start:41}") long study,
+            tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, accession, study, mapper).get(0); }
+
+    @Bean com.opeshealth.platform.application.EntitySyncHandler radiologyStudySyncHandler(DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir,
+            DiagnosticsEvents events, IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.accession-start:81}") long accession, @Value("${opes.diagnostics.study-start:41}") long study,
+            tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, accession, study, mapper).get(1); }
 }

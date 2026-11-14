@@ -1,76 +1,78 @@
 # COVERAGE MATRIX
 
-Legend. **TS** = exists in the current TypeScript app: `partial` = some implementation exists (the blueprint status column is self-reported and was NOT accepted as `yes`: e.g. module 16 FEFO is display-only, 53 cashier totals are never fed by payments, 18 has no discharge clearance); `no` = nothing found. Collections table: `yes` = the collection exists in TS. **Java (PRs 10-25)**: `partial` = a generic JSON `DocumentStore` skeleton exists (no typed columns, no business rules, no workflow); `no` = nothing. **No module qualifies as `yes`**; PRs 13-25 will be superseded in Pass 3. Checklist = `OPES_Health_Platform_—_Master_Blueprint_of_Modules,_Forms_&_Reports.md` (the brief calls it docs/OPES_MASTER_CHECKLIST.md; see DECISION D-P2-01).
+> **Updated in Pass 5i (2026-11-14) to match main + the tariff/journal PR.** The authoritative per-module status, evidence and backlog is `docs/CHECKLIST_GAP_REPORT.md`. In the tables below the "Java" column of section 1 and the "Java" column of section 2 now hold the verified status (DONE / PART / SCAF / NONE / OUT, legend in the gap report) instead of the Pass 1 "partial JSON skeleton" values. Section 3 describes the Pass 1 skeleton and is kept as history; most of it was superseded by Pass 3/4 (see DECISIONS_LOG D19-D54). Counts: 9 DONE, 28 PART, 2 SCAF, 58 NONE, 3 OUT.
+
+Legend. **TS** = exists in the current TypeScript app: `partial` = some implementation exists (the blueprint status column is self-reported and was NOT accepted as `yes`: e.g. module 16 FEFO is display-only, 53 cashier totals are never fed by payments, 18 has no discharge clearance); `no` = nothing found. Collections table: `yes` = the collection exists in TS. **Java (PRs 10-25)**: `partial` = a generic JSON `DocumentStore` skeleton exists (no typed columns, no business rules, no workflow); `no` = nothing. (Historical Pass 1 wording; see the note above for the current state.) Checklist = `OPES_Health_Platform_—_Master_Blueprint_of_Modules,_Forms_&_Reports.md` (the brief calls it docs/OPES_MASTER_CHECKLIST.md; see DECISION D-P2-01).
 
 ## 1. Persisted collections (every state key in the engines)
 
 | Collection | Target module | Checklist # | TS | Converted PR | Java | Gap notes |
 |---|---|---|---|---|---|---|
-| `patients` | patient_access | 1 | yes | #13 | partial | JSON document only; no MPI dedupe/merge, photo, guarantor, biometrics |
-| `policies` | patient_access | 1,52 | yes | #13 | partial | insurance policy as JSON |
-| `verificationLogs` | patient_access | 52 | yes | #13 | partial | verification log; simulated result |
-| `preconsults` | outpatient_clinical | 5,20 | yes | #14 | partial | queue entry; acuity rules (BR-001) NOT ported |
-| `vitals` | outpatient_clinical | 5 | yes | - | no | TriageVitalsRecord not converted by any PR |
-| `encounters` | outpatient_clinical | 5 | yes | #14 | partial | JSON; BR-006 side effects not ported |
-| `followups` | outpatient_clinical | 7,48 | yes | #14 | partial | status machine not ported |
-| `inventory` | orders_medication | 16,58 | yes | #22 | partial | PR22 put it in hospital_operations as JSON; recommend pharmacy stock in orders_medication (event-sourced movements, batch/expiry/FEFO), general supply in hospital_operations |
-| `labOrders` | diagnostics | 12 | yes | #16 | partial | JSON; lifecycle BR-012 not ported |
-| `radiologyStudies` | diagnostics | 14 | yes | #16 | partial | JSON |
-| `wards` | inpatient_acute | 18 | yes | - | no | wards not in PR18 (admissions, beds, nursing notes only) |
-| `beds` | inpatient_acute | 18 | yes | #18 | partial | JSON; no bed history/states machine |
-| `admissions` | inpatient_acute | 18 | yes | #18 | partial | JSON; no transfers/care team/clearance |
-| `nursingNotes` | inpatient_acute | 19 | yes | #18 | partial | JSON |
-| `pregnancyRecords` | specialties | 23 | yes | #19 | partial | JSON; no partograph/ANC schedule |
-| `hivRecords` | specialties | 42,23 | yes | #19 | partial | JSON; vertical programme belongs to public_health (checklist 42) - decide in Pass 3C |
-| `alerts` | public_health | 45 | yes | #20 | partial | JSON |
-| `messages` | patient_engagement | 74,46 | yes | #21 | partial | staff chat is checklist 74 (workforce); PR21 treated as patient messaging |
-| `smsLogs` | patient_engagement | 48,92 | yes | #21 | partial | JSON; no delivery tracking |
-| `remoteConsults` | patient_engagement | 47 | yes | - | no | not converted |
-| `resources` | hospital_operations | 2,59 | yes | #22 | partial | JSON |
-| `bookings` | hospital_operations | 2 | yes | #22 | partial | JSON; no conflict check (BR gap) |
-| `shifts` | workforce | 70 | yes | #23 | partial | JSON |
-| `invoices` | revenue_cycle | 51,53 | yes | #17 | partial | JSON; mandatory idempotency added; BR-010 quirks not fixed |
-| `payments` | revenue_cycle | 53 | yes | #17 | partial | JSON |
-| `gatewayConfigs` | revenue_cycle | 53 | yes | - | no | not converted; mobile money ports needed |
-| `gatewayLogs` | revenue_cycle | 53 | yes | - | no | not converted |
-| `tariffPrices` | revenue_cycle | 50 | yes | - | no | not converted |
-| `accountingJournal` | revenue_cycle | 55 | yes | - | no | not converted |
-| `payerConventions` | revenue_cycle | 52 | yes | - | no | not converted |
-| `lettersOfGuarantee` | revenue_cycle | 52 | yes | - | no | not converted |
-| `cashierShifts` | revenue_cycle | 53 | yes | - | no | not converted |
-| `staffEmployees` | workforce | 70,71 | yes | - | no | not converted |
-| `payrollSlips` | workforce | 71 | yes | - | no | not converted; BR-017 |
-| `auditLogs` | governance | 87 | yes | #24 | partial | append-only JSON |
-| `changeRequests` | governance | 76 | yes | - | no | not converted |
-| `pharmacyRecords` | research_ctms | 81,86 | yes | - | no | Firestore pharmacyDispensations |
-| `licensingAgreements` | research_ctms | 81,85 | yes | - | no | Firestore licensingAgreements; PR11 policy only |
-| `deidentificationPipelines` | research_ctms | 81 | yes | #11 | partial | Firestore; PR11 = policy/pseudonymiser, not storage |
-| `scrubbingLogs` | analytics_ai | 84,87 | yes | #25 | partial | PR25 = scrub requests/decisions (new shape), not the legacy log |
-| `studyProtocolSalts` | research_ctms | 81 | yes | #11 | partial | Firestore; salt handling partial |
-| `fhirDeadLetters` | platform | 86 | yes | - | no | Firestore; interoperability |
-| `zeroPhiClientIsolation` | platform | 87 | yes | - | no | client flag |
-| `users` | platform | 87 | yes | - | no | Keycloak (PR3) replaces; user migration is Pass 4 |
-| `rbacRoles` | platform | 87,70 | yes | - | no | RBAC matrix; Part 11 in Pass 5 |
-| `tenantHospitals` | platform | 85 | yes | - | no | control plane |
-| `globalAuditLogs` | platform | 85,87 | yes | - | no | control-plane audit |
-| `platformSubscriptions` | platform | 85 | yes | - | no | subscription; Part 14 in Pass 5 |
-| `facilityAccount` | platform | 85,93 | yes | - | no | facility settings/branding; Part 10 |
-| `generatedDocuments` | platform | 93 | yes | - | no | document service |
-| `changelog` | platform | 88 | yes | #9 | partial | sync queue; PR9 protocol + endpoint (flag off), no consumer |
-| `syncAuditLogs` | platform | 88 | yes | #9 | partial | sync audit |
-| `terminologyConcepts` | platform | 90 | yes | - | no | not converted |
-| `versionedForms` | platform | 91 | yes | - | no | not converted |
-| `formSubmissions` | platform | 91 | yes | - | no | not converted |
-| `workflowRules` | platform | 91 | yes | - | no | toggle only; no engine |
-| `notificationTemplates` | platform | 92 | yes | - | no | not converted |
-| `clinicianInboxTasks` | outpatient_clinical | 6 | yes | - | no | wave2; not converted |
-| `emergencyBays` | inpatient_acute | 20 | yes | - | no | wave2; not converted |
-| `icuNicuFlowsheets` | inpatient_acute | 21,24 | yes | - | no | wave2; NEWS2 BR-003 |
-| `surgicalTheatreCases` | inpatient_acute | 22 | yes | - | no | wave2; not converted |
-| `bloodBankUnits` | diagnostics | 17 | yes | - | no | wave2; not converted |
+| `patients` | patient_access | 1 | yes | #13 | typed (V2100) | see CHECKLIST_GAP_REPORT.md |
+| `policies` | patient_access | 1,52 | yes | #13 | typed (V2200) | see CHECKLIST_GAP_REPORT.md |
+| `verificationLogs` | patient_access | 52 | yes | #13 | typed (V2200) | see CHECKLIST_GAP_REPORT.md |
+| `preconsults` | outpatient_clinical | 5,20 | yes | #14 | typed (V3100) | see CHECKLIST_GAP_REPORT.md |
+| `vitals` | outpatient_clinical | 5 | yes | - | typed (V3100 triage_vitals) | see CHECKLIST_GAP_REPORT.md |
+| `encounters` | outpatient_clinical | 5 | yes | #14 | typed (V3100) | see CHECKLIST_GAP_REPORT.md |
+| `followups` | outpatient_clinical | 7,48 | yes | #14 | typed (V3100) | see CHECKLIST_GAP_REPORT.md |
+| `inventory` | orders_medication | 16,58 | yes | #22 | typed pharmacy stock (V4100); non-drug supplies generic | see CHECKLIST_GAP_REPORT.md |
+| `labOrders` | diagnostics | 12 | yes | #16 | typed (V5100) | see CHECKLIST_GAP_REPORT.md |
+| `radiologyStudies` | diagnostics | 14 | yes | #16 | typed (V5100) | see CHECKLIST_GAP_REPORT.md |
+| `wards` | inpatient_acute | 18 | yes | - | typed (V6100) | see CHECKLIST_GAP_REPORT.md |
+| `beds` | inpatient_acute | 18 | yes | #18 | typed (V6100) | see CHECKLIST_GAP_REPORT.md |
+| `admissions` | inpatient_acute | 18 | yes | #18 | typed (V6100) | see CHECKLIST_GAP_REPORT.md |
+| `nursingNotes` | inpatient_acute | 19 | yes | #18 | typed (V6100) | see CHECKLIST_GAP_REPORT.md |
+| `pregnancyRecords` | specialties | 23 | yes | #19 | typed (V7100) | see CHECKLIST_GAP_REPORT.md |
+| `hivRecords` | specialties | 42,23 | yes | #19 | typed (V7100) | see CHECKLIST_GAP_REPORT.md |
+| `alerts` | public_health | 45 | yes | #20 | typed (V8100) | see CHECKLIST_GAP_REPORT.md |
+| `messages` | patient_engagement | 74,46 | yes | #21 | typed (V9100 staff chat) | see CHECKLIST_GAP_REPORT.md |
+| `smsLogs` | patient_engagement | 48,92 | yes | #21 | typed (V9100 dispatch log) | see CHECKLIST_GAP_REPORT.md |
+| `remoteConsults` | patient_engagement | 47 | yes | - | no; in flight | see CHECKLIST_GAP_REPORT.md |
+| `resources` | hospital_operations | 2,59 | yes | #22 | typed (V11100) | see CHECKLIST_GAP_REPORT.md |
+| `bookings` | hospital_operations | 2 | yes | #22 | typed (V11100, conflict check) | see CHECKLIST_GAP_REPORT.md |
+| `shifts` | workforce | 70 | yes | #23 | generic scaffold; typed version in flight | see CHECKLIST_GAP_REPORT.md |
+| `invoices` | revenue_cycle | 51,53 | yes | #17 | typed (V10100) | see CHECKLIST_GAP_REPORT.md |
+| `payments` | revenue_cycle | 53 | yes | #17 | typed (V10100) | see CHECKLIST_GAP_REPORT.md |
+| `gatewayConfigs` | revenue_cycle | 53 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `gatewayLogs` | revenue_cycle | 53 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `tariffPrices` | revenue_cycle | 50 | yes | - | typed (V10300, Pass 5i) | see CHECKLIST_GAP_REPORT.md |
+| `accountingJournal` | revenue_cycle | 55 | yes | - | typed append-only (V10300, Pass 5i) | see CHECKLIST_GAP_REPORT.md |
+| `payerConventions` | revenue_cycle | 52 | yes | - | typed (V10200) | see CHECKLIST_GAP_REPORT.md |
+| `lettersOfGuarantee` | revenue_cycle | 52 | yes | - | typed (V10200) | see CHECKLIST_GAP_REPORT.md |
+| `cashierShifts` | revenue_cycle | 53 | yes | - | typed (V10200) | see CHECKLIST_GAP_REPORT.md |
+| `staffEmployees` | workforce | 70,71 | yes | - | typed (V12100) | see CHECKLIST_GAP_REPORT.md |
+| `payrollSlips` | workforce | 71 | yes | - | typed (V12100) | see CHECKLIST_GAP_REPORT.md |
+| `auditLogs` | governance | 87 | yes | #24 | typed hash chain (V15200) | see CHECKLIST_GAP_REPORT.md |
+| `changeRequests` | governance | 76 | yes | - | typed (V15100) | see CHECKLIST_GAP_REPORT.md |
+| `pharmacyRecords` | research_ctms | 81,86 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `licensingAgreements` | research_ctms | 81,85 | yes | - | generic scaffold; in flight | see CHECKLIST_GAP_REPORT.md |
+| `deidentificationPipelines` | research_ctms | 81 | yes | #11 | generic scaffold; in flight | see CHECKLIST_GAP_REPORT.md |
+| `scrubbingLogs` | analytics_ai | 84,87 | yes | #25 | generic scaffold (research_ctms); AI decision log is separate (V14100) | see CHECKLIST_GAP_REPORT.md |
+| `studyProtocolSalts` | research_ctms | 81 | yes | #11 | policy classes only; in flight | see CHECKLIST_GAP_REPORT.md |
+| `fhirDeadLetters` | platform | 86 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `zeroPhiClientIsolation` | platform | 87 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `users` | platform | 87 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `rbacRoles` | platform | 87,70 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `tenantHospitals` | platform | 85 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `globalAuditLogs` | platform | 85,87 | yes | - | platform chain in V15200 (AuditTrail.recordPlatform) | see CHECKLIST_GAP_REPORT.md |
+| `platformSubscriptions` | platform | 85 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `facilityAccount` | platform | 85,93 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `generatedDocuments` | platform | 93 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `changelog` | platform | 88 | yes | #9 | typed sync queue (V1002) | see CHECKLIST_GAP_REPORT.md |
+| `syncAuditLogs` | platform | 88 | yes | #9 | typed sync (V1002) | see CHECKLIST_GAP_REPORT.md |
+| `terminologyConcepts` | platform | 90 | yes | - | typed (V15100) | see CHECKLIST_GAP_REPORT.md |
+| `versionedForms` | platform | 91 | yes | - | typed (V15100) | see CHECKLIST_GAP_REPORT.md |
+| `formSubmissions` | platform | 91 | yes | - | typed (V15100) | see CHECKLIST_GAP_REPORT.md |
+| `workflowRules` | platform | 91 | yes | - | typed registry (V15100), no engine | see CHECKLIST_GAP_REPORT.md |
+| `notificationTemplates` | platform | 92 | yes | - | typed (V9100) | see CHECKLIST_GAP_REPORT.md |
+| `clinicianInboxTasks` | outpatient_clinical | 6 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `emergencyBays` | inpatient_acute | 20 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `icuNicuFlowsheets` | inpatient_acute | 21,24 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `surgicalTheatreCases` | inpatient_acute | 22 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
+| `bloodBankUnits` | diagnostics | 17 | yes | - | no | see CHECKLIST_GAP_REPORT.md |
 | `lastSyncTimestamp`, `isSimulatedOffline`, `currentUser`, `rememberMeEmail` | (client session scalars) | 87 | yes | - | n/a | not entities; replaced by auth/session |
 
-**Totals:** 62 persisted collections (+4 scalars). Skeleton exists for 28; **34 have no Java counterpart at all**; 0 are production-complete.
+**Totals (Pass 5i):** 62 persisted collections (+4 scalars). Typed Java tables exist for 39 (inventory counted once, pharmacy stock only); generic scaffold only for shifts, licensingAgreements, deidentificationPipelines, scrubbingLogs; no Java for the rest (gateway configs/logs, remote consults, pharmacy dispensation ingest, FHIR dead letters, identity/RBAC, control plane, documents, wave-2 acute-care seed entities).
 
 ### Totals per target module
 
@@ -96,106 +98,106 @@ Legend. **TS** = exists in the current TypeScript app: `partial` = some implemen
 
 | # | Module | Domain module | Checklist status | TS | Java (PRs 10-25) | Related collections | Gap notes |
 |---|---|---|---|---|---|---|---|
-| 1 | Master Patient Index & Registration | patient_access | Not audited | partial (PatientDirectory, ClinicalIntakeWizard) | partial | patients, policies | Skeleton only; PatientDirectory, ClinicalIntakeWizard |
-| 2 | Scheduling & Appointments | patient_access | Not audited | partial (ResourcePlanner (bookings)) | partial | resources, bookings | Skeleton only; ResourcePlanner (bookings) |
-| 3 | Queue & Patient Flow | patient_access | Not audited | partial ((none; preconsult queue only)) | no | - | No Java; (none; preconsult queue only) |
-| 4 | Consent & e-Signature Management | patient_access | Not audited | no | no | - | No Java |
-| 5 | Clinical Documentation & Charting (EMR) | outpatient_clinical | Exists – OK | partial (DoctorConsultation, PatientOverview) | partial | preconsults, vitals, encounters | Skeleton only; DoctorConsultation, PatientOverview |
-| 6 | Clinician Workspace & Task Inbox | outpatient_clinical | Built & verified | partial | no | clinicianInboxTasks | No Java |
-| 7 | Referral & Care Coordination | outpatient_clinical | Built & verified | partial (RemoteConsult (partial)) | partial | followups | Skeleton only; RemoteConsult (partial) |
-| 8 | Computerised Provider Order Entry (CPOE) | orders_medication | Built & verified | partial | no | - | No Java |
-| 9 | E-Prescribing & Medication Management | orders_medication | Exists – OK | partial | no | - | No Java |
-| 10 | Clinical Decision Support | orders_medication | Built & verified | partial (evaluateCdsRules (vitals only)) | no | - | No Java; evaluateCdsRules (vitals only) |
-| 11 | Clinical Pharmacy & Medication Safety | orders_medication | Built & verified | partial | no | - | No Java |
-| 12 | Laboratory Information System (LIS) | diagnostics | Built & verified | partial | partial | labOrders | Skeleton only |
-| 13 | Anatomic Pathology & Cytology | diagnostics | Not audited | no | no | - | No Java |
-| 14 | Radiology (RIS) & PACS | diagnostics | Exists – OK | partial | partial | radiologyStudies | Skeleton only |
-| 15 | Procedure & Functional Diagnostics Suite | diagnostics | Not audited | no | no | - | No Java |
-| 16 | Pharmacy Management | diagnostics | Exists – OK | partial | partial | inventory | Skeleton only |
-| 17 | Blood Bank & Transfusion | diagnostics | Built & verified | partial | no | bloodBankUnits | No Java |
-| 18 | Admission, Discharge & Transfer (ADT) | inpatient_acute | Exists – OK | partial | partial | wards, beds, admissions | Skeleton only |
-| 19 | Nursing Station & eMAR | inpatient_acute | Built & verified | partial | partial | nursingNotes | Skeleton only |
-| 20 | Emergency Department | inpatient_acute | Built & verified | partial | partial | preconsults, emergencyBays | Skeleton only |
-| 21 | Critical Care (ICU/HDU) & Tele-ICU | inpatient_acute | Built & verified | partial | no | icuNicuFlowsheets | No Java |
-| 22 | Operating Theatre, Anaesthesia & Surgery | inpatient_acute | Built & verified | partial | no | surgicalTheatreCases | No Java |
-| 23 | Maternity, Obstetrics & Gynaecology | inpatient_acute | Exists – OK | partial (SpecializedClinics (pregnancy enrol)) | partial | pregnancyRecords, hivRecords | Skeleton only; SpecializedClinics (pregnancy enrol) |
-| 24 | Paediatrics, Neonatology & NICU | inpatient_acute | Built & verified | partial | no | icuNicuFlowsheets | No Java |
-| 25 | Dental & Oral Health | specialties | Not audited | no | no | - | No Java |
-| 26 | Ophthalmology & Optometry | specialties | Not audited | no | no | - | No Java |
-| 27 | ENT & Audiology | specialties | Not audited | no | no | - | No Java |
-| 28 | Oncology, Chemotherapy & Radiation Oncology | specialties | Not audited | no | no | - | No Java |
-| 29 | Nephrology, Urology & Dialysis | specialties | Not audited | no | no | - | No Java |
-| 30 | Cardiology, Pulmonology & Anticoagulation Clinic | specialties | Not audited | no | no | - | No Java |
-| 31 | Neurology, Sleep Medicine & Genetics | specialties | Not audited | no | no | - | No Java |
-| 32 | Behavioural Health & Psychiatry | specialties | Not audited | no | no | - | No Java |
-| 33 | Physiotherapy, Rehabilitation, Prosthetics & Orthotics | specialties | Not audited | no | no | - | No Java |
-| 34 | Clinical Nutrition & Dietetics | specialties | Not audited | no | no | - | No Java |
-| 35 | Dermatology, Burns & Wound Care | specialties | Not audited | no | no | - | No Java |
-| 36 | Fertility, IVF & Reproductive Health | specialties | Not audited | no | no | - | No Java |
-| 37 | Sports Medicine, Pain & Integrative Medicine | specialties | Not audited | no | no | - | No Java |
-| 38 | Transplant Management | specialties | Not audited | no | no | - | No Java |
-| 39 | Home Health, Palliative & Hospice | specialties | Not audited | no | no | - | No Java |
-| 40 | Occupational Health & Corporate Wellness | specialties | Not audited | no | no | - | No Java |
-| 41 | Forensic Medicine & Medico-Legal Unit | specialties | Not audited | no | no | - | No Java |
-| 42 | Vertical Disease Programmes | public_health | Not audited | partial (SpecializedClinics (HIV enrol)) | partial | hivRecords | Skeleton only; SpecializedClinics (HIV enrol) |
-| 43 | Immunisation (EPI) & Vaccine Cold Chain | public_health | Not audited | no | no | - | No Java |
-| 44 | Community Health Worker (CHW) Mobile | public_health | Not audited | no | no | - | No Java |
-| 45 | Disease Surveillance & Outbreak Response | public_health | Not audited | partial (PublicHealthAlerts) | partial | alerts | Skeleton only; PublicHealthAlerts |
-| 46 | Patient Portal & Mobile App | patient_engagement | Not audited | partial (PatientPortal) | partial | messages | Skeleton only; PatientPortal |
-| 47 | Telehealth & Remote Patient Monitoring | patient_engagement | Not audited | partial (RemoteConsult) | no | remoteConsults | No Java; RemoteConsult |
-| 48 | Patient CRM & Communications | patient_engagement | Not audited | partial (SMS log only) | partial | followups, smsLogs | Skeleton only; SMS log only |
-| 49 | Contact Centre & Tele-Triage | patient_engagement | Not audited | no | no | - | No Java |
-| 50 | Tariff, Price List & Package Management | revenue_cycle | Built & verified | partial | no | tariffPrices | No Java |
-| 51 | Billing & Revenue Cycle | revenue_cycle | Not audited | no | partial | invoices | Skeleton only |
-| 52 | Insurance, Third-Party Payers & Claims | revenue_cycle | Built & verified | partial | partial | policies, verificationLogs, payerConventions, lettersOfGuarantee | Skeleton only |
-| 53 | Cashier, POS & Digital Payments | revenue_cycle | Built & verified | partial | partial | invoices, payments, gatewayConfigs, gatewayLogs, cashierShifts | Skeleton only |
-| 54 | Clinical Coding & Documentation Improvement | revenue_cycle | Not audited | no | no | - | No Java |
-| 55 | General Ledger & Accounting (ERP bridge) | revenue_cycle | Not audited | no | no | accountingJournal | No Java |
-| 56 | Budgeting, Treasury & Fixed Assets | revenue_cycle | Not audited | no | no | - | No Java |
-| 57 | Charity, Donor & Grant Management | revenue_cycle | Not audited | no | no | - | No Java |
-| 58 | Inventory, Procurement & Supply Chain | hospital_operations | Not audited | no | partial | inventory | Skeleton only |
-| 59 | Biomedical Asset & Equipment Maintenance | hospital_operations | Not audited | no | partial | resources | Skeleton only |
-| 60 | Central Sterile Supply (CSSD) | hospital_operations | Not audited | no | no | - | No Java |
-| 61 | Housekeeping & Environmental Services | hospital_operations | Not audited | no | no | - | No Java |
-| 62 | Dietary & Food Services | hospital_operations | Not audited | no | no | - | No Java |
-| 63 | Linen & Laundry | hospital_operations | Not audited | no | no | - | No Java |
-| 64 | Medical Waste Management | hospital_operations | Not audited | no | no | - | No Java |
-| 65 | Mortuary | hospital_operations | Not audited | no | no | - | No Java |
-| 66 | Porter & Internal Patient Transport | hospital_operations | Not audited | no | no | - | No Java |
-| 67 | Ambulance & Fleet | hospital_operations | Not audited | no | no | - | No Java |
-| 68 | Visitor, Security & Parking | hospital_operations | Not audited | no | no | - | No Java |
-| 69 | Facility, Utilities & Emergency Preparedness | hospital_operations | Not audited | no | no | - | No Java |
-| 70 | HR, Credentialing & Rostering | workforce | Not audited | no | partial | shifts, staffEmployees, rbacRoles | Skeleton only |
-| 71 | Payroll & Staff Benefits | workforce | Built & verified | partial | no | staffEmployees, payrollSlips | No Java |
-| 72 | Staff Learning & Certification (LMS) | workforce | Not audited | no | no | - | No Java |
-| 73 | Academic & Medical Education | workforce | Not audited | no | no | - | No Java |
-| 74 | Secure Clinical Communication | workforce | Not audited | partial (ClinicianCommunication) | partial | messages | Skeleton only; ClinicianCommunication |
-| 75 | Infection Prevention & Control | governance | Not audited | no | no | - | No Java |
-| 76 | Incident, Risk & Quality Management | governance | Not audited | no | no | changeRequests | No Java |
-| 77 | Committees, Policies & Document Control | governance | Not audited | no | no | - | No Java |
-| 78 | Medical-Legal & Release of Information | governance | Not audited | no | no | - | No Java |
-| 79 | Health Information Management (Medical Records) | governance | Not audited | no | no | - | No Java |
-| 80 | Patient Relations, Social Work & Chaplaincy | governance | Not audited | no | no | - | No Java |
-| 81 | Clinical Trials & Research (CTMS) | research_ctms | Built & verified | partial (research export/de-id stack) | partial | pharmacyRecords, licensingAgreements, deidentificationPipelines, studyProtocolSalts | Skeleton only; research export/de-id stack |
-| 82 | Analytics, BI & Population Health | analytics_ai | Not audited | no | no | - | No Java |
-| 83 | Data Warehouse & Master Data | analytics_ai | Not audited | no | no | - | No Java |
-| 84 | AI Services Layer | analytics_ai | Not audited | partial (server NER scrub) | partial | scrubbingLogs | Skeleton only; server NER scrub |
-| 85 | Multi-Tenant Administration & Subscription | platform | Built & verified | partial (SaasPlatformAdmin) | no | licensingAgreements, tenantHospitals, globalAuditLogs, platformSubscriptions, facilityAccount | No Java; SaasPlatformAdmin |
-| 86 | Interoperability & API Gateway | platform | Not audited | partial (IntegrationGateway) | no | pharmacyRecords, fhirDeadLetters | No Java; IntegrationGateway |
-| 87 | Security, Privacy & Compliance | platform | Built & verified | partial (auth/rules/audit log) | partial | auditLogs, scrubbingLogs, zeroPhiClientIsolation, users, rbacRoles, globalAuditLogs | Skeleton only; auth/rules/audit log |
-| 88 | Offline Sync & Edge Resilience | platform | Exists – OK | partial (sync queue (simulated)) | partial | changelog, syncAuditLogs | Skeleton only; sync queue (simulated) |
-| 89 | Developer Marketplace & White-Label | platform | Not audited | partial ((none)) | no | - | No Java; (none) |
-| 90 | Terminology Service | platform | Built & verified | partial | no | terminologyConcepts | No Java |
-| 91 | Form Builder & Workflow / Rules Engine | platform | Built & verified | partial | no | versionedForms, formSubmissions, workflowRules | No Java |
-| 92 | Notification & Messaging Engine | platform | Built & verified | partial | partial | smsLogs, notificationTemplates | Skeleton only |
-| 93 | Document, Print & Verification Service | platform | Exists – OK | partial (DocumentTemplates) | no | facilityAccount, generatedDocuments | No Java; DocumentTemplates |
-| 94 | Localisation & Regional Compliance | platform | Exists – OK | partial (translations.ts (en/fr/es/pidgin/fulfulde)) | no | - | No Java; translations.ts (en/fr/es/pidgin/fulfulde) |
-| 95 | Observability, Backup & Disaster Recovery | platform | Not audited | no | no | - | No Java |
-| 96 | Long-Term Care & Nursing Homes | specialties | Not audited | no | no | - | No Java |
-| 97 | School Health | specialties | Not audited | no | no | - | No Java |
-| 98 | Correctional (Prison) Health | specialties | Not audited | no | no | - | No Java |
-| 99 | Pharmacovigilance & Medical Device Vigilance | governance | Not audited | no | no | - | No Java |
-| 100 | Clinical Photography & Media Management | outpatient_clinical | Not audited | no | no | - | No Java |
+| 1 | Master Patient Index & Registration | patient_access | Not audited | partial (PatientDirectory, ClinicalIntakeWizard) | DONE (core) | patients, policies | see docs/CHECKLIST_GAP_REPORT.md |
+| 2 | Scheduling & Appointments | patient_access | Not audited | partial (ResourcePlanner (bookings)) | PART | resources, bookings | see docs/CHECKLIST_GAP_REPORT.md |
+| 3 | Queue & Patient Flow | patient_access | Not audited | partial ((none; preconsult queue only)) | PART | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 4 | Consent & e-Signature Management | patient_access | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 5 | Clinical Documentation & Charting (EMR) | outpatient_clinical | Exists – OK | partial (DoctorConsultation, PatientOverview) | DONE | preconsults, vitals, encounters | see docs/CHECKLIST_GAP_REPORT.md |
+| 6 | Clinician Workspace & Task Inbox | outpatient_clinical | Built & verified | partial | NONE | clinicianInboxTasks | see docs/CHECKLIST_GAP_REPORT.md |
+| 7 | Referral & Care Coordination | outpatient_clinical | Built & verified | partial (RemoteConsult (partial)) | PART | followups | see docs/CHECKLIST_GAP_REPORT.md |
+| 8 | Computerised Provider Order Entry (CPOE) | orders_medication | Built & verified | partial | SCAF | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 9 | E-Prescribing & Medication Management | orders_medication | Exists – OK | partial | PART | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 10 | Clinical Decision Support | orders_medication | Built & verified | partial (evaluateCdsRules (vitals only)) | PART | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 11 | Clinical Pharmacy & Medication Safety | orders_medication | Built & verified | partial | SCAF | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 12 | Laboratory Information System (LIS) | diagnostics | Built & verified | partial | DONE | labOrders | see docs/CHECKLIST_GAP_REPORT.md |
+| 13 | Anatomic Pathology & Cytology | diagnostics | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 14 | Radiology (RIS) & PACS | diagnostics | Exists – OK | partial | DONE (RIS) | radiologyStudies | see docs/CHECKLIST_GAP_REPORT.md |
+| 15 | Procedure & Functional Diagnostics Suite | diagnostics | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 16 | Pharmacy Management | diagnostics | Exists – OK | partial | DONE (stock) | inventory | see docs/CHECKLIST_GAP_REPORT.md |
+| 17 | Blood Bank & Transfusion | diagnostics | Built & verified | partial | NONE | bloodBankUnits | see docs/CHECKLIST_GAP_REPORT.md |
+| 18 | Admission, Discharge & Transfer (ADT) | inpatient_acute | Exists – OK | partial | DONE | wards, beds, admissions | see docs/CHECKLIST_GAP_REPORT.md |
+| 19 | Nursing Station & eMAR | inpatient_acute | Built & verified | partial | PART | nursingNotes | see docs/CHECKLIST_GAP_REPORT.md |
+| 20 | Emergency Department | inpatient_acute | Built & verified | partial | NONE | preconsults, emergencyBays | see docs/CHECKLIST_GAP_REPORT.md |
+| 21 | Critical Care (ICU/HDU) & Tele-ICU | inpatient_acute | Built & verified | partial | PART | icuNicuFlowsheets | see docs/CHECKLIST_GAP_REPORT.md |
+| 22 | Operating Theatre, Anaesthesia & Surgery | inpatient_acute | Built & verified | partial | NONE | surgicalTheatreCases | see docs/CHECKLIST_GAP_REPORT.md |
+| 23 | Maternity, Obstetrics & Gynaecology | inpatient_acute | Exists – OK | partial (SpecializedClinics (pregnancy enrol)) | PART | pregnancyRecords, hivRecords | see docs/CHECKLIST_GAP_REPORT.md |
+| 24 | Paediatrics, Neonatology & NICU | inpatient_acute | Built & verified | partial | NONE | icuNicuFlowsheets | see docs/CHECKLIST_GAP_REPORT.md |
+| 25 | Dental & Oral Health | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 26 | Ophthalmology & Optometry | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 27 | ENT & Audiology | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 28 | Oncology, Chemotherapy & Radiation Oncology | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 29 | Nephrology, Urology & Dialysis | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 30 | Cardiology, Pulmonology & Anticoagulation Clinic | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 31 | Neurology, Sleep Medicine & Genetics | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 32 | Behavioural Health & Psychiatry | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 33 | Physiotherapy, Rehabilitation, Prosthetics & Orthotics | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 34 | Clinical Nutrition & Dietetics | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 35 | Dermatology, Burns & Wound Care | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 36 | Fertility, IVF & Reproductive Health | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 37 | Sports Medicine, Pain & Integrative Medicine | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 38 | Transplant Management | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 39 | Home Health, Palliative & Hospice | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 40 | Occupational Health & Corporate Wellness | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 41 | Forensic Medicine & Medico-Legal Unit | specialties | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 42 | Vertical Disease Programmes | public_health | Not audited | partial (SpecializedClinics (HIV enrol)) | PART | hivRecords | see docs/CHECKLIST_GAP_REPORT.md |
+| 43 | Immunisation (EPI) & Vaccine Cold Chain | public_health | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 44 | Community Health Worker (CHW) Mobile | public_health | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 45 | Disease Surveillance & Outbreak Response | public_health | Not audited | partial (PublicHealthAlerts) | PART | alerts | see docs/CHECKLIST_GAP_REPORT.md |
+| 46 | Patient Portal & Mobile App | patient_engagement | Not audited | partial (PatientPortal) | PART | messages | see docs/CHECKLIST_GAP_REPORT.md |
+| 47 | Telehealth & Remote Patient Monitoring | patient_engagement | Not audited | partial (RemoteConsult) | NONE | remoteConsults | see docs/CHECKLIST_GAP_REPORT.md |
+| 48 | Patient CRM & Communications | patient_engagement | Not audited | partial (SMS log only) | PART | followups, smsLogs | see docs/CHECKLIST_GAP_REPORT.md |
+| 49 | Contact Centre & Tele-Triage | patient_engagement | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 50 | Tariff, Price List & Package Management | revenue_cycle | Built & verified | partial | DONE (price list) **this PR** | tariffPrices | see docs/CHECKLIST_GAP_REPORT.md |
+| 51 | Billing & Revenue Cycle | revenue_cycle | Not audited | no | PART | invoices | see docs/CHECKLIST_GAP_REPORT.md |
+| 52 | Insurance, Third-Party Payers & Claims | revenue_cycle | Built & verified | partial | PART | policies, verificationLogs, payerConventions, lettersOfGuarantee | see docs/CHECKLIST_GAP_REPORT.md |
+| 53 | Cashier, POS & Digital Payments | revenue_cycle | Built & verified | partial | PART | invoices, payments, gatewayConfigs, gatewayLogs, cashierShifts | see docs/CHECKLIST_GAP_REPORT.md |
+| 54 | Clinical Coding & Documentation Improvement | revenue_cycle | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 55 | General Ledger & Accounting (ERP bridge) | revenue_cycle | Not audited | no | PART **this PR** | accountingJournal | see docs/CHECKLIST_GAP_REPORT.md |
+| 56 | Budgeting, Treasury & Fixed Assets | revenue_cycle | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 57 | Charity, Donor & Grant Management | revenue_cycle | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 58 | Inventory, Procurement & Supply Chain | hospital_operations | Not audited | no | PART | inventory | see docs/CHECKLIST_GAP_REPORT.md |
+| 59 | Biomedical Asset & Equipment Maintenance | hospital_operations | Not audited | no | PART | resources | see docs/CHECKLIST_GAP_REPORT.md |
+| 60 | Central Sterile Supply (CSSD) | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 61 | Housekeeping & Environmental Services | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 62 | Dietary & Food Services | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 63 | Linen & Laundry | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 64 | Medical Waste Management | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 65 | Mortuary | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 66 | Porter & Internal Patient Transport | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 67 | Ambulance & Fleet | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 68 | Visitor, Security & Parking | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 69 | Facility, Utilities & Emergency Preparedness | hospital_operations | Not audited | no | NONE (each) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 70 | HR, Credentialing & Rostering | workforce | Not audited | no | PART | shifts, staffEmployees, rbacRoles | see docs/CHECKLIST_GAP_REPORT.md |
+| 71 | Payroll & Staff Benefits | workforce | Built & verified | partial | DONE | staffEmployees, payrollSlips | see docs/CHECKLIST_GAP_REPORT.md |
+| 72 | Staff Learning & Certification (LMS) | workforce | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 73 | Academic & Medical Education | workforce | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 74 | Secure Clinical Communication | workforce | Not audited | partial (ClinicianCommunication) | PART | messages | see docs/CHECKLIST_GAP_REPORT.md |
+| 75 | Infection Prevention & Control | governance | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 76 | Incident, Risk & Quality Management | governance | Not audited | no | PART | changeRequests | see docs/CHECKLIST_GAP_REPORT.md |
+| 77 | Committees, Policies & Document Control | governance | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 78 | Medical-Legal & Release of Information | governance | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 79 | Health Information Management (Medical Records) | governance | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 80 | Patient Relations, Social Work & Chaplaincy | governance | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 81 | Clinical Trials & Research (CTMS) | research_ctms | Built & verified | partial (research export/de-id stack) | PART / SCAF | pharmacyRecords, licensingAgreements, deidentificationPipelines, studyProtocolSalts | see docs/CHECKLIST_GAP_REPORT.md |
+| 82 | Analytics, BI & Population Health | analytics_ai | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 83 | Data Warehouse & Master Data | analytics_ai | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 84 | AI Services Layer | analytics_ai | Not audited | partial (server NER scrub) | PART | scrubbingLogs | see docs/CHECKLIST_GAP_REPORT.md |
+| 85 | Multi-Tenant Administration & Subscription | platform | Built & verified | partial (SaasPlatformAdmin) | PART | licensingAgreements, tenantHospitals, globalAuditLogs, platformSubscriptions, facilityAccount | see docs/CHECKLIST_GAP_REPORT.md |
+| 86 | Interoperability & API Gateway | platform | Not audited | partial (IntegrationGateway) | NONE | pharmacyRecords, fhirDeadLetters | see docs/CHECKLIST_GAP_REPORT.md |
+| 87 | Security, Privacy & Compliance | platform | Built & verified | partial (auth/rules/audit log) | PART | auditLogs, scrubbingLogs, zeroPhiClientIsolation, users, rbacRoles, globalAuditLogs | see docs/CHECKLIST_GAP_REPORT.md |
+| 88 | Offline Sync & Edge Resilience | platform | Exists – OK | partial (sync queue (simulated)) | DONE (protocol) | changelog, syncAuditLogs | see docs/CHECKLIST_GAP_REPORT.md |
+| 89 | Developer Marketplace & White-Label | platform | Not audited | partial ((none)) | OUT (in flight) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 90 | Terminology Service | platform | Built & verified | partial | PART | terminologyConcepts | see docs/CHECKLIST_GAP_REPORT.md |
+| 91 | Form Builder & Workflow / Rules Engine | platform | Built & verified | partial | PART | versionedForms, formSubmissions, workflowRules | see docs/CHECKLIST_GAP_REPORT.md |
+| 92 | Notification & Messaging Engine | platform | Built & verified | partial | PART | smsLogs, notificationTemplates | see docs/CHECKLIST_GAP_REPORT.md |
+| 93 | Document, Print & Verification Service | platform | Exists – OK | partial (DocumentTemplates) | NONE | facilityAccount, generatedDocuments | see docs/CHECKLIST_GAP_REPORT.md |
+| 94 | Localisation & Regional Compliance | platform | Exists – OK | partial (translations.ts (en/fr/es/pidgin/fulfulde)) | OUT (frontend) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 95 | Observability, Backup & Disaster Recovery | platform | Not audited | no | OUT (in flight, hardening/scheduler; infra) | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 96 | Long-Term Care & Nursing Homes | specialties | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 97 | School Health | specialties | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 98 | Correctional (Prison) Health | specialties | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 99 | Pharmacovigilance & Medical Device Vigilance | governance | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
+| 100 | Clinical Photography & Media Management | outpatient_clinical | Not audited | no | NONE | - | see docs/CHECKLIST_GAP_REPORT.md |
 
 **Modules listed: 100** (blueprint says 100; 0 number(s) not found by the parser - verify: []).
 
@@ -220,7 +222,7 @@ Legend. **TS** = exists in the current TypeScript app: `partial` = some implemen
 | platform | 11 | 8 | 10 | 3 | 0 |
 | **Total** | 100 | 31 | 43 | 27 | 0 |
 
-## 3. What the Pass 1 skeleton (PRs 13-25) dropped
+## 3. What the Pass 1 skeleton (PRs 13-25) dropped (HISTORICAL, superseded by Pass 3/4; see CHECKLIST_GAP_REPORT.md)
 
 - **Entities not converted at all (34):** `vitals`, `wards`, `remoteConsults`, `gatewayConfigs`, `gatewayLogs`, `tariffPrices`, `accountingJournal`, `payerConventions`, `lettersOfGuarantee`, `cashierShifts`, `staffEmployees`, `payrollSlips`, `changeRequests`, `pharmacyRecords`, `licensingAgreements`, `fhirDeadLetters`, `zeroPhiClientIsolation`, `users`, `rbacRoles`, `tenantHospitals`, `globalAuditLogs`, `platformSubscriptions`, `facilityAccount`, `generatedDocuments`, `terminologyConcepts`, `versionedForms`, `formSubmissions`, `workflowRules`, `notificationTemplates`, `clinicianInboxTasks`, `emergencyBays`, `icuNicuFlowsheets`, `surgicalTheatreCases`, `bloodBankUnits`
 - **Typing:** every converted entity is a JSON `data` payload in the generic DocumentStore (PR 12) - no columns, constraints, enums or relations (violates Definition of Done).

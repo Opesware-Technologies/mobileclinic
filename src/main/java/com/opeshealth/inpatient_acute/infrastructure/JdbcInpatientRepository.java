@@ -138,6 +138,19 @@ public class JdbcInpatientRepository implements InpatientRepository {
     }
 
     @Override
+    public void importAdmission(String t, Admission a) {
+        jdbc.update("insert into inpatient_acute.admission (tenant_id, id, facility_id, patient_id, patient_name, ward_id, bed_id, admitted_at, admitted_by, admitted_by_actor, provisional_diagnosis, status, "
+                        + "discharged_at, discharged_by_actor, summary, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, a.id(), a.facilityId(), a.patientId(), a.patientName(), a.wardId(), a.bedId(), ts(a.admittedAt()), a.admittedBy(), a.admittedByActor(), a.provisionalDiagnosis(), a.status().db(),
+                ts(a.dischargedAt()), a.dischargedByActor(), a.summary(), 1L);
+    }
+
+    @Override
+    public boolean bedLabelExists(String t, String wardId, String label) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from inpatient_acute.bed where tenant_id = ? and ward_id = ? and label = ?)", Boolean.class, t, wardId, label));
+    }
+
+    @Override
     public Optional<Admission> findAdmission(String t, String id, boolean forUpdate) {
         return jdbc.query("select " + ADM + " from inpatient_acute.admission where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), JdbcInpatientRepository::adm, t, id).stream().findFirst();
     }
@@ -166,6 +179,12 @@ public class JdbcInpatientRepository implements InpatientRepository {
     public void insertNote(String t, NursingNote n) {
         jdbc.update("insert into inpatient_acute.nursing_note (tenant_id, id, facility_id, admission_id, nurse_name, recorded_by_actor, vitals_json, observation, interventions, noted_at) values (?,?,?,?,?,?,?::jsonb,?,?,?)",
                 t, n.id(), n.facilityId(), n.admissionId(), n.nurseName(), n.recordedByActor(), n.vitalsJson(), n.observation(), n.interventions(), ts(n.notedAt()));
+    }
+
+    @Override
+    public java.util.Optional<NursingNote> findNote(String t, String id) {
+        return jdbc.query("select id, facility_id, admission_id, nurse_name, recorded_by_actor, vitals_json::text as vitals_json, observation, interventions, noted_at from inpatient_acute.nursing_note where tenant_id = ? and id = ?",
+                NOTE, t, id).stream().findFirst();
     }
 
     @Override

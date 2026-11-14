@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 10 operations.
+Product slug: `clinical-records`. 16 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -11,9 +11,15 @@ Product slug: `clinical-records`. 10 operations.
 | GET | `/api/v1/outpatient-clinical/follow-ups` | listFollowUps |
 | POST | `/api/v1/outpatient-clinical/follow-ups/bulk` | bulkAssignFollowUps |
 | GET | `/api/v1/outpatient-clinical/follow-ups/{id}` | getFollowUp |
+| POST | `/api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult` | escalateFollowUpToConsult |
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
+| POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
+| GET | `/api/v1/outpatient-clinical/remote-consults` | listRemoteConsults |
+| POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
+| GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
+| POST | `/api/v1/outpatient-clinical/remote-consults/{id}/status` | updateRemoteConsultStatus |
 
 ### `POST /api/v1/outpatient-clinical/decision-support/alerts`
 
@@ -160,6 +166,33 @@ Tag: outpatient_clinical
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult`
+
+Operation: `escalateFollowUpToConsult`  
+Tag: outpatient_clinical
+
+Queues a video consult (urgent when the follow-up requires a visit, otherwise routine) and marks the follow-up contacted, in one transaction.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FollowUpEscalateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consultantName` | string | yes |
+| `meetingUrl` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Escalated | FollowUpEscalation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/outpatient-clinical/follow-ups/{id}/status`
 
 Operation: `updateFollowUpStatus`  
@@ -182,6 +215,27 @@ Request body: `FollowUpStatusRequest`
 |---|---|---|
 | 200 | Updated | FollowUp |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/migrations`
+
+Operation: `runOutpatientMigration`  
+Tag: outpatient_clinical
+
+Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.
+
+Request body: `OutpatientMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/preconsults`
@@ -234,4 +288,94 @@ Request body: `TriageRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/remote-consults`
+
+Operation: `listRemoteConsults`  
+Tag: outpatient_clinical
+
+Newest first. The clinician inbox is status=queued; no routing or priority ordering exists in the TypeScript app.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (queued, active, completed, canceled) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RemoteConsultPage |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/remote-consults`
+
+Operation: `createRemoteConsult`  
+Tag: outpatient_clinical
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RemoteConsultRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consultantName` | string or null | no |
+| `consultationType` | string or null (video, audio, None) | no |
+| `meetingUrl` | string or null | no |
+| `patientId` | string | yes |
+| `priority` | string (routine, urgent, emergency) | yes |
+| `reason` | string | yes |
+| `requestingClinician` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Queued | RemoteConsult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/remote-consults/{id}`
+
+Operation: `getRemoteConsult`  
+Tag: outpatient_clinical
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RemoteConsult |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/remote-consults/{id}/status`
+
+Operation: `updateRemoteConsultStatus`  
+Tag: outpatient_clinical
+
+Any status may follow any other; completed stamps completedAt; notes and duration replace the stored value only when supplied.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RemoteConsultStatusRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `durationMinutes` | integer or null | no |
+| `notes` | string or null | no |
+| `status` | string (queued, active, completed, canceled) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RemoteConsult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

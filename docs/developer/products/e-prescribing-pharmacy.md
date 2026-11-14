@@ -1,9 +1,10 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 7 operations.
+Product slug: `e-prescribing-pharmacy`. 8 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| POST | `/api/v1/orders-medication/migrations` | runStockMigration |
 | GET | `/api/v1/orders-medication/stock-lots` | listStockLots |
 | POST | `/api/v1/orders-medication/stock-lots` | receiveStock |
 | GET | `/api/v1/orders-medication/stock-lots/{id}` | getStockLot |
@@ -11,6 +12,27 @@ Product slug: `e-prescribing-pharmacy`. 7 operations.
 | GET | `/api/v1/orders-medication/stock-shortfalls` | listStockShortfalls |
 | POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolve` | resolveStockShortfall |
 | GET | `/api/v1/orders-medication/stock-summaries/{id}` | getStockSummary |
+
+### `POST /api/v1/orders-medication/migrations`
+
+Operation: `runStockMigration`  
+Tag: orders_medication
+
+Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
+
+Request body: `StockMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/orders-medication/stock-lots`
 

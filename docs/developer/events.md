@@ -9,11 +9,19 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `diagnostics.lab_order.cancelled` | lab_order | 1 |
+| `diagnostics.lab_order.cancelled` | lab_order | 1 |
+| `diagnostics.lab_order.ordered` | lab_order | 1 |
 | `diagnostics.lab_order.ordered` | lab_order | 1 |
 | `diagnostics.lab_order.specimen_updated` | lab_order | 1 |
+| `diagnostics.lab_order.specimen_updated` | lab_order | 1 |
+| `diagnostics.lab_result.critical` | lab_order | 1 |
 | `diagnostics.lab_result.critical` | lab_order | 1 |
 | `diagnostics.lab_result.recorded` | lab_order | 1 |
+| `diagnostics.lab_result.recorded` | lab_order | 1 |
+| `diagnostics.migration.completed` | migration_run | 1 |
 | `diagnostics.radiology_study.completed` | radiology_study | 1 |
+| `diagnostics.radiology_study.completed` | radiology_study | 1 |
+| `diagnostics.radiology_study.ordered` | radiology_study | 1 |
 | `diagnostics.radiology_study.ordered` | radiology_study | 1 |
 
 ## governance
@@ -45,6 +53,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `inpatient_acute.admission.admitted` | admission | 1 |
 | `inpatient_acute.admission.discharged` | admission | 1 |
+| `inpatient_acute.migration.completed` | migration_run | 1 |
 
 ## orders_medication
 
@@ -54,6 +63,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `orders_medication.dispensation.updated` | dispensation | 1 |
 | `orders_medication.medication-order.created` | medication-order | 1 |
 | `orders_medication.medication-order.updated` | medication-order | 1 |
+| `orders_medication.migration.completed` | migration_run | 1 |
 | `orders_medication.prescription.created` | prescription | 1 |
 | `orders_medication.prescription.updated` | prescription | 1 |
 | `orders_medication.stock.received` | stock_lot | 1 |
@@ -67,7 +77,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `outpatient_clinical.encounter.recorded` | encounter | 1 |
 | `outpatient_clinical.follow_up.created` | follow_up | 1 |
 | `outpatient_clinical.follow_up.status_changed` | follow_up | 1 |
+| `outpatient_clinical.migration.completed` | migration_run | 1 |
 | `outpatient_clinical.preconsult.recorded` | preconsult | 1 |
+| `outpatient_clinical.remote_consult.requested` | remote_consult | 1 |
+| `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |
 
 ## patient_access
 
@@ -108,12 +121,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `research_ctms.export-job.created` | export-job | 1 |
 | `research_ctms.export-job.updated` | export-job | 1 |
-| `research_ctms.licensing-agreement.created` | licensing-agreement | 1 |
-| `research_ctms.licensing-agreement.updated` | licensing-agreement | 1 |
-| `research_ctms.pipeline.created` | pipeline | 1 |
-| `research_ctms.pipeline.updated` | pipeline | 1 |
-| `research_ctms.scrubbing-log.created` | scrubbing-log | 1 |
-| `research_ctms.scrubbing-log.updated` | scrubbing-log | 1 |
+| `research_ctms.licence.accrued` | licensing_agreement | 1 |
+| `research_ctms.licence.cash_payout_recorded` | licensing_agreement | 1 |
+| `research_ctms.licence.created` | licensing_agreement | 1 |
+| `research_ctms.licence.in_kind_claimed` | licensing_agreement | 1 |
+| `research_ctms.licence.signed` | licensing_agreement | 1 |
+| `research_ctms.licence.updated` | licensing_agreement | 1 |
+| `research_ctms.pipeline.retired` | deid_pipeline | 1 |
+| `research_ctms.pipeline.saved` | deid_pipeline | 1 |
+| `research_ctms.scrubbing_log.recorded` | scrubbing_log | 1 |
 
 ## revenue_cycle
 
@@ -121,11 +137,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `revenue_cycle.convention.registered` | payer_convention | 1 |
 | `revenue_cycle.invoice.issued` | invoice | 1 |
+| `revenue_cycle.journal.recorded` | journal_entry | 1 |
+| `revenue_cycle.migration.completed` | migration_run | 1 |
 | `revenue_cycle.payment.recorded` | payment | 1 |
 | `revenue_cycle.pec.consumed` | letter_of_guarantee | 1 |
 | `revenue_cycle.pec.issued` | letter_of_guarantee | 1 |
 | `revenue_cycle.shift.closed` | cashier_shift | 1 |
 | `revenue_cycle.shift.opened` | cashier_shift | 1 |
+| `revenue_cycle.tariff.created` | tariff_price | 1 |
+| `revenue_cycle.tariff.updated` | tariff_price | 1 |
 
 ## specialties
 
@@ -145,5 +165,3 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `workforce.payslip.dipe_declared` | payslip | 1 |
 | `workforce.payslip.generated` | payslip | 1 |
 | `workforce.payslip.paid` | payslip | 1 |
-| `workforce.staff-shift.created` | staff-shift | 1 |
-| `workforce.staff-shift.updated` | staff-shift | 1 |

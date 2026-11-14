@@ -17,7 +17,9 @@ public class PatientAccessPatientDirectory implements PatientDirectory {
     @Override
     public Optional<PatientSummary> find(TenantContext ctx, String patientId) {
         try {
-            return patients.summary(ctx, patientId);
+            // summaryJoined is non-transactional: a refusal inside a sync batch must not mark the batch rollback-only
+            // (every outpatient service already runs inside a tenant-bound transaction)
+            return patients.summaryJoined(ctx, patientId);
         } catch (PatientAccessException e) {
             // translate the other module's errors into this module's vocabulary
             throw switch (e.kind()) {

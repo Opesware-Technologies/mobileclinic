@@ -201,6 +201,19 @@ public class PatientService {
         }));
     }
 
+    /**
+     * Same contract as {@link #summary} but NON-transactional: it never opens (or joins through a template) a transaction of its own, so a
+     * rejection thrown here cannot mark the caller's transaction rollback-only. Use it ONLY from code already running inside a tenant-bound
+     * transaction (offline sync batches, where a refused change must not abort the other changes). Role and facility are still enforced.
+     */
+    public java.util.Optional<PatientSummary> summaryJoined(TenantContext ctx, String patientId) {
+        requireRole(ctx, READ_ROLES);
+        return repo.find(ctx.tenantId(), patientId, false).map(p -> {
+            requireFacility(ctx, p.facilityId());
+            return new PatientSummary(p.id(), p.facilityId(), p.clinicNumber(), p.fullName(), p.ageYears(), p.gender().db(), p.phone(), p.preferredLanguage() == null ? null : p.preferredLanguage().db());
+        });
+    }
+
     public PatientRepository.Numbering getNumbering(TenantContext ctx, String facilityId) {
         requireRole(ctx, READ_ROLES);
         return tx.execute(ctx, () -> repo.findNumbering(ctx.tenantId(), facilityId)

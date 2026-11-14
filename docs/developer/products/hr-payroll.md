@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 11 operations.
+Product slug: `hr-payroll`. 17 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -15,6 +15,12 @@ Product slug: `hr-payroll`. 11 operations.
 | GET | `/api/v1/workforce/staff-employees/{id}` | getStaffEmployee |
 | PUT | `/api/v1/workforce/staff-employees/{id}` | updateStaffEmployee |
 | POST | `/api/v1/workforce/staff-employees/{id}/offboard` | offboardStaffEmployee |
+| GET | `/api/v1/workforce/staff-shifts` | listStaffShifts |
+| POST | `/api/v1/workforce/staff-shifts` | scheduleStaffShift |
+| GET | `/api/v1/workforce/staff-shifts/{id}` | getStaffShift |
+| POST | `/api/v1/workforce/staff-shifts/{id}/absence` | markStaffShiftAbsent |
+| POST | `/api/v1/workforce/staff-shifts/{id}/completion` | completeStaffShift |
+| POST | `/api/v1/workforce/staff-shifts/{id}/start` | startStaffShift |
 
 ### `GET /api/v1/workforce/payslips`
 
@@ -277,6 +283,134 @@ Replaces the TypeScript hard delete: the record is kept and marked offboarded.
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Offboarded | StaffEmployee |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-shifts`
+
+Operation: `listStaffShifts`  
+Tag: workforce
+
+Admin or clinician. Ordered by start time, newest first. from/to select shifts overlapping the window.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `userId` | query | no | string |
+| `status` | query | no | string (scheduled, active, completed, absent) |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | StaffShiftPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/staff-shifts`
+
+Operation: `scheduleStaffShift`  
+Tag: workforce
+
+Admin only (placeholder). Created as scheduled. 409 when the person already has a non-absent shift overlapping the period (TypeScript allowed it).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StaffShiftRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assignedArea` | string | yes |
+| `endTime` | string (date-time) | yes |
+| `facilityId` | string or null | no |
+| `role` | string | yes |
+| `startTime` | string (date-time) | yes |
+| `userId` | string | yes |
+| `userName` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Scheduled | StaffShift |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-shifts/{id}`
+
+Operation: `getStaffShift`  
+Tag: workforce
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | StaffShift |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/staff-shifts/{id}/absence`
+
+Operation: `markStaffShiftAbsent`  
+Tag: workforce
+
+Admin only. scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | StaffShift |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/staff-shifts/{id}/completion`
+
+Operation: `completeStaffShift`  
+Tag: workforce
+
+Admin only. active -> completed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | StaffShift |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/staff-shifts/{id}/start`
+
+Operation: `startStaffShift`  
+Tag: workforce
+
+Admin only. scheduled -> active.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | StaffShift |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
