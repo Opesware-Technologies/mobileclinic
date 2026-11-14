@@ -3,6 +3,13 @@
 # SPRING_PROFILES_ACTIVE=prod. Every ${...} without a default is REQUIRED: the application refuses to start when it is missing (fail closed).
 # No value in this file is a secret; secrets arrive only as environment variables (see docs/GO_LIVE_RUNBOOK.md section 4).
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s   # D274: upper bound for each shutdown phase (web requests, scheduled jobs)
+  task:
+    scheduling:
+      shutdown:
+        await-termination: true       # D274: an in-flight tenant-job pass finishes (it stops between tenants) instead of being cut mid-transaction
+        await-termination-period: 30s
   datasource:
     url: ${OPES_DB_URL}
     username: ${OPES_DB_USER}
@@ -23,11 +30,8 @@ spring:
         jwt:
           issuer-uri: ${OPES_JWT_ISSUER_URI}
 
-opes:
-  legacy:
-    enabled: false        # the H2-era com.opeshealth.mobileclinic controllers (/api/v1/domain-*, CORS *, ddl-auto tables) must not run on PostgreSQL (BLOCKERS E2E-1, D233)
-
 server:
+  shutdown: graceful      # D274: stop accepting requests, finish in-flight ones within spring.lifecycle.timeout-per-shutdown-phase
   error:
     include-message: never
     include-binding-errors: never
@@ -51,6 +55,8 @@ management:
         enabled: true
 
 opes:
+  legacy:
+    enabled: false        # the H2-era com.opeshealth.mobileclinic controllers (/api/v1/domain-*, CORS *, ddl-auto tables) must not run on PostgreSQL (BLOCKERS E2E-1, D233)
   security:
     mode: keycloak
     environment: production
@@ -67,3 +73,23 @@ opes:
   sandbox:
     seed:
       enabled: false
+
+# D276 log redaction: these framework loggers write request bodies, SQL bind parameters and auth headers at DEBUG/TRACE, i.e. PHI and secrets.
+# They are pinned at INFO so raising the root level (or a package above them) can never expose patient data; LogRedactionE2eTest enforces it.
+# Do not lower them in any environment that holds real data (docs/OPERATIONS.md).
+logging:
+  level:
+    org.springframework.web: INFO
+    org.springframework.jdbc: INFO
+    org.springframework.security: INFO
+    org.springframework.transaction: INFO
+    org.springframework.orm: INFO
+    org.postgresql: INFO
+    org.hibernate.SQL: INFO
+    org.hibernate.orm.jdbc.bind: INFO
+    org.hibernate.type: INFO
+    org.apache.catalina: INFO
+    org.apache.coyote: INFO
+    org.apache.tomcat: INFO
+    com.zaxxer.hikari: INFO
+    org.flywaydb: INFO
