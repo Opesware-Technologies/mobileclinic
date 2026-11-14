@@ -47,7 +47,7 @@ import {
 } from 'lucide-react';
 import { Language, RemoteConsultRequest, Patient, VitalSigns } from '../types/index.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
-import { createRemoteConsultApi, type RemoteConsult as ApiRemoteConsult } from '../api/remoteConsultApi';
+import { createRemoteConsultApi, toUiRemoteConsult } from '../api/remoteConsultApi';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 
@@ -56,12 +56,7 @@ interface RemoteConsultProps {
   onDataMutated?: () => void;
 }
 
-const fromServer = (r: ApiRemoteConsult): RemoteConsultRequest => ({
-  id: r.id, patientId: r.patientId, patientName: r.patientName, requestingClinician: r.requestingClinician,
-  consultantName: r.consultantName ?? undefined, priority: r.priority, requestedAt: r.requestedAt, status: r.status, reason: r.reason,
-  meetingUrl: r.meetingUrl ?? undefined, consultationType: r.consultationType ?? undefined, durationMinutes: r.durationMinutes ?? undefined,
-  consultationNotes: r.consultationNotes ?? undefined, completedAt: r.completedAt ?? undefined, clinicNumber: r.clinicNumber ?? undefined,
-});
+const fromServer = toUiRemoteConsult;
 
 /** Shown instead of the offline "commit to encounter", which fabricates vitals and a fixed follow-up date (D156). */
 export const REMOTE_CONSULT_COMMIT_REFUSED =

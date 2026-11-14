@@ -101,3 +101,61 @@ Pass 7B-2 (D191-D192): `SaasPlatformAdmin` -> control plane `/api/v1/platform/co
 Pass 7C-1 (D195-D197): new `DataImportAdmin` screen (sidebar 'Legacy Data Import', tab `data-import`) over `src/api/migrationApi.ts` for the 11 admin importers (`run*Migration`). Mandatory dry run bound to module+facility+data, full reconciliation report (counts, rejections with reasons, checksums, warnings), real run with a reused Idempotency-Key, per-module flag table. Sync review queue: NOT switched, the API has only `/api/v1/sync/push` and `/sync/pull` (no review-queue endpoints); SyncHealthMonitor/SyncQueueDashboard unchanged.
 Pass 7C-2 (D198-D199): new `DeidExportAdmin` screen (sidebar 'Research De-identified Exports', tab `deid-exports`) over `src/api/deidExportApi.ts` behind `api.research_ctms`: live pipelines, job list/detail, request with Idempotency-Key. Shows counts (records, source, removed by k-anonymity, per facility), SHA-256, size, PHI attestation, certificate and excluded (no consent) facilities; no download/release (none exists). The legacy export in PharmacyDataEngineView is unchanged.
 Pass 7D-1 (D220-D221): `PatientDirectory` gains `PatientDuplicatesPanel` behind `api.patient_access` (renders nothing when OFF): server exact-match duplicate candidates, merge requests (Idempotency-Key, reason required), admin decision with a required note. No merge execution exists; the panel says so on every approval.
+## Audit 7D-2 (D222-D224): components still calling offlineDb (generated from the code on main, 2026-11-14)
+
+Columns: component | offlineDb calls | typed API/source imported | flags used | offlineDb methods still called. A component listed with flags/API is PARTIALLY switched: the listed offlineDb methods remain on the offline path (on purpose: no API, other slice, or flag-OFF branch).
+
+| Component | Calls | API modules imported | Flags | offlineDb methods |
+|---|---|---|---|---|
+| PharmacyDataEngineView.tsx | 77 | - | - | buildScrubbingRulesFromCategory claimCashCompensationPayout claimInKindCompensation deidentifyClinicalCohort dismissFhirDeadLetter executeBatchDeidentificationPipeline exportBatchDeidentificationResult exportPharmacyDataset exportResearchClinicalDataset exportSafeHarborClinicalDataset exportScrubbingLogsCsv exportScrubbingLogsJson generateCategoryPrivacyAudit getActiveActorName getAutomatedScrubbingParameters getCurrentUser getDeidentificationPipelines getDeidentifiedPharmacyRecords getDistributionPartners getEncounters getFacilityLicensingAgreement getFacilityLicensingAgreements getFhirDeadLetters getInKindCatalog getIngestedPharmacyRecords getPatients getScrubbingLogs getStudyProtocolSalt getTenantHospitals hasClinicalPhiExportPrivilege ingestFhirR4Bundle ingestPharmacyDispensation isZeroPhiClientIsolationEnabled recordFhirDeadLetter recordScrubbingLog replayFhirDeadLetter rotateStudySalt saveDeidentificationPipeline setZeroPhiClientIsolation signFacilityLicensingAgreement updateFacilityLicensingAgreement validateResearchExportIntegrity |
+| SaasPlatformAdmin.tsx | 37 | controlPlaneApi,moduleSource | platform_admin | claimCashCompensationPayout claimInKindCompensation deleteTenantHospital getDistributionPartners getFacilityLicensingAgreement getFacilityLicensingAgreements getGlobalAuditLogs getInKindCatalog getOmniscientMasterRecords getPlatformMetrics getTenantHospitals impersonateTenant provisionNewFacilityWithSchemaAndAdmin signFacilityLicensingAgreement toggleFacilityStatus updateFacilityLicensingAgreement |
+| SaasProgressAuditor.tsx | 32 | - | - | getAdmissions getBeds getBookings getEncounters getFollowUps getGatewayLogs getGatewayNodes getGeneratedDocuments getHivRecords getInsurancePolicies getInventory getInvoices getLabOrders getMessages getMpiPatients getNursingNotes getPatients getPayments getPlatformSubscriptions getPreconsultQueue getPregnancyRecords getPublicHealthAlerts getRadiologyStudies getRemoteConsults getResources getSmsLogs getSnapshots getStaffShifts getSyncQueue getSystemAuditLogs getWards |
+| SyncQueueDashboard.tsx | 24 | - | - | exportJson exportSqlDump exportSyncManifestSql getAuditLogs getEncounters getFollowUps getInventory getLastSyncTimestamp getPatients getPreconsultQueue getSyncQueue isSimulatedOffline purgeSyncedItems resetDemoSyncQueue resolveSyncConflict setSimulatedOffline simulateSyncConflict syncBatch syncItem |
+| FacilityManagementHub.tsx | 19 | apiCommon,dataSourceCommon,moduleSource,roleCatalogueApi,workforceApi,workforceDataSource | workforce | createStaffEmployee generateEmployeePayslip getAccountingJournal getFacilityAccount getPayrollSlips getRbacRoleMatrix getStaffEmployees getTariffPricing toggleRbacPermission updateFacilityAccount updateStaffEmployee updateTariffPrice |
+| SystemRecoveryModule.tsx | 19 | - | - | createSnapshot getAdmissions getBeds getEncounters getInsurancePolicies getInventory getInvoices getLabOrders getPatients getPayments getPlatformSubscriptions getRadiologyStudies getSnapshots getSyncQueue getWards restoreFromSnapshot simulateCloudRecovery |
+| PaymentGatewayManager.tsx | 17 | gatewayRefusal | - | getGatewayLogs getInvoices getPaymentGateways pingGateway recordGatewayLog recordPayment updatePaymentGateway |
+| InsuranceVerifier.tsx | 15 | dataSourceCommon,patientDataSource,revenueDataSource | - | createInsurancePolicy getCurrentUser getInsurancePolicies getInsuranceVerificationLogs getLettersOfGuarantee getPatients getPayerConventions issueLetterOfGuarantee verifyInsurancePolicy |
+| PlatformMultipliersHub.tsx | 14 | apiCommon,engagementApi,governanceApi,moduleSource | governance,patient_engagement | addTerminologyConcept createChangeRequest dispatchNotificationFromTemplate getChangeRequests getFacilityAccount getFormSubmissions getNotificationTemplates getPatients getTerminologyConcepts getVersionedForms getWorkflowRules saveNewFormVersion submitVersionedForm toggleWorkflowRule |
+| DocumentTemplates.tsx | 13 | - | - | deleteGeneratedDocument getAdmissions getEncounters getGeneratedDocuments getInventory getLabOrders getPatientHistoricalVitals getPatients getRadiologyStudies getStaffShifts saveGeneratedDocument |
+| HospitalRevenueHub.tsx | 13 | dataSourceCommon,patientDataSource,revenueDataSource | - | closeCashierShift createInvoice getCashierShifts getInsurancePolicies getInvoices getPatients getPayments getPlatformSubscriptions openCashierShift recordGatewayLog recordPayment recordPlatformSubscription |
+| PatientDirectory.tsx | 12 | apiCommon,outpatientDataSource,patientDataSource | - | bulkAssignFollowUp createPatient deletePatients getAgeBracketStats getCurrentUser getEncounters getFollowUps getPatientHistoricalVitals getPatients getPreconsultQueue logChange |
+| ClinicalIntakeWizard.tsx | 11 | - | - | admitPatient calculateAutomatedTriageScore createEncounter createPatient createPreconsult evaluateCdsRules getBeds getCurrentUser getPatients getWards searchPatients |
+| InpatientWardManager.tsx | 11 | dataSourceCommon,inpatientDataSource,patientDataSource | - | addNursingNote admitPatient createInvoice dischargePatient getAdmissions getBeds getNursingNotes getPatients getWards markBedClean |
+| IntegrationGateway.tsx | 10 | - | - | generateFhirBundle getEncounters getGatewayNodes getMpiPatients getPatients importMpiPatientToLocal runMockInteropTest searchExternalMpi |
+| MinistryExportHub.tsx | 10 | apiCommon,moduleSource,overviewReadSource,specialtiesApi | specialties | calculateAutomatedTriageScore getEncounters getHivRecords getInventory getPatientHistoricalVitals getPatients getPreconsultQueue getPregnancyRecords |
+| PatientPortal.tsx | 10 | gatewayRefusal | - | createPatient createPreconsult getEncounters getFollowUps getPatients logSms recordGatewayLog recordPayment updateFollowUpStatus |
+| LabManagementDashboard.tsx | 9 | apiCommon,diagnosticsSource | - | createLabOrder getLabOrders getPatients getRadiologyStudies orderRadiology recordLabResult updateRadiologyStudy updateSpecimenStatus |
+| ClinicianCommunication.tsx | 8 | apiCommon,engagementApi,moduleSource | patient_engagement | getMessages getPatients getSmsLogs logSms sendMessage |
+| DoctorConsultation.tsx | 8 | apiCommon,diagnosticsApi,moduleSource,outpatientDataSource,pharmacyStockSource | diagnostics | createEncounter createInvoice createLabOrder evaluateCdsRules getInventory getPatients getPreconsultQueue searchPatients |
+| RemoteConsult.tsx | 8 | moduleSource,remoteConsultApi | outpatient_clinical | createEncounter createRemoteConsultRequest getPatients getRemoteConsults updateRemoteConsultStatus |
+| ResourcePlanner.tsx | 8 | apiCommon,hospitalOperationsApi,moduleSource | hospital_operations | bookResource createShift getBookings getCurrentUser getResources getStaffShifts |
+| TriageStation.tsx | 8 | apiCommon,outpatientDataSource | - | calculateAutomatedTriageScore createPatient createPreconsult evaluateCdsRules getPatients getPreconsultQueue searchPatients |
+| FollowUpTracker.tsx | 7 | apiCommon,outpatientDataSource | - | createRemoteConsultRequest getFollowUps getPatients logSms updateFollowUpStatus |
+| FacilityOverview.tsx | 6 | overviewReadSource | - | getBeds getEncounters getPreconsultQueue getPublicHealthAlerts getStaffShifts getWards |
+| OutreachReports.tsx | 6 | overviewReadSource | - | getCurrentUser getEncounters getFollowUps getInventory getPatients getPreconsultQueue |
+| SpecializedClinics.tsx | 6 | apiCommon,moduleSource,specialtiesApi | specialties | enrollHivProgram enrollPregnancy getHivRecords getPatients getPregnancyRecords |
+| TopBar.tsx | 5 | - | - | exportJson exportSqlDump getPatients getPendingSyncCount importJson |
+| MobileAppSimulator.tsx | 4 | - | - | createPreconsult getPatients getPendingSyncCount getPreconsultQueue |
+| PatientOverview.tsx | 4 | overviewReadSource | - | calculateAutomatedTriageScore getEncounters getFollowUps getPreconsultQueue |
+| PharmacyInventory.tsx | 4 | apiCommon,pharmacyStockSource | - | decrementInventory getInventory restockInventory |
+| PublicHealthAlerts.tsx | 4 | apiCommon,moduleSource,publicHealthApi | public_health | createPublicHealthAlert getPublicHealthAlerts logActivity |
+| FieldCoverageMap.tsx | 3 | - | - | bookResource getCoverageClusters getResources |
+| SyncHealthMonitor.tsx | 3 | - | - | getSyncQueue markItemStatus |
+| SystemAdminHub.tsx | 3 | - | - | exportJson exportSqlDump importJson |
+| TriggerEmergencyModal.tsx | 3 | - | - | getPatients getWards logActivity |
+| AuditLogModule.tsx | 2 | governanceApi,moduleSource | governance | getSystemAuditLogs logActivity |
+| LabImagingWorkflow.tsx | 2 | diagnosticsSource | - | getPatients getRadiologyStudies |
+| LoginView.tsx | 2 | - | - | getRememberMeUser login |
+| SmartInventoryDashboard.tsx | 2 | - | - | getSyncQueue restockInventory |
+| CameraBarcodeScannerModal.tsx | 1 | - | - | getPatients |
+| PatientVitalsTrend.tsx | 1 | - | - | getPatientHistoricalVitals |
+| QRScannerModal.tsx | 1 | - | - | getPatients |
+| TelehealthHistory.tsx | 1 | - | - | getRemoteConsultsByPatientId |
+| VitalsTrendChart.tsx | 1 | - | - | getPatientHistoricalVitals |
+
+Findings:
+- Switched in 7D-2: `TelehealthHistory` (remote consults by patient, api.outpatient_clinical).
+- `TriggerEmergencyModal` reads `offlineDb.getWards()` into an unused variable; nothing to switch (dead read, left as is).
+- No typed API exists for: sync queue review/purge (SyncQueueDashboard, SyncHealthMonitor, SmartInventoryDashboard sync tile), snapshots/recovery (SystemRecoveryModule), FHIR/MPI interop (IntegrationGateway), generated documents (DocumentTemplates), data-licensing/compensation (PharmacyDataEngineView, SaasPlatformAdmin licensing hub), login/remember-me (LoginView), local JSON/SQL export/import (TopBar, SystemAdminHub), coverage clusters (FieldCoverageMap), historical vitals series (PatientVitalsTrend, VitalsTrendChart).
+- Typed API exists but NOT switched yet (non-trivial, write paths): ClinicalIntakeWizard (patients/preconsult/encounter/admission in one wizard), PatientPortal (patient-facing: needs patient auth), MobileAppSimulator (preconsult), FieldCoverageMap.bookResource (hospital_operations), SmartInventoryDashboard.restockInventory (orders_medication), SaasProgressAuditor (read-only counters across all modules).
+- Patient pickers (`getPatients`/`searchPatients`) remain offline everywhere outside PatientDirectory: owned by the patients slice.
