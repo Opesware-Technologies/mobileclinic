@@ -415,6 +415,74 @@ def typed_inpatient_acute(paths, schemas):
                  "responses": {**jok("201", "Recorded", ref("NursingNote")), **bad, **forb, **nf, **err}}}
 
 
+def typed_care_workflow(paths, schemas):
+    """Care workflow automation (D370-D389): role worklists, dispense/administration actions (flag api.hospital_operations) and the clinic catalogues (flag api.revenue_cycle). All flags default OFF."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    queues = ["triage", "doctor", "pharmacy", "lab", "imaging", "admission", "cashier"]
+    stt = ["open", "done", "cancelled"]
+    kinds = ["medication", "lab_test", "imaging", "service", "bed"]
+    schemas["WorkItem"] = {"type": "object", "required": ["id", "queue", "patientId", "title", "priority", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "queue": s_("string", enum=queues), "patientId": s_("string"),
+        "patientName": s_("string"), "refType": s_("string"), "refId": s_("string"), "title": s_("string"), "priority": s_("string", enum=["routine", "urgent", "stat"]), "quantity": nul("integer", description="Pharmacy items: quantity to dispense"),
+        "detail": {"type": "object", "additionalProperties": s_("string")}, "status": s_("string", enum=stt), "createdAt": s_("string", format="date-time"), "completedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("WorkItemPage", "WorkItem")
+    schemas["CheckInRequest"] = {"type": "object", "required": ["patientId"], "properties": {"patientId": s_("string")}}
+    schemas["AdmissionRequestRequest"] = {"type": "object", "required": ["patientId", "provisionalDiagnosis"], "properties": {"patientId": s_("string"), "provisionalDiagnosis": s_("string", minLength=1), "wardCategory": nul("string")}}
+    schemas["DispenseResult"] = {"type": "object", "required": ["item", "requested", "deducted", "missing", "unpriced", "replay"], "properties": {"item": ref("WorkItem"), "requested": s_("integer"), "deducted": s_("integer", description="min(on hand, requested): stock never goes below zero"),
+        "missing": s_("integer", description="Recorded as an open stock shortfall"), "unpriced": s_("boolean", description="No clinic tariff for the drug: the charge line is flagged for the cashier"), "replay": s_("boolean")}}
+    schemas["AdministrationRequest"] = {"type": "object", "required": ["patientId", "kind", "itemRef", "quantity"], "properties": {"patientId": s_("string"), "kind": s_("string", enum=["treatment", "procedure", "service", "medication"]),
+        "itemRef": s_("string", minLength=1, description="Catalogue code or name of the service; priced from the clinic tariff"), "description": nul("string"), "quantity": s_("integer", minimum=1)}}
+    schemas["Administration"] = {"type": "object", "required": ["id", "patientId", "kind", "itemRef", "quantity", "unpriced", "replay"], "properties": {"id": s_("string"), "patientId": s_("string"), "kind": s_("string"), "itemRef": s_("string"),
+        "quantity": s_("integer"), "invoiceId": nul("string"), "unpriced": s_("boolean"), "replay": s_("boolean")}}
+    schemas["CatalogueItemRequest"] = {"type": "object", "required": ["kind", "code", "name"], "properties": {"kind": s_("string", enum=kinds), "code": s_("string", minLength=1, description="Unique per kind (case-insensitive)"), "name": s_("string", minLength=1),
+        "tariffCode": nul("string", description="The clinic tariff (minsanteTariffCode) that prices this item; none => charges are flagged unpriced")}}
+    schemas["CatalogueItemUpdateRequest"] = {"type": "object", "required": ["version"], "properties": {"version": s_("integer", format="int64"), "name": nul("string"), "tariffCode": nul("string"), "active": nul("boolean")}}
+    schemas["CatalogueItem"] = {"type": "object", "required": ["id", "kind", "code", "name", "active", "version"], "properties": {"id": s_("string"), "kind": s_("string", enum=kinds), "code": s_("string"), "name": s_("string"), "tariffCode": nul("string"),
+        "active": s_("boolean"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("CatalogueItemPage", "CatalogueItem")
+    schemas["CatalogueImportRow"] = {"type": "object", "required": ["kind", "code", "name"], "properties": {"kind": s_("string", enum=kinds), "code": s_("string"), "name": s_("string"), "tariffCode": nul("string"), "active": nul("boolean")}}
+    schemas["CatalogueImportRequest"] = {"type": "object", "description": "Either items (JSON) or csv (header kind,code,name,tariffCode[,active]); at most 2000 rows.", "properties": {"items": arr(ref("CatalogueImportRow")), "csv": nul("string")}}
+    schemas["CatalogueImportResult"] = {"type": "object", "required": ["created", "updated", "unchanged"], "properties": {"created": s_("integer"), "updated": s_("integer"), "unchanged": s_("integer")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    tag, prod = ["hospital_operations"], "clinical-records"
+    base = "/api/v1/hospital-operations"
+    paths[base + "/queues/{queue}"] = {"get": {"tags": tag, "operationId": "listWorkQueue", "x-opes-product": prod, "description": "Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events.",
+        "parameters": [{"name": "queue", "in": "path", "required": True, "schema": s_("string", enum=queues)}, {"name": "status", "in": "query", "schema": s_("string", enum=stt)}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl,
+        "responses": {**jok("200", "Page", ref("WorkItemPage")), **bad, **forb, **err}}}
+    paths[base + "/worklist-items/{id}"] = {"get": {"tags": tag, "operationId": "getWorkItem", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("WorkItem")), **nf, **forb, **err}}}
+    paths[base + "/worklist-items/{id}/complete"] = {"post": {"tags": tag, "operationId": "completeWorkItem", "x-opes-product": prod, "description": "Admin or clinician. Pharmacy items are completed by dispensing.", "parameters": [pid],
+        "responses": {**jok("200", "Done", ref("WorkItem")), **bad, **forb, **nf, **err}}}
+    paths[base + "/worklist-items/{id}/dispense"] = {"post": {"tags": tag, "operationId": "dispenseWorkItem", "x-opes-product": prod, "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent.",
+        "parameters": [pid], "responses": {**jok("200", "Dispensed", ref("DispenseResult")), **bad, **forb, **nf, **err}}}
+    paths[base + "/check-ins"] = {"post": {"tags": tag, "operationId": "checkInPatient", "x-opes-product": prod, "description": "A returning patient joins the triage queue (first registration does it automatically).", "parameters": [idp],
+        "requestBody": jbody("CheckInRequest"), "responses": {**jok("201", "Queued", ref("WorkItem")), **bad, **forb, **nf, **err}}}
+    paths[base + "/admission-requests"] = {"post": {"tags": tag, "operationId": "requestAdmission", "x-opes-product": prod, "description": "The doctor's admission order: appears in the admission queue until the patient is admitted.", "parameters": [idp],
+        "requestBody": jbody("AdmissionRequestRequest"), "responses": {**jok("201", "Queued", ref("WorkItem")), **bad, **forb, **nf, **err}}}
+    paths[base + "/administrations"] = {"post": {"tags": tag, "operationId": "recordAdministration", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). A treatment/procedure/service/medication given is charged automatically on the open invoice at the clinic tariff (no tariff => flagged unpriced line). Idempotent on the key.",
+        "parameters": [idp], "requestBody": jbody("AdministrationRequest"), "responses": {**jok("201", "Recorded", ref("Administration")), **bad, **forb, **nf, **err}}}
+    rtag, rprod = ["revenue_cycle"], "billing-payments"
+    rb = "/api/v1/revenue-cycle/catalogue-items"
+    paths[rb] = {
+        "get": {"tags": rtag, "operationId": "listCatalogueItems", "x-opes-product": rprod, "parameters": [{"name": "kind", "in": "query", "schema": s_("string", enum=kinds)}, {"name": "active", "in": "query", "schema": s_("boolean")}] + cl,
+                "responses": {**jok("200", "Page", ref("CatalogueItemPage")), **bad, **forb, **err}},
+        "post": {"tags": rtag, "operationId": "createCatalogueItem", "x-opes-product": rprod, "description": "Admin only (placeholder). The clinic's own medication / lab test / imaging / service / bed catalogue; nothing is seeded.", "parameters": [idp],
+                 "requestBody": jbody("CatalogueItemRequest"), "responses": {**jok("201", "Created", ref("CatalogueItem")), **bad, **forb, **err}}}
+    paths[rb + "/{id}"] = {
+        "get": {"tags": rtag, "operationId": "getCatalogueItem", "x-opes-product": rprod, "parameters": [pid], "responses": {**jok("200", "OK", ref("CatalogueItem")), **nf, **forb, **err}},
+        "put": {"tags": rtag, "operationId": "updateCatalogueItem", "x-opes-product": rprod, "description": "Admin only. Items are deactivated, never deleted.", "parameters": [pid], "requestBody": jbody("CatalogueItemUpdateRequest"),
+                "responses": {**jok("200", "Updated", ref("CatalogueItem")), **bad, **forb, **nf, **err}}}
+    paths[rb + "/import"] = {"post": {"tags": rtag, "operationId": "importCatalogueItems", "x-opes-product": rprod, "description": "Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing.",
+        "requestBody": jbody("CatalogueImportRequest"), "responses": {**jok("200", "Imported", ref("CatalogueImportResult")), **bad, **forb, **err}}}
+
+
 def typed_revenue_cycle(paths, schemas):
     """Typed invoices and payments (Pass 3C-1). Flag api.revenue_cycle (default OFF). CLINICAL-RISK flag: billing. Money is whole XAF."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -426,7 +494,8 @@ def typed_revenue_cycle(paths, schemas):
     xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
     page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
     schemas["InvoiceLineRequest"] = {"type": "object", "required": ["description", "quantity", "unitPrice", "category"], "properties": {"description": s_("string", minLength=1), "quantity": s_("integer", minimum=1), "unitPrice": xaf(), "category": s_("string", enum=cat)}}
-    schemas["InvoiceLine"] = {"type": "object", "required": ["description", "quantity", "unitPrice", "total", "category"], "properties": {"description": s_("string"), "quantity": s_("integer"), "unitPrice": xaf(), "total": xaf(description="quantity x unitPrice, computed by the server"), "category": s_("string", enum=cat)}}
+    schemas["InvoiceLine"] = {"type": "object", "required": ["description", "quantity", "unitPrice", "total", "category"], "properties": {"description": s_("string"), "quantity": s_("integer"), "unitPrice": xaf(), "total": xaf(description="quantity x unitPrice, computed by the server"), "category": s_("string", enum=cat),
+        "unpriced": s_("boolean", description="Automatic charge with no clinic tariff configured: unit price 0, the cashier must price it"), "tariffCode": nul("string", description="Tariff that priced an automatic charge line")}}
     schemas["InvoiceRequest"] = {"type": "object", "required": ["patientId", "dueDate", "lines"], "properties": {"patientId": s_("string"), "dueDate": s_("string", format="date"), "status": s_("string", enum=["draft", "unpaid"], default="unpaid"),
         "lines": {**arr(ref("InvoiceLineRequest")), "minItems": 1}, "tax": {**xaf(), "default": 0, "description": "Tax AMOUNT in XAF as supplied; the server invents no rate"}, "discount": {**xaf(), "default": 0}, "insurancePolicyId": nul("string")}}
     schemas["Invoice"] = {"type": "object", "required": ["id", "invoiceNumber", "patientId", "status", "lines", "subtotal", "tax", "discount", "totalAmount", "balanceDue", "version"], "properties": {
@@ -1748,6 +1817,64 @@ def typed_tenant_flag_admin(paths, schemas):
                    "parameters": [pid, pmod, idp], "responses": {**jok("200", "Cleared", {"$ref": "#/components/schemas/CpFlagResult"}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
 
 
+def typed_pricing(paths, schemas):
+    """Configurable SaaS pricing (D360-D369): price band, cycle discounts, trial length, per-plan entitlements, invoice preview, tenant health. Product 'platform' (no API key access).
+    No price, limit, discount or module set is defined here or shipped: all are owner-configured values."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"]
+    cycles = ["monthly", "quarterly", "annual"]
+    # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
+    schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpProvisionRequest"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpSubscriptionRequest"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpPlan"]["properties"].update({
+        "maxBeds": nul("integer", minimum=0, description="null = unlimited (no limit configured)"),
+        "maxActiveStaffUsers": nul("integer", minimum=0, description="null = unlimited"),
+        "maxFacilities": nul("integer", minimum=0, description="null = unlimited"),
+        "apiModules": arr(s_("string", enum=mods))})
+    schemas["CpPlanEntitlementRequest"] = {"type": "object", "description": "Full replace. A null limit means unlimited; empty apiModules means none.", "properties": {
+        "maxBeds": nul("integer", minimum=0), "maxActiveStaffUsers": nul("integer", minimum=0), "maxFacilities": nul("integer", minimum=0), "apiModules": arr(s_("string", enum=mods))}}
+    schemas["CpPricingSettings"] = {"type": "object", "required": ["minMonthlyFeeXaf", "maxMonthlyFeeXaf", "quarterlyDiscountPct", "annualDiscountPct", "trialMonths"], "properties": {
+        "minMonthlyFeeXaf": s_("integer", format="int64", minimum=0), "maxMonthlyFeeXaf": s_("integer", format="int64", minimum=0),
+        "quarterlyDiscountPct": s_("integer", minimum=0, maximum=100), "annualDiscountPct": s_("integer", minimum=0, maximum=100), "trialMonths": s_("integer", minimum=0, maximum=24)}}
+    schemas["CpPricingView"] = {"type": "object", "required": ["settings"], "properties": {"settings": ref("CpPricingSettings"), "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string")}}
+    schemas["CpPricingRequest"] = {"type": "object", "description": "Null/absent fields keep the current value. Existing subscription fees are not re-validated; the band applies to every later set-fee, provisioning and subscription change.",
+        "properties": {k: nul(v[0], **v[1]) for k, v in {"minMonthlyFeeXaf": ("integer", {"format": "int64", "minimum": 0}), "maxMonthlyFeeXaf": ("integer", {"format": "int64", "minimum": 0}),
+        "quarterlyDiscountPct": ("integer", {"minimum": 0, "maximum": 100}), "annualDiscountPct": ("integer", {"minimum": 0, "maximum": 100}), "trialMonths": ("integer", {"minimum": 0, "maximum": 24})}.items()}}
+    schemas["CpInvoice"] = {"type": "object", "required": ["billingCycle", "periodMonths", "monthlyFeeXaf", "grossXaf", "discountPct", "discountXaf", "amountDueXaf", "currency"],
+        "description": "One billing period, whole XAF integer math: gross = monthly fee x months; discount = floor(gross x pct / 100); no tax.", "properties": {
+        "billingCycle": s_("string", enum=cycles), "periodMonths": s_("integer"), "monthlyFeeXaf": s_("integer", format="int64"), "grossXaf": s_("integer", format="int64"),
+        "discountPct": s_("integer"), "discountXaf": s_("integer", format="int64"), "amountDueXaf": s_("integer", format="int64"), "currency": s_("string", enum=["XAF"])}}
+    schemas["CpTrialHealth"] = {"type": "object", "required": ["state"], "description": "EXPIRED = status still 'trial' past the end date; nothing is suspended automatically (owner decision).", "properties": {
+        "state": s_("string", enum=["NONE", "ACTIVE", "EXPIRED", "CONVERTED"]), "startedAt": nul("string", format="date-time"), "endsAt": nul("string", format="date-time"),
+        "daysRemaining": nul("integer", format="int64"), "daysOverdue": nul("integer", format="int64")}}
+    schemas["CpInvoicePreview"] = {"type": "object", "required": ["tenantId", "invoice", "trial"], "properties": {"tenantId": s_("string"), "planId": nul("string"), "status": nul("string"),
+        "invoice": ref("CpInvoice"), "trial": ref("CpTrialHealth"), "note": s_("string")}}
+    schemas["CpTenantHealth"]["properties"].update({"planId": nul("string"), "status": nul("string"), "trial": ref("CpTrialHealth")})   # D369: trial state added to the D351 health view
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    who = "platform_admin only. "
+    base = "/api/v1/platform/control-plane"
+    paths[base + "/plans/{id}/entitlements"] = {"put": {"tags": tag, "operationId": "setCpPlanEntitlements", "x-opes-product": prod, "security": sec,
+        "description": who + "Sets a plan's limits (beds, active staff users, facilities) and included api.<module> flags; audited (CONFIG_UPDATED). Limits are enforced only when set; modules are applied at provisioning.",
+        "parameters": [pid], "requestBody": jbody("CpPlanEntitlementRequest"), "responses": {**jok("200", "Updated", ref("CpPlan")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/pricing-settings"] = {
+        "get": {"tags": tag, "operationId": "getCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).",
+                "responses": {**jok("200", "Settings", ref("CpPricingView")), "403": pr, "default": pr}},
+        "put": {"tags": tag, "operationId": "setCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Changes the band, discounts or trial length; audited (CONFIG_UPDATED).",
+                "requestBody": jbody("CpPricingRequest"), "responses": {**jok("200", "Updated", ref("CpPricingView")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/tenants/{id}/invoice-preview"] = {"get": {"tags": tag, "operationId": "previewCpInvoice", "x-opes-product": prod, "security": sec,
+        "description": who + "Read-only preview of one billing period for the tenant's current fee; optional what-if cycle. Nothing is stored or invoiced.",
+        "parameters": [pid, {"name": "cycle", "in": "query", "required": False, "schema": s_("string", enum=cycles)}], "responses": {**jok("200", "Preview", ref("CpInvoicePreview")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    # the set-fee / provisioning / subscription endpoints now also answer 422 (price outside the configured band)
+    for path, method in ((base + "/plans/{id}/price", "put"), (base + "/tenants", "post"), (base + "/tenants/{id}/subscription", "put")):
+        paths[path][method]["responses"]["422"] = {"$ref": "#/components/responses/Problem"}   # monthly fee outside the configured price band (title PRICE_BAND)
+
+
 def typed_platform_ops_6n(paths, schemas):
     """Pass 6N (D350-D352): per-tenant usage (existing metering only) and tenant health for the platform administrator. Product 'platform' (no API key access).
     Flag api.platform_admin on the caller's tenant (default OFF => 404), then the platform_admin role (403). Ids, counts and times only: no PHI."""
@@ -1863,6 +1990,7 @@ def build():
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
+    typed_care_workflow(paths, schemas)
     typed_audit_and_ai(paths, schemas)
     typed_migrations(paths, schemas)
     typed_research(paths, schemas)
@@ -1885,6 +2013,7 @@ def build():
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)
     typed_platform_ops_6n(paths, schemas)
+    typed_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     # platform sync
@@ -1987,6 +2116,8 @@ def build():
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
+    events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.worklist.completed", "worklist_item"), ("hospital_operations.worklist.dispensed", "worklist_item"), ("hospital_operations.administration.recorded", "administration")]]
+    events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.charge.posted", "aggregateType": "invoice", "schemaVersion": 1}]
     for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute"), ("specialties", "specialties"), ("public_health", "public_health")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),

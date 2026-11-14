@@ -1,0 +1,42 @@
+# SaaS pricing (Pass 9G, D360-D368)
+
+Everything about price is configuration owned by the platform owner. The code defines no plan price, limit, discount or module list. The only shipped values are the owner's stated price range (5,000 to 55,000 XAF per month) as the DEFAULT band, a 0 % default for every discount and the planned 3-month trial; all three are settings you can change.
+
+## What is configurable
+
+| Setting | Where | Default | Change with |
+|---|---|---|---|
+| Allowed monthly price band | `platform.cp_pricing_settings` | 5000 .. 55000 XAF | `PUT /pricing-settings` |
+| Quarterly / annual discount % | same | 0 / 0 | `PUT /pricing-settings` |
+| Trial length (months) | same | 3 | `PUT /pricing-settings` |
+| Plan monthly fee | `cp_plans.monthly_fee_xaf` | NULL (not configured) | `PUT /plans/{id}/price` |
+| Plan limits (beds, active staff users, facilities) | `cp_plan_entitlements` | NULL = unlimited | `PUT /plans/{id}/entitlements` |
+| Modules a plan includes (`api.<module>`) | `cp_plan_entitlements.api_modules` | empty | `PUT /plans/{id}/entitlements` |
+
+All routes are under `/api/v1/platform/control-plane`, need the `platform_admin` role and the `api.platform_admin` flag on the caller's tenant, are not reachable by API keys, and every change is written to the platform audit chain (CONFIG_UPDATED) in the same transaction. Money is whole XAF (`bigint`); there is no floating point and no tax.
+
+The five plan names (enterprise-health-system, regional-network-tier, district-hospital-tier, standard-clinic-tier, mobile-outreach-free) are seeded with no price, no limits and no modules. `docs/PRICING_CONFIG_EXAMPLE.json` shows the request shapes with made-up numbers; it is illustrative and is never applied.
+
+## Price band
+
+A monthly fee outside `[min, max]` is rejected, never clamped: HTTP 422, `application/problem+json`, title `PRICE_BAND`, detail naming the band. It applies to set plan fee, to provisioning (an explicit fee or the plan's configured fee) and to every subscription fee change. Changing the band does not touch existing subscription fees; they are only re-checked when changed again. The "mobile-outreach-free" plan cannot be priced at 0 while the band minimum is above 0 (owner decision R1).
+
+## Entitlements
+
+- Limits are enforced only when set (NULL = unlimited). Beds: `POST` a bed in inpatient acute; active staff users: creating or reactivating a membership. Beyond the limit: HTTP 409, title `ENTITLEMENT_LIMIT_EXCEEDED`, with `resource`, `limit` and `current`. Nothing is written.
+- A tenant is checked against ITS OWN plan only (`platform.tenant_entitlements()` returns just the caller's row). A tenant without a subscription is unlimited.
+- Lowering a limit below current usage keeps existing beds and users; only new creation is refused.
+- Provisioning switches ON the plan's modules for the new tenant (existing `cp_set_tenant_flag`). A later plan change does not (owner decision R3).
+- Not enforced: bulk migration importers, offline sync of beds, and a concurrent burst of creates can overshoot by the burst size.
+
+## Billing cycles and invoice preview
+
+Cycles: monthly (1 month), quarterly (3), annual (12). `GET /tenants/{id}/invoice-preview?cycle=` is read-only (nothing is stored or invoiced) and returns for one period: `grossXaf = monthlyFee x months`, `discountXaf = floor(gross x pct / 100)`, `amountDueXaf = gross - discount`. Example with the made-up numbers fee 10,000 and quarterly discount 10 %: gross 30,000, discount 3,000, due 27,000. The cycle defaults to the subscription's own; the query parameter is a what-if.
+
+## Trial
+
+A subscription provisioned with, or moved to, status `trial` gets `trial_started_at` and `trial_ends_at = start + trialMonths calendar months (UTC)`, set once and never reset. `GET /tenants/{id}/health` reports the trial: `NONE`, `ACTIVE` (`daysRemaining`), `EXPIRED` (still `trial` past the end date, `daysOverdue`) or `CONVERTED`. Nothing is suspended automatically; what happens at expiry is an owner decision (LAUNCH_BLOCKERS R2).
+
+## Security model
+
+New tables follow V1070: no grant to the application role, one policy that matches only while running as the NOLOGIN `opes_platform_admin`, SECURITY DEFINER functions that fail closed without the verified `app.platform_actor`. The single function callable by the application role without an actor is `tenant_entitlements()`, which can only return the calling tenant's own limits. Tests: `PricingConfigTest` (isolation, defaults, band edges, entitlements, flags, preview, trial, limit enforcement per tenant, HTTP, three killed mutants).

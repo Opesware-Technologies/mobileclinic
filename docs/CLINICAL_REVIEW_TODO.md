@@ -210,3 +210,13 @@ All module resources currently store free-form JSON (data). Required before enab
 - **One identity, one tenant** (D232): a staff member working for two customer organisations needs two identities. Confirm.
 - **Staff MFA** must be enforced in the identity provider; the backend only reads the signed second-factor marker.
 - **Not built**: rate limiting of failed authentications (R9), device registry, a UI for membership and login-role management (typed client only), use of `GET /identity/me` facility ids by the registration and stock screens (I2 is enabled, not closed), patient-portal identities (I5), the Firebase Admin SDK claims publisher (D232; not needed in membership mode).
+
+## 9I workflow automation (D370-D379): configurable placeholders and risks
+- **CLINICAL-RISK (billing): bed-day night rule.** Not in the TypeScript (it billed days typed at discharge, minimum 1, at hard-coded 10000/25000 XAF). Placeholder: one charge per night slept, counted on calendar dates in the clinic time zone `opes.workflow.zone` (default UTC), the discharge day not charged, a same-day stay = 1 night. Confirm the clinic's midnight census / checkout-time rule and time zone (Cameroon: Africa/Douala) before go-live.
+- **Bed price per ward category** comes from a catalogue item of kind `bed` whose code or name equals the ward category (`general`, `pediatric`, `maternity`, `surgical`, `icu`). The clinic must create these and the tariffs; until then bed-days are flagged unpriced. The TS nursing fee (3000 XAF/day) is not ported.
+- **CLINICAL-RISK (billing): automatic charges use the standard price.** No co-pay, subsidy or letter-of-guarantee rule is applied (TS `cnpsCoPayPercentage`/`subsidizedPriceXaf` exist but nothing in the TS applies them automatically). Decide the payer rule.
+- **Unpriced lines**: a performed service with no clinic tariff is billed at 0 and flagged `unpriced`; the cashier must price or remove it. Decide who may edit an invoice line (no line-edit API exists yet).
+- **Imaging billing category**: the TS invoice categories have no `imaging`; imaging charges use `procedure`.
+- **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
+- **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
+- **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
