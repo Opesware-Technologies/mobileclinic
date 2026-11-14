@@ -1771,6 +1771,263 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governance/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listForms */
+        get: operations["listForms"];
+        put?: never;
+        /**
+         * createForm
+         * @description Admin only. Publishes version 1.
+         */
+        post: operations["createForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/forms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getForm */
+        get: operations["getForm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/forms/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listFormVersions
+         * @description Every version, oldest first; versions are immutable. The cursor is the last version number seen.
+         */
+        get: operations["listFormVersions"];
+        put?: never;
+        /**
+         * reviseForm
+         * @description Admin only. Releases the next version (the form code is fixed); earlier submissions stay locked to their version.
+         */
+        post: operations["reviseForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/forms/{id}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listFormSubmissions */
+        get: operations["listFormSubmissions"];
+        put?: never;
+        /**
+         * submitForm
+         * @description CLINICAL-RISK. Clinician or admin. Values are validated against the form and sealed with a SHA-256 hash; submissions are never edited.
+         */
+        post: operations["submitForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/form-submissions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getFormSubmission */
+        get: operations["getFormSubmission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/terminology-concepts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listTerminologyConcepts */
+        get: operations["listTerminologyConcepts"];
+        put?: never;
+        /**
+         * addTerminologyConcept
+         * @description Admin only. A code is unique within its system.
+         */
+        post: operations["addTerminologyConcept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/terminology-concepts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getTerminologyConcept */
+        get: operations["getTerminologyConcept"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/workflow-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listWorkflowRules */
+        get: operations["listWorkflowRules"];
+        put?: never;
+        /**
+         * registerWorkflowRule
+         * @description Admin only. Registry entry: no engine evaluates the condition or runs the action.
+         */
+        post: operations["registerWorkflowRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/workflow-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getWorkflowRule */
+        get: operations["getWorkflowRule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/workflow-rules/{id}/toggle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * toggleWorkflowRule
+         * @description Admin only. Flips isEnabled.
+         */
+        post: operations["toggleWorkflowRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/change-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listChangeRequests
+         * @description Admin or platform staff.
+         */
+        get: operations["listChangeRequests"];
+        put?: never;
+        /**
+         * logChangeRequest
+         * @description Admin only. Starts as draft or pending_approval; deployedAt is set only on approval (TypeScript stamped it at creation).
+         */
+        post: operations["logChangeRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/change-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getChangeRequest */
+        get: operations["getChangeRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/change-requests/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transitionChangeRequest
+         * @description draft -> pending_approval -> approved_deployed (the approver must differ from the requester and additive-only must be verified) -> rolled_back. No other move.
+         */
+        post: operations["transitionChangeRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -3391,6 +3648,210 @@ export interface components {
         NotificationLogPage: {
             items: components["schemas"]["NotificationLog"][];
             nextCursor?: string | null;
+        };
+        FormField: {
+            id?: string | null;
+            key: string;
+            labelEn: string;
+            labelFr: string;
+            /** @enum {string} */
+            type: "text" | "number" | "select" | "checkbox" | "textarea" | "date" | "score_scale";
+            /** @default false */
+            required: boolean;
+            options?: string[];
+            terminologyBinding?: string | null;
+            conditionalOnFieldKey?: string | null;
+            conditionalEqualsValue?: string | null;
+        };
+        FormRequest: {
+            formCode: string;
+            blueprintSection: string;
+            moduleNumber: number;
+            titleEn: string;
+            titleFr: string;
+            fields: components["schemas"]["FormField"][];
+            changelogNote?: string | null;
+        };
+        Form: {
+            id: string;
+            formCode: string;
+            blueprintSection?: string;
+            moduleNumber?: number;
+            titleEn?: string;
+            titleFr?: string;
+            version: number;
+            versionLabel: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            /** Format: date-time */
+            updatedAt?: string;
+            changelogNote?: string;
+            fields: components["schemas"]["FormField"][];
+        };
+        FormPage: {
+            items: components["schemas"]["Form"][];
+            nextCursor?: string | null;
+        };
+        FormVersion: {
+            version: number;
+            versionLabel: string;
+            blueprintSection?: string;
+            moduleNumber?: number;
+            titleEn?: string;
+            titleFr?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            changelogNote?: string;
+            fields: components["schemas"]["FormField"][];
+        };
+        FormVersionList: {
+            items: components["schemas"]["FormVersion"][];
+            nextCursor?: string | null;
+        };
+        FormSubmissionRequest: {
+            patientId: string;
+            /** @description Validated against the CURRENT version: unknown keys rejected, required fields present, types and select options checked */
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        FormSubmission: {
+            id: string;
+            facilityId?: string | null;
+            formId: string;
+            formCode?: string;
+            formTitle?: string;
+            lockedVersion: number;
+            lockedVersionLabel?: string;
+            patientId: string;
+            patientName?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            values: {
+                [key: string]: unknown;
+            };
+            /** @description SHA-256 seal over form code, locked version, patient, submitter, time and canonical values (TypeScript used random text) */
+            verificationHash: string;
+        };
+        FormSubmissionPage: {
+            items: components["schemas"]["FormSubmission"][];
+            nextCursor?: string | null;
+        };
+        TerminologyMapping: {
+            /** @enum {string} */
+            system: "ICD-10" | "ICD-11" | "SNOMED-CT" | "LOINC" | "ATC" | "CENAME-EML";
+            code: string;
+            display?: string | null;
+            /** @enum {string} */
+            equivalence: "exact" | "narrower" | "wider" | "related";
+        };
+        TerminologyConceptRequest: {
+            /** @enum {string} */
+            domain: "diagnosis" | "laboratory" | "medication" | "procedure";
+            primaryCode: string;
+            /** @enum {string} */
+            primarySystem: "ICD-10" | "ICD-11" | "SNOMED-CT" | "LOINC" | "ATC" | "CENAME-EML";
+            displayEn: string;
+            displayFr: string;
+            minsanteCategory: string;
+            mappings?: components["schemas"]["TerminologyMapping"][];
+        };
+        TerminologyConcept: {
+            id: string;
+            domain: string;
+            primaryCode: string;
+            /** @enum {string} */
+            primarySystem: "ICD-10" | "ICD-11" | "SNOMED-CT" | "LOINC" | "ATC" | "CENAME-EML";
+            displayEn?: string;
+            displayFr?: string;
+            minsanteCategory?: string;
+            /** @enum {string} */
+            status: "active" | "deprecated";
+            mappings: components["schemas"]["TerminologyMapping"][];
+        };
+        TerminologyConceptPage: {
+            items: components["schemas"]["TerminologyConcept"][];
+            nextCursor?: string | null;
+        };
+        WorkflowRuleRequest: {
+            ruleCode: string;
+            nameEn: string;
+            nameFr: string;
+            moduleNumber: number;
+            triggerEvent: string;
+            conditionExpression: string;
+            actionType: string;
+            actionTarget: string;
+            /** @default true */
+            isEnabled: boolean;
+        };
+        WorkflowRule: {
+            id: string;
+            ruleCode: string;
+            nameEn?: string;
+            nameFr?: string;
+            moduleNumber?: number;
+            triggerEvent?: string;
+            /** @description Recorded only: nothing evaluates it */
+            conditionExpression?: string;
+            actionType?: string;
+            actionTarget?: string;
+            isEnabled: boolean;
+            /** Format: date-time */
+            lastTriggeredAt?: string | null;
+            /** Format: int64 */
+            triggerCount: number;
+            /** Format: int64 */
+            version: number;
+        };
+        WorkflowRulePage: {
+            items: components["schemas"]["WorkflowRule"][];
+            nextCursor?: string | null;
+        };
+        ChangeRequestRequest: {
+            title: string;
+            waveOrPhase: string;
+            modulesAffected?: number[];
+            /** @default false */
+            additiveOnlyVerified: boolean;
+            backupSnapshotId?: string | null;
+            featureFlagKey?: string | null;
+            pilotTenantId?: string | null;
+            rollbackPlan: string;
+            /**
+             * @description true => created as pending_approval, else draft
+             * @default false
+             */
+            submit: boolean;
+        };
+        ChangeRequest: {
+            id: string;
+            /** @description CR-YYYY-WAVE-NNN per tenant */
+            crNumber: string;
+            title: string;
+            waveOrPhase?: string;
+            modulesAffected?: number[];
+            additiveOnlyVerified?: boolean;
+            backupSnapshotId?: string | null;
+            featureFlagKey?: string | null;
+            pilotTenantId?: string | null;
+            rollbackPlan?: string;
+            /** @enum {string} */
+            status: "draft" | "pending_approval" | "approved_deployed" | "rolled_back";
+            requestedBy?: string;
+            approvedBy?: string | null;
+            /** Format: date-time */
+            deployedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        ChangeRequestPage: {
+            items: components["schemas"]["ChangeRequest"][];
+            nextCursor?: string | null;
+        };
+        ChangeRequestTransition: {
+            /** @enum {string} */
+            status: "pending_approval" | "approved_deployed" | "rolled_back";
         };
         SyncChange: {
             opId: string;
@@ -7324,6 +7785,529 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listForms: {
+        parameters: {
+            query?: {
+                status?: "draft" | "published" | "archived";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createForm: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormRequest"];
+            };
+        };
+        responses: {
+            /** @description Published */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Form"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Form"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listFormVersions: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormVersionList"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reviseForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormRequest"];
+            };
+        };
+        responses: {
+            /** @description Released */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Form"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listFormSubmissions: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmissionPage"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    submitForm: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormSubmissionRequest"];
+            };
+        };
+        responses: {
+            /** @description Sealed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmission"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFormSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmission"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTerminologyConcepts: {
+        parameters: {
+            query?: {
+                domain?: "diagnosis" | "laboratory" | "medication" | "procedure";
+                system?: "ICD-10" | "ICD-11" | "SNOMED-CT" | "LOINC" | "ATC" | "CENAME-EML";
+                /** @description Case-insensitive substring over code and both display names */
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminologyConceptPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addTerminologyConcept: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerminologyConceptRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminologyConcept"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTerminologyConcept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminologyConcept"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listWorkflowRules: {
+        parameters: {
+            query?: {
+                enabled?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRulePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerWorkflowRule: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRule"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getWorkflowRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRule"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    toggleWorkflowRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Toggled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRule"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listChangeRequests: {
+        parameters: {
+            query?: {
+                status?: "draft" | "pending_approval" | "approved_deployed" | "rolled_back";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    logChangeRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Logged */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getChangeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequest"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionChangeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRequestTransition"];
+            };
+        };
+        responses: {
+            /** @description Moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
