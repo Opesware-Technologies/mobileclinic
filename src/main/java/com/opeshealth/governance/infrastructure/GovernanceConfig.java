@@ -37,6 +37,13 @@ public class GovernanceConfig {
         return new com.opeshealth.governance.application.GovernanceMigrationService(tx, repo, events, runs, clock);
     }
 
+    /** Pass 6E: sealed form submissions (seal re-hashed, never re-sealed); POST /api/v1/governance/migrations/form-submissions. */
+    @Bean
+    com.opeshealth.governance.application.FormSubmissionMigrationService formSubmissionMigrationService(TenantScopedTransactions tx, GovernanceRepository repo,
+            @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs) {
+        return new com.opeshealth.governance.application.FormSubmissionMigrationService(tx, repo, dir, events, runs);
+    }
+
     @Bean AuditRepository auditRepository(JdbcTemplate jdbc) { return new JdbcAuditRepository(jdbc); }
 
     /** The reusable audit port other modules inject ({@code AuditTrail}). */

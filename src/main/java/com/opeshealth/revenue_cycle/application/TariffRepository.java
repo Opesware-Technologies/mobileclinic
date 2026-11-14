@@ -11,6 +11,10 @@ public interface TariffRepository {
     /** Atomically returns the current value and increments it; initialises at {@code start}. */
     long nextSequence(String tenantId, String name, int year, long start);
 
+    /** Raises the counter so its next value is at least {@code nextValue}; never lowers it (legacy import). */
+    void ensureSequenceAtLeast(String tenantId, String name, int year, long nextValue);
+    boolean voucherNumberTaken(String tenantId, String voucherNumber);
+
     boolean tariffCodeExists(String tenantId, String tariffCode);
     void insertTariff(String tenantId, TariffPrice t);
     Optional<TariffPrice> findTariff(String tenantId, String id, boolean forUpdate);
