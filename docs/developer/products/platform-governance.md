@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 27 operations.
+Product slug: `platform-governance`. 28 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -20,6 +20,7 @@ Product slug: `platform-governance`. 27 operations.
 | GET | `/api/v1/governance/forms/{id}/versions` | listFormVersions |
 | POST | `/api/v1/governance/forms/{id}/versions` | reviseForm |
 | POST | `/api/v1/governance/migrations` | runGovernanceMigration |
+| POST | `/api/v1/governance/migrations/audit-entries` | runAuditTrailMigration |
 | POST | `/api/v1/governance/migrations/form-submissions` | runFormSubmissionMigration |
 | GET | `/api/v1/governance/platform-audit-entries` | listPlatformAuditEntries |
 | POST | `/api/v1/governance/platform-audit-entries/verifications` | verifyPlatformAuditChain |
@@ -365,6 +366,27 @@ Request body: `GovernanceMigrationRequest`
 |---|---|---|
 | `data` | object | yes |
 | `dryRun` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/migrations/audit-entries`
+
+Operation: `runAuditTrailMigration`  
+Tag: governance
+
+Admin only; flag api.governance. Each chain is appended in legacy timestamp order (stable by id) through the server's chain-append path: the server computes sequence and SHA-256 hashes; legacy time, actor (legacy:<id> + display name), ip and id are kept and hashed. Existing legacy ids are skipped. Unknown action/status values are rejected. globalAuditLogs: only entries whose facilityId is the importing facility, and only for a caller who also holds saas_admin; other entries are rejected ('platform-wide audit entries have no tenant home'). Rejection reasons never echo details text.
+
+Request body: `AuditMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
 
 | Response | Meaning | Schema |
 |---|---|---|

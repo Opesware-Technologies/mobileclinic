@@ -345,4 +345,46 @@ public class JdbcResearchRepository implements ResearchRepository {
     public Optional<Artefact> findArtefact(String t, String jobId) {
         return jdbc.query("select " + AF + " from research_ctms.export_payload where tenant_id = ? and job_id = ?", JdbcResearchRepository::artefact, t, jobId).stream().findFirst();
     }
+
+    // ---- legacy import (Pass 6J) ---------------------------------------------------------------------------------------------
+    @Override
+    public Optional<Agreement> findAgreementById(String t, String id) {
+        return jdbc.query("select " + AG + " from research_ctms.licensing_agreements where tenant_id = ? and id = ?", JdbcResearchRepository::agreement, t, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean importAgreement(String t, Agreement a) {
+        var c = a.compensation();
+        return jdbc.update("insert into research_ctms.licensing_agreements (tenant_id, id, facility_id, facility_name, facility_code, consent_status, license_type, purposes_allowed, compliance_standard, enforce_safe_harbor, prohibit_reidentification, "
+                        + "compensation_model, cash_per_hundred_records_xaf, hybrid_cash_percentage, hybrid_in_kind_percentage, preferred_partner_id, preferred_in_kind_category, total_records_contributed, accrual_remainder, accrued_balance_xaf, "
+                        + "total_cash_disbursed_xaf, total_in_kind_claimed_xaf, signatory_director_name, signatory_title, signed_at, legal_contract_hash, created_by_actor, created_at, updated_at, version) "
+                        + "values (?,?,?,?,?,?,?,?::jsonb,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                        + "on conflict (tenant_id, facility_id) do update set id = excluded.id, facility_name = excluded.facility_name, facility_code = excluded.facility_code, consent_status = excluded.consent_status, license_type = excluded.license_type, "
+                        + "purposes_allowed = excluded.purposes_allowed, compliance_standard = excluded.compliance_standard, enforce_safe_harbor = excluded.enforce_safe_harbor, prohibit_reidentification = excluded.prohibit_reidentification, "
+                        + "compensation_model = excluded.compensation_model, cash_per_hundred_records_xaf = excluded.cash_per_hundred_records_xaf, hybrid_cash_percentage = excluded.hybrid_cash_percentage, hybrid_in_kind_percentage = excluded.hybrid_in_kind_percentage, "
+                        + "preferred_partner_id = excluded.preferred_partner_id, preferred_in_kind_category = excluded.preferred_in_kind_category, total_records_contributed = excluded.total_records_contributed, accrual_remainder = excluded.accrual_remainder, "
+                        + "accrued_balance_xaf = excluded.accrued_balance_xaf, total_cash_disbursed_xaf = excluded.total_cash_disbursed_xaf, total_in_kind_claimed_xaf = excluded.total_in_kind_claimed_xaf, signatory_director_name = excluded.signatory_director_name, "
+                        + "signatory_title = excluded.signatory_title, signed_at = excluded.signed_at, legal_contract_hash = excluded.legal_contract_hash, created_by_actor = excluded.created_by_actor, created_at = excluded.created_at, updated_at = excluded.updated_at, version = 1 "
+                        + "where research_ctms.licensing_agreements.id is null",
+                t, a.id(), a.facilityId(), a.facilityName(), a.facilityCode(), a.status().db(), a.terms().licenseType().db(), json(purposeNames(a)), a.terms().complianceStandard().db(), a.terms().enforceSafeHarbor(),
+                a.terms().prohibitReidentification(), c.model().db(), c.cashPerHundredRecordsXaf(), c.hybridCashPercentage(), c.hybridInKindPercentage(), c.preferredPartnerId(), c.preferredCategory() == null ? null : c.preferredCategory().db(),
+                a.totalRecordsContributed(), a.accrualRemainder(), a.accruedBalanceXaf(), a.totalCashDisbursedXaf(), a.totalInKindClaimedXaf(), a.signatoryName(), a.signatoryTitle(), ts(a.signedAt()), a.contractHash(),
+                a.createdByActor(), ts(a.createdAt()), ts(a.createdAt()), a.version()) > 0;
+    }
+
+    @Override
+    public boolean ledgerIdOrReferenceTaken(String t, String id, String reference) {
+        Integer n = jdbc.queryForObject("select count(*) from research_ctms.licence_ledger where tenant_id = ? and (id = ? or reference = ?)", Integer.class, t, id, reference);
+        return n != null && n > 0;
+    }
+
+    @Override
+    public List<LedgerEntry> ledgerOfAgreement(String t, String agreementId) {
+        return jdbc.query("select " + LG + " from research_ctms.licence_ledger where tenant_id = ? and agreement_id = ? order by id", JdbcResearchRepository::ledger, t, agreementId);
+    }
+
+    @Override
+    public Optional<Entry> findScrubbing(String t, String logId) {
+        return jdbc.query("select " + SC + " from research_ctms.scrubbing_log where tenant_id = ? and log_id = ?", JdbcResearchRepository::scrub, t, logId).stream().findFirst();
+    }
 }
