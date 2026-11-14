@@ -1,5 +1,6 @@
 package com.opeshealth.outpatient_clinical.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.outpatient_clinical.application.OutpatientException.Kind;
 import com.opeshealth.outpatient_clinical.application.OutpatientRepository.Page;
 import com.opeshealth.outpatient_clinical.application.OutpatientRepository.QueueEntry;
@@ -25,6 +26,15 @@ import java.util.UUID;
  * CLINICAL-RISK: owner clinical sign-off pending (docs/CLINICAL_REVIEW_TODO.md). Role sets are configurable placeholders until the Part 11 RBAC work.
  */
 public class TriageService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public TriageService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> CLINICAL_WRITE_ROLES = Set.of("clinician");
 
@@ -76,6 +86,7 @@ public class TriageService {
             }
             events.publish(ctx, pt.facilityId(), p.id(), "preconsult", "outpatient_clinical.preconsult.recorded",
                     "{\"preconsultId\":\"" + p.id() + "\",\"patientId\":\"" + pt.id() + "\",\"acuity\":\"" + score.acuity().db() + "\"}");
+            audit.record(ctx, pt.facilityId(), "CREATE_TRIAGE", p.id(), "Recorded pre-consult triage " + p.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return new TriageOutcome(p, tv, score, alertsFor(in.vitals(), pt.ageYears()));
         });

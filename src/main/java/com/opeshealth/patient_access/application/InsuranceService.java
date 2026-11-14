@@ -1,5 +1,6 @@
 package com.opeshealth.patient_access.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.patient_access.application.PatientAccessException.Kind;
 import com.opeshealth.patient_access.domain.InsurancePolicy;
 import com.opeshealth.patient_access.domain.InsurancePolicy.Status;
@@ -22,6 +23,15 @@ import org.springframework.dao.DuplicateKeyException;
  * (ERROR when no insurer is configured), and an offline override requires a reason.
  */
 public class InsuranceService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public InsuranceService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     /** Message text kept from the TypeScript engine for manual overrides. */
     public static final String OVERRIDE_MESSAGE = "Manual override: Verified via paper certificate";
 
@@ -71,6 +81,7 @@ public class InsuranceService {
                 throw new PatientAccessException(Kind.INVALID, "this patient already has that policy");
             }
             events.publish(ctx, pt.facilityId(), p.id(), "patient_access.insurance_policy.enrolled", "{\"policyId\":\"" + p.id() + "\"}");
+            audit.record(ctx, pt.facilityId(), "ENROLL_INSURANCE", p.id(), "Enrolled insurance policy " + p.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return p;
         });
@@ -94,6 +105,7 @@ public class InsuranceService {
                 throw new PatientAccessException(Kind.INVALID, "this patient already has that policy");
             }
             events.publish(ctx, pt.facilityId(), p.id(), "patient_access.insurance_policy.enrolled", "{\"policyId\":\"" + p.id() + "\"}");
+            audit.record(ctx, pt.facilityId(), "ENROLL_INSURANCE", p.id(), "Enrolled insurance policy " + p.id());
             return p;
         }).get();
     }
@@ -115,6 +127,7 @@ public class InsuranceService {
             }
             repo.markVerified(ctx.tenantId(), policyId, Status.ACTIVE, now);
             events.publish(ctx, p.facilityId(), policyId, "patient_access.insurance_policy.verified", "{\"policyId\":\"" + policyId + "\",\"result\":\"verified\",\"override\":true}");
+            audit.record(ctx, p.facilityId(), "VERIFY_INSURANCE", policyId, "Verified insurance policy " + policyId);
             return v;
         }).get();
     }
@@ -173,6 +186,7 @@ public class InsuranceService {
             else if (result == Result.DENIED) repo.markVerified(ctx.tenantId(), policyId, Status.SUSPENDED, now);
             events.publish(ctx, p.facilityId(), policyId, "patient_access.insurance_policy.verified",
                     "{\"policyId\":\"" + policyId + "\",\"result\":\"" + result.db() + "\",\"override\":" + override + "}");
+            audit.record(ctx, p.facilityId(), "VERIFY_INSURANCE", policyId, "Verified insurance policy " + policyId);
             return v;
         });
     }

@@ -1,5 +1,6 @@
 package com.opeshealth.revenue_cycle.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
@@ -20,6 +21,15 @@ import java.util.UUID;
  * (TypeScript saved the price first and recorded the entry afterwards). Voucher: JRN-YYYY-MM-NNN, per tenant and month from 1.
  */
 public class TariffLedgerService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public TariffLedgerService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> TARIFF_READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> LEDGER_READ_ROLES = Set.of("admin", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
@@ -68,6 +78,7 @@ public class TariffLedgerService {
                 events.publish(ctx, null, e.id(), "journal_entry", "revenue_cycle.journal.recorded", "{\"entryId\":\"" + e.id() + "\",\"voucher\":\"" + e.voucherNumber() + "\",\"amountXaf\":" + e.amountXaf() + "}");
             }
             events.publish(ctx, null, id, "tariff_price", "revenue_cycle.tariff.updated", "{\"tariffId\":\"" + id + "\",\"standardPriceXaf\":" + after.standardPriceXaf() + "}");
+            audit.record(ctx, null, "UPDATE_TARIFF", id, "Updated tariff " + id);
             return repo.findTariff(ctx.tenantId(), id, false).orElseThrow();
         });
     }

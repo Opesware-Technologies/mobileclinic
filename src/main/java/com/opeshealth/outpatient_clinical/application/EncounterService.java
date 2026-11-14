@@ -1,5 +1,6 @@
 package com.opeshealth.outpatient_clinical.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.outpatient_clinical.application.OutpatientException.Kind;
 import com.opeshealth.outpatient_clinical.application.OutpatientRepository.Page;
 import com.opeshealth.outpatient_clinical.domain.ClinicalValidationException;
@@ -27,6 +28,15 @@ import java.util.UUID;
  * a date is rejected instead of silently dropped; the clinician is the authenticated actor and the role must match a doctor/nurse token role when present.
  */
 public class EncounterService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public EncounterService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public record EncounterInput(String patientId, String preconsultId, String clinicianName, ClinicianRole clinicianRole, String chiefComplaint, String examinationNotes,
                                  String primaryDiagnosis, String secondaryDiagnosis, VitalSigns vitals, List<Encounter.LabTest> labTests, List<Encounter.PrescribedItem> prescriptions,
                                  boolean followUpRequired, LocalDate followUpDate, String followUpReason, String encounterNotes) {}
@@ -93,6 +103,7 @@ public class EncounterService {
             }
             events.publish(ctx, pt.facilityId(), e.id(), "encounter", "outpatient_clinical.encounter.recorded",
                     "{\"encounterId\":\"" + e.id() + "\",\"patientId\":\"" + pt.id() + "\",\"prescriptions\":[" + items + "]}");
+            audit.record(ctx, pt.facilityId(), "CREATE_ENCOUNTER", e.id(), "Saved clinical encounter " + e.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, e.id());
             return new Recorded(e, fu, closed);
         });

@@ -1,5 +1,6 @@
 package com.opeshealth.inpatient_acute.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.inpatient_acute.application.InpatientException.Kind;
 import com.opeshealth.inpatient_acute.application.InpatientRepository.Page;
 import com.opeshealth.inpatient_acute.domain.Inpatient.*;
@@ -15,6 +16,15 @@ import java.util.UUID;
 
 /** Wards, beds, admissions and nursing notes. Roles are placeholders (D35): configure wards/beds = admin; admit/discharge/notes/clean = clinician|admin; read = admin|clinician|saas_admin. */
 public class InpatientService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public InpatientService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
@@ -89,6 +99,7 @@ public class InpatientService {
             repo.insertAdmission(ctx.tenantId(), a);
             if (!repo.saveBed(ctx.tenantId(), bed, taken)) throw new InpatientException(Kind.VERSION_CONFLICT, "bed changed concurrently");
             events.publish(ctx, a.facilityId(), id, "admission", "inpatient_acute.admission.admitted", "{\"admissionId\":\"" + id + "\",\"patientId\":\"" + pt.id() + "\",\"bedId\":\"" + bed.id() + "\"}");
+            audit.record(ctx, a.facilityId(), "CREATE_ENCOUNTER", id, "Admitted inpatient, admission " + id);
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, id);
             return a;
         });
@@ -104,6 +115,7 @@ public class InpatientService {
                 if (admissionId.equals(b.currentAdmissionId())) repo.saveBed(ctx.tenantId(), b, b.released());
             });
             events.publish(ctx, after.facilityId(), admissionId, "admission", "inpatient_acute.admission.discharged", "{\"admissionId\":\"" + admissionId + "\",\"patientId\":\"" + after.patientId() + "\"}");
+            audit.record(ctx, after.facilityId(), "UPDATE_PATIENT", admissionId, "Discharged inpatient, admission " + admissionId);
             return loadAdmission(ctx, admissionId, false);
         });
     }
@@ -149,6 +161,7 @@ public class InpatientService {
             NursingNote n = valid(() -> new NursingNote(UUID.randomUUID().toString(), a.facilityId(), a.id(), blank(in.nurseName()) ? ctx.actorId() : in.nurseName(), ctx.actorId(), in.vitalsJson(),
                     in.observation(), in.interventions(), now()));
             repo.insertNote(ctx.tenantId(), n);
+            audit.record(ctx, n.facilityId(), "CREATE_ENCOUNTER", n.id(), "Recorded bedside nursing round " + n.id() + " for admission " + a.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, n.id());
             return n;
         });
