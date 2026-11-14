@@ -719,3 +719,12 @@ Prod: `server.shutdown=graceful`, `spring.lifecycle.timeout-per-shutdown-phase=3
 
 ## D277 Operations guide (2026-11-14, Pass 6M)
 `docs/OPERATIONS.md`: process and probes, shutdown order, logging rules, backup/restore (whole database incl. Flyway history of every module location, roles via `pg_dumpall --roles-only`, RLS forced and runtime role non-owner NOBYPASSRLS after restore, append-only tables never patched), monitoring table (starting thresholds, no tenant tags), runbooks for a stuck outbox, a conflicting sync device, a contended audit chain head and readiness-down. Jobs on more than one replica need an owner decision (leader election or a dedicated job instance); until then exactly one instance runs `opes.jobs.enabled=true`.
+
+## D300 Database performance and index review (2026-11-14, Pass 9B)
+Measured, not guessed: `DbPerformanceTest` loads synthetic volume (4 tenants, 200,000 outbox, 100,000 audit and sync rows, 20,000 patients, 50,000 encounters, 20,000 invoices) and runs EXPLAIN (ANALYZE, BUFFERS) for 37 hot queries as the NOBYPASSRLS app role with a bound tenant. It fails on a Seq Scan of a table over 1,000 rows or a full Sort of over 1,000 rows. Findings: outbox cursor reads scanned the whole table (45 ms for one page); patient directory, follow-ups, stock by name and several keyset lists sorted a whole tenant per page. See docs/DB_PERFORMANCE.md.
+## D301 Additive keyset and outbox indexes (2026-11-14, Pass 9B)
+Fifteen indexes via `CREATE INDEX IF NOT EXISTS`, tenant_id first, in six module folders (patient_access V18190, outpatient_clinical V3390, diagnostics V5290, orders_medication V4290, revenue_cycle V10490, platform V1790), numbered above each module's current highest version (V18000 for patient_access is already outside its block). No existing migration edited, no query changed.
+## D302 pg_trgm not added (2026-11-14, Pass 9B)
+The patient text search is bounded by tenant_id and LIMIT (0.3 ms at 5,000 patients per tenant). pg_trgm exists in embedded Postgres but needs 7 GIN indexes for the OR of 7 expressions and CREATE EXTENSION privileges a managed database may withhold; the recipe is documented for a tenant above about 100,000 patients.
+## D303 RLS expression verified (2026-11-14, Pass 9B)
+platform.current_tenant_id() is STABLE and inlined; the plans show the tenant condition as an Index Cond evaluated once per scan. No change. Open item for the owner/backend: outbox cursors compare event_id as text while ordering by the uuid (semantics left as is).
