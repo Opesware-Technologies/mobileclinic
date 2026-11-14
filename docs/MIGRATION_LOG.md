@@ -102,3 +102,4 @@
 | 7D-3 | Smart Dashboard quick restock switch tests + audit correction (D225) | frontend | SmartRestockSwitch.test.tsx (3) |
 | 7D-5 | FieldCoverageMap van dispatch -> hospital_operations booking (D227) | frontend | CoverageBookingSwitch.test.tsx (3) |
 | 7E-2 | Global signed-out / 403 banner via authState (D262) | frontend | ApiAuthBanner.test.tsx (3) |
+| 7D-7 | SaasProgressAuditor: not switched, defects recorded (D229) | docs | - |
