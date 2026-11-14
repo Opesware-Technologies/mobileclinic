@@ -148,78 +148,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/hospital-operations/resources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listResources */
-        get: operations["listResources"];
-        put?: never;
-        /** createResource */
-        post: operations["createResource"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/hospital-operations/resources/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getResource */
-        get: operations["getResource"];
-        /** updateResource */
-        put: operations["updateResource"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/hospital-operations/bookings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listBookings */
-        get: operations["listBookings"];
-        put?: never;
-        /** createBooking */
-        post: operations["createBooking"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/hospital-operations/bookings/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getBooking */
-        get: operations["getBooking"];
-        /** updateBooking */
-        put: operations["updateBooking"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/hospital-operations/inventory-items": {
         parameters: {
             query?: never;
@@ -2194,6 +2122,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hospital-operations/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listHospitalResources */
+        get: operations["listHospitalResources"];
+        put?: never;
+        /**
+         * createHospitalResource
+         * @description Admin only (placeholder).
+         */
+        post: operations["createHospitalResource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/resources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getHospitalResource */
+        get: operations["getHospitalResource"];
+        /**
+         * updateHospitalResource
+         * @description Admin only. Existing bookings are kept; a resource that is not available accepts no new booking.
+         */
+        put: operations["updateHospitalResource"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listResourceBookings
+         * @description Ordered by start time. from/to select bookings overlapping the window.
+         */
+        get: operations["listResourceBookings"];
+        put?: never;
+        /**
+         * bookResource
+         * @description Admin or clinician. Confirms immediately. 409 when the slot overlaps another active booking (TypeScript double-booked freely); only an available resource can be booked.
+         */
+        post: operations["bookResource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getResourceBooking */
+        get: operations["getResourceBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancelResourceBooking
+         * @description Frees the slot. A reason is required; a booking that already ended cannot be cancelled.
+         */
+        post: operations["cancelResourceBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -2321,46 +2352,6 @@ export interface components {
         };
         DispensationPage: {
             items: components["schemas"]["Dispensation"][];
-            nextCursor?: string | null;
-        };
-        Resource: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        ResourcePage: {
-            items: components["schemas"]["Resource"][];
-            nextCursor?: string | null;
-        };
-        Booking: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        BookingPage: {
-            items: components["schemas"]["Booking"][];
             nextCursor?: string | null;
         };
         InventoryItem: {
@@ -4235,6 +4226,80 @@ export interface components {
             items: components["schemas"]["Payslip"][];
             nextCursor?: string | null;
         };
+        HospitalResourceRequest: {
+            facilityId?: string | null;
+            /** @description Unique per facility (case-insensitive) */
+            name: string;
+            /** @enum {string} */
+            category: "room" | "equipment" | "vehicle";
+            description?: string | null;
+            /**
+             * @default available
+             * @enum {string}
+             */
+            status: "available" | "maintenance" | "out_of_service";
+            location?: string | null;
+        };
+        HospitalResourceUpdate: {
+            description?: string | null;
+            /** @enum {string|null} */
+            status?: "available" | "maintenance" | "out_of_service" | null;
+            location?: string | null;
+        };
+        HospitalResource: {
+            id: string;
+            facilityId?: string | null;
+            name: string;
+            /** @enum {string} */
+            category: "room" | "equipment" | "vehicle";
+            description?: string;
+            /** @enum {string} */
+            status: "available" | "maintenance" | "out_of_service";
+            location?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        HospitalResourcePage: {
+            items: components["schemas"]["HospitalResource"][];
+            nextCursor?: string | null;
+        };
+        ResourceBookingRequest: {
+            resourceId: string;
+            purpose: string;
+            patientId?: string | null;
+            /** Format: date-time */
+            startTime: string;
+            /**
+             * Format: date-time
+             * @description Must be after startTime; the slot [start, end) must be free
+             */
+            endTime: string;
+        };
+        ResourceBooking: {
+            id: string;
+            facilityId?: string | null;
+            resourceId: string;
+            purpose: string;
+            patientId?: string | null;
+            /** Format: date-time */
+            startTime: string;
+            /** Format: date-time */
+            endTime: string;
+            /** @description The authenticated actor */
+            bookedBy?: string;
+            /** @enum {string} */
+            status: "confirmed" | "pending" | "cancelled";
+            cancelReason?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        ResourceBookingPage: {
+            items: components["schemas"]["ResourceBooking"][];
+            nextCursor?: string | null;
+        };
+        BookingCancelRequest: {
+            reason: string;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -4705,222 +4770,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dispensation"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listResources: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResourcePage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createResource: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Resource"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resource"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getResource: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resource"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateResource: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Resource"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resource"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listBookings: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BookingPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createBooking: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Booking"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getBooking: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateBooking: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Booking"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -8989,6 +8838,234 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listHospitalResources: {
+        parameters: {
+            query?: {
+                category?: "room" | "equipment" | "vehicle";
+                status?: "available" | "maintenance" | "out_of_service";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalResourcePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createHospitalResource: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HospitalResourceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalResource"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getHospitalResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalResource"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateHospitalResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HospitalResourceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalResource"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listResourceBookings: {
+        parameters: {
+            query?: {
+                resourceId?: string;
+                patientId?: string;
+                status?: "confirmed" | "pending" | "cancelled";
+                from?: string;
+                to?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceBookingPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    bookResource: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Confirmed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceBooking"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getResourceBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceBooking"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelResourceBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceBooking"];
                 };
             };
             400: components["responses"]["Problem"];

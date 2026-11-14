@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources")}
 
 
 def pascal(s):
@@ -774,6 +774,57 @@ def typed_staff_payslips(paths, schemas):
         paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
 
 
+def typed_hospital_operations(paths, schemas):
+    """Typed hospital resources and bookings (Pass 3G-1). Flag api.hospital_operations (default OFF). inventory-items stays generic."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    cats = ["room", "equipment", "vehicle"]
+    rst = ["available", "maintenance", "out_of_service"]
+    bst = ["confirmed", "pending", "cancelled"]
+    schemas["HospitalResourceRequest"] = {"type": "object", "required": ["name", "category"], "properties": {"facilityId": nul("string"), "name": s_("string", minLength=1, description="Unique per facility (case-insensitive)"), "category": s_("string", enum=cats),
+        "description": nul("string"), "status": s_("string", enum=rst, default="available"), "location": nul("string")}}
+    schemas["HospitalResourceUpdate"] = {"type": "object", "properties": {"description": nul("string"), "status": nul("string", enum=rst), "location": nul("string")}}
+    schemas["HospitalResource"] = {"type": "object", "required": ["id", "name", "category", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "name": s_("string"), "category": s_("string", enum=cats),
+        "description": s_("string"), "status": s_("string", enum=rst), "location": s_("string"), "version": s_("integer", format="int64")}}
+    page("HospitalResourcePage", "HospitalResource")
+    schemas["ResourceBookingRequest"] = {"type": "object", "required": ["resourceId", "purpose", "startTime", "endTime"], "properties": {"resourceId": s_("string"), "purpose": s_("string", minLength=1), "patientId": nul("string"),
+        "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time", description="Must be after startTime; the slot [start, end) must be free")}}
+    schemas["ResourceBooking"] = {"type": "object", "required": ["id", "resourceId", "purpose", "startTime", "endTime", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "resourceId": s_("string"), "purpose": s_("string"),
+        "patientId": nul("string"), "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time"), "bookedBy": s_("string", description="The authenticated actor"), "status": s_("string", enum=bst), "cancelReason": nul("string"),
+        "version": s_("integer", format="int64")}}
+    page("ResourceBookingPage", "ResourceBooking")
+    schemas["BookingCancelRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1)}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["hospital_operations"], "resource-scheduling"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/hospital-operations"
+    paths[base + "/resources"] = {
+        "get": {"tags": tag, "operationId": "listHospitalResources", "x-opes-product": prod, "parameters": [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}, {"name": "status", "in": "query", "schema": s_("string", enum=rst)}] + cl,
+                "responses": {**jok("200", "Page", ref("HospitalResourcePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createHospitalResource", "x-opes-product": prod, "description": "Admin only (placeholder).", "parameters": [idp], "requestBody": jbody("HospitalResourceRequest"),
+                 "responses": {**jok("201", "Created", ref("HospitalResource")), **bad, **forb, **err}}}
+    paths[base + "/resources/{id}"] = {
+        "get": {"tags": tag, "operationId": "getHospitalResource", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("HospitalResource")), **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateHospitalResource", "x-opes-product": prod, "description": "Admin only. Existing bookings are kept; a resource that is not available accepts no new booking.", "parameters": [pid],
+                "requestBody": jbody("HospitalResourceUpdate"), "responses": {**jok("200", "Updated", ref("HospitalResource")), **bad, **forb, **nf, **err}}}
+    paths[base + "/bookings"] = {
+        "get": {"tags": tag, "operationId": "listResourceBookings", "x-opes-product": prod, "description": "Ordered by start time. from/to select bookings overlapping the window.", "parameters": [{"name": "resourceId", "in": "query", "schema": s_("string")},
+                {"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=bst)}, {"name": "from", "in": "query", "schema": s_("string", format="date-time")},
+                {"name": "to", "in": "query", "schema": s_("string", format="date-time")}] + cl, "responses": {**jok("200", "Page", ref("ResourceBookingPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "bookResource", "x-opes-product": prod, "description": "Admin or clinician. Confirms immediately. 409 when the slot overlaps another active booking (TypeScript double-booked freely); only an available resource can be booked.",
+                 "parameters": [idp], "requestBody": jbody("ResourceBookingRequest"), "responses": {**jok("201", "Confirmed", ref("ResourceBooking")), **bad, **forb, **nf, **err}}}
+    paths[base + "/bookings/{id}"] = {"get": {"tags": tag, "operationId": "getResourceBooking", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("ResourceBooking")), **nf, **err}}}
+    paths[base + "/bookings/{id}/cancel"] = {"post": {"tags": tag, "operationId": "cancelResourceBooking", "x-opes-product": prod, "description": "Frees the slot. A reason is required; a booking that already ended cannot be cancelled.", "parameters": [pid],
+        "requestBody": jbody("BookingCancelRequest"), "responses": {**jok("200", "Cancelled", ref("ResourceBooking")), **bad, **forb, **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -855,6 +906,7 @@ def build():
     typed_patient_engagement(paths, schemas)
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
+    typed_hospital_operations(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -945,6 +997,8 @@ def build():
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
         ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
+    events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
+        ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

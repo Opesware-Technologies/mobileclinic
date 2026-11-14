@@ -247,6 +247,16 @@
     ],
     "hospital_operations": [
       {
+        "eventType": "hospital_operations.inventory-item.created",
+        "aggregateType": "inventory-item",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "hospital_operations.inventory-item.updated",
+        "aggregateType": "inventory-item",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "hospital_operations.resource.created",
         "aggregateType": "resource",
         "schemaVersion": 1
@@ -257,23 +267,13 @@
         "schemaVersion": 1
       },
       {
-        "eventType": "hospital_operations.booking.created",
+        "eventType": "hospital_operations.booking.confirmed",
         "aggregateType": "booking",
         "schemaVersion": 1
       },
       {
-        "eventType": "hospital_operations.booking.updated",
+        "eventType": "hospital_operations.booking.cancelled",
         "aggregateType": "booking",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "hospital_operations.inventory-item.created",
-        "aggregateType": "inventory-item",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "hospital_operations.inventory-item.updated",
-        "aggregateType": "inventory-item",
         "schemaVersion": 1
       }
     ],
