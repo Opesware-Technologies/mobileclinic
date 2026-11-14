@@ -85,6 +85,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.appointment.updated` | appointment | 1 |
 | `patient_access.insurance_policy.enrolled` | insurance_policy | 1 |
 | `patient_access.insurance_policy.verified` | insurance_policy | 1 |
+| `patient_access.merge_request.created` | merge_request | 1 |
+| `patient_access.merge_request.decided` | merge_request | 1 |
 | `patient_access.migration.completed` | migration | 1 |
 | `patient_access.numbering.updated` | numbering | 1 |
 | `patient_access.patient.archived` | patient | 1 |

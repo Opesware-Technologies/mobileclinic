@@ -3238,6 +3238,248 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/duplicate-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDuplicateCandidates
+         * @description Read only. admin|clinician. Only pairs where BOTH patients are inside the caller's facility scope; unarchived patients only.
+         */
+        get: operations["listDuplicateCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/merge-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listMergeRequests */
+        get: operations["listMergeRequests"];
+        put?: never;
+        /**
+         * requestPatientMerge
+         * @description Records a pending_review request for a matching pair (re-verified server-side). No data is merged. Idempotent by Idempotency-Key; one request per pair.
+         */
+        post: operations["requestPatientMerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/merge-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getMergeRequest */
+        get: operations["getMergeRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/merge-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * decideMergeRequest
+         * @description Admin only; never the requester (separation of duties). Records the decision; merge execution is an owner decision and is not implemented.
+         */
+        post: operations["decideMergeRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpTenants
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Cross-tenant registry.
+         */
+        get: operations["listCpTenants"];
+        put?: never;
+        /**
+         * provisionCpTenant
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates tenant, first facility, profile and subscription in one transaction; audited (FACILITY_PROVISIONED).
+         */
+        post: operations["provisionCpTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpTenant
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate.
+         */
+        get: operations["getCpTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * changeCpSubscription
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Status change audited as STATUS_TOGGLED, plan/fee/cycle as SUBSCRIPTION_CHANGE. Replaces the TypeScript hard delete with the final 'deprovisioned' status.
+         */
+        put: operations["changeCpSubscription"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpPlans
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate.
+         */
+        get: operations["listCpPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/plans/{id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setCpPlanPrice
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.
+         */
+        put: operations["setCpPlanPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpMetrics
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate.
+         */
+        get: operations["getCpMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/impersonations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * startCpImpersonation
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Reason required, time-boxed. Writes the platform audit chain (CLINICAL_ACCESS) and the target tenant's own chain (IMPERSONATE_TENANT) before returning; the grant is not yet honoured by the request filter (owner decision).
+         */
+        post: operations["startCpImpersonation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/impersonations/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endCpImpersonation
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Idempotent; only the administrator who started it.
+         */
+        post: operations["endCpImpersonation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -6204,6 +6446,175 @@ export interface components {
             };
             /** @description Facility the exported browser data belongs to */
             facilityId: string;
+        };
+        DuplicateSide: {
+            patientId: string;
+            facilityId?: string | null;
+            clinicNumber: string;
+            fullName: string;
+        };
+        DuplicateCandidate: {
+            a: components["schemas"]["DuplicateSide"];
+            b: components["schemas"]["DuplicateSide"];
+            /** @description Exact-equality rule ported from offlineSqlEngine.importMpiPatientToLocal; no score, no threshold */
+            matchedFields: ("nationalHealthId" | "phone")[];
+        };
+        DuplicateCandidatePage: {
+            items: components["schemas"]["DuplicateCandidate"][];
+            nextCursor?: string | null;
+        };
+        MergeRequestInput: {
+            patientIdA: string;
+            patientIdB: string;
+            reason: string;
+        };
+        MergeDecisionInput: {
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            note: string;
+        };
+        MergeRequest: {
+            id: string;
+            facilityId?: string | null;
+            a: components["schemas"]["DuplicateSide"];
+            b: components["schemas"]["DuplicateSide"];
+            matchedFields: string[];
+            reason: string;
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /**
+             * @description A decision is a record only: no patient data is merged or moved
+             * @enum {string}
+             */
+            status: "pending_review" | "approved" | "rejected";
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decisionNote?: string | null;
+        };
+        MergeRequestPage: {
+            items: components["schemas"]["MergeRequest"][];
+            nextCursor?: string | null;
+        };
+        CpTenant: {
+            tenantId: string;
+            displayName: string;
+            demo: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            planId?: string | null;
+            /** @enum {string|null} */
+            status?: "active" | "suspended" | "pending" | "trial" | "past_due" | "deprovisioned" | null;
+            /**
+             * Format: int64
+             * @description Whole XAF
+             */
+            monthlyFeeXaf?: number | null;
+            /** @enum {string|null} */
+            billingCycle?: "monthly" | "annual" | null;
+            legalEntity?: string | null;
+            minsanteCode?: string | null;
+            category?: string | null;
+            region?: string | null;
+            district?: string | null;
+            address?: string | null;
+            bedCapacity?: number | null;
+            activeModules?: string[];
+            facilityIds: string[];
+        };
+        CpTenantPage: {
+            items: components["schemas"]["CpTenant"][];
+            nextCursor?: string | null;
+        };
+        /** @description No password is accepted or stored: the facility administrator identity is created in the identity provider. Tenant feature flags start OFF. */
+        CpProvisionRequest: {
+            tenantId: string;
+            displayName: string;
+            demo?: boolean;
+            /** @description Default 'main' */
+            facilityId?: string;
+            facilityName?: string | null;
+            facilityLevel?: string | null;
+            legalEntity?: string | null;
+            /** @description Unique (case-insensitive) */
+            minsanteCode: string;
+            /** @enum {string} */
+            category: "National Referral" | "Regional Hospital" | "District Hospital" | "Sub-Divisional (CMA)" | "Integrated Health Centre (CSI)" | "Mobile Outreach Fleet" | "Faith-Based Mission";
+            region: string;
+            district: string;
+            address: string;
+            directorName?: string | null;
+            directorEmail?: string | null;
+            directorPhone?: string | null;
+            adminEmail: string;
+            adminName: string;
+            bedCapacity: number;
+            activeModules?: string[];
+            planId: string;
+            /** @enum {string|null} */
+            status?: "active" | "trial" | "pending" | null;
+            /**
+             * Format: int64
+             * @description Whole XAF. Required unless the plan has a configured price (no silent default)
+             */
+            monthlyFeeXaf?: number | null;
+            /** @enum {string|null} */
+            billingCycle?: "monthly" | "annual" | null;
+        };
+        /** @description At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept). */
+        CpSubscriptionRequest: {
+            planId?: string | null;
+            /** @enum {string|null} */
+            status?: "active" | "suspended" | "pending" | "trial" | "past_due" | "deprovisioned" | null;
+            /** Format: int64 */
+            monthlyFeeXaf?: number | null;
+            /** @enum {string|null} */
+            billingCycle?: "monthly" | "annual" | null;
+            reason?: string | null;
+        };
+        CpPlan: {
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description null = not configured (owner decision); no price is shipped
+             */
+            monthlyFeeXaf?: number | null;
+        };
+        CpPlanPriceRequest: {
+            /** Format: int64 */
+            monthlyFeeXaf: number;
+        };
+        /** @description Port of getPlatformMetrics for stored fields; like TypeScript the fee total sums every non-deprovisioned tenant whatever its status (owner decision). */
+        CpMetrics: {
+            /** Format: int64 */
+            totalHospitals: number;
+            /** Format: int64 */
+            activeHospitals: number;
+            /** Format: int64 */
+            trialHospitals: number;
+            /** Format: int64 */
+            pastDueHospitals: number;
+            /** Format: int64 */
+            totalBeds: number;
+            /** Format: int64 */
+            totalMrrXaf: number;
+        };
+        CpImpersonationRequest: {
+            /** @description Required */
+            reason: string;
+            /** @description Placeholder default 30, maximum 120; larger values are rejected, never clamped */
+            ttlMinutes?: number | null;
+        };
+        CpImpersonationGrant: {
+            sessionId: string;
+            tenantId: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            grantedRoles: string[];
         };
         SyncChange: {
             opId: string;
@@ -12466,6 +12877,381 @@ export interface operations {
                 };
             };
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDuplicateCandidates: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of candidate pairs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateCandidatePage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMergeRequests: {
+        parameters: {
+            query?: {
+                status?: "pending_review" | "approved" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRequestPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestPatientMerge: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMergeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRequest"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    decideMergeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Decided */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpTenants: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    provisionCpTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpProvisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Provisioned */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeCpSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plans */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlan"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setCpPlanPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPlanPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlan"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Metrics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpMetrics"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startCpImpersonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpImpersonationRequest"];
+            };
+        };
+        responses: {
+            /** @description Started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpImpersonationGrant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endCpImpersonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

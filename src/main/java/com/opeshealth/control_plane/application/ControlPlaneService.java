@@ -1,0 +1,290 @@
+package com.opeshealth.control_plane.application;
+
+import com.opeshealth.control_plane.application.ControlPlaneException.Kind;
+import com.opeshealth.control_plane.application.ControlPlaneRepository.*;
+import com.opeshealth.control_plane.domain.ControlPlane;
+import com.opeshealth.control_plane.domain.ControlPlane.*;
+import com.opeshealth.governance.application.AuditTrail;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.domain.TenantContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * Platform control plane: tenant registry, subscriptions and plans, facility provisioning, time-boxed impersonation. Every operation needs the
+ * {@code platform_admin} role (placeholder, owner decision), runs in one transaction with the database actor guard set, and writes the platform audit chain
+ * (hash-chained, governance AuditTrail) in the SAME transaction: no audit row, no change. The actor is always the verified caller.
+ */
+public class ControlPlaneService {
+    private static final int MAX_PAGE = 200;
+
+    public record TenantView(String tenantId, String displayName, boolean demo, Instant createdAt, String planId, String status, Long monthlyFeeXaf, String billingCycle,
+                             String legalEntity, String minsanteCode, String category, String region, String district, String address, Integer bedCapacity,
+                             List<String> activeModules, List<String> facilityIds) {}
+
+    public record TenantPage(List<TenantView> items, String nextCursor) {}
+
+    public record ProvisionInput(String tenantId, String displayName, boolean demo, String facilityId, String facilityName, String facilityLevel, String legalEntity,
+                                 String minsanteCode, String category, String region, String district, String address, String directorName, String directorEmail,
+                                 String directorPhone, String adminEmail, String adminName, Integer bedCapacity, List<String> activeModules, String planId, String status,
+                                 Long monthlyFeeXaf, String billingCycle) {}
+
+    public record SubscriptionChange(String planId, String status, Long monthlyFeeXaf, String billingCycle, String reason) {}
+
+    public record Grant(String sessionId, String tenantId, Instant startedAt, Instant expiresAt, Set<String> grantedRoles) {}
+
+    private final TenantScopedTransactions tx;
+    private final ControlPlaneRepository repo;
+    private final AuditTrail audit;
+    private final Clock clock;
+    private final ImpersonationPolicy policy;
+
+    public ControlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy) {
+        this.tx = tx; this.repo = repo; this.audit = audit; this.clock = clock; this.policy = policy;
+    }
+
+    // ---- plumbing -------------------------------------------------------------------------------------------------------------
+    private static void requirePlatformAdmin(TenantContext ctx) {
+        if (!ctx.hasRole(ControlPlane.PLATFORM_ADMIN_ROLE)) throw new ControlPlaneException(Kind.FORBIDDEN, "role not permitted");
+    }
+
+    private <T> T run(TenantContext ctx, Supplier<T> work) {
+        requirePlatformAdmin(ctx);
+        return tx.execute(ctx, () -> {
+            repo.bindActor(ctx.actorId());
+            return work.get();
+        });
+    }
+
+    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+
+    /** The platform audit chain's writer role is saas_admin (governance); a verified platform_admin writes it through this internal, never-returned context. */
+    private static TenantContext auditContext(TenantContext ctx) {
+        Set<String> roles = new HashSet<>(ctx.roles());
+        roles.add("saas_admin");
+        return new TenantContext(ctx.tenantId(), ctx.allowedFacilityIds(), ctx.actorId(), roles, ctx.mfaVerified());
+    }
+
+    private <T> T valid(Supplier<T> s) {
+        try {
+            return s.get();
+        } catch (ControlPlaneValidationException e) {
+            throw new ControlPlaneException(Kind.INVALID, e.getMessage());
+        }
+    }
+
+    private static TenantView view(TenantRow r) {
+        return new TenantView(r.tenantId(), r.displayName(), r.demo(), r.createdAt(), r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle(), r.legalEntity(), r.minsanteCode(),
+                r.category(), r.region(), r.district(), r.address(), r.bedCapacity(), r.activeModules(), r.facilityIds());
+    }
+
+    // ---- registry -------------------------------------------------------------------------------------------------------------
+    public TenantPage listTenants(TenantContext ctx, String cursor, int limit) {
+        int n = Math.max(1, Math.min(limit, MAX_PAGE));
+        return run(ctx, () -> {
+            List<TenantRow> rows = repo.tenants(null, cursor == null || cursor.isBlank() ? null : cursor, n + 1);
+            boolean more = rows.size() > n;
+            List<TenantView> items = rows.stream().limit(n).map(ControlPlaneService::view).toList();
+            return new TenantPage(items, more ? items.get(items.size() - 1).tenantId() : null);
+        });
+    }
+
+    public TenantView getTenant(TenantContext ctx, String tenantId) {
+        return run(ctx, () -> repo.tenants(tenantId, null, 1).stream().findFirst().map(ControlPlaneService::view)
+                .orElseThrow(() -> new ControlPlaneException(Kind.NOT_FOUND, "tenant not found")));
+    }
+
+    public List<Plan> plans(TenantContext ctx) { return run(ctx, repo::plans); }
+
+    public Metrics metrics(TenantContext ctx) { return run(ctx, repo::metrics); }
+
+    /** Owner configures a plan price (whole XAF). Audited as CONFIG_UPDATED. */
+    public Plan setPlanFee(TenantContext ctx, String planId, Long feeXaf) {
+        String plan = valid(() -> ControlPlane.planId(planId));
+        long fee = valid(() -> ControlPlane.fee(feeXaf, "monthlyFeeXaf"));
+        return run(ctx, () -> {
+            if (!repo.setPlanFee(plan, fee)) throw new ControlPlaneException(Kind.NOT_FOUND, "plan not found");
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Plan " + plan + " monthly fee set to " + fee + " XAF");
+            return repo.plans().stream().filter(p -> p.planId().equals(plan)).findFirst().orElseThrow();
+        });
+    }
+
+    // ---- provisioning ---------------------------------------------------------------------------------------------------------
+    /**
+     * Creates the tenant, its first facility, its registry profile and its subscription in one transaction. No password is accepted or stored: the facility
+     * administrator identity is created in the identity provider (TypeScript shipped a default password 'AdminPass2026!'). Tenant feature flags start OFF.
+     */
+    public TenantView provision(TenantContext ctx, ProvisionInput in) {
+        requirePlatformAdmin(ctx);
+        valid(() -> toProvision(ctx, in, 0L));   // shape validation before any database work
+        return run(ctx, () -> {
+            String planId = valid(() -> ControlPlane.planId(in.planId()));
+            Provision p = valid(() -> toProvision(ctx, in, resolveFee(planId, in.monthlyFeeXaf())));
+            long fee = p.monthlyFeeXaf();
+            try {
+                repo.provision(p);
+            } catch (DuplicateException e) {
+                throw new ControlPlaneException(Kind.CONFLICT, "tenant id or MINSANTE code already exists");
+            } catch (UnknownReferenceException e) {
+                throw new ControlPlaneException(Kind.INVALID, "unknown subscription plan");
+            }
+            audit.recordPlatform(auditContext(ctx), "FACILITY_PROVISIONED", p.facilityId(), p.facilityName(),
+                    "Tenant " + p.tenantId() + " provisioned with first facility " + p.facilityId() + ", plan " + p.planId() + ", status " + p.status() + ", fee " + fee + " XAF "
+                            + p.billingCycle() + "; facility administrator identity to be created in the identity provider");
+            return view(repo.tenants(p.tenantId(), null, 1).get(0));
+        });
+    }
+
+    private Provision toProvision(TenantContext ctx, ProvisionInput in, long fee) {
+        String plan = ControlPlane.planId(in.planId());
+        SubscriptionStatus status = in.status() == null || in.status().isBlank() ? SubscriptionStatus.ACTIVE : parseStatus(in.status());
+        if (status == SubscriptionStatus.DEPROVISIONED || status == SubscriptionStatus.SUSPENDED || status == SubscriptionStatus.PAST_DUE)
+            throw new ControlPlaneValidationException("a new subscription starts as active, trial or pending");
+        BillingCycle cycle = in.billingCycle() == null || in.billingCycle().isBlank() ? BillingCycle.MONTHLY : parseCycle(in.billingCycle());
+        String category = ControlPlane.required(in.category(), "category", 40);
+        if (!ControlPlane.CATEGORIES.contains(category)) throw new ControlPlaneValidationException("unknown category");
+        List<String> modules = in.activeModules() == null ? List.of() : in.activeModules().stream().map(m -> ControlPlane.required(m, "module", 80)).distinct().toList();
+        String tenantId = ControlPlane.tenantId(in.tenantId());
+        if (tenantId.equals(ctx.tenantId())) throw new ControlPlaneValidationException("tenantId is already the platform administrator's own tenant");
+        return new Provision(tenantId, ControlPlane.required(in.displayName(), "displayName", 200), in.demo(),
+                ControlPlane.facilityId(in.facilityId() == null || in.facilityId().isBlank() ? "main" : in.facilityId()),
+                ControlPlane.required(in.facilityName() == null || in.facilityName().isBlank() ? in.displayName() : in.facilityName(), "facilityName", 200),
+                ControlPlane.optional(in.facilityLevel(), "facilityLevel", 40), ControlPlane.required(in.legalEntity() == null || in.legalEntity().isBlank() ? in.displayName() : in.legalEntity(), "legalEntity", 200),
+                ControlPlane.required(in.minsanteCode(), "minsanteCode", 40), category, ControlPlane.required(in.region(), "region", 80), ControlPlane.required(in.district(), "district", 80),
+                ControlPlane.required(in.address(), "address", 300), ControlPlane.optional(in.directorName(), "directorName", 120),
+                in.directorEmail() == null || in.directorEmail().isBlank() ? null : ControlPlane.email(in.directorEmail(), "directorEmail"), ControlPlane.optional(in.directorPhone(), "directorPhone", 40),
+                ControlPlane.email(in.adminEmail(), "adminEmail"), ControlPlane.required(in.adminName(), "adminName", 120), ControlPlane.beds(in.bedCapacity()), modules, plan,
+                status.db(), fee, cycle.db(), now());
+    }
+
+    /** Explicit fee wins; otherwise the plan's configured price; otherwise an error (TypeScript silently used 250000). Must run inside the actor-bound transaction. */
+    private long resolveFee(String plan, Long explicit) {
+        if (explicit != null) return ControlPlane.fee(explicit, "monthlyFeeXaf");
+        Long configured = repo.plans().stream().filter(x -> x.planId().equals(plan)).findFirst().map(Plan::monthlyFeeXaf).orElse(null);
+        if (configured == null) throw new ControlPlaneValidationException("monthlyFeeXaf is required: the plan has no configured price");
+        return configured;
+    }
+
+    // ---- subscriptions --------------------------------------------------------------------------------------------------------
+    public TenantView changeSubscription(TenantContext ctx, String tenantId, SubscriptionChange ch) {
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        if (ch == null || (ch.planId() == null && ch.status() == null && ch.monthlyFeeXaf() == null && ch.billingCycle() == null))
+            throw new ControlPlaneException(Kind.INVALID, "nothing to change");
+        String plan = valid(() -> ch.planId() == null ? null : ControlPlane.planId(ch.planId()));
+        SubscriptionStatus status = valid(() -> ch.status() == null ? null : parseStatus(ch.status()));
+        BillingCycle cycle = valid(() -> ch.billingCycle() == null ? null : parseCycle(ch.billingCycle()));
+        Long fee = valid(() -> ch.monthlyFeeXaf() == null ? null : ControlPlane.fee(ch.monthlyFeeXaf(), "monthlyFeeXaf"));
+        String reason = valid(() -> ControlPlane.optional(ch.reason(), "reason", 300));
+        if (status == SubscriptionStatus.DEPROVISIONED && reason == null) throw new ControlPlaneException(Kind.INVALID, "reason is required to deprovision a tenant");
+        requirePlatformAdmin(ctx);
+        if (t.equals(ctx.tenantId()) && (status == SubscriptionStatus.SUSPENDED || status == SubscriptionStatus.DEPROVISIONED))
+            throw new ControlPlaneException(Kind.CONFLICT, "the platform administrator's own tenant cannot be suspended or deprovisioned");
+        return run(ctx, () -> {
+            String prev;
+            try {
+                prev = repo.updateSubscription(t, plan, status == null ? null : status.db(), fee, cycle == null ? null : cycle.db(), now())
+                        .orElseThrow(() -> new ControlPlaneException(Kind.NOT_FOUND, "tenant has no subscription"));
+            } catch (DeprovisionedException e) {
+                throw new ControlPlaneException(Kind.CONFLICT, "tenant is deprovisioned (final)");
+            } catch (UnknownReferenceException e) {
+                throw new ControlPlaneException(Kind.INVALID, "unknown subscription plan");
+            }
+            TenantContext actx = auditContext(ctx);
+            TenantRow row = repo.tenants(t, null, 1).get(0);
+            String facility = row.facilityIds().isEmpty() ? null : row.facilityIds().get(0);
+            String name = row.displayName();
+            if (status != null && !status.db().equals(prev)) {
+                audit.recordPlatform(actx, "STATUS_TOGGLED", facility, name, "Tenant " + t + " operational status transitioned from \"" + prev + "\" to \"" + status.db() + "\""
+                        + (reason == null ? "" : "; reason: " + reason));
+            }
+            if (plan != null || fee != null || cycle != null) {
+                audit.recordPlatform(actx, "SUBSCRIPTION_CHANGE", facility, name, "Tenant " + t + " subscription now plan " + row.planId() + ", fee " + row.monthlyFeeXaf() + " XAF "
+                        + row.billingCycle() + (reason == null ? "" : "; reason: " + reason));
+            }
+            return view(row);
+        });
+    }
+
+    private static SubscriptionStatus parseStatus(String s) {
+        try { return SubscriptionStatus.fromDb(s.trim()); } catch (IllegalArgumentException e) { throw new ControlPlaneValidationException("status must be active, suspended, pending, trial, past_due or deprovisioned"); }
+    }
+
+    private static BillingCycle parseCycle(String s) {
+        try { return BillingCycle.fromDb(s.trim()); } catch (IllegalArgumentException e) { throw new ControlPlaneValidationException("billingCycle must be monthly or annual"); }
+    }
+
+    // ---- impersonation --------------------------------------------------------------------------------------------------------
+    /**
+     * Starts a reason-required, time-boxed support session on a tenant. Needs platform_admin AND a verified MFA step-up. The session row and the platform audit
+     * entry commit together; the target tenant's own audit chain also receives IMPERSONATE_TENANT (so the tenant can see it). If that second write fails the
+     * session is ended immediately and the error is returned: there is never a live session without both audit rows.
+     */
+    public Grant startImpersonation(TenantContext ctx, String tenantId, String reason, Integer ttlMinutes) {
+        requirePlatformAdmin(ctx);
+        if (!ctx.mfaVerified()) throw new ControlPlaneException(Kind.FORBIDDEN, "MFA step-up required");
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        String why = valid(() -> policy.reason(reason));
+        var ttl = valid(() -> policy.duration(ttlMinutes));
+        if (t.equals(ctx.tenantId())) throw new ControlPlaneException(Kind.INVALID, "cannot impersonate the platform administrator's own tenant");
+        Instant started = now();
+        Instant expires = started.plus(ttl);
+        String id = UUID.randomUUID().toString();
+        run(ctx, () -> {
+            if (!repo.startImpersonation(id, t, why, started, expires)) throw new ControlPlaneException(Kind.NOT_FOUND, "tenant not found or deprovisioned");
+            audit.recordPlatform(auditContext(ctx), "CLINICAL_ACCESS", null, null, "Impersonation session " + id + " started on tenant " + t + " until " + expires + "; reason: " + why);
+            return null;
+        });
+        try {
+            TenantContext target = new TenantContext(t, Set.of(TenantContext.ALL_FACILITIES), ctx.actorId(), Set.of(ControlPlane.PLATFORM_ADMIN_ROLE), true);
+            audit.record(target, null, "IMPERSONATE_TENANT", id, "Platform administrator opened a time-boxed support session until " + expires + "; reason: " + why, null);
+        } catch (RuntimeException e) {
+            run(ctx, () -> {
+                repo.endImpersonation(id, now());
+                audit.recordPlatform(auditContext(ctx), "CLINICAL_ACCESS", null, null, "Impersonation session " + id + " ended at once: target tenant audit entry could not be written");
+                return null;
+            });
+            throw new ControlPlaneException(Kind.CONFLICT, "impersonation refused: the tenant audit entry could not be written");
+        }
+        return new Grant(id, t, started, expires, policy.grantedRoles());
+    }
+
+    public void endImpersonation(TenantContext ctx, String sessionId) {
+        UUID.fromString(validUuid(sessionId));
+        run(ctx, () -> {
+            Session s = repo.session(sessionId).filter(x -> x.adminActor().equals(ctx.actorId()))
+                    .orElseThrow(() -> new ControlPlaneException(Kind.NOT_FOUND, "impersonation session not found"));
+            if (repo.endImpersonation(s.sessionId(), now())) {
+                audit.recordPlatform(auditContext(ctx), "CLINICAL_ACCESS", null, null, "Impersonation session " + s.sessionId() + " on tenant " + s.targetTenantId() + " ended by the administrator");
+            }
+            return null;
+        });
+    }
+
+    /**
+     * The tenant context an active session grants to the SAME administrator: target tenant, whole tenant, the placeholder granted roles, the administrator as actor
+     * (so every action inside is attributed to them, never to a tenant user). Fails closed once the session is expired, ended, unknown, someone else's, or the tenant
+     * was deprovisioned. NOT wired into the request filter yet (owner decision).
+     */
+    public TenantContext resolveImpersonation(TenantContext ctx, String sessionId) {
+        validUuid(sessionId);
+        return run(ctx, () -> {
+            Session s = repo.session(sessionId).filter(x -> x.adminActor().equals(ctx.actorId()))
+                    .orElseThrow(() -> new ControlPlaneException(Kind.NOT_FOUND, "impersonation session not found"));
+            if (!s.activeAt(Instant.now(clock))) throw new ControlPlaneException(Kind.FORBIDDEN, "impersonation session expired or ended");
+            boolean live = repo.tenants(s.targetTenantId(), null, 1).stream().anyMatch(r -> !"deprovisioned".equals(r.status()));
+            if (!live) throw new ControlPlaneException(Kind.FORBIDDEN, "tenant is deprovisioned");
+            return new TenantContext(s.targetTenantId(), Set.of(TenantContext.ALL_FACILITIES), ctx.actorId(), policy.grantedRoles(), ctx.mfaVerified());
+        });
+    }
+
+    private static String validUuid(String id) {
+        try { UUID.fromString(id); return id; } catch (RuntimeException e) { throw new ControlPlaneException(Kind.NOT_FOUND, "impersonation session not found"); }
+    }
+}
