@@ -1,0 +1,277 @@
+# Inpatient and ward management
+
+Product slug: `inpatient-ward-management`. 12 operations.
+
+| Method | Path | Operation |
+|---|---|---|
+| GET | `/api/v1/inpatient-acute/admissions` | listAdmissions |
+| POST | `/api/v1/inpatient-acute/admissions` | admitPatient |
+| GET | `/api/v1/inpatient-acute/admissions/{id}` | getAdmission |
+| POST | `/api/v1/inpatient-acute/admissions/{id}/discharge` | dischargePatient |
+| GET | `/api/v1/inpatient-acute/admissions/{id}/nursing-notes` | listNursingNotes |
+| POST | `/api/v1/inpatient-acute/admissions/{id}/nursing-notes` | addNursingNote |
+| GET | `/api/v1/inpatient-acute/beds` | listBeds |
+| POST | `/api/v1/inpatient-acute/beds/{id}/clean` | markBedClean |
+| POST | `/api/v1/inpatient-acute/migrations` | runInpatientMigration |
+| GET | `/api/v1/inpatient-acute/wards` | listWards |
+| POST | `/api/v1/inpatient-acute/wards` | createWard |
+| POST | `/api/v1/inpatient-acute/wards/{id}/beds` | addBed |
+
+### `GET /api/v1/inpatient-acute/admissions`
+
+Operation: `listAdmissions`  
+Tag: inpatient_acute
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `status` | query | no | string (admitted, discharged, transferred) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AdmissionPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/admissions`
+
+Operation: `admitPatient`  
+Tag: inpatient_acute
+
+CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AdmissionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `admittedBy` | string or null | no |
+| `bedId` | string | yes |
+| `patientId` | string | yes |
+| `provisionalDiagnosis` | string | yes |
+| `wardId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Admitted | Admission |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/admissions/{id}`
+
+Operation: `getAdmission`  
+Tag: inpatient_acute
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Admission |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/admissions/{id}/discharge`
+
+Operation: `dischargePatient`  
+Tag: inpatient_acute
+
+CLINICAL-RISK. Summary required; the bed moves to cleaning.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `DischargeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `summary` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Discharged | Admission |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes`
+
+Operation: `listNursingNotes`  
+Tag: inpatient_acute
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | NursingNotePage |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/admissions/{id}/nursing-notes`
+
+Operation: `addNursingNote`  
+Tag: inpatient_acute
+
+Append-only bedside round.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `NursingNoteRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `interventions` | string or null | no |
+| `nurseName` | string or null | no |
+| `observation` | string | yes |
+| `vitals` | object or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | NursingNote |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/beds`
+
+Operation: `listBeds`  
+Tag: inpatient_acute
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `wardId` | query | no | string |
+| `status` | query | no | string (available, occupied, reserved, cleaning) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BedPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/beds/{id}/clean`
+
+Operation: `markBedClean`  
+Tag: inpatient_acute
+
+Sanitised -> available. An occupied bed is rejected (TypeScript allowed it, orphaning the admission).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Bed | Bed |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/migrations`
+
+Operation: `runInpatientMigration`  
+Tag: inpatient_acute
+
+Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.
+
+Request body: `InpatientMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/wards`
+
+Operation: `listWards`  
+Tag: inpatient_acute
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | WardPage |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/wards`
+
+Operation: `createWard`  
+Tag: inpatient_acute
+
+Admin only (configuration).
+
+Request body: `WardRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `capacity` | integer | yes |
+| `category` | string (general, pediatric, maternity, surgical, icu) | yes |
+| `facilityId` | string | yes |
+| `name` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | Ward |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/wards/{id}/beds`
+
+Operation: `addBed`  
+Tag: inpatient_acute
+
+Admin only. Bed labels are unique per ward.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `BedRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `label` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | Bed |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
