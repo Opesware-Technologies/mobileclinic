@@ -1096,7 +1096,7 @@ def typed_staff_shifts(paths, schemas):
     bad = {"400": {"$ref": "#/components/responses/Problem"}}
     nf = {"404": {"$ref": "#/components/responses/Problem"}}
     forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
-    tag, prod = ["workforce"], "workforce-roster"
+    tag, prod = ["workforce"], "hr-payroll"
     idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
     cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
@@ -1127,9 +1127,9 @@ def typed_migrations_5b(paths, schemas):
     def route(path, op, tag, prod, reqname, desc):
         paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "requestBody": {"required": True, "content": {"application/json": {"schema": ref(reqname)}}},
                                 "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
-    route("/api/v1/diagnostics/migrations", "runDiagnosticsMigration", "diagnostics", "laboratory-radiology", "DiagnosticsMigrationRequest",
+    route("/api/v1/diagnostics/migrations", "runDiagnosticsMigration", "diagnostics", "lab-imaging-results", "DiagnosticsMigrationRequest",
           "Admin only; flag api.diagnostics. Idempotent (existing ids skipped, never overwritten). Legacy accession and study numbers, status and timestamps are kept; a completed order must carry results, completion time and verifier or it is rejected; the numbering counters are raised past the imported numbers. CLINICAL-RISK: a completed legacy radiology study has no completion time, so completedAt = orderedAt is used and reported as a warning.")
-    route("/api/v1/inpatient-acute/migrations", "runInpatientMigration", "inpatient_acute", "inpatient-care", "InpatientMigrationRequest",
+    route("/api/v1/inpatient-acute/migrations", "runInpatientMigration", "inpatient_acute", "inpatient-ward-management", "InpatientMigrationRequest",
           "Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.")
 
 

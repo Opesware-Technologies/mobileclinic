@@ -8931,7 +8931,7 @@
           "workforce"
         ],
         "operationId": "listStaffShifts",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin or clinician. Ordered by start time, newest first. from/to select shifts overlapping the window.",
         "parameters": [
           {
@@ -9002,7 +9002,7 @@
           "workforce"
         ],
         "operationId": "scheduleStaffShift",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only (placeholder). Created as scheduled. 409 when the person already has a non-absent shift overlapping the period (TypeScript allowed it).",
         "parameters": [
           {
@@ -9052,7 +9052,7 @@
           "workforce"
         ],
         "operationId": "getStaffShift",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "parameters": [
           {
             "name": "id",
@@ -9090,7 +9090,7 @@
           "workforce"
         ],
         "operationId": "startStaffShift",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only. scheduled -> active.",
         "parameters": [
           {
@@ -9138,7 +9138,7 @@
           "workforce"
         ],
         "operationId": "completeStaffShift",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only. active -> completed.",
         "parameters": [
           {
@@ -9186,7 +9186,7 @@
           "workforce"
         ],
         "operationId": "markStaffShiftAbsent",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only. scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.",
         "parameters": [
           {
@@ -9486,7 +9486,7 @@
           "diagnostics"
         ],
         "operationId": "runDiagnosticsMigration",
-        "x-opes-product": "laboratory-radiology",
+        "x-opes-product": "lab-imaging-results",
         "description": "Admin only; flag api.diagnostics. Idempotent (existing ids skipped, never overwritten). Legacy accession and study numbers, status and timestamps are kept; a completed order must carry results, completion time and verifier or it is rejected; the numbering counters are raised past the imported numbers. CLINICAL-RISK: a completed legacy radiology study has no completion time, so completedAt = orderedAt is used and reported as a warning.",
         "requestBody": {
           "required": true,
@@ -9525,7 +9525,7 @@
           "inpatient_acute"
         ],
         "operationId": "runInpatientMigration",
-        "x-opes-product": "inpatient-care",
+        "x-opes-product": "inpatient-ward-management",
         "description": "Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.",
         "requestBody": {
           "required": true,

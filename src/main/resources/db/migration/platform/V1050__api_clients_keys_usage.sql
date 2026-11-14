@@ -10,6 +10,7 @@ CREATE TABLE platform.api_products (
 INSERT INTO platform.api_products (product_id, display_name) VALUES
     ('analytics-ai', 'Analytics and AI'),
     ('billing-claims', 'Billing and claims'),
+    ('de-identified-research-data', 'De-identified research data'),
     ('billing-payments', 'Billing and payments'),
     ('clinical-records', 'Clinical records'),
     ('e-prescribing-pharmacy', 'e-Prescribing and pharmacy'),
@@ -23,6 +24,10 @@ INSERT INTO platform.api_products (product_id, display_name) VALUES
     ('resource-scheduling', 'Resource scheduling'),
     ('specialty-programs', 'Specialty programmes');
 GRANT SELECT ON platform.api_products TO opes_app;
+-- Constant catalogue, no tenant data: readable only inside a tenant-bound transaction (not an unconditional policy), never writable by the app role.
+ALTER TABLE platform.api_products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE platform.api_products FORCE ROW LEVEL SECURITY;
+CREATE POLICY catalogue_read ON platform.api_products FOR SELECT TO opes_app USING (platform.current_tenant_id() IS NOT NULL);
 
 -- A partner application of one tenant. facility_ids empty = whole tenant (facility scope is optional).
 CREATE TABLE platform.api_clients (

@@ -24,7 +24,7 @@ public final class ApiProducts {
     }
 
     public static final Set<String> PRODUCTS = Set.of(
-            "analytics-ai", "billing-claims", "billing-payments", "clinical-records", "e-prescribing-pharmacy", "hr-payroll",
+            "analytics-ai", "billing-claims", "de-identified-research-data", "billing-payments", "clinical-records", "e-prescribing-pharmacy", "hr-payroll",
             "inpatient-ward-management", "lab-imaging-results", "patient-health-id", "patient-messaging",
             "platform-governance", "public-health-surveillance", "resource-scheduling", "specialty-programs");
 
@@ -35,8 +35,9 @@ public final class ApiProducts {
         PREFIXES.put(api + "patient-access/insurance-policies", "billing-claims");
         for (String r : new String[] {"patients", "numbering", "migrations"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
         PREFIXES.put(api + "analytics-ai", "analytics-ai");
+        PREFIXES.put(api + "research-ctms", "de-identified-research-data");
         PREFIXES.put(api + "outpatient-clinical", "clinical-records");
-        for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
+        for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries", "migrations"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
         PREFIXES.put(api + "diagnostics", "lab-imaging-results");
         PREFIXES.put(api + "inpatient-acute", "inpatient-ward-management");
         PREFIXES.put(api + "specialties", "specialty-programs");
@@ -44,7 +45,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "patient-engagement", "patient-messaging");
         PREFIXES.put(api + "revenue-cycle", "billing-payments");
         for (String r : new String[] {"bookings", "resources"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
-        for (String r : new String[] {"payslips", "staff-employees"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
+        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
     }
 
