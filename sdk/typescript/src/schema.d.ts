@@ -2768,6 +2768,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/tariff-migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runTariffLedgerMigration
+         * @description Admin only; flag api.revenue_cycle. Idempotent (existing ids skipped, never overwritten). Journal entries are checked and rejected, never fixed: whole positive XAF, distinct debit/credit accounts, tariff-update amounts recomputed as |new - old|. Legacy voucher numbers are kept when valid and unique; the voucher counter is raised past them.
+         */
+        post: operations["runTariffLedgerMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-clients": {
         parameters: {
             query?: never;
@@ -5823,6 +5843,22 @@ export interface components {
             /** @description The legacy offline state; only alerts are read */
             data: {
                 alerts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        TariffLedgerMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only tariffPrices and accountingJournal are read. Money must be whole XAF */
+            data: {
+                tariffPrices?: Record<string, never>[];
+                accountingJournal?: Record<string, never>[];
             } & {
                 [key: string]: unknown;
             };
@@ -11592,6 +11628,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PublicHealthMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runTariffLedgerMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffLedgerMigrationRequest"];
             };
         };
         responses: {
