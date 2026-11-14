@@ -29,4 +29,13 @@ public class SpecialtiesConfig {
     ProgramsService programsService(TenantScopedTransactions tx, SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock) {
         return new ProgramsService(tx, repo, dir, events, idem, clock);
     }
+
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns specialtiesMigrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.specialties.application.ProgramsMigrationService programsMigrationService(TenantScopedTransactions tx, SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir,
+            SpecialtiesEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.specialties.application.ProgramsMigrationService(tx, repo, dir, events, runs, clock);
+    }
 }
