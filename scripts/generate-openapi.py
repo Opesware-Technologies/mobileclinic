@@ -577,6 +577,93 @@ def typed_cash(paths, schemas):
         "parameters": [pid], "requestBody": jbody("CloseCashierShiftRequest"), "responses": {**jok("200", "Closed", ref("CashierShift")), **bad, **forb, **nf, **err}}}
 
 
+def typed_governance(paths, schemas):
+    """Typed versioned forms, terminology, workflow-rule registry and change requests (Pass 3F-1). Flag api.governance (default OFF). The audit-log-entries resource stays generic."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    ftypes = ["text", "number", "select", "checkbox", "textarea", "date", "score_scale"]
+    schemas["FormField"] = {"type": "object", "required": ["key", "labelEn", "labelFr", "type"], "properties": {"id": nul("string"), "key": s_("string", minLength=1), "labelEn": s_("string"), "labelFr": s_("string"), "type": s_("string", enum=ftypes),
+        "required": s_("boolean", default=False), "options": arr(s_("string")), "terminologyBinding": nul("string"), "conditionalOnFieldKey": nul("string"), "conditionalEqualsValue": nul("string")}}
+    schemas["FormRequest"] = {"type": "object", "required": ["formCode", "blueprintSection", "moduleNumber", "titleEn", "titleFr", "fields"], "properties": {"formCode": s_("string", minLength=1), "blueprintSection": s_("string"), "moduleNumber": s_("integer"),
+        "titleEn": s_("string"), "titleFr": s_("string"), "fields": {**arr(ref("FormField")), "minItems": 1}, "changelogNote": nul("string")}}
+    schemas["Form"] = {"type": "object", "required": ["id", "formCode", "version", "versionLabel", "status", "fields"], "properties": {"id": s_("string"), "formCode": s_("string"), "blueprintSection": s_("string"), "moduleNumber": s_("integer"),
+        "titleEn": s_("string"), "titleFr": s_("string"), "version": s_("integer"), "versionLabel": s_("string"), "status": s_("string", enum=["draft", "published", "archived"]), "updatedAt": s_("string", format="date-time"),
+        "changelogNote": s_("string"), "fields": arr(ref("FormField"))}}
+    page("FormPage", "Form")
+    schemas["FormVersion"] = {"type": "object", "required": ["version", "versionLabel", "fields"], "properties": {"version": s_("integer"), "versionLabel": s_("string"), "blueprintSection": s_("string"), "moduleNumber": s_("integer"), "titleEn": s_("string"),
+        "titleFr": s_("string"), "updatedAt": s_("string", format="date-time"), "changelogNote": s_("string"), "fields": arr(ref("FormField"))}}
+    page("FormVersionList", "FormVersion")
+    schemas["FormSubmissionRequest"] = {"type": "object", "required": ["patientId", "values"], "properties": {"patientId": s_("string"), "values": {"type": "object", "additionalProperties": True, "description": "Validated against the CURRENT version: unknown keys rejected, required fields present, types and select options checked"}}}
+    schemas["FormSubmission"] = {"type": "object", "required": ["id", "formId", "lockedVersion", "patientId", "values", "verificationHash"], "properties": {"id": s_("string"), "facilityId": nul("string"), "formId": s_("string"), "formCode": s_("string"), "formTitle": s_("string"),
+        "lockedVersion": s_("integer"), "lockedVersionLabel": s_("string"), "patientId": s_("string"), "patientName": s_("string"), "submittedAt": s_("string", format="date-time"), "values": {"type": "object", "additionalProperties": True},
+        "verificationHash": s_("string", description="SHA-256 seal over form code, locked version, patient, submitter, time and canonical values (TypeScript used random text)")}}
+    page("FormSubmissionPage", "FormSubmission")
+    systems = ["ICD-10", "ICD-11", "SNOMED-CT", "LOINC", "ATC", "CENAME-EML"]
+    schemas["TerminologyMapping"] = {"type": "object", "required": ["system", "code", "equivalence"], "properties": {"system": s_("string", enum=systems), "code": s_("string"), "display": nul("string"), "equivalence": s_("string", enum=["exact", "narrower", "wider", "related"])}}
+    schemas["TerminologyConceptRequest"] = {"type": "object", "required": ["domain", "primaryCode", "primarySystem", "displayEn", "displayFr", "minsanteCategory"], "properties": {"domain": s_("string", enum=["diagnosis", "laboratory", "medication", "procedure"]),
+        "primaryCode": s_("string", minLength=1), "primarySystem": s_("string", enum=systems), "displayEn": s_("string"), "displayFr": s_("string"), "minsanteCategory": s_("string"), "mappings": arr(ref("TerminologyMapping"))}}
+    schemas["TerminologyConcept"] = {"type": "object", "required": ["id", "domain", "primaryCode", "primarySystem", "status", "mappings"], "properties": {"id": s_("string"), "domain": s_("string"), "primaryCode": s_("string"), "primarySystem": s_("string", enum=systems),
+        "displayEn": s_("string"), "displayFr": s_("string"), "minsanteCategory": s_("string"), "status": s_("string", enum=["active", "deprecated"]), "mappings": arr(ref("TerminologyMapping"))}}
+    page("TerminologyConceptPage", "TerminologyConcept")
+    schemas["WorkflowRuleRequest"] = {"type": "object", "required": ["ruleCode", "nameEn", "nameFr", "moduleNumber", "triggerEvent", "conditionExpression", "actionType", "actionTarget"], "properties": {"ruleCode": s_("string", minLength=1), "nameEn": s_("string"),
+        "nameFr": s_("string"), "moduleNumber": s_("integer"), "triggerEvent": s_("string"), "conditionExpression": s_("string"), "actionType": s_("string"), "actionTarget": s_("string"), "isEnabled": s_("boolean", default=True)}}
+    schemas["WorkflowRule"] = {"type": "object", "required": ["id", "ruleCode", "isEnabled", "triggerCount", "version"], "properties": {"id": s_("string"), "ruleCode": s_("string"), "nameEn": s_("string"), "nameFr": s_("string"), "moduleNumber": s_("integer"),
+        "triggerEvent": s_("string"), "conditionExpression": s_("string", description="Recorded only: nothing evaluates it"), "actionType": s_("string"), "actionTarget": s_("string"), "isEnabled": s_("boolean"), "lastTriggeredAt": nul("string", format="date-time"),
+        "triggerCount": s_("integer", format="int64"), "version": s_("integer", format="int64")}}
+    page("WorkflowRulePage", "WorkflowRule")
+    crs = ["draft", "pending_approval", "approved_deployed", "rolled_back"]
+    schemas["ChangeRequestRequest"] = {"type": "object", "required": ["title", "waveOrPhase", "rollbackPlan"], "properties": {"title": s_("string", minLength=1), "waveOrPhase": s_("string"), "modulesAffected": arr(s_("integer")), "additiveOnlyVerified": s_("boolean", default=False),
+        "backupSnapshotId": nul("string"), "featureFlagKey": nul("string"), "pilotTenantId": nul("string"), "rollbackPlan": s_("string", minLength=1), "submit": s_("boolean", default=False, description="true => created as pending_approval, else draft")}}
+    schemas["ChangeRequest"] = {"type": "object", "required": ["id", "crNumber", "title", "status", "version"], "properties": {"id": s_("string"), "crNumber": s_("string", description="CR-YYYY-WAVE-NNN per tenant"), "title": s_("string"), "waveOrPhase": s_("string"),
+        "modulesAffected": arr(s_("integer")), "additiveOnlyVerified": s_("boolean"), "backupSnapshotId": nul("string"), "featureFlagKey": nul("string"), "pilotTenantId": nul("string"), "rollbackPlan": s_("string"), "status": s_("string", enum=crs),
+        "requestedBy": s_("string"), "approvedBy": nul("string"), "deployedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("ChangeRequestPage", "ChangeRequest")
+    schemas["ChangeRequestTransition"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=crs[1:])}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["governance"], "platform-governance"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/governance"
+    paths[base + "/forms"] = {
+        "get": {"tags": tag, "operationId": "listForms", "x-opes-product": prod, "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["draft", "published", "archived"])}] + cl, "responses": {**jok("200", "Page", ref("FormPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createForm", "x-opes-product": prod, "description": "Admin only. Publishes version 1.", "parameters": [idp], "requestBody": jbody("FormRequest"), "responses": {**jok("201", "Published", ref("Form")), **bad, **forb, **err}}}
+    paths[base + "/forms/{id}"] = {"get": {"tags": tag, "operationId": "getForm", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "Current version", ref("Form")), **nf, **err}}}
+    paths[base + "/forms/{id}/versions"] = {
+        "get": {"tags": tag, "operationId": "listFormVersions", "x-opes-product": prod, "description": "Every version, oldest first; versions are immutable. The cursor is the last version number seen.", "parameters": [pid] + cl, "responses": {**jok("200", "Versions", ref("FormVersionList")), **nf, **err}},
+        "post": {"tags": tag, "operationId": "reviseForm", "x-opes-product": prod, "description": "Admin only. Releases the next version (the form code is fixed); earlier submissions stay locked to their version.", "parameters": [pid], "requestBody": jbody("FormRequest"),
+                 "responses": {**jok("201", "Released", ref("Form")), **bad, **forb, **nf, **err}}}
+    paths[base + "/forms/{id}/submissions"] = {
+        "get": {"tags": tag, "operationId": "listFormSubmissions", "x-opes-product": prod, "parameters": [pid, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("FormSubmissionPage")), **nf, **err}},
+        "post": {"tags": tag, "operationId": "submitForm", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician or admin. Values are validated against the form and sealed with a SHA-256 hash; submissions are never edited.", "parameters": [pid, idp],
+                 "requestBody": jbody("FormSubmissionRequest"), "responses": {**jok("201", "Sealed", ref("FormSubmission")), **bad, **forb, **nf, **err}}}
+    paths[base + "/form-submissions/{id}"] = {"get": {"tags": tag, "operationId": "getFormSubmission", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("FormSubmission")), **nf, **err}}}
+    paths[base + "/terminology-concepts"] = {
+        "get": {"tags": tag, "operationId": "listTerminologyConcepts", "x-opes-product": prod, "parameters": [{"name": "domain", "in": "query", "schema": s_("string", enum=["diagnosis", "laboratory", "medication", "procedure"])},
+                {"name": "system", "in": "query", "schema": s_("string", enum=systems)}, {"name": "q", "in": "query", "schema": s_("string"), "description": "Case-insensitive substring over code and both display names"}] + cl, "responses": {**jok("200", "Page", ref("TerminologyConceptPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "addTerminologyConcept", "x-opes-product": prod, "description": "Admin only. A code is unique within its system.", "parameters": [idp], "requestBody": jbody("TerminologyConceptRequest"), "responses": {**jok("201", "Added", ref("TerminologyConcept")), **bad, **forb, **err}}}
+    paths[base + "/terminology-concepts/{id}"] = {"get": {"tags": tag, "operationId": "getTerminologyConcept", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("TerminologyConcept")), **nf, **err}}}
+    paths[base + "/workflow-rules"] = {
+        "get": {"tags": tag, "operationId": "listWorkflowRules", "x-opes-product": prod, "parameters": [{"name": "enabled", "in": "query", "schema": s_("boolean")}] + cl, "responses": {**jok("200", "Page", ref("WorkflowRulePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "registerWorkflowRule", "x-opes-product": prod, "description": "Admin only. Registry entry: no engine evaluates the condition or runs the action.", "parameters": [idp], "requestBody": jbody("WorkflowRuleRequest"),
+                 "responses": {**jok("201", "Registered", ref("WorkflowRule")), **bad, **forb, **err}}}
+    paths[base + "/workflow-rules/{id}"] = {"get": {"tags": tag, "operationId": "getWorkflowRule", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("WorkflowRule")), **nf, **err}}}
+    paths[base + "/workflow-rules/{id}/toggle"] = {"post": {"tags": tag, "operationId": "toggleWorkflowRule", "x-opes-product": prod, "description": "Admin only. Flips isEnabled.", "parameters": [pid], "responses": {**jok("200", "Toggled", ref("WorkflowRule")), **forb, **nf, **err}}}
+    paths[base + "/change-requests"] = {
+        "get": {"tags": tag, "operationId": "listChangeRequests", "x-opes-product": prod, "description": "Admin or platform staff.", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=crs)}] + cl, "responses": {**jok("200", "Page", ref("ChangeRequestPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "logChangeRequest", "x-opes-product": prod, "description": "Admin only. Starts as draft or pending_approval; deployedAt is set only on approval (TypeScript stamped it at creation).", "parameters": [idp],
+                 "requestBody": jbody("ChangeRequestRequest"), "responses": {**jok("201", "Logged", ref("ChangeRequest")), **bad, **forb, **err}}}
+    paths[base + "/change-requests/{id}"] = {"get": {"tags": tag, "operationId": "getChangeRequest", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("ChangeRequest")), **nf, **err}}}
+    paths[base + "/change-requests/{id}/transitions"] = {"post": {"tags": tag, "operationId": "transitionChangeRequest", "x-opes-product": prod,
+        "description": "draft -> pending_approval -> approved_deployed (the approver must differ from the requester and additive-only must be verified) -> rolled_back. No other move.", "parameters": [pid], "requestBody": jbody("ChangeRequestTransition"),
+        "responses": {**jok("200", "Moved", ref("ChangeRequest")), **bad, **forb, **nf, **err}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -655,6 +742,7 @@ def build():
     typed_revenue_cycle(paths, schemas)
     typed_cash(paths, schemas)
     typed_programs_and_alerts(paths, schemas)
+    typed_governance(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -740,6 +828,8 @@ def build():
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
+    events["modules"]["governance"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("governance.form.published", "form"), ("governance.form.submitted", "form_submission"), ("governance.rule.toggled", "workflow_rule"),
+        ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     return spec, events
 

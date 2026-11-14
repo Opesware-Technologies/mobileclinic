@@ -6481,6 +6481,915 @@
         "summary": "getPublicHealthAlert"
       }
     },
+    "/api/v1/governance/forms": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listForms",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published",
+                "archived"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listForms"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "createForm",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Publishes version 1.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Form"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createForm"
+      }
+    },
+    "/api/v1/governance/forms/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getForm",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Form"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getForm"
+      }
+    },
+    "/api/v1/governance/forms/{id}/versions": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listFormVersions",
+        "x-opes-product": "platform-governance",
+        "description": "Every version, oldest first; versions are immutable. The cursor is the last version number seen.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormVersionList"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listFormVersions"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "reviseForm",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Releases the next version (the form code is fixed); earlier submissions stay locked to their version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Released",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Form"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "reviseForm"
+      }
+    },
+    "/api/v1/governance/forms/{id}/submissions": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listFormSubmissions",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSubmissionPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listFormSubmissions"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "submitForm",
+        "x-opes-product": "platform-governance",
+        "description": "CLINICAL-RISK. Clinician or admin. Values are validated against the form and sealed with a SHA-256 hash; submissions are never edited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormSubmissionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sealed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSubmission"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "submitForm"
+      }
+    },
+    "/api/v1/governance/form-submissions/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getFormSubmission",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSubmission"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getFormSubmission"
+      }
+    },
+    "/api/v1/governance/terminology-concepts": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listTerminologyConcepts",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "diagnosis",
+                "laboratory",
+                "medication",
+                "procedure"
+              ]
+            }
+          },
+          {
+            "name": "system",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ICD-10",
+                "ICD-11",
+                "SNOMED-CT",
+                "LOINC",
+                "ATC",
+                "CENAME-EML"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substring over code and both display names"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminologyConceptPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTerminologyConcepts"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "addTerminologyConcept",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. A code is unique within its system.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminologyConceptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminologyConcept"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addTerminologyConcept"
+      }
+    },
+    "/api/v1/governance/terminology-concepts/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getTerminologyConcept",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminologyConcept"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTerminologyConcept"
+      }
+    },
+    "/api/v1/governance/workflow-rules": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listWorkflowRules",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "enabled",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRulePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listWorkflowRules"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "registerWorkflowRule",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Registry entry: no engine evaluates the condition or runs the action.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "registerWorkflowRule"
+      }
+    },
+    "/api/v1/governance/workflow-rules/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getWorkflowRule",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRule"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getWorkflowRule"
+      }
+    },
+    "/api/v1/governance/workflow-rules/{id}/toggle": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "toggleWorkflowRule",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Flips isEnabled.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Toggled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRule"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "toggleWorkflowRule"
+      }
+    },
+    "/api/v1/governance/change-requests": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listChangeRequests",
+        "x-opes-product": "platform-governance",
+        "description": "Admin or platform staff.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "pending_approval",
+                "approved_deployed",
+                "rolled_back"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listChangeRequests"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "logChangeRequest",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Starts as draft or pending_approval; deployedAt is set only on approval (TypeScript stamped it at creation).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Logged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "logChangeRequest"
+      }
+    },
+    "/api/v1/governance/change-requests/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getChangeRequest",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequest"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getChangeRequest"
+      }
+    },
+    "/api/v1/governance/change-requests/{id}/transitions": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "transitionChangeRequest",
+        "x-opes-product": "platform-governance",
+        "description": "draft -> pending_approval -> approved_deployed (the approver must differ from the requester and additive-only must be verified) -> rolled_back. No other move.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequestTransition"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "transitionChangeRequest"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -12059,6 +12968,808 @@
             "type": [
               "string",
               "null"
+            ]
+          }
+        }
+      },
+      "FormField": {
+        "type": "object",
+        "required": [
+          "key",
+          "labelEn",
+          "labelFr",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "select",
+              "checkbox",
+              "textarea",
+              "date",
+              "score_scale"
+            ]
+          },
+          "required": {
+            "type": "boolean",
+            "default": false
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "terminologyBinding": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conditionalOnFieldKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conditionalEqualsValue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FormRequest": {
+        "type": "object",
+        "required": [
+          "formCode",
+          "blueprintSection",
+          "moduleNumber",
+          "titleEn",
+          "titleFr",
+          "fields"
+        ],
+        "properties": {
+          "formCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "blueprintSection": {
+            "type": "string"
+          },
+          "moduleNumber": {
+            "type": "integer"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleFr": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormField"
+            },
+            "minItems": 1
+          },
+          "changelogNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Form": {
+        "type": "object",
+        "required": [
+          "id",
+          "formCode",
+          "version",
+          "versionLabel",
+          "status",
+          "fields"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formCode": {
+            "type": "string"
+          },
+          "blueprintSection": {
+            "type": "string"
+          },
+          "moduleNumber": {
+            "type": "integer"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleFr": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changelogNote": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormField"
+            }
+          }
+        }
+      },
+      "FormPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Form"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FormVersion": {
+        "type": "object",
+        "required": [
+          "version",
+          "versionLabel",
+          "fields"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "blueprintSection": {
+            "type": "string"
+          },
+          "moduleNumber": {
+            "type": "integer"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleFr": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changelogNote": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormField"
+            }
+          }
+        }
+      },
+      "FormVersionList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormVersion"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FormSubmissionRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "values"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Validated against the CURRENT version: unknown keys rejected, required fields present, types and select options checked"
+          }
+        }
+      },
+      "FormSubmission": {
+        "type": "object",
+        "required": [
+          "id",
+          "formId",
+          "lockedVersion",
+          "patientId",
+          "values",
+          "verificationHash"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formId": {
+            "type": "string"
+          },
+          "formCode": {
+            "type": "string"
+          },
+          "formTitle": {
+            "type": "string"
+          },
+          "lockedVersion": {
+            "type": "integer"
+          },
+          "lockedVersionLabel": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "verificationHash": {
+            "type": "string",
+            "description": "SHA-256 seal over form code, locked version, patient, submitter, time and canonical values (TypeScript used random text)"
+          }
+        }
+      },
+      "FormSubmissionPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormSubmission"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TerminologyMapping": {
+        "type": "object",
+        "required": [
+          "system",
+          "code",
+          "equivalence"
+        ],
+        "properties": {
+          "system": {
+            "type": "string",
+            "enum": [
+              "ICD-10",
+              "ICD-11",
+              "SNOMED-CT",
+              "LOINC",
+              "ATC",
+              "CENAME-EML"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "display": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "equivalence": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "narrower",
+              "wider",
+              "related"
+            ]
+          }
+        }
+      },
+      "TerminologyConceptRequest": {
+        "type": "object",
+        "required": [
+          "domain",
+          "primaryCode",
+          "primarySystem",
+          "displayEn",
+          "displayFr",
+          "minsanteCategory"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string",
+            "enum": [
+              "diagnosis",
+              "laboratory",
+              "medication",
+              "procedure"
+            ]
+          },
+          "primaryCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "primarySystem": {
+            "type": "string",
+            "enum": [
+              "ICD-10",
+              "ICD-11",
+              "SNOMED-CT",
+              "LOINC",
+              "ATC",
+              "CENAME-EML"
+            ]
+          },
+          "displayEn": {
+            "type": "string"
+          },
+          "displayFr": {
+            "type": "string"
+          },
+          "minsanteCategory": {
+            "type": "string"
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminologyMapping"
+            }
+          }
+        }
+      },
+      "TerminologyConcept": {
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "primaryCode",
+          "primarySystem",
+          "status",
+          "mappings"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "primaryCode": {
+            "type": "string"
+          },
+          "primarySystem": {
+            "type": "string",
+            "enum": [
+              "ICD-10",
+              "ICD-11",
+              "SNOMED-CT",
+              "LOINC",
+              "ATC",
+              "CENAME-EML"
+            ]
+          },
+          "displayEn": {
+            "type": "string"
+          },
+          "displayFr": {
+            "type": "string"
+          },
+          "minsanteCategory": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "deprecated"
+            ]
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminologyMapping"
+            }
+          }
+        }
+      },
+      "TerminologyConceptPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminologyConcept"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "WorkflowRuleRequest": {
+        "type": "object",
+        "required": [
+          "ruleCode",
+          "nameEn",
+          "nameFr",
+          "moduleNumber",
+          "triggerEvent",
+          "conditionExpression",
+          "actionType",
+          "actionTarget"
+        ],
+        "properties": {
+          "ruleCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "moduleNumber": {
+            "type": "integer"
+          },
+          "triggerEvent": {
+            "type": "string"
+          },
+          "conditionExpression": {
+            "type": "string"
+          },
+          "actionType": {
+            "type": "string"
+          },
+          "actionTarget": {
+            "type": "string"
+          },
+          "isEnabled": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "WorkflowRule": {
+        "type": "object",
+        "required": [
+          "id",
+          "ruleCode",
+          "isEnabled",
+          "triggerCount",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ruleCode": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "moduleNumber": {
+            "type": "integer"
+          },
+          "triggerEvent": {
+            "type": "string"
+          },
+          "conditionExpression": {
+            "type": "string",
+            "description": "Recorded only: nothing evaluates it"
+          },
+          "actionType": {
+            "type": "string"
+          },
+          "actionTarget": {
+            "type": "string"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "lastTriggeredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "triggerCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "WorkflowRulePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRule"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ChangeRequestRequest": {
+        "type": "object",
+        "required": [
+          "title",
+          "waveOrPhase",
+          "rollbackPlan"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "waveOrPhase": {
+            "type": "string"
+          },
+          "modulesAffected": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "additiveOnlyVerified": {
+            "type": "boolean",
+            "default": false
+          },
+          "backupSnapshotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "featureFlagKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pilotTenantId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rollbackPlan": {
+            "type": "string",
+            "minLength": 1
+          },
+          "submit": {
+            "type": "boolean",
+            "default": false,
+            "description": "true => created as pending_approval, else draft"
+          }
+        }
+      },
+      "ChangeRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "crNumber",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "crNumber": {
+            "type": "string",
+            "description": "CR-YYYY-WAVE-NNN per tenant"
+          },
+          "title": {
+            "type": "string"
+          },
+          "waveOrPhase": {
+            "type": "string"
+          },
+          "modulesAffected": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "additiveOnlyVerified": {
+            "type": "boolean"
+          },
+          "backupSnapshotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "featureFlagKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pilotTenantId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rollbackPlan": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending_approval",
+              "approved_deployed",
+              "rolled_back"
+            ]
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deployedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ChangeRequestPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeRequest"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ChangeRequestTransition": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved_deployed",
+              "rolled_back"
             ]
           }
         }
