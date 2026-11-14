@@ -99,3 +99,4 @@
 | 7D-1 | PatientDirectory duplicates + merge-request review (D220-D221) | frontend | PatientDuplicatesPanel.test.tsx (3) |
 | 7D-2 | offlineDb audit table + TelehealthHistory read switch (D222-D224) | frontend | TelehealthHistorySwitch.test.tsx (3) |
 | 7D-3 | Smart Dashboard quick restock switch tests + audit correction (D225) | frontend | SmartRestockSwitch.test.tsx (3) |
+| 7D-5 | FieldCoverageMap van dispatch -> hospital_operations booking (D227) | frontend | CoverageBookingSwitch.test.tsx (3) |
