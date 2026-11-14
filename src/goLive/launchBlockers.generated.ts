@@ -1,7 +1,7 @@
 /* AUTO-GENERATED from docs/LAUNCH_BLOCKERS.md by scripts/generate-launch-blockers.ts. Do not edit by hand. */
 import type { LaunchBlocker } from './launchBlockersParser';
 
-export const LAUNCH_BLOCKERS_SOURCE_HASH = '2ac5f8c0';
+export const LAUNCH_BLOCKERS_SOURCE_HASH = '3213e1e5';
 export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
   {
     "key": "I1",
@@ -562,5 +562,45 @@ export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
     "owner": "Product owner",
     "why": "Behaviour of the frontend default fabricated values in the offline path (120/80/72/37.0 vitals)",
     "decision": "Decide whether to remove the offline defaults; API mode does not use them"
+  },
+  {
+    "key": "M1",
+    "section": "G. Legacy data import (Pass 6E/6J importers)",
+    "priority": "LC-if form submissions are imported",
+    "level": "LC-if",
+    "flags": [],
+    "owner": "Clinical lead + privacy officer",
+    "why": "The legacy app \"sealed\" form submissions with random hex, so EVERY real legacy submission fails the server seal check and is rejected: should they stay out, or be loaded as \"unverified legacy\" (needs a schema change)?",
+    "decision": "Keep out, or approve an unverified-legacy status"
+  },
+  {
+    "key": "M2",
+    "section": "G. Legacy data import (Pass 6E/6J importers)",
+    "priority": "W",
+    "level": "W",
+    "flags": [],
+    "owner": "Product owner + privacy officer",
+    "why": "Should legacy staff chat messages be imported (6E D164 does) or treated as ephemeral and dropped (5C note)?",
+    "decision": "Pick one; the other decision and code are reverted"
+  },
+  {
+    "key": "M3",
+    "section": "G. Legacy data import (Pass 6E/6J importers)",
+    "priority": "LC-if the accounting journal is imported",
+    "level": "LC-if",
+    "flags": [],
+    "owner": "Accountant",
+    "why": "Legacy journal voucher numbers were assigned by list position and are likely duplicated; every duplicate after the first is rejected: who re-enters those entries, and under which numbers?",
+    "decision": "Accept rejection and re-entry procedure, or approve a renumbering rule"
+  },
+  {
+    "key": "M4",
+    "section": "G. Legacy data import (Pass 6E/6J importers)",
+    "priority": "LC-if offline sync (opes.sync.enabled)",
+    "level": "LC-if",
+    "flags": [],
+    "owner": "Platform owner",
+    "why": "Since D160/D210 every offline sync change is rejected when the tenant's module flag is OFF: are the flags of each pilot tenant switched ON for the modules its devices sync?",
+    "decision": "Per-tenant flag checklist before enabling sync"
   }
 ];
