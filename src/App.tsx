@@ -56,6 +56,8 @@ import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
 import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
 import { PlatformMultipliersHub } from './components/PlatformMultipliersHub.tsx';
 import { ApiAccessAdmin } from './components/ApiAccessAdmin.tsx';
+import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
+import { DataImportAdmin } from './components/DataImportAdmin.tsx';
 import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
@@ -439,6 +441,8 @@ export default function App() {
             )}
 
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} />}
+            {currentTab === 'deid-exports' && <DeidExportAdmin key={`deid-exports-${dataVersion}`} />}
+            {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} />}
 
             {currentTab === 'platform-admin' && (
               <SaasPlatformAdmin
