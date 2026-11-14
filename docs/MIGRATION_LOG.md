@@ -107,3 +107,5 @@
 | 7E-3 | Accessibility + French pass on the new admin screens (D263) | frontend | AdminScreensA11yFr.test.tsx (4) |
 | 6I platform_admin role mapping + tenant flag admin (control plane, typed, audited) | agent/6i-platform-flag-admin | draft PR | V1072 (cp_set_tenant_flag / cp_get_tenant_flags SECURITY DEFINER, platform-role policy on tenant_feature_flags; opes_app still SELECT only) |
 | 7F-2 | Tenant flags panel in SaasPlatformAdmin (D273-D274) | frontend | TenantFlagsPanel.test.tsx (3) |
+
+| platform | V1088 user_memberships + events (identity bridge T12, D232) | RLS; unique subject across tenants; append-only history; default claims publisher is a no-op |
