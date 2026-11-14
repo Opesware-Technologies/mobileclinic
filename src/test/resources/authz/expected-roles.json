@@ -1,0 +1,1054 @@
+{
+ "DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
+  "platform_admin"
+ ],
+ "GET /api/v1/analytics-ai/ai-decisions": [
+  "admin"
+ ],
+ "GET /api/v1/analytics-ai/ai-decisions/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/diagnostics/lab-orders": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/lab-orders/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/radiology-studies": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/radiology-studies/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/audit-log-entries": [
+  "admin"
+ ],
+ "GET /api/v1/governance/audit-log-entries/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/governance/change-requests": [
+  "saas_admin",
+  "admin"
+ ],
+ "GET /api/v1/governance/change-requests/{id}": [
+  "saas_admin",
+  "admin"
+ ],
+ "GET /api/v1/governance/form-submissions/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/forms": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/forms/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/forms/{id}/submissions": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/forms/{id}/versions": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/platform-audit-entries": [
+  "saas_admin"
+ ],
+ "GET /api/v1/governance/platform-audit-entries/{id}": [
+  "saas_admin"
+ ],
+ "GET /api/v1/governance/terminology-concepts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/terminology-concepts/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/workflow-rules": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/workflow-rules/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/bookings": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/bookings/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/inventory-items": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/inventory-items/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/resources": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/resources/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/admissions": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/admissions/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/beds": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/wards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/dispensations": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/dispensations/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/medication-orders": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/medication-orders/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/prescriptions": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/prescriptions/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/stock-lots": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/stock-lots/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/stock-lots/{id}/movements": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/stock-shortfalls": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/stock-summaries/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/encounters": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/encounters/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/follow-ups": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/follow-ups/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/preconsults": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/remote-consults": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/remote-consults/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/appointments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/appointments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/duplicate-candidates": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/insurance-policies": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/insurance-policies/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/insurance-policies/{id}/verifications": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/merge-requests": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/merge-requests/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/numbering/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/patients": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/patients/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/messages": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/notification-templates": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/notification-templates/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/notifications": [
+  "admin"
+ ],
+ "GET /api/v1/patient-engagement/notifications/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/platform/api-clients": [
+  "admin"
+ ],
+ "GET /api/v1/platform/api-clients/{id}/keys": [
+  "admin"
+ ],
+ "GET /api/v1/platform/api-flags": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician",
+  "patient",
+  "fhir_partner",
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/api-usage": [
+  "admin"
+ ],
+ "GET /api/v1/platform/control-plane/metrics": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/plans": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/api-flags": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/identity/me": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician",
+  "patient",
+  "fhir_partner",
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/roles": [
+  "admin"
+ ],
+ "GET /api/v1/platform/roles/assignment-history": [
+  "admin"
+ ],
+ "GET /api/v1/platform/roles/assignments": [
+  "admin"
+ ],
+ "GET /api/v1/platform/roles/permission-history": [
+  "admin"
+ ],
+ "GET /api/v1/platform/sync-review": [
+  "admin"
+ ],
+ "GET /api/v1/platform/sync-review/{reviewId}": [
+  "admin"
+ ],
+ "GET /api/v1/platform/user-memberships": [
+  "admin"
+ ],
+ "GET /api/v1/platform/user-memberships/{subjectId}": [
+  "admin"
+ ],
+ "GET /api/v1/platform/user-memberships/{subjectId}/claims": [
+  "admin"
+ ],
+ "GET /api/v1/platform/user-memberships/{subjectId}/history": [
+  "admin"
+ ],
+ "GET /api/v1/platform/user-memberships/{subjectId}/login-roles": [
+  "admin"
+ ],
+ "GET /api/v1/platform/webhooks/deliveries": [
+  "admin"
+ ],
+ "GET /api/v1/platform/webhooks/deliveries/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/platform/webhooks/event-types": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician",
+  "patient",
+  "fhir_partner",
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/webhooks/subscriptions": [
+  "admin"
+ ],
+ "GET /api/v1/platform/webhooks/subscriptions/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/public-health/public-health-alerts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/public-health/public-health-alerts/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/deid-exports": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/deid-exports/{id}": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/licensing-agreements": [
+  "saas_admin",
+  "research_officer",
+  "admin"
+ ],
+ "GET /api/v1/research-ctms/licensing-agreements/{facilityId}": [
+  "saas_admin",
+  "research_officer",
+  "admin"
+ ],
+ "GET /api/v1/research-ctms/licensing-agreements/{facilityId}/ledger": [
+  "saas_admin",
+  "research_officer",
+  "admin"
+ ],
+ "GET /api/v1/research-ctms/pipelines": [
+  "saas_admin",
+  "research_officer",
+  "admin"
+ ],
+ "GET /api/v1/research-ctms/pipelines/{id}": [
+  "saas_admin",
+  "research_officer",
+  "admin"
+ ],
+ "GET /api/v1/research-ctms/scrubbing-logs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/cashier-shifts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/cashier-shifts/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/invoices": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/invoices/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/invoices/{id}/payments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/journal-entries": [
+  "saas_admin",
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/journal-entries/{id}": [
+  "saas_admin",
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/letters-of-guarantee": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/letters-of-guarantee/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/payer-conventions": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/payer-conventions/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/payments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/payments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/tariff-prices": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/tariff-prices/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/hiv-program-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/hiv-program-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/pregnancy-records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/pregnancy-records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/sync/pull": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/workforce/payslips": [
+  "admin"
+ ],
+ "GET /api/v1/workforce/payslips/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/workforce/staff-employees": [
+  "admin"
+ ],
+ "GET /api/v1/workforce/staff-employees/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/workforce/staff-shifts": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/workforce/staff-shifts/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/analytics-ai/ner-scrub-requests": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/lab-orders": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/lab-orders/{id}/cancel": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/lab-orders/{id}/results": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/lab-orders/{id}/specimen": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/diagnostics/radiology-studies": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/radiology-studies/{id}/complete": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/governance/audit-log-entries/verifications": [
+  "admin"
+ ],
+ "POST /api/v1/governance/change-requests": [
+  "admin"
+ ],
+ "POST /api/v1/governance/change-requests/{id}/transitions": [
+  "admin"
+ ],
+ "POST /api/v1/governance/forms": [
+  "admin"
+ ],
+ "POST /api/v1/governance/forms/{id}/submissions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/governance/forms/{id}/versions": [
+  "admin"
+ ],
+ "POST /api/v1/governance/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/governance/migrations/audit-entries": [
+  "admin"
+ ],
+ "POST /api/v1/governance/migrations/form-submissions": [
+  "admin"
+ ],
+ "POST /api/v1/governance/platform-audit-entries/verifications": [
+  "saas_admin"
+ ],
+ "POST /api/v1/governance/terminology-concepts": [
+  "admin"
+ ],
+ "POST /api/v1/governance/workflow-rules": [
+  "admin"
+ ],
+ "POST /api/v1/governance/workflow-rules/{id}/toggle": [
+  "admin"
+ ],
+ "POST /api/v1/hospital-operations/bookings": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/bookings/{id}/cancel": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/inventory-items": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/hospital-operations/resources": [
+  "admin"
+ ],
+ "POST /api/v1/inpatient-acute/admissions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/admissions/{id}/discharge": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/beds/{id}/clean": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/inpatient-acute/wards": [
+  "admin"
+ ],
+ "POST /api/v1/inpatient-acute/wards/{id}/beds": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/dispensations": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/medication-orders": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/prescriptions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/stock-lots": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/decision-support/alerts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/encounters": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/follow-ups/bulk": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/follow-ups/{id}/status": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/migrations/remote-consults": [
+  "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/preconsults": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/remote-consults": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/remote-consults/{id}/status": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/appointments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/insurance-policies": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/insurance-policies/{id}/verify": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/merge-requests": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/merge-requests/{id}/decision": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/patients": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/archive": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/messages": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/patient-engagement/migrations/chat-messages": [
+  "admin"
+ ],
+ "POST /api/v1/patient-engagement/notification-templates": [
+  "admin"
+ ],
+ "POST /api/v1/patient-engagement/notifications": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/platform/api-clients": [
+  "admin"
+ ],
+ "POST /api/v1/platform/api-clients/{id}/keys": [
+  "admin"
+ ],
+ "POST /api/v1/platform/api-clients/{id}/revoke": [
+  "admin"
+ ],
+ "POST /api/v1/platform/api-keys/{id}/revoke": [
+  "admin"
+ ],
+ "POST /api/v1/platform/api-keys/{id}/rotate": [
+  "admin"
+ ],
+ "POST /api/v1/platform/control-plane/impersonations/{id}/end": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/impersonations": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/identity/token-exchange": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician",
+  "patient",
+  "fhir_partner",
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/roles/assignments/grant": [
+  "admin"
+ ],
+ "POST /api/v1/platform/roles/assignments/revoke": [
+  "admin"
+ ],
+ "POST /api/v1/platform/sync-review/{reviewId}/resolution": [
+  "admin"
+ ],
+ "POST /api/v1/platform/user-memberships": [
+  "admin"
+ ],
+ "POST /api/v1/platform/user-memberships/{subjectId}/claims-publication": [
+  "admin"
+ ],
+ "POST /api/v1/platform/user-memberships/{subjectId}/reactivation": [
+  "admin"
+ ],
+ "POST /api/v1/platform/user-memberships/{subjectId}/suspension": [
+  "admin"
+ ],
+ "POST /api/v1/platform/webhooks/deliveries/{id}/redeliver": [
+  "admin"
+ ],
+ "POST /api/v1/platform/webhooks/subscriptions": [
+  "admin"
+ ],
+ "POST /api/v1/platform/webhooks/subscriptions/{id}/rotate-secret": [
+  "admin"
+ ],
+ "POST /api/v1/public-health/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/public-health/public-health-alerts": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/deid-exports": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/research-ctms/licensing-agreements": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/licensing-agreements/{facilityId}/signature": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/pipelines": [
+  "research_officer",
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/pipelines/{id}/retirement": [
+  "research_officer",
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/scrubbing-logs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/revenue-cycle/cashier-shifts": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/cashier-shifts/{id}/close": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/invoices": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/invoices/{id}/payments": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/journal-entries": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/letters-of-guarantee": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/migrations/cash": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/payer-conventions": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/tariff-migrations": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/tariff-prices": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/hiv-program-records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/pregnancy-records": [
+  "clinician"
+ ],
+ "POST /api/v1/sync/push": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/workforce/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/migrations/staff-shifts": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/payslips": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/payslips/{id}/approval": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/payslips/{id}/dipe-declaration": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/payslips/{id}/payment": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-employees": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-employees/{id}/offboard": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-shifts": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-shifts/{id}/absence": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-shifts/{id}/completion": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-shifts/{id}/start": [
+  "admin"
+ ],
+ "PUT /api/v1/analytics-ai/ai-decisions/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/hospital-operations/inventory-items/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/hospital-operations/resources/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/orders-medication/dispensations/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/orders-medication/medication-orders/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/orders-medication/prescriptions/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/patient-access/appointments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/patient-access/numbering/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/patient-access/patients/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
+  "admin"
+ ],
+ "PUT /api/v1/platform/control-plane/plans/{id}/price": [
+  "platform_admin"
+ ],
+ "PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
+  "platform_admin"
+ ],
+ "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [
+  "platform_admin"
+ ],
+ "PUT /api/v1/platform/roles/{roleKey}/permissions/{code}": [
+  "admin"
+ ],
+ "PUT /api/v1/platform/user-memberships/{subjectId}/facilities": [
+  "admin"
+ ],
+ "PUT /api/v1/platform/user-memberships/{subjectId}/login-roles": [
+  "admin"
+ ],
+ "PUT /api/v1/platform/webhooks/subscriptions/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/research-ctms/licensing-agreements/{facilityId}": [
+  "admin"
+ ],
+ "PUT /api/v1/research-ctms/pipelines/{id}": [
+  "research_officer",
+  "admin"
+ ],
+ "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/workforce/staff-employees/{id}": [
+  "admin"
+ ]
+}
