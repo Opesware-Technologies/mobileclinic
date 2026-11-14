@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class SpecialtiesSyncHandlers {
     private SpecialtiesSyncHandlers() {}
 
-    public static List<EntitySyncHandler> of(ProgramsService service, JsonMapper mapper) { return List.of(new PregnancyHandler(service, mapper), new HivHandler(service, mapper)); }
+    public static List<EntitySyncHandler> of(ProgramsService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { return List.of(new PregnancyHandler(service, mapper, flags), new HivHandler(service, mapper, flags)); }
 
     private static LocalDate date(String v, String what) {
         if (v == null || v.isBlank()) return null;
@@ -37,13 +37,15 @@ public final class SpecialtiesSyncHandlers {
     static final class PregnancyHandler implements EntitySyncHandler {
         private final ProgramsService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        PregnancyHandler(ProgramsService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        PregnancyHandler(ProgramsService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "pregnancy_record"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.specialties");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("clinical records cannot be deleted");
             PregnancyRequest in = SyncPayloads.parse(mapper, c.payloadJson(), PregnancyRequest.class);
             var status = SyncPayloads.vocab(in.status(), PregnancyStatus::fromDb, "status");
@@ -56,13 +58,15 @@ public final class SpecialtiesSyncHandlers {
     static final class HivHandler implements EntitySyncHandler {
         private final ProgramsService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        HivHandler(ProgramsService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        HivHandler(ProgramsService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "hiv_program_record"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.specialties");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("clinical records cannot be deleted");
             HivRequest in = SyncPayloads.parse(mapper, c.payloadJson(), HivRequest.class);
             var status = SyncPayloads.vocab(in.status(), HivStatus::fromDb, "status");
