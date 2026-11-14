@@ -2610,6 +2610,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/remote-consults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRemoteConsults
+         * @description Newest first. The clinician inbox is status=queued; no routing or priority ordering exists in the TypeScript app.
+         */
+        get: operations["listRemoteConsults"];
+        put?: never;
+        /** createRemoteConsult */
+        post: operations["createRemoteConsult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/remote-consults/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getRemoteConsult */
+        get: operations["getRemoteConsult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/remote-consults/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * updateRemoteConsultStatus
+         * @description Any status may follow any other; completed stamps completedAt; notes and duration replace the stored value only when supplied.
+         */
+        post: operations["updateRemoteConsultStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * escalateFollowUpToConsult
+         * @description Queues a video consult (urgent when the follow-up requires a visit, otherwise routine) and marks the follow-up contacted, in one transaction.
+         */
+        post: operations["escalateFollowUpToConsult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostics/migrations": {
         parameters: {
             query?: never;
@@ -5214,6 +5292,64 @@ export interface components {
         StaffShiftPage: {
             items: components["schemas"]["StaffShift"][];
             nextCursor?: string | null;
+        };
+        RemoteConsultRequest: {
+            patientId: string;
+            /** @description Defaults to the authenticated actor */
+            requestingClinician?: string | null;
+            consultantName?: string | null;
+            /** @enum {string} */
+            priority: "routine" | "urgent" | "emergency";
+            /** @enum {string|null} */
+            consultationType?: "video" | "audio" | null;
+            reason: string;
+            /** @description Supplied by the caller; the server invents no meeting host */
+            meetingUrl?: string | null;
+        };
+        RemoteConsult: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            patientName: string;
+            clinicNumber?: string | null;
+            requestingClinician: string;
+            consultantName?: string | null;
+            /** @enum {string} */
+            priority: "routine" | "urgent" | "emergency";
+            /** @enum {string} */
+            status: "queued" | "active" | "completed" | "canceled";
+            reason: string;
+            meetingUrl?: string | null;
+            /** @enum {string|null} */
+            consultationType?: "video" | "audio" | null;
+            durationMinutes?: number | null;
+            consultationNotes?: string | null;
+            /** @description Set when escalated from a follow-up */
+            followUpId?: string | null;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        RemoteConsultPage: {
+            items: components["schemas"]["RemoteConsult"][];
+            nextCursor?: string | null;
+        };
+        RemoteConsultStatusRequest: {
+            /** @enum {string} */
+            status: "queued" | "active" | "completed" | "canceled";
+            notes?: string | null;
+            durationMinutes?: number | null;
+        };
+        FollowUpEscalateRequest: {
+            consultantName: string;
+            meetingUrl?: string | null;
+        };
+        FollowUpEscalation: {
+            consult: components["schemas"]["RemoteConsult"];
+            followUp: components["schemas"]["FollowUp"];
         };
         DiagnosticsMigrationRequest: {
             /** @description Facility the exported browser data belongs to */
@@ -10515,6 +10651,148 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRemoteConsults: {
+        parameters: {
+            query?: {
+                status?: "queued" | "active" | "completed" | "canceled";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteConsultPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createRemoteConsult: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteConsultRequest"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteConsult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRemoteConsult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteConsult"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateRemoteConsultStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteConsultStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteConsult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    escalateFollowUpToConsult: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpEscalateRequest"];
+            };
+        };
+        responses: {
+            /** @description Escalated */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUpEscalation"];
+                };
+            };
+            400: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];

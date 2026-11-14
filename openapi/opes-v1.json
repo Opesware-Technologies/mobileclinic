@@ -9225,6 +9225,258 @@
         "summary": "markStaffShiftAbsent"
       }
     },
+    "/api/v1/outpatient-clinical/remote-consults": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listRemoteConsults",
+        "x-opes-product": "clinical-records",
+        "description": "Newest first. The clinician inbox is status=queued; no routing or priority ordering exists in the TypeScript app.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "active",
+                "completed",
+                "canceled"
+              ]
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteConsultPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRemoteConsults"
+      },
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "createRemoteConsult",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteConsultRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteConsult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createRemoteConsult"
+      }
+    },
+    "/api/v1/outpatient-clinical/remote-consults/{id}": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "getRemoteConsult",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteConsult"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRemoteConsult"
+      }
+    },
+    "/api/v1/outpatient-clinical/remote-consults/{id}/status": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "updateRemoteConsultStatus",
+        "x-opes-product": "clinical-records",
+        "description": "Any status may follow any other; completed stamps completedAt; notes and duration replace the stored value only when supplied.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteConsultStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteConsult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateRemoteConsultStatus"
+      }
+    },
+    "/api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "escalateFollowUpToConsult",
+        "x-opes-product": "clinical-records",
+        "description": "Queues a video consult (urgent when the follow-up requires a visit, otherwise routine) and marks the follow-up contacted, in one transaction.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpEscalateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Escalated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpEscalation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "escalateFollowUpToConsult"
+      }
+    },
     "/api/v1/diagnostics/migrations": {
       "post": {
         "tags": [
@@ -18481,6 +18733,263 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "RemoteConsultRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "priority",
+          "reason"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "requestingClinician": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Defaults to the authenticated actor"
+          },
+          "consultantName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "routine",
+              "urgent",
+              "emergency"
+            ]
+          },
+          "consultationType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "video",
+              "audio",
+              null
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meetingUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Supplied by the caller; the server invents no meeting host"
+          }
+        }
+      },
+      "RemoteConsult": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "patientName",
+          "requestingClinician",
+          "priority",
+          "status",
+          "reason",
+          "requestedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "clinicNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requestingClinician": {
+            "type": "string"
+          },
+          "consultantName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "routine",
+              "urgent",
+              "emergency"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "active",
+              "completed",
+              "canceled"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "meetingUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consultationType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "video",
+              "audio",
+              null
+            ]
+          },
+          "durationMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "consultationNotes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "followUpId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set when escalated from a follow-up"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RemoteConsultPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemoteConsult"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RemoteConsultStatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "active",
+              "completed",
+              "canceled"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      },
+      "FollowUpEscalateRequest": {
+        "type": "object",
+        "required": [
+          "consultantName"
+        ],
+        "properties": {
+          "consultantName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meetingUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FollowUpEscalation": {
+        "type": "object",
+        "required": [
+          "consult",
+          "followUp"
+        ],
+        "properties": {
+          "consult": {
+            "$ref": "#/components/schemas/RemoteConsult"
+          },
+          "followUp": {
+            "$ref": "#/components/schemas/FollowUp"
           }
         }
       },

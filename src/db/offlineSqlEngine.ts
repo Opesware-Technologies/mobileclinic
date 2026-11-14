@@ -5,6 +5,7 @@
  * Opes Health Systems
  */
 
+import { calculatePediatricDose as calculatePediatricDoseRule } from '../lib/pediatricDose.ts';
 import {
   Patient,
   PreconsultRecord,
@@ -3596,9 +3597,7 @@ class OfflineSqlEngine {
 
   // --- Clinical Decision Support ---
   public calculatePediatricDose(weightKg: number, mgPerKg: number, concentrationMgPerMl?: number): { mg: number, ml?: number } {
-    const mg = weightKg * mgPerKg;
-    const ml = concentrationMgPerMl ? mg / concentrationMgPerMl : undefined;
-    return { mg, ml };
+    return calculatePediatricDoseRule(weightKg, mgPerKg, concentrationMgPerMl);   // BR-009 arithmetic lives in src/lib/pediatricDose.ts (golden-tested, ported to Java)
   }
 
   // --- Public Health & Tele-Health ---
