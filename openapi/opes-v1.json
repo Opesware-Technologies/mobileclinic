@@ -727,338 +727,6 @@
         "summary": "updateDispensation"
       }
     },
-    "/api/v1/patient-engagement/messages": {
-      "get": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "operationId": "listMessages",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessagePage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listMessages"
-      },
-      "post": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "operationId": "createMessage",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Message"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createMessage"
-      }
-    },
-    "/api/v1/patient-engagement/messages/{id}": {
-      "get": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "operationId": "getMessage",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getMessage"
-      },
-      "put": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "operationId": "updateMessage",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Message"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateMessage"
-      }
-    },
-    "/api/v1/patient-engagement/sms-logs": {
-      "get": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "operationId": "listSmsLogs",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SmsLogPage"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listSmsLogs"
-      },
-      "post": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "operationId": "createSmsLog",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SmsLog"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SmsLog"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createSmsLog"
-      }
-    },
-    "/api/v1/patient-engagement/sms-logs/{id}": {
-      "get": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "operationId": "getSmsLog",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SmsLog"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getSmsLog"
-      },
-      "put": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "operationId": "updateSmsLog",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record version (optimistic concurrency)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SmsLog"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SmsLog"
-                }
-              }
-            }
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "updateSmsLog"
-      }
-    },
     "/api/v1/hospital-operations/resources": {
       "get": {
         "tags": [
@@ -6481,6 +6149,385 @@
         "summary": "getPublicHealthAlert"
       }
     },
+    "/api/v1/patient-engagement/messages": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "listChatMessages",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "general"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page (newest first)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessagePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listChatMessages"
+      },
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "sendChatMessage",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin or clinician. Messages are never edited or deleted.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "sendChatMessage"
+      }
+    },
+    "/api/v1/patient-engagement/notification-templates": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "listNotificationTemplates",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Appointments",
+                "Before & after care",
+                "Results & medicines",
+                "Prevention",
+                "Billing",
+                "Feedback",
+                "Account & security",
+                "Staff-facing"
+              ]
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationTemplatePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNotificationTemplates"
+      },
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "registerNotificationTemplate",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin only. The template code is unique per tenant.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationTemplateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "registerNotificationTemplate"
+      }
+    },
+    "/api/v1/patient-engagement/notification-templates/{id}": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getNotificationTemplate",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNotificationTemplate"
+      }
+    },
+    "/api/v1/patient-engagement/notifications": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "listNotifications",
+        "x-opes-product": "patient-messaging",
+        "description": "Dispatch log. Admin only.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "sent",
+                "delivered",
+                "failed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationLogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNotifications"
+      },
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "dispatchNotification",
+        "x-opes-product": "patient-messaging",
+        "description": "Renders the template for the patient (bilingual, patient language) and QUEUES it. The template must be active and support the channel.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationDispatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationLog"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dispatchNotification"
+      }
+    },
+    "/api/v1/patient-engagement/notifications/{id}": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getNotification",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationLog"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNotification"
+      }
+    },
     "/api/v1/governance/forms": {
       "get": {
         "tags": [
@@ -7777,126 +7824,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Dispensation"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "Message": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "MessagePage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Message"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "SmsLog": {
-        "type": "object",
-        "required": [
-          "id",
-          "tenantId",
-          "version"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "tenantId": {
-            "type": "string"
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "null for organisation-wide records"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Placeholder: module PR defines the typed fields."
-          }
-        }
-      },
-      "SmsLogPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SmsLog"
             }
           },
           "nextCursor": {
@@ -12962,6 +12889,411 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PublicHealthAlert"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ChatMessageRequest": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Omit for a tenant-wide channel"
+          },
+          "channelId": {
+            "type": "string",
+            "default": "general"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "senderName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ChatMessage": {
+        "type": "object",
+        "required": [
+          "id",
+          "channelId",
+          "senderId",
+          "senderName",
+          "text",
+          "timestamp"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channelId": {
+            "type": "string"
+          },
+          "senderId": {
+            "type": "string",
+            "description": "The authenticated actor"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChatMessagePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "NotificationTemplateRequest": {
+        "type": "object",
+        "required": [
+          "templateCode",
+          "category",
+          "nameEn",
+          "nameFr",
+          "channels",
+          "subjectEn",
+          "subjectFr",
+          "bodyEn",
+          "bodyFr"
+        ],
+        "properties": {
+          "templateCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Appointments",
+              "Before & after care",
+              "Results & medicines",
+              "Prevention",
+              "Billing",
+              "Feedback",
+              "Account & security",
+              "Staff-facing"
+            ]
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sms",
+                "whatsapp",
+                "email",
+                "push",
+                "voice_ivr"
+              ]
+            },
+            "minItems": 1
+          },
+          "subjectEn": {
+            "type": "string"
+          },
+          "subjectFr": {
+            "type": "string"
+          },
+          "bodyEn": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Placeholders: {{patientName}}, {{facilityName}}, {{date}}"
+          },
+          "bodyFr": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isVerifiedBilingual": {
+            "type": "boolean",
+            "default": false
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "NotificationTemplate": {
+        "type": "object",
+        "required": [
+          "id",
+          "templateCode",
+          "category",
+          "channels",
+          "bodyEn",
+          "bodyFr",
+          "isActive",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "templateCode": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Appointments",
+              "Before & after care",
+              "Results & medicines",
+              "Prevention",
+              "Billing",
+              "Feedback",
+              "Account & security",
+              "Staff-facing"
+            ]
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sms",
+                "whatsapp",
+                "email",
+                "push",
+                "voice_ivr"
+              ]
+            }
+          },
+          "subjectEn": {
+            "type": "string"
+          },
+          "subjectFr": {
+            "type": "string"
+          },
+          "bodyEn": {
+            "type": "string"
+          },
+          "bodyFr": {
+            "type": "string"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isVerifiedBilingual": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NotificationTemplatePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationTemplate"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "NotificationDispatchRequest": {
+        "type": "object",
+        "required": [
+          "templateId",
+          "patientId",
+          "channel",
+          "facilityName"
+        ],
+        "properties": {
+          "templateId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "whatsapp",
+              "email",
+              "push",
+              "voice_ivr"
+            ]
+          },
+          "overrideLanguage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "en",
+              "fr"
+            ],
+            "description": "Defaults to the patient's preferred language: English for en and pidgin, French otherwise"
+          },
+          "facilityName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Facility profile is not converted yet, so the caller supplies it"
+          }
+        }
+      },
+      "NotificationLog": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "message",
+          "type",
+          "channel",
+          "status",
+          "timestamp"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "appointment_reminder",
+              "lab_ready",
+              "medication_alert"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "whatsapp",
+              "email",
+              "push",
+              "voice_ivr"
+            ]
+          },
+          "templateCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "sent",
+              "delivered",
+              "failed"
+            ],
+            "description": "A dispatch is queued; nothing is sent until a messaging provider adapter exists (TypeScript logged every dispatch as delivered)"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NotificationLogPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationLog"
             }
           },
           "nextCursor": {

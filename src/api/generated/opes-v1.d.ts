@@ -148,78 +148,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patient-engagement/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listMessages */
-        get: operations["listMessages"];
-        put?: never;
-        /** createMessage */
-        post: operations["createMessage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-engagement/messages/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getMessage */
-        get: operations["getMessage"];
-        /** updateMessage */
-        put: operations["updateMessage"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-engagement/sms-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listSmsLogs */
-        get: operations["listSmsLogs"];
-        put?: never;
-        /** createSmsLog */
-        post: operations["createSmsLog"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-engagement/sms-logs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getSmsLog */
-        get: operations["getSmsLog"];
-        /** updateSmsLog */
-        put: operations["updateSmsLog"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/hospital-operations/resources": {
         parameters: {
             query?: never;
@@ -1743,6 +1671,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-engagement/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listChatMessages */
+        get: operations["listChatMessages"];
+        put?: never;
+        /**
+         * sendChatMessage
+         * @description Admin or clinician. Messages are never edited or deleted.
+         */
+        post: operations["sendChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/notification-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listNotificationTemplates */
+        get: operations["listNotificationTemplates"];
+        put?: never;
+        /**
+         * registerNotificationTemplate
+         * @description Admin only. The template code is unique per tenant.
+         */
+        post: operations["registerNotificationTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/notification-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getNotificationTemplate */
+        get: operations["getNotificationTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNotifications
+         * @description Dispatch log. Admin only.
+         */
+        get: operations["listNotifications"];
+        put?: never;
+        /**
+         * dispatchNotification
+         * @description Renders the template for the patient (bilingual, patient language) and QUEUES it. The template must be active and support the channel.
+         */
+        post: operations["dispatchNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/notifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getNotification */
+        get: operations["getNotification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/forms": {
         parameters: {
             query?: never;
@@ -2127,46 +2155,6 @@ export interface components {
         };
         DispensationPage: {
             items: components["schemas"]["Dispensation"][];
-            nextCursor?: string | null;
-        };
-        Message: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        MessagePage: {
-            items: components["schemas"]["Message"][];
-            nextCursor?: string | null;
-        };
-        SmsLog: {
-            id: string;
-            tenantId: string;
-            /** @description null for organisation-wide records */
-            facilityId?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            /** @description Placeholder: module PR defines the typed fields. */
-            data?: {
-                [key: string]: unknown;
-            };
-        };
-        SmsLogPage: {
-            items: components["schemas"]["SmsLog"][];
             nextCursor?: string | null;
         };
         Resource: {
@@ -3562,6 +3550,105 @@ export interface components {
             items: components["schemas"]["PublicHealthAlert"][];
             nextCursor?: string | null;
         };
+        ChatMessageRequest: {
+            /** @description Omit for a tenant-wide channel */
+            facilityId?: string | null;
+            /** @default general */
+            channelId: string;
+            text: string;
+            senderName?: string | null;
+        };
+        ChatMessage: {
+            id: string;
+            facilityId?: string | null;
+            channelId: string;
+            /** @description The authenticated actor */
+            senderId: string;
+            senderName: string;
+            text: string;
+            /** Format: date-time */
+            timestamp: string;
+        };
+        ChatMessagePage: {
+            items: components["schemas"]["ChatMessage"][];
+            nextCursor?: string | null;
+        };
+        NotificationTemplateRequest: {
+            templateCode: string;
+            /** @enum {string} */
+            category: "Appointments" | "Before & after care" | "Results & medicines" | "Prevention" | "Billing" | "Feedback" | "Account & security" | "Staff-facing";
+            nameEn: string;
+            nameFr: string;
+            channels: ("sms" | "whatsapp" | "email" | "push" | "voice_ivr")[];
+            subjectEn: string;
+            subjectFr: string;
+            /** @description Placeholders: {{patientName}}, {{facilityName}}, {{date}} */
+            bodyEn: string;
+            bodyFr: string;
+            variables?: string[];
+            /** @default false */
+            isVerifiedBilingual: boolean;
+            /** @default true */
+            isActive: boolean;
+        };
+        NotificationTemplate: {
+            id: string;
+            templateCode: string;
+            /** @enum {string} */
+            category: "Appointments" | "Before & after care" | "Results & medicines" | "Prevention" | "Billing" | "Feedback" | "Account & security" | "Staff-facing";
+            nameEn?: string;
+            nameFr?: string;
+            channels: ("sms" | "whatsapp" | "email" | "push" | "voice_ivr")[];
+            subjectEn?: string;
+            subjectFr?: string;
+            bodyEn: string;
+            bodyFr: string;
+            variables?: string[];
+            isVerifiedBilingual?: boolean;
+            isActive: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        NotificationTemplatePage: {
+            items: components["schemas"]["NotificationTemplate"][];
+            nextCursor?: string | null;
+        };
+        NotificationDispatchRequest: {
+            templateId: string;
+            patientId: string;
+            /** @enum {string} */
+            channel: "sms" | "whatsapp" | "email" | "push" | "voice_ivr";
+            /**
+             * @description Defaults to the patient's preferred language: English for en and pidgin, French otherwise
+             * @enum {string|null}
+             */
+            overrideLanguage?: "en" | "fr" | null;
+            /** @description Facility profile is not converted yet, so the caller supplies it */
+            facilityName: string;
+        };
+        NotificationLog: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            phone?: string;
+            message: string;
+            /** @enum {string} */
+            type: "appointment_reminder" | "lab_ready" | "medication_alert";
+            /** @enum {string} */
+            channel: "sms" | "whatsapp" | "email" | "push" | "voice_ivr";
+            templateCode?: string | null;
+            /**
+             * @description A dispatch is queued; nothing is sent until a messaging provider adapter exists (TypeScript logged every dispatch as delivered)
+             * @enum {string}
+             */
+            status: "queued" | "sent" | "delivered" | "failed";
+            /** Format: date-time */
+            timestamp: string;
+        };
+        NotificationLogPage: {
+            items: components["schemas"]["NotificationLog"][];
+            nextCursor?: string | null;
+        };
         FormField: {
             id?: string | null;
             key: string;
@@ -4236,222 +4323,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dispensation"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listMessages: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessagePage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createMessage: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Message"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Message"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getMessage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Message"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateMessage: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Message"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Message"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSmsLogs: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SmsLogPage"];
-                };
-            };
-            default: components["responses"]["Problem"];
-        };
-    };
-    createSmsLog: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SmsLog"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SmsLog"];
-                };
-            };
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getSmsLog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SmsLog"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateSmsLog: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Record version (optimistic concurrency) */
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SmsLog"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SmsLog"];
                 };
             };
             409: components["responses"]["Problem"];
@@ -7694,6 +7565,223 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicHealthAlert"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listChatMessages: {
+        parameters: {
+            query?: {
+                channelId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page (newest first) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessagePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    sendChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNotificationTemplates: {
+        parameters: {
+            query?: {
+                category?: "Appointments" | "Before & after care" | "Results & medicines" | "Prevention" | "Billing" | "Feedback" | "Account & security" | "Staff-facing";
+                active?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationTemplatePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerNotificationTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationTemplate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNotificationTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationTemplate"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "queued" | "sent" | "delivered" | "failed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationLogPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dispatchNotification: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationDispatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationLog"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationLog"];
                 };
             };
             404: components["responses"]["Problem"];
