@@ -431,3 +431,25 @@ Reverse: leave `api.webhooks` and `opes.jobs.webhooks.enabled` off; V1750 object
 - All listed in `docs/API_PRODUCT_OWNER_INPUTS.md`: webhook roles, retry numbers, secret key custody and rotation overlap, worker tenant directory, egress restriction, delivery-log retention, SDK publishing, developer-docs languages, sandbox lifecycle.
 
 - **D150** (7A) AuditLogModule in API mode shows the server's hash-chained audit log and uses server chain verification only. TypeScript defect: the offline verifier labels an FNV-1a fold as `SHA256-CHAIN` and reports `logs.length + 1` entries; API mode reports the server's real count/integrity and never computes or logs a local hash. Actor shown as server actorId (no display name is invented).
+## D120 Pass 6A scope: remaining offline sync handlers (2026-11-14, Pass 6A)
+On main, lab_order, radiology_study, nursing_note and resource_booking already had handlers (4C, D59). Pass 6A adds `admission` (inpatient_acute), `invoice` and `payment` (revenue_cycle) and `stock_receipt` (orders_medication), closing the P0 "sync handlers for every typed module" item for these five modules. Same SPI, same rules: the module service is rebuilt with `CallerTransaction` and joins the sync batch transaction; payloads use the REST wire format; the sync `recordId` is the service idempotency key (`sync:<entity>:<recordId>`), so a retry under a new opId never creates a second row; server-owned ids, numbers, actors, timestamps, statuses and money are ignored or recomputed; one bad change never aborts the batch.
+
+## D121 Module flag enforced on sync (2026-11-14, Pass 6A)
+The four new handlers check the per-tenant flag of their module (`api.inpatient_acute`, `api.revenue_cycle`, `api.orders_medication`; absence of a row = OFF) through `platform.application.SyncModuleGate` and REJECT with "module API not enabled for this tenant", mirroring the REST 404 gate. The flag lookup uses `JdbcTenantFeatureFlags` over `CallerTransaction` (same transaction, same RLS tenant). The 4C handlers (lab, radiology, nursing note, booking) do NOT check the flag yet: changing them alters existing behaviour and is left to the coordinator (open item, not done here).
+
+## D122 Admission sync (2026-11-14, Pass 6A; CLINICAL-RISK low, workflow only)
+`admission`: CREATE-ONLY through `InpatientService.admit`; DELETE refused ("clinical records cannot be deleted"). The bed is locked and assigned by the server: a second offline device admitting another patient into an occupied bed is REJECTED with the reason (the server is the arbiter of occupancy, D73). Discharge, bed cleaning and ward/bed configuration are NOT offline operations (they depend on current server state) and stay REST-only; beds therefore have no sync entity of their own.
+
+## D123 Invoice sync and client money (2026-11-14, Pass 6A)
+`invoice`: CREATE-ONLY through `BillingService.createInvoice`; subtotal, total, balance and status are computed by the server (`Billing.Invoice.create`). Optional client figures `subtotal` / `totalAmount` / `balanceDue` are compared with the server computation and a mismatch is REJECTED with the server figure (the offline screen showed the cashier a wrong amount; silently correcting it would hide that). A forged initial status other than draft/unpaid is rejected by the domain. Line unit prices are still entered by the user, exactly as in REST (no tariff lookup is invented; tariff-driven pricing is an owner decision, see open items).
+
+## D124 Financial and stock-ledger entities never auto-merge (2026-11-14, Pass 6A)
+`SyncService.DEFAULT_REVIEW_ENTITIES` now also lists `invoice`, `payment` and `stock_receipt`: any version mismatch (including a re-send of an already-applied record under a new opId) creates a `pending` row in `platform.sync_review_queue` and writes nothing, instead of a CONFLICT the client might "resolve" by itself. Owners may still choose a per-entity policy (SYNC_PROTOCOL item 7).
+
+## D125 Payment sync (2026-11-14, Pass 6A)
+`payment`: CREATE-ONLY through `BillingService.recordPayment` (invoice row locked; amount > balance, a non-positive amount, a non-cash payment without reference, a reused reference, or a paid/void invoice are REJECTED by the existing rules). The amount is the only client figure used; the invoice balance and status are recomputed; payment number, actor, time and cashier shift are server-owned. DELETE refused (reversal is a separate, not-yet-ported operation).
+
+## D126 Stock receipt sync (2026-11-14, Pass 6A)
+`stock_receipt` is the only offline stock event: dispensing already deducts stock via the encounter outbox (DispenseConsumer) and adjustments/write-offs are not offline operations. CREATE-ONLY through `StockService.receive`; the lot's facility is the change's (ABAC-checked) facility, a payload naming another facility is REJECTED; on-hand, lot id and ledger rows are server-owned; DELETE refused (append-only ledger).
+
+## D127 Reserved (Pass 6A); D128-D129 unused.

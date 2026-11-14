@@ -46,4 +46,12 @@ public class InpatientConfig {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
         return com.opeshealth.inpatient_acute.infrastructure.sync.InpatientSyncHandlers.of(new InpatientService(joined, repo, dir, events, idem, clock), mapper).get(0);
     }
+
+    /** Admission sync handler (D122), joined to the sync batch's transaction; gated by api.inpatient_acute. */
+    @Bean
+    com.opeshealth.platform.application.EntitySyncHandler admissionSyncHandler(InpatientRepository repo, @Qualifier("inpatientPatientDirectory") PatientDirectory dir, InpatientEvents events, IdempotencyKeys idem, Clock clock,
+                                                                               tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return com.opeshealth.inpatient_acute.infrastructure.sync.InpatientSyncHandlers.admission(new InpatientService(joined, repo, dir, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
+    }
 }
