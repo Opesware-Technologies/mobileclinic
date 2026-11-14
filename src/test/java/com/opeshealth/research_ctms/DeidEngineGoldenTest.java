@@ -202,6 +202,13 @@ class DeidEngineGoldenTest {
     }
 
     @Test
+    void aSystemUuidWithLongDigitRunsIsNotMistakenForAnIdentifier() {
+        // regression: the pipeline id (a random UUID) sat in every record and occasionally matched the phone pattern, failing a job at random
+        var recs = List.<Map<String, Object>>of(new LinkedHashMap<>(Map.of("pipelineId", "12345678-1234-1234-1234-000670123456")), new LinkedHashMap<>(Map.of("pipelineId", "12345678-1234-1234-1234-000233456789")));
+        assertThat(ExportJobs.residualPhiHits(recs, java.util.Set.of())).isZero();
+    }
+
+    @Test
     void aCatastrophicCustomRegexIsStoppedByTheBudget() {
         var rule = new CustomRule("r", "evil", "", RuleType.REGEX, "a*?b", "x", Scope.ALL, true, true);      // quadratic scanning: every start position reads to the end
         assertThatThrownBy(() -> DeidEngine.applyCustomStringRules("a".repeat(4000), List.of(rule), Scope.FREE_TEXT)).isInstanceOf(DeidEngine.RuleBudgetExceededException.class);

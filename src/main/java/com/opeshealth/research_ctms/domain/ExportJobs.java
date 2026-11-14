@@ -128,6 +128,8 @@ public final class ExportJobs {
     private static final Pattern DATE = Pattern.compile("\\b\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}\\b|\\b\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}\\b");
     /** A pseudonym token is {@code PREFIX-HEX64}; its digits must not be mistaken for a phone number. */
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9-]+-[0-9A-F]{64}");
+    /** The pipeline id carried in every record is a system-generated UUID; its digit runs must not be mistaken for a phone number or date (a random false positive failed jobs intermittently). */
+    private static final Pattern UUID = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
     /**
      * Counts identifier hits in every string of the records: e-mail, phone, national id and exact-date patterns, and any of the direct identifiers of the source patients (the needles). Pseudonym tokens are skipped. A
@@ -143,7 +145,7 @@ public final class ExportJobs {
 
     private static void walk(Object v, Set<String> lowerNeedles, long[] hits) {
         if (v instanceof String s) {
-            if (TOKEN.matcher(s).matches()) return;
+            if (TOKEN.matcher(s).matches() || UUID.matcher(s).matches()) return;
             for (Pattern p : List.of(EMAIL, PHONE, NATIONAL_ID, DATE)) { var m = p.matcher(s); while (m.find()) hits[0]++; }
             String ls = s.toLowerCase(Locale.ROOT);
             for (String n : lowerNeedles) if (ls.contains(n)) hits[0]++;
