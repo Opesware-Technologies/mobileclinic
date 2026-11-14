@@ -1,3 +1,4 @@
+7F-2: tenant flags panel (read/set/clear one flag with confirmation, audited) (D273-D274).
 7E-3: accessibility + French labels on the new admin screens (D263).
 7E-2: global signed-out / access-refused banner for API 401/403 (D262).
 7E-1: go-live dashboard with generated launch blockers + freshness test (D260-D261).

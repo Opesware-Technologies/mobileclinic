@@ -655,3 +655,5 @@ PR #82 had merged: docs/LAUNCH_BLOCKERS.md (I6, O8) and docs/GO_LIVE_RUNBOOK.md 
 
 ### D231 - Claim mapping for Firebase tokens
 `FirebaseJwtConverter` builds the TenantContext only from the server-set custom claims `tenant_id`, `allowed_facility_ids` and `roles`; no `tenant_id` means no context (403); unknown roles dropped; `realm_access` ignored; MFA only with `firebase.sign_in_second_factor` and a staff role. Provisioning of the claims (Admin SDK) is NOT implemented (needs live credentials): launch blocker I1 stays open until the owner decides and provisions. Threat model: docs/IDENTITY_THREAT_MODEL.md.
+- **D273** (7F) Tenant flags are changed one at a time, only after an inline confirmation naming tenant, module and effect; there is no bulk toggle. The panel shows exactly what the server returns (old -> new, replay) and states that it is recorded in the platform audit chain; it never edits local state on failure.
+- **D274** (7F) Flag states are shown as ON / OFF (set) / OFF (default) so an explicit OFF is distinguishable from 'never set'; 'Clear' is offered only for explicit rows.
