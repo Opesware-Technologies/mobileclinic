@@ -2728,6 +2728,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/api-clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listApiClients
+         * @description Tenant admin only (own tenant).
+         */
+        get: operations["listApiClients"];
+        put?: never;
+        /**
+         * createApiClient
+         * @description Tenant admin only. A facility-limited admin can only list its own facilities.
+         */
+        post: operations["createApiClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/api-clients/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeApiClient
+         * @description Revokes the client and every key it has; idempotent.
+         */
+        post: operations["revokeApiClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/api-clients/{id}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listApiKeys
+         * @description Never returns a secret.
+         */
+        get: operations["listApiKeys"];
+        put?: never;
+        /**
+         * issueApiKey
+         * @description The full key is in this response only (shown once).
+         */
+        post: operations["issueApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/api-keys/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeApiKey
+         * @description Immediate and final; idempotent.
+         */
+        post: operations["revokeApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/api-keys/{id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rotateApiKey
+         * @description Issues a successor with the same scopes; the old key stops working after overlapDays (never extended).
+         */
+        post: operations["rotateApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/api-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getApiUsage
+         * @description The caller's own tenant, aggregated per day, key and product (UTC days, at most 92 days). Counts only: no payloads or personal data.
+         */
+        get: operations["getApiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -5385,6 +5513,97 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiClientRequest: {
+            /** @description Unique among active clients (case-insensitive) */
+            name: string;
+            facilityIds?: string[];
+            /** @description Overrides the per-key default limit of this client's keys */
+            rateLimitPerMinute?: number | null;
+        };
+        /** @description facilityIds empty = whole tenant (facility scope is optional). */
+        ApiClient: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "active" | "revoked";
+            facilityIds: string[];
+            rateLimitPerMinute?: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            revokedAt?: string | null;
+        };
+        ApiClientPage: {
+            items: components["schemas"]["ApiClient"][];
+            nextCursor?: string | null;
+        };
+        ApiKeyScope: {
+            /**
+             * @description An x-opes-product value
+             * @enum {string}
+             */
+            product: "analytics-ai" | "billing-claims" | "billing-payments" | "clinical-records" | "e-prescribing-pharmacy" | "hr-payroll" | "inpatient-ward-management" | "lab-imaging-results" | "patient-health-id" | "patient-messaging" | "platform-governance" | "public-health-surveillance" | "resource-scheduling" | "specialty-programs";
+            /**
+             * @description read = GET/HEAD; write = every method (includes read)
+             * @enum {string}
+             */
+            access: "read" | "write";
+        };
+        ApiKeyRequest: {
+            scopes: components["schemas"]["ApiKeyScope"][];
+            /** @description Placeholder default 90, maximum 365 (owner input) */
+            ttlDays?: number | null;
+        };
+        ApiKeyRotateRequest: {
+            /** @description The old key keeps working this long (placeholder default 7, max 30) */
+            overlapDays?: number | null;
+            ttlDays?: number | null;
+        };
+        ApiKeyView: {
+            id: string;
+            clientId: string;
+            /** @description Public lookup handle; not secret */
+            prefix: string;
+            scopes: components["schemas"]["ApiKeyScope"][];
+            /** @enum {string} */
+            status: "active" | "expired" | "revoked";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            revokedAt?: string | null;
+            rotatedTo?: string | null;
+        };
+        ApiKeyPage: {
+            items: components["schemas"]["ApiKeyView"][];
+            nextCursor?: string | null;
+        };
+        ApiKeyIssued: {
+            key: components["schemas"]["ApiKeyView"];
+            /** @description The full key (opk_<prefix>_<secret>), returned ONLY in this response. Only its SHA-256 is stored. Send as 'Authorization: ApiKey <key>'. */
+            apiKey: string;
+        };
+        ApiUsageRow: {
+            /** Format: date */
+            day: string;
+            keyId: string;
+            /** @description '-' when the path belongs to no product */
+            productId: string;
+            /** Format: int64 */
+            calls: number;
+            /**
+             * Format: int64
+             * @description Responses with status >= 400, excluding rate-limited
+             */
+            errors: number;
+            /** Format: int64 */
+            rateLimited: number;
+        };
+        ApiUsagePage: {
+            items: components["schemas"]["ApiUsageRow"][];
+            nextCursor?: string | null;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -5417,6 +5636,16 @@ export interface components {
         /** @description RFC 9457 problem details */
         Problem: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Rate limit exceeded (API key path); RFC 9457 problem details with a Retry-After header (seconds) */
+        RateLimited: {
+            headers: {
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -10847,6 +11076,234 @@ export interface operations {
                 };
             };
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listApiClients: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiClientPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createApiClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiClientRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiClient"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeApiClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiClient"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listApiKeys: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    issueApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Issued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyIssued"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyView"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rotateApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyRotateRequest"];
+            };
+        };
+        responses: {
+            /** @description Rotated */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyIssued"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getApiUsage: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                product?: "analytics-ai" | "billing-claims" | "billing-payments" | "clinical-records" | "e-prescribing-pharmacy" | "hr-payroll" | "inpatient-ward-management" | "lab-imaging-results" | "patient-health-id" | "patient-messaging" | "platform-governance" | "public-health-surveillance" | "resource-scheduling" | "specialty-programs";
+                keyId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiUsagePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

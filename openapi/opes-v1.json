@@ -13,6 +13,9 @@
   "security": [
     {
       "bearerAuth": []
+    },
+    {
+      "apiKeyAuth": []
     }
   ],
   "tags": [
@@ -8928,7 +8931,7 @@
           "workforce"
         ],
         "operationId": "listStaffShifts",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin or clinician. Ordered by start time, newest first. from/to select shifts overlapping the window.",
         "parameters": [
           {
@@ -8999,7 +9002,7 @@
           "workforce"
         ],
         "operationId": "scheduleStaffShift",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only (placeholder). Created as scheduled. 409 when the person already has a non-absent shift overlapping the period (TypeScript allowed it).",
         "parameters": [
           {
@@ -9049,7 +9052,7 @@
           "workforce"
         ],
         "operationId": "getStaffShift",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "parameters": [
           {
             "name": "id",
@@ -9087,7 +9090,7 @@
           "workforce"
         ],
         "operationId": "startStaffShift",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only. scheduled -> active.",
         "parameters": [
           {
@@ -9135,7 +9138,7 @@
           "workforce"
         ],
         "operationId": "completeStaffShift",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only. active -> completed.",
         "parameters": [
           {
@@ -9183,7 +9186,7 @@
           "workforce"
         ],
         "operationId": "markStaffShiftAbsent",
-        "x-opes-product": "workforce-roster",
+        "x-opes-product": "hr-payroll",
         "description": "Admin only. scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.",
         "parameters": [
           {
@@ -9483,7 +9486,7 @@
           "diagnostics"
         ],
         "operationId": "runDiagnosticsMigration",
-        "x-opes-product": "laboratory-radiology",
+        "x-opes-product": "lab-imaging-results",
         "description": "Admin only; flag api.diagnostics. Idempotent (existing ids skipped, never overwritten). Legacy accession and study numbers, status and timestamps are kept; a completed order must carry results, completion time and verifier or it is rejected; the numbering counters are raised past the imported numbers. CLINICAL-RISK: a completed legacy radiology study has no completion time, so completedAt = orderedAt is used and reported as a warning.",
         "requestBody": {
           "required": true,
@@ -9522,7 +9525,7 @@
           "inpatient_acute"
         ],
         "operationId": "runInpatientMigration",
-        "x-opes-product": "inpatient-care",
+        "x-opes-product": "inpatient-ward-management",
         "description": "Admin only; flag api.inpatient_acute. Idempotent. Bed occupancy is validated across records: an occupied bed must point at an imported or existing admitted admission naming that bed and ward, otherwise the bed is rejected; a second active admission for one bed is rejected. Wards, beds, admissions and nursing notes keep their ids and timestamps; patients resolve through patient_access only.",
         "requestBody": {
           "required": true,
@@ -9553,6 +9556,473 @@
           }
         },
         "summary": "runInpatientMigration"
+      }
+    },
+    "/api/v1/platform/api-clients": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listApiClients",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (own tenant).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiClientPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listApiClients"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "createApiClient",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only. A facility-limited admin can only list its own facilities.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiClientRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiClient"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createApiClient"
+      }
+    },
+    "/api/v1/platform/api-clients/{id}/revoke": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "revokeApiClient",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Revokes the client and every key it has; idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiClient"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeApiClient"
+      }
+    },
+    "/api/v1/platform/api-clients/{id}/keys": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listApiKeys",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Never returns a secret.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listApiKeys"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "issueApiKey",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The full key is in this response only (shown once).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyIssued"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issueApiKey"
+      }
+    },
+    "/api/v1/platform/api-keys/{id}/revoke": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "revokeApiKey",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Immediate and final; idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyView"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeApiKey"
+      }
+    },
+    "/api/v1/platform/api-keys/{id}/rotate": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "rotateApiKey",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Issues a successor with the same scopes; the old key stops working after overlapDays (never extended).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyRotateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Rotated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyIssued"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rotateApiKey"
+      }
+    },
+    "/api/v1/platform/api-usage": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getApiUsage",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The caller's own tenant, aggregated per day, key and product (UTC days, at most 92 days). Counts only: no payloads or personal data.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "product",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "analytics-ai",
+                "billing-claims",
+                "billing-payments",
+                "clinical-records",
+                "e-prescribing-pharmacy",
+                "hr-payroll",
+                "inpatient-ward-management",
+                "lab-imaging-results",
+                "patient-health-id",
+                "patient-messaging",
+                "platform-governance",
+                "public-health-surveillance",
+                "resource-scheduling",
+                "specialty-programs"
+              ]
+            }
+          },
+          {
+            "name": "keyId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiUsagePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getApiUsage"
       }
     },
     "/api/v1/sync/push": {
@@ -9639,6 +10109,11 @@
         ],
         "operationId": "getApiFlags",
         "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "description": "Read-only; the tenant comes from the verified token. A module whose flag is off answers 404 on its own endpoints.",
         "responses": {
           "200": {
@@ -9664,6 +10139,11 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      },
+      "apiKeyAuth": {
+        "type": "http",
+        "scheme": "ApiKey",
+        "description": "Partner API key, 'Authorization: ApiKey opk_...'. Only when the platform flag opes.api-keys.enabled and the tenant flag api.keys are on; scoped per x-opes-product (read/write); 401 invalid key, 403 missing scope, 429 rate limited with Retry-After."
       }
     },
     "parameters": {
@@ -9706,6 +10186,23 @@
     "responses": {
       "Problem": {
         "description": "RFC 9457 problem details",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetail"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Rate limit exceeded (API key path); RFC 9457 problem details with a Retry-After header (seconds)",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -19082,6 +19579,336 @@
                 "maxItems": 10000
               }
             }
+          }
+        }
+      },
+      "ApiClientRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Unique among active clients (case-insensitive)"
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rateLimitPerMinute": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Overrides the per-key default limit of this client's keys"
+          }
+        }
+      },
+      "ApiClient": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "facilityIds",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rateLimitPerMinute": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "facilityIds empty = whole tenant (facility scope is optional)."
+      },
+      "ApiClientPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiClient"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ApiKeyScope": {
+        "type": "object",
+        "required": [
+          "product",
+          "access"
+        ],
+        "properties": {
+          "product": {
+            "type": "string",
+            "enum": [
+              "analytics-ai",
+              "billing-claims",
+              "billing-payments",
+              "clinical-records",
+              "e-prescribing-pharmacy",
+              "hr-payroll",
+              "inpatient-ward-management",
+              "lab-imaging-results",
+              "patient-health-id",
+              "patient-messaging",
+              "platform-governance",
+              "public-health-surveillance",
+              "resource-scheduling",
+              "specialty-programs"
+            ],
+            "description": "An x-opes-product value"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "description": "read = GET/HEAD; write = every method (includes read)"
+          }
+        }
+      },
+      "ApiKeyRequest": {
+        "type": "object",
+        "required": [
+          "scopes"
+        ],
+        "properties": {
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyScope"
+            }
+          },
+          "ttlDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Placeholder default 90, maximum 365 (owner input)"
+          }
+        }
+      },
+      "ApiKeyRotateRequest": {
+        "type": "object",
+        "properties": {
+          "overlapDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "The old key keeps working this long (placeholder default 7, max 30)"
+          },
+          "ttlDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      },
+      "ApiKeyView": {
+        "type": "object",
+        "required": [
+          "id",
+          "clientId",
+          "prefix",
+          "scopes",
+          "status",
+          "createdAt",
+          "expiresAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string",
+            "description": "Public lookup handle; not secret"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyScope"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rotatedTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ApiKeyPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ApiKeyIssued": {
+        "type": "object",
+        "required": [
+          "key",
+          "apiKey"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/ApiKeyView"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "The full key (opk_<prefix>_<secret>), returned ONLY in this response. Only its SHA-256 is stored. Send as 'Authorization: ApiKey <key>'."
+          }
+        }
+      },
+      "ApiUsageRow": {
+        "type": "object",
+        "required": [
+          "day",
+          "keyId",
+          "productId",
+          "calls",
+          "errors",
+          "rateLimited"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "keyId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string",
+            "description": "'-' when the path belongs to no product"
+          },
+          "calls": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "errors": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Responses with status >= 400, excluding rate-limited"
+          },
+          "rateLimited": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiUsagePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiUsageRow"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

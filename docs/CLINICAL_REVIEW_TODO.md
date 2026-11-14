@@ -136,3 +136,7 @@ All module resources currently store free-form JSON (data). Required before enab
 - `PrescribingGuard` (D83) is an explicit PLACEHOLDER: interface + fail-open default that logs "no guard configured". Not wired anywhere, blocks nothing. Needed rules: max single/daily dose per kg and absolute, minimum weight/age, allergy and interaction checks, renal adjustment, and whether a violation blocks or only warns.
 - Remote consults (D80): the clinician owner must decide routing (who sees the queue, priority ordering, escalation of unanswered emergency requests, SLA), allowed status transitions (today any status may follow any other) and who may cancel. No routing rule exists in the TypeScript and none was invented.
 - Standalone prescriptions: nine owner decisions in `docs/PRESCRIPTIONS_DECISION.md` (D84).
+
+## Pass 7 part 1 API keys (PARTNER ACCESS + DATA-EXPOSURE RISK; no clinical rule)
+- No partner may receive a production key until the owner has decided: which roles a product scope maps to (`opes.api-keys.product-roles.*`, default none => keys are refused by role-gated services), the real plan quotas and rate limits, key lifetime and rotation overlap, and who approves a partner. See docs/API_PRODUCT_OWNER_INPUTS.md.
+- The per-call patient-consent check and the immutable partner audit are NOT implemented yet (plan 7.2). Until then keys must not be enabled for a tenant with real patient data.

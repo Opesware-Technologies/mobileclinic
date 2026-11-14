@@ -69,3 +69,5 @@
 | 5D-1 outpatient_clinical remote consults + follow-up escalation (typed, REST, OpenAPI) | agent/5d-consult-dosing | draft PR | V3200, RemoteConsultService, JDBC, 5 ops, 8 tests (RLS read/write, roles, facility scope, idempotency, escalation, constraints, HTTP) | CLINICAL-RISK low; no routing rules invented (D80) |
 | 5D-2 BR-009 pediatric dose arithmetic + PrescribingGuard placeholder | agent/5d-consult-dosing | draft PR | src/lib/pediatricDose.ts, PediatricDose, 2,496 golden vectors, 3 mutants killed, 4 tests | CLINICAL-RISK HIGH: no safety limits; guard is a non-wired placeholder (D81, D83) |
 | 5D-3 standalone prescriptions | agent/5d-consult-dosing | draft PR | docs/PRESCRIPTIONS_DECISION.md only (D84); no aggregate | owner decisions pending |
+
+| 7.1/7.2 part 1 API clients, hashed keys with product scopes, key authentication path, per-key/per-tenant rate limits, usage metering + tenant usage read (flags `opes.api-keys.enabled` and `api.keys`, default OFF) | agent/5j-api-keys | PR to open | V1050, 8 ops, RLS read+write, hash-only, never logged, scope enforcement, rotation overlap, fake-clock rate limits, append-only usage | PARTNER ACCESS + DATA EXPOSURE |
