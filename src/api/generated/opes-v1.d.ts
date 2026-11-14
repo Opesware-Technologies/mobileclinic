@@ -3399,6 +3399,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/migrations/remote-consults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runRemoteConsultMigration
+         * @description Admin only. Patients resolved through patient_access and must belong to the facility; existing ids are skipped, never overwritten; creator 'legacy-import'.
+         */
+        post: operations["runRemoteConsultMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-access/duplicate-candidates": {
         parameters: {
             query?: never;
@@ -6774,6 +6794,21 @@ export interface components {
             };
             /** @description Facility the exported browser data belongs to */
             facilityId: string;
+        };
+        RemoteConsultMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description Legacy RemoteConsultRequest records; status, priority and timestamps are kept as recorded; bad enums or timestamps are rejected per record */
+            data: {
+                remoteConsults?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
         };
         DuplicateSide: {
             patientId: string;
@@ -13429,6 +13464,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EngagementMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runRemoteConsultMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteConsultMigrationRequest"];
             };
         };
         responses: {

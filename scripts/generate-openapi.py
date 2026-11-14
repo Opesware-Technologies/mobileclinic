@@ -1451,6 +1451,20 @@ def typed_migrations_5c(paths, schemas):
     route("/api/v1/patient-engagement/migrations", "runEngagementMigration", "patient_engagement", "patient-messaging", "EngagementMigrationRequest", "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.")
 
 
+def typed_migrations_6j_consults(paths, schemas):
+    """Legacy remote-consult importer (Pass 6J, D211): outpatient_clinical state.remoteConsults. Same report as typed_migrations."""
+    schemas["RemoteConsultMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {
+        "facilityId": {"type": "string", "description": "Facility the exported browser data belongs to"},
+        "dryRun": {"type": "boolean", "default": False, "description": "Validate and report only; writes nothing. Counts equal those of the real run"},
+        "data": {"type": "object", "description": "Legacy RemoteConsultRequest records; status, priority and timestamps are kept as recorded; bad enums or timestamps are rejected per record",
+                 "additionalProperties": True, "properties": {"remoteConsults": {"type": "array", "items": {"type": "object"}, "maxItems": 10000}}}}}
+    paths["/api/v1/outpatient-clinical/migrations/remote-consults"] = {"post": {"tags": ["outpatient_clinical"], "operationId": "runRemoteConsultMigration", "x-opes-product": "clinical-records",
+        "description": "Admin only. Patients resolved through patient_access and must belong to the facility; existing ids are skipped, never overwritten; creator 'legacy-import'.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("RemoteConsultMigrationRequest")}}},
+        "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"},
+                      "default": {"$ref": "#/components/responses/Problem"}}}}
+
+
 def typed_mpi_duplicates(paths, schemas):
     """Duplicate detection (read only) and merge-REQUEST records, patient_access (D180-D184). Nothing merges or moves data."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1648,6 +1662,7 @@ def build():
     typed_roles(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
+    typed_migrations_6j_consults(paths, schemas)
     typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
     # platform sync
@@ -1766,6 +1781,7 @@ def build():
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     for m, n in [("hospital_operations", "hospital_operations"), ("workforce", "workforce"), ("governance", "governance"), ("patient_engagement", "patient_engagement")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
+    events["modules"]["outpatient_clinical"] += [{"eventType": "outpatient_clinical.remote_consult_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.cash_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)

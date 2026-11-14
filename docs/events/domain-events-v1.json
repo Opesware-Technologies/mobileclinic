@@ -109,6 +109,11 @@
         "eventType": "outpatient_clinical.remote_consult.status_changed",
         "aggregateType": "remote_consult",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.remote_consult_migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "orders_medication": [
