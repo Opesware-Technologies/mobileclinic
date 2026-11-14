@@ -40,7 +40,7 @@ class GovernanceContractTest {
         JsonNode spec = JsonMapper.builder().build().readTree(Files.readString(Path.of("openapi/opes-v1.json")));
         Set<String> declared = new TreeSet<>();
         for (var e : spec.get("paths").properties()) {
-            if (!e.getKey().startsWith("/api/v1/governance") || e.getKey().contains("audit-log-entries")) continue;
+            if (!e.getKey().startsWith("/api/v1/governance") || e.getKey().contains("audit-log-entries") || e.getKey().contains("platform-audit-entries")) continue;
             for (var op : e.getValue().properties()) {
                 declared.add(op.getKey().toUpperCase() + " " + e.getKey());
                 assertThat(op.getValue().path("x-opes-product").asString("")).as(op.getValue().path("operationId").asString()).isNotBlank();

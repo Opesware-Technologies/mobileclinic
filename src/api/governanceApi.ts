@@ -26,8 +26,12 @@ export type ChangeRequest = S['ChangeRequest'];
 export type ChangeRequestPage = S['ChangeRequestPage'];
 export type ChangeRequestRequest = S['ChangeRequestRequest'];
 export type ChangeRequestTransition = S['ChangeRequestTransition'];
-export type AuditLogEntry = S['AuditLogEntry'];
-export type AuditLogEntryPage = S['AuditLogEntryPage'];
+export type AuditEntry = S['AuditEntry'];
+export type AuditEntryPage = S['AuditEntryPage'];
+export type AuditChainVerification = S['AuditChainVerification'];
+/** Kept for callers of the earlier generic names. */
+export type AuditLogEntry = AuditEntry;
+export type AuditLogEntryPage = AuditEntryPage;
 
 export function createGovernanceApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/governance');
@@ -52,8 +56,14 @@ export function createGovernanceApi(client: Client) {
     logChangeRequest: (input: ChangeRequestRequest, key?: string) => m.create<ChangeRequest>('/change-requests', input, key),
     getChangeRequest: (id: string) => m.get<ChangeRequest>(`/change-requests/${enc(id)}`),
     transitionChangeRequest: (id: string, input: ChangeRequestTransition) => m.post<ChangeRequest>(`/change-requests/${enc(id)}/transitions`, input),
-    /** Read-only. The audit log is append-only on the server. */
-    listAuditLogEntries: (o: ListOptions = {}) => m.get<AuditLogEntryPage>('/audit-log-entries', o),
-    getAuditLogEntry: (id: string) => m.get<AuditLogEntry>(`/audit-log-entries/${enc(id)}`),
+    /** Read-only. The audit trail is append-only and hash-chained on the server (tenant chain: admin only). */
+    listAuditLogEntries: (o: ListOptions = {}) => m.get<AuditEntryPage>('/audit-log-entries', o),
+    getAuditLogEntry: (id: string) => m.get<AuditEntry>(`/audit-log-entries/${enc(id)}`),
+    /** Recomputes the tenant chain; writes nothing. */
+    verifyAuditChain: () => m.post<AuditChainVerification>('/audit-log-entries/verifications'),
+    /** Platform chain: platform staff (saas_admin) only. */
+    listPlatformAuditEntries: (o: ListOptions = {}) => m.get<AuditEntryPage>('/platform-audit-entries', o),
+    getPlatformAuditEntry: (id: string) => m.get<AuditEntry>(`/platform-audit-entries/${enc(id)}`),
+    verifyPlatformAuditChain: () => m.post<AuditChainVerification>('/platform-audit-entries/verifications'),
   };
 }
