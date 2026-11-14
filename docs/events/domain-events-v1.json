@@ -203,23 +203,8 @@
     ],
     "patient_engagement": [
       {
-        "eventType": "patient_engagement.message.created",
-        "aggregateType": "message",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "patient_engagement.message.updated",
-        "aggregateType": "message",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "patient_engagement.sms-log.created",
-        "aggregateType": "sms-log",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "patient_engagement.sms-log.updated",
-        "aggregateType": "sms-log",
+        "eventType": "patient_engagement.notification.queued",
+        "aggregateType": "notification",
         "schemaVersion": 1
       }
     ],
@@ -343,6 +328,41 @@
       {
         "eventType": "governance.audit-log-entry.recorded",
         "aggregateType": "audit-log-entry",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.form.published",
+        "aggregateType": "form",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.form.submitted",
+        "aggregateType": "form_submission",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.rule.toggled",
+        "aggregateType": "workflow_rule",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.change_request.logged",
+        "aggregateType": "change_request",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.change_request.pending_approval",
+        "aggregateType": "change_request",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.change_request.approved_deployed",
+        "aggregateType": "change_request",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.change_request.rolled_back",
+        "aggregateType": "change_request",
         "schemaVersion": 1
       }
     ],
