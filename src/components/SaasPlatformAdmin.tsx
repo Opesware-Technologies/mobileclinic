@@ -75,6 +75,24 @@ import {
   CompensationDistributionPartner,
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type CpProvisionRequest } from '../api/controlPlaneApi';
+
+/** Server tenant -> registry row. Fields the control plane does not report stay empty/zero and are listed in D191 (never estimated). */
+function fromCpTenant(t: CpTenant): TenantHospital {
+  return {
+    id: t.tenantId, name: t.displayName, legalEntity: t.legalEntity ?? '', code: t.minsanteCode ?? '',
+    category: (t.category ?? 'District Hospital') as TenantHospital['category'], region: t.region ?? '', district: t.district ?? '',
+    address: t.address ?? '', directorName: '', directorEmail: '', directorPhone: '', bedCapacity: t.bedCapacity ?? 0,
+    activeStaff: 0, monthlyPatients: 0, subscriptionPlan: (t.planId ?? '') as TenantHospital['subscriptionPlan'],
+    subscriptionStatus: (t.status ?? 'pending') as TenantHospital['subscriptionStatus'], monthlyFeeXaf: t.monthlyFeeXaf ?? 0,
+    currency: 'XAF', billingCycle: t.billingCycle ?? 'monthly', lastSyncTimestamp: '', syncHealth: 'offline', edgeStorageMb: 0,
+    activeModules: t.activeModules ?? [], createdAt: t.createdAt ?? '',
+  } as TenantHospital;
+}
+
+/** Shown for SaaS console actions the control-plane API does not offer (licensing hub writes). */
+export const CONTROL_PLANE_REFUSED = 'This action is not available in the server control plane yet; nothing was changed.';
 
 interface SaasPlatformAdminProps {
   language: Language;
@@ -92,7 +110,22 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   >('observatory');
 
   // Multi-tenant state
-  const [tenants, setTenants] = useState<TenantHospital[]>(() => offlineDb.getTenantHospitals());
+  const [offlineTenants, setTenants] = useState<TenantHospital[]>(() => offlineDb.getTenantHospitals());
+  // D191: api.platform_admin ON => control plane (tenants, metrics, plans, subscription, provision, impersonation). OFF => offline console.
+  const cp = useModuleApi('platform_admin', createControlPlaneApi);
+  const cpTenants = useApiRead(cp, async (a) => (await a.listTenants({ limit: 200 })).items.map(fromCpTenant));
+  const cpMetrics = useApiRead(cp, async (a) => [await a.getMetrics()]);
+  const cpPlans = useApiRead(cp, async (a) => await a.listPlans());
+  const tenants = cpTenants.items ?? offlineTenants;
+  const cpProvisionWrite = useIdempotentWrite();
+  const [cpError, setCpError] = useState<string | null>(null);
+  const [deprovisionReason, setDeprovisionReason] = useState('');
+  const [impersonating, setImpersonating] = useState<TenantHospital | null>(null);
+  const [impersonationReason, setImpersonationReason] = useState('');
+  /** Active grant: session id + expiry only (the grant carries no token; nothing is persisted). */
+  const [activeGrant, setActiveGrant] = useState<(CpImpersonationGrant & { tenantName: string }) | null>(null);
+  const cpRefuse = () => { if (cp) { setCpError(CONTROL_PLANE_REFUSED); return true; } return false; };
+  const cpFail = (what: string) => (e: unknown) => setCpError(`${what}: ${problemMessage(e)}`);
   const [selectedFacilityScope, setSelectedFacilityScope] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -192,8 +225,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
   // Real-time Platform Metrics
   const metrics = useMemo(() => {
-    return offlineDb.getPlatformMetrics();
-  }, [tenants]);
+    const server = cpMetrics.items?.[0];
+    // Server metrics carry no patient throughput: shown as n/a, never estimated (D191).
+    if (server) return { ...server, totalMonthlyPatients: null as number | null };
+    return offlineDb.getPlatformMetrics() as ReturnType<typeof offlineDb.getPlatformMetrics> & { totalMonthlyPatients: number | null };
+  }, [tenants, cpMetrics.items]);
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
@@ -216,6 +252,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     type: FacilityDataLicensingAgreement['licenseType'],
     purposes: LicensePurpose[]
   ) => {
+    if (cpRefuse()) return;
     const updated = offlineDb.updateFacilityLicensingAgreement({
       facilityId: selectedLicensingFacilityId,
       licenseType: type,
@@ -232,6 +269,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     preferredCategory?: 'Medications' | 'Beds & Furniture' | 'Diagnostic Equipment',
     partnerId?: string
   ) => {
+    if (cpRefuse()) return;
     const updated = offlineDb.updateFacilityLicensingAgreement({
       facilityId: selectedLicensingFacilityId,
       compensationModel: model,
@@ -246,6 +284,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
   const handleSignAgreement = (e: React.FormEvent) => {
     e.preventDefault();
+    if (cpRefuse()) return;
     if (!signatoryNameInput.trim()) {
       triggerToast('Please specify the authorized signatory Director name');
       return;
@@ -264,6 +303,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
   const handleClaimProduct = (e: React.FormEvent) => {
     e.preventDefault();
+    if (cpRefuse()) return;
     if (!selectedCatalogProduct) return;
     const result = offlineDb.claimInKindCompensation(
       selectedLicensingFacilityId,
@@ -283,6 +323,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
   const handleCashPayout = (e: React.FormEvent) => {
     e.preventDefault();
+    if (cpRefuse()) return;
     const result = offlineDb.claimCashCompensationPayout(
       selectedLicensingFacilityId,
       payoutAmountXaf,
@@ -302,6 +343,15 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
   // Toggle Facility Status (Active / Suspended / Pending)
   const handleToggleStatus = (tenant: TenantHospital, newStatus: TenantSubscriptionStatus) => {
+    if (cp) {
+      setCpError(null);
+      cp.changeSubscription(tenant.id, { status: newStatus }).then(() => {
+        cpTenants.reload(); cpMetrics.reload();
+        triggerToast(`Facility ${tenant.name} status updated to "${newStatus.toUpperCase()}"`);
+        if (onDataMutated) onDataMutated();
+      }, cpFail('Status not changed'));
+      return;
+    }
     offlineDb.toggleFacilityStatus(tenant.id, newStatus);
     setTenants(offlineDb.getTenantHospitals());
     setAuditLogs(offlineDb.getGlobalAuditLogs());
@@ -313,6 +363,27 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   const handleCompleteOnboardingWizard = (e: React.FormEvent) => {
     e.preventDefault();
     if (!wizardForm.name || !wizardForm.code || !wizardForm.adminEmail) return;
+    if (cp) {
+      // No password is sent (identity provider owns credentials); plan must exist on the server; fee only if typed (D191).
+      const plan = (cpPlans.items ?? []).find((pl) => pl.name === wizardForm.subscriptionPlan || pl.id === wizardForm.subscriptionPlan);
+      if (!plan) { setCpError(`Facility not provisioned: plan "${wizardForm.subscriptionPlan}" is not configured on the server.`); return; }
+      const tenantId = wizardForm.code.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+      const input: CpProvisionRequest = {
+        tenantId, displayName: wizardForm.name, legalEntity: wizardForm.legalEntity || null, minsanteCode: wizardForm.code,
+        category: wizardForm.category, region: wizardForm.region, district: wizardForm.district, address: wizardForm.address,
+        directorName: wizardForm.directorName || null, directorEmail: wizardForm.directorEmail || null, directorPhone: wizardForm.directorPhone || null,
+        adminEmail: wizardForm.adminEmail, adminName: wizardForm.adminName, bedCapacity: wizardForm.bedCapacity,
+        activeModules: wizardForm.selectedModules, planId: plan.id, monthlyFeeXaf: wizardForm.monthlyFeeXaf,
+      };
+      setCpError(null);
+      cpProvisionWrite(input, (key) => cp.provisionTenant(input, key)).then((t) => {
+        cpTenants.reload(); cpMetrics.reload();
+        setIsOnboardingWizardOpen(false); setOnboardingStep(1);
+        triggerToast(`Provisioned ${t.displayName} (tenant ${t.tenantId}); feature flags start OFF.`);
+        if (onDataMutated) onDataMutated();
+      }, cpFail('Facility not provisioned'));
+      return;
+    }
 
     const result = offlineDb.provisionNewFacilityWithSchemaAndAdmin({
       name: wizardForm.name,
@@ -346,6 +417,19 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
   const handleDeleteTenant = () => {
     if (!deletingTenant) return;
+    if (cp) {
+      // Soft, final de-provisioning with a required reason; the tenant row is kept (no hard delete).
+      if (deprovisionReason.trim().length < 10) { setCpError('A de-provisioning reason of at least 10 characters is required.'); return; }
+      const t = deletingTenant;
+      setCpError(null);
+      cp.changeSubscription(t.id, { status: 'deprovisioned', reason: deprovisionReason.trim() }).then(() => {
+        cpTenants.reload(); cpMetrics.reload();
+        triggerToast(`De-provisioned ${t.name} (record kept)`);
+        setDeletingTenant(null); setDeprovisionReason('');
+        if (onDataMutated) onDataMutated();
+      }, cpFail('Tenant not de-provisioned'));
+      return;
+    }
     offlineDb.deleteTenantHospital(deletingTenant.id);
     setTenants(offlineDb.getTenantHospitals());
     setAuditLogs(offlineDb.getGlobalAuditLogs());
@@ -354,7 +438,23 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     if (onDataMutated) onDataMutated();
   };
 
+  const handleStartImpersonation = () => {
+    if (!cp || !impersonating) return;
+    const t = impersonating;
+    setCpError(null);
+    cp.startImpersonation(t.id, { reason: impersonationReason.trim() }).then((g) => {
+      setActiveGrant({ ...g, tenantName: t.name });
+      setImpersonating(null); setImpersonationReason('');
+    }, cpFail('Impersonation refused'));
+  };
+
+  const handleEndImpersonation = () => {
+    if (!cp || !activeGrant) return;
+    cp.endImpersonation(activeGrant.sessionId).then(() => setActiveGrant(null), cpFail('Impersonation not ended'));
+  };
+
   const handleImpersonateTenant = (tenant: TenantHospital) => {
+    if (cp) { setCpError(null); setImpersonating(tenant); return; }
     offlineDb.impersonateTenant(tenant.id);
     triggerToast(`Switched active workspace to ${tenant.name}. Loading facility console...`);
     setTimeout(() => {
@@ -392,6 +492,33 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
+      {(cpTenants.loadError || cpMetrics.loadError) && (
+        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Control plane unavailable ({cpTenants.loadError || cpMetrics.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
+      {cpError && (
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{cpError}</div>
+      )}
+      {activeGrant && (
+        <div role="status" className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-center justify-between gap-3">
+          <span>Impersonating <strong>{activeGrant.tenantName}</strong> (session {activeGrant.sessionId}) until <strong>{new Date(activeGrant.expiresAt).toLocaleString()}</strong>; roles: {activeGrant.grantedRoles.join(', ')}.</span>
+          <button type="button" onClick={handleEndImpersonation} className="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-bold">End impersonation</button>
+        </div>
+      )}
+      {impersonating && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 max-w-md w-full space-y-3">
+            <h3 className="text-base font-bold">Impersonate {impersonating.name}</h3>
+            <p className="text-xs text-slate-600">A reason (10-300 characters) is required and audited. The session is time-boxed by the server.</p>
+            <textarea aria-label="Impersonation reason" value={impersonationReason} onChange={(e) => setImpersonationReason(e.target.value)} className="w-full border rounded-lg p-2 text-xs" maxLength={300} />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setImpersonating(null)} className="px-3 py-2 text-xs border rounded-lg">Cancel</button>
+              <button type="button" disabled={impersonationReason.trim().length < 10} onClick={handleStartImpersonation} className="px-3 py-2 text-xs rounded-lg bg-teal-700 text-white font-bold disabled:opacity-50">Start time-boxed session</button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 p-3.5 rounded-xl bg-teal-900 text-white border border-teal-700 shadow-xl flex items-center gap-2.5 text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
@@ -1082,7 +1209,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             <div className="space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center justify-between">
                 <span>Facility Consultation Volume Comparison (Monthly Encounters)</span>
-                <span className="text-slate-400 font-mono">Total Throughput: {metrics.totalMonthlyPatients.toLocaleString()} / mo</span>
+                <span className="text-slate-400 font-mono">Total Throughput: {metrics.totalMonthlyPatients === null ? 'n/a' : metrics.totalMonthlyPatients.toLocaleString()} / mo</span>
               </h3>
 
               <div className="space-y-2 pt-2">
@@ -2957,6 +3084,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                 Are you sure you want to delete <strong>{deletingTenant.name}</strong> ({deletingTenant.code})? This will immediately remove this clinic and its database partition.
               </p>
+              {cp && (
+                <textarea aria-label="De-provisioning reason" placeholder="Reason (required, kept in the audit trail)" value={deprovisionReason}
+                  onChange={(e) => setDeprovisionReason(e.target.value)} className="mt-2 w-full border rounded-lg p-2 text-xs" maxLength={500} />
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">

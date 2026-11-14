@@ -2,12 +2,15 @@ package com.opeshealth.research_ctms.application;
 
 import com.opeshealth.research_ctms.domain.DeidPipelines.Origin;
 import com.opeshealth.research_ctms.domain.DeidPipelines.Pipeline;
+import com.opeshealth.research_ctms.domain.ExportJobs.Artefact;
+import com.opeshealth.research_ctms.domain.ExportJobs.Job;
 import com.opeshealth.research_ctms.domain.Licensing.Agreement;
 import com.opeshealth.research_ctms.domain.ScrubbingLogs.Category;
 import com.opeshealth.research_ctms.domain.ScrubbingLogs.Entry;
 import com.opeshealth.research_ctms.domain.ScrubbingLogs.Operation;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -38,4 +41,17 @@ public interface ResearchRepository {
     boolean savePipeline(String tenantId, Pipeline before, Pipeline after);
     boolean liveNameTaken(String tenantId, String name, String exceptId);
     Page<Pipeline> pipelines(String tenantId, Origin origin, boolean includeRetired, String cursor, int limit);
+
+    /** Consent status of each facility's licensing agreement ('active' only after signature); a facility without an agreement is absent from the map. */
+    Map<String, String> consentByFacility(String tenantId, Set<String> facilityIds);
+
+    void insertExportJob(String tenantId, Job j);
+    Optional<Job> findExportJob(String tenantId, String id, boolean forUpdate);
+    /** A state transition (queued to running, running to completed or failed); false = the stored version no longer matches. */
+    boolean saveExportJob(String tenantId, Job before, Job after);
+    Page<Job> exportJobs(String tenantId, ExportJobsStatusFilter status, String cursor, int limit);
+    void insertArtefact(String tenantId, Artefact a, String payload);
+    Optional<Artefact> findArtefact(String tenantId, String jobId);
+
+    enum ExportJobsStatusFilter { ANY, QUEUED, RUNNING, COMPLETED, FAILED }
 }
