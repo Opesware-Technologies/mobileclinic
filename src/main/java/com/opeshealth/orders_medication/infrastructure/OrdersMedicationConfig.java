@@ -58,5 +58,5 @@ public class OrdersMedicationConfig {
     }
 
     @Bean
-    DispenseConsumer dispenseConsumer(TenantScopedTransactions tx, StockRepository repo, DispenseFeed feed, StockEvents events) { return new DispenseConsumer(tx, repo, feed, events); }
+    DispenseConsumer dispenseConsumer(TenantScopedTransactions tx, StockRepository repo, DispenseFeed feed, StockEvents events) { return new DispenseConsumer(tx, repo, feed, events).withAudit(auditRecorder); }
 }
