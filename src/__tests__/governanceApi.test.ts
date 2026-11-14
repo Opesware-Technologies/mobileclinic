@@ -26,5 +26,9 @@ const rows: Row<A>[] = [
   { name: 'transitionChangeRequest', call: (a) => a.transitionChangeRequest('c1', body), method: 'POST', path: `${B}/change-requests/c1/transitions`, idem: false, body: { x: 1 } },
   { name: 'listAuditLogEntries', call: (a) => a.listAuditLogEntries({ limit: 20 }), method: 'GET', path: `${B}/audit-log-entries?limit=20`, idem: false },
   { name: 'getAuditLogEntry', call: (a) => a.getAuditLogEntry('e1'), method: 'GET', path: `${B}/audit-log-entries/e1`, idem: false },
+  { name: 'verifyAuditChain', call: (a) => a.verifyAuditChain(), method: 'POST', path: `${B}/audit-log-entries/verifications`, idem: false },
+  { name: 'listPlatformAuditEntries', call: (a) => a.listPlatformAuditEntries({ limit: 5 }), method: 'GET', path: `${B}/platform-audit-entries?limit=5`, idem: false },
+  { name: 'getPlatformAuditEntry', call: (a) => a.getPlatformAuditEntry('p1'), method: 'GET', path: `${B}/platform-audit-entries/p1`, idem: false },
+  { name: 'verifyPlatformAuditChain', call: (a) => a.verifyPlatformAuditChain(), method: 'POST', path: `${B}/platform-audit-entries/verifications`, idem: false },
 ];
 describeClient('governance', (c) => createGovernanceApi(c), rows, { idemRetry: (a, k) => a.createForm(body, k) });
