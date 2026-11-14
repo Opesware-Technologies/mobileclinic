@@ -45,12 +45,31 @@ public class AuditService implements AuditTrail {
     }
 
     private Entry append(TenantContext ctx, Chain chain, String facilityId, String facilityName, String action, String entityId, String details, Status status) {
+        String roles = ctx.roles().stream().sorted().collect(Collectors.joining(","));
+        return chainAppend(ctx, chain, null, facilityId, facilityName, ctx.actorId(), roles.length() > 200 ? roles.substring(0, 200) : roles, action, entityId, details, status, null, null, null);
+    }
+
+    /**
+     * Legacy import (D212) only; package-private so no other module can attribute an entry to anyone but its authenticated actor. Appends through the SAME
+     * locked-head chain path as live entries: the server assigns id, sequence, previous hash and entry hash; only the historical time, the legacy actor
+     * ({@code legacy:<id>} plus display name), the legacy ip address and the legacy id are taken from the export. Must run inside the importer's transaction.
+     */
+    Entry appendLegacy(TenantContext ctx, Chain chain, Instant occurredAt, String facilityId, String facilityName, String actorId, String actorRoles, String action, String entityId,
+                       String details, Status status, String ipAddress, String legacyId, String legacyActorName) {
+        if (occurredAt == null || legacyId == null || legacyId.isBlank()) throw new GovernanceException(Kind.INVALID, "legacy entries need a time and a legacy id");
+        if (actorId == null || !actorId.startsWith("legacy:")) throw new GovernanceException(Kind.INVALID, "a legacy actor must be prefixed legacy:");
+        return chainAppend(ctx, chain, occurredAt.truncatedTo(ChronoUnit.MICROS), facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ipAddress, legacyId, legacyActorName);
+    }
+
+    /** The one chain-append path: lock head, seal with the head's hash, insert, advance head. {@code occurredAt == null} = now. */
+    private Entry chainAppend(TenantContext ctx, Chain chain, Instant occurredAt, String facilityId, String facilityName, String actorId, String actorRoles, String action, String entityId,
+                              String details, Status status, String ipAddress, String legacyId, String legacyActorName) {
         return tx.execute(ctx, () -> {
             Head head = repo.lockHead(ctx.tenantId(), chain);
             long seq = head.lastSeq() + 1;
-            String roles = ctx.roles().stream().sorted().collect(Collectors.joining(","));
-            Entry e = valid(() -> AuditEntries.seal(UUID.randomUUID().toString(), chain, seq, Instant.now(clock).truncatedTo(ChronoUnit.MICROS), blank(facilityId), blank(facilityName),
-                    ctx.actorId(), roles.length() > 200 ? roles.substring(0, 200) : roles, action, blank(entityId), details == null ? null : details.trim(), status, null, head.lastHash()));
+            Instant at = occurredAt != null ? occurredAt : Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+            Entry e = valid(() -> AuditEntries.seal(UUID.randomUUID().toString(), chain, seq, at, blank(facilityId), blank(facilityName),
+                    actorId, actorRoles, action, blank(entityId), details == null ? null : details.trim(), status, blank(ipAddress), head.lastHash(), legacyId, legacyActorName));
             repo.append(ctx.tenantId(), e, new Head(seq, e.entryHash()));
             return e;
         });
