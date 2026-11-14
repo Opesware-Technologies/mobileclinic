@@ -7,7 +7,7 @@ import com.opeshealth.platform.application.TenantFeatureFlags;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 
-/** SaaS platform audit trail (TypeScript PlatformGlobalAuditEntry). Read-only, saas_admin only. */
+/** SaaS platform audit trail (TypeScript PlatformGlobalAuditEntry). Read-only (POST /verifications only recomputes, it writes nothing), saas_admin only. */
 @RestController
 @RequestMapping("/api/v1/governance/platform-audit-entries")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
@@ -20,7 +20,7 @@ public class PlatformAuditEntriesController extends AuditEndpoint {
         return doList(action, status, actorId, entityId, cursor, limit);
     }
 
-    @GetMapping("/verification")
+    @PostMapping("/verifications")
     public ChainVerificationView verify() { return doVerify(); }
 
     @GetMapping("/{id}")

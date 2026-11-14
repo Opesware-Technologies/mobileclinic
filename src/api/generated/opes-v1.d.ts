@@ -2141,20 +2141,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/governance/audit-log-entries/verification": {
+    "/api/v1/governance/audit-log-entries/verifications": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * verifyAuditLogChain
-         * @description Recomputes every hash link of the chain; admin only (placeholder). Tenant chain needs access to every facility.
+         * @description Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; admin only (placeholder). Tenant chain needs access to every facility.
          */
-        get: operations["verifyAuditLogChain"];
-        put?: never;
-        post?: never;
+        post: operations["verifyAuditLogChain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2198,20 +2198,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/governance/platform-audit-entries/verification": {
+    "/api/v1/governance/platform-audit-entries/verifications": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * verifyPlatformAuditChain
-         * @description Recomputes every hash link of the chain; saas_admin only (placeholder). Tenant chain needs access to every facility.
+         * @description Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; saas_admin only (placeholder). Tenant chain needs access to every facility.
          */
-        get: operations["verifyPlatformAuditChain"];
-        put?: never;
-        post?: never;
+        post: operations["verifyPlatformAuditChain"];
         delete?: never;
         options?: never;
         head?: never;

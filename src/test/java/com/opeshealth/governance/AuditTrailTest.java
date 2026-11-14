@@ -328,7 +328,7 @@ class AuditTrailTest {
         mvc.perform(get("/api/v1/governance/audit-log-entries/not-a-uuid")).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/governance/audit-log-entries?status=bogus")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/governance/audit-log-entries?cursor=zzz")).andExpect(status().isBadRequest());
-        var ver = JSON.readTree(mvc.perform(get("/api/v1/governance/audit-log-entries/verification")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var ver = JSON.readTree(mvc.perform(post("/api/v1/governance/audit-log-entries/verifications")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(ver.get("intact").asBoolean()).isTrue();
         mvc.perform(get("/api/v1/governance/platform-audit-entries")).andExpect(status().isForbidden());                            // admin is not saas_admin
         // the trail cannot be written, edited or deleted over HTTP

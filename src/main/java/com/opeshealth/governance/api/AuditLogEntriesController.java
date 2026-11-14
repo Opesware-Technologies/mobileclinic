@@ -7,7 +7,7 @@ import com.opeshealth.platform.application.TenantFeatureFlags;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 
-/** Tenant audit trail (TypeScript AuditLogEntry). Read-only, admin only. */
+/** Tenant audit trail (TypeScript AuditLogEntry). Read-only (POST /verifications only recomputes, it writes nothing), admin only. */
 @RestController
 @RequestMapping("/api/v1/governance/audit-log-entries")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
@@ -20,7 +20,7 @@ public class AuditLogEntriesController extends AuditEndpoint {
         return doList(action, status, actorId, entityId, cursor, limit);
     }
 
-    @GetMapping("/verification")
+    @PostMapping("/verifications")
     public ChainVerificationView verify() { return doVerify(); }
 
     @GetMapping("/{id}")

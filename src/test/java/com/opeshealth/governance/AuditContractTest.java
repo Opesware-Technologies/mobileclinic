@@ -25,7 +25,12 @@ class AuditContractTest {
             for (Method m : c.getDeclaredMethods()) {
                 var g = m.getAnnotation(GetMapping.class);
                 if (g != null) routes.add("GET " + (g.value().length == 0 ? base : base + g.value()[0]));
-                assertThat(m.getAnnotations()).extracting(a -> a.annotationType().getSimpleName()).doesNotContain("PostMapping", "PutMapping", "DeleteMapping", "PatchMapping");
+                var po = m.getAnnotation(org.springframework.web.bind.annotation.PostMapping.class);
+                if (po != null) {
+                    assertThat(po.value()).containsExactly("/verifications");                      // the only POST recomputes the chain and writes nothing
+                    routes.add("POST " + base + po.value()[0]);
+                }
+                assertThat(m.getAnnotations()).extracting(a -> a.annotationType().getSimpleName()).doesNotContain("PutMapping", "DeleteMapping", "PatchMapping");
             }
         }
         JsonNode spec = JsonMapper.builder().build().readTree(Files.readString(Path.of("openapi/opes-v1.json")));

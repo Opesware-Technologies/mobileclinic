@@ -859,7 +859,7 @@ def typed_audit_and_ai(paths, schemas):
     for base, who, name in (("/api/v1/governance/audit-log-entries", "admin only (placeholder)", "AuditLog"), ("/api/v1/governance/platform-audit-entries", "saas_admin only (placeholder)", "PlatformAudit")):
         paths[base] = {"get": {"tags": tag, "operationId": f"list{name}Entries", "x-opes-product": prod, "description": f"Append-only trail, newest first; {who}. Read-only: entries are written by the services, never over HTTP.",
                                "parameters": filt + cl, "responses": {**jok("200", "Page", ref("AuditEntryPage")), **bad, **forb, **err}}}
-        paths[base + "/verification"] = {"get": {"tags": tag, "operationId": f"verify{name}Chain", "x-opes-product": prod, "description": f"Recomputes every hash link of the chain; {who}. Tenant chain needs access to every facility.",
+        paths[base + "/verifications"] = {"post": {"tags": tag, "operationId": f"verify{name}Chain", "x-opes-product": prod, "description": f"Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; {who}. Tenant chain needs access to every facility.",
                                                  "responses": {**jok("200", "Result", ref("AuditChainVerification")), **forb, **err}}}
         paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": f"get{name}Entry", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("AuditEntry")), **forb, **nf, **err}}}
 
