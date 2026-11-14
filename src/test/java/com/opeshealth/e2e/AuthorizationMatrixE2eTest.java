@@ -56,6 +56,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     /** Routes that are open to every authenticated role on purpose, with the reason (shown in the matrix document). */
     static final Map<String, String> OPEN_BY_DESIGN = Map.of(
             "GET /api/v1/platform/api-flags", "the caller's own tenant's module switches, so any client knows which modules to call",
+            "GET /api/v1/platform/identity/me", "who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions)",
+            "POST /api/v1/platform/identity/token-exchange", "firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials",
             "GET /api/v1/platform/webhooks/event-types", "static catalogue of event names (no tenant data); the subscription routes themselves are admin only");
     /** GET-by-id routes whose id is not a record of the other tenant (a facility, a subject, a parent with a list) and that answer 200 with the CALLER's own (empty) data. */
     static final Set<String> OWN_SCOPE_GET = Set.of("GET /api/v1/patient-access/numbering/{id}", "GET /api/v1/governance/forms/{id}/submissions", "GET /api/v1/platform/user-memberships/{subjectId}/history",

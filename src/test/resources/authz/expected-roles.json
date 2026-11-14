@@ -341,6 +341,15 @@
  "GET /api/v1/platform/control-plane/tenants/{id}/api-flags": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/identity/me": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician",
+  "patient",
+  "fhir_partner",
+  "platform_admin"
+ ],
  "GET /api/v1/platform/roles": [
   "admin"
  ],
@@ -369,6 +378,9 @@
   "admin"
  ],
  "GET /api/v1/platform/user-memberships/{subjectId}/history": [
+  "admin"
+ ],
+ "GET /api/v1/platform/user-memberships/{subjectId}/login-roles": [
   "admin"
  ],
  "GET /api/v1/platform/webhooks/deliveries": [
@@ -803,6 +815,15 @@
  "POST /api/v1/platform/control-plane/tenants/{id}/impersonations": [
   "platform_admin"
  ],
+ "POST /api/v1/platform/identity/token-exchange": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician",
+  "patient",
+  "fhir_partner",
+  "platform_admin"
+ ],
  "POST /api/v1/platform/roles/assignments/grant": [
   "admin"
  ],
@@ -1009,6 +1030,9 @@
   "admin"
  ],
  "PUT /api/v1/platform/user-memberships/{subjectId}/facilities": [
+  "admin"
+ ],
+ "PUT /api/v1/platform/user-memberships/{subjectId}/login-roles": [
   "admin"
  ],
  "PUT /api/v1/platform/webhooks/subscriptions/{id}": [
