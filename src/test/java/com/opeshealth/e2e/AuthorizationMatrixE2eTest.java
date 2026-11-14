@@ -292,7 +292,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             String s = (String) t.get("s"), n = (String) t.get("t"), c = (String) t.get("c");
             if (c == null) continue;
             SCHEMA_OF.put(n, s);
-            out.computeIfAbsent(n, k -> new ArrayList<>()).addAll(OWNER.queryForList("select cast(" + c + " as text) from " + s + "." + n + " where tenant_id = ? limit 3", String.class, X));
+            out.computeIfAbsent(n, k -> new ArrayList<>()).addAll(OWNER.queryForList("select cast(r." + c + " as text) from " + s + "." + n + " r where r.tenant_id = ? order by (r::text like '%" + MARK + "%') desc, 1 limit 3", String.class, X));   // D396: rows carrying the marker first, then by key: deterministic and independent of heap order / other classes
         }
         out.values().removeIf(List::isEmpty);
         return out;

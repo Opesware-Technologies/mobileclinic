@@ -907,3 +907,10 @@ The Chromium suite (`npm run e2e:browser`, 7F) failed every scenario in GitHub A
 
 ## D333 Onboarding findings recorded, not changed (2026-11-14, Pass 9E)
 F-ONB-1 triage_nurse, pharmacist and cashier have no login role, so those staff are denied by default until the owner maps them. F-ONB-2 a tenant admin cannot grant `pharmacist` or `super_admin` (it lacks their permissions). F-ONB-3 the operator's own tenant and `platform_admin` membership cannot come from the control plane. F-ONB-4 the first admin is not counted against `maxActiveStaffUsers`. All are listed in docs/SAAS_READINESS.md.
+
+## D396 CI-only e2e failures: order- and heap-dependent assertions removed, reverse-order guard in CI (2026-11-14, Pass 6P)
+Symptom: GitHub `backend-verify` failed on #130 (run 43633978086) and #131 while local `mvn verify` passed. Root cause: Surefire has no `runOrder`, so it uses the FILESYSTEM order, which differs between machines; the e2e classes share one embedded database and tenant (E2eBase), and some assertions read tenant-wide state. Found and fixed (never skipped):
+1. `ClinicalFlowE2eTest` counted all `encounter.recorded` events of `ten_a` (D394; the CI failure on #130/#131).
+2. `SyncAndMigrationE2eTest` expected exactly 2 rows in `platform.sync_review_queue` for all of `ten_a`; now counts its own records (`dev-inv-1`, `dev-pay-1`).
+3. `AuthorizationMatrixE2eTest.harvest()` picked `limit 3` ids per table with NO `ORDER BY`, so which of tenant X's rows were probed depended on heap order (other classes' writes to the same tables, autovacuum); the "owner reads its marker" control count drifted (4/5/7/8/11 across runs) around its threshold of 5 and failed in alphabetical order. Now rows carrying the marker come first, then by key: 11 controls in every order and run.
+Guard: `ci-full.yml` backend job runs the e2e classes a second time with `-Dsurefire.runOrder=reversealphabetical` after `mvn verify`, so a cross-class dependency fails deterministically instead of by runner. Verified: all e2e classes pass in alphabetical, reverse-alphabetical, random and filesystem order (twice each for the matrix fix).
