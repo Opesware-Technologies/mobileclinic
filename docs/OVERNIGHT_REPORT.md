@@ -1,3 +1,5 @@
+# SESSION UPDATE (3G-1, 2026-11-14): hospital_operations resources + bookings typed on `agent/3g-01-hospital-operations` (D44), branched from main. Open PRs: #47 (engagement), #48 (governance), #49 (staff/payslips). Next: staff shifts (after #49), research_ctms, analytics_ai, outpatient data migration, frontend switch behind flags.
+
 # SESSION UPDATE (3C-3): conventions, letters of guarantee and cashier shifts typed on `agent/3c-03-pec-cashier` (D40), stacked on payroll parity #45. Next: patient_engagement (templates, SMS, messages), governance/forms/terminology, payslip persistence, hospital_operations, research, analytics; outpatient data migration.
 
 # SESSION UPDATE (3C-2): specialties + public_health typed on `agent/3c-02-specialties` (D38), stacked on revenue_cycle #43. Next: patient_engagement, hospital_operations, workforce, governance, research_ctms, analytics_ai; outpatient data migration.
