@@ -27,8 +27,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private static final String TYPE = "https://opeshealth.example/problems/";
     private final ApiKeyGateway gateway;
+    private final com.opeshealth.platform.application.OpesMetrics metrics;
 
-    public ApiKeyAuthenticationFilter(ApiKeyGateway gateway) { this.gateway = gateway; }
+    public ApiKeyAuthenticationFilter(ApiKeyGateway gateway) { this(gateway, com.opeshealth.platform.application.OpesMetrics.NOOP); }
+
+    /** With metrics (D270): refusals counted by reason enum only (never the key, tenant or path). */
+    public ApiKeyAuthenticationFilter(ApiKeyGateway gateway, com.opeshealth.platform.application.OpesMetrics metrics) {
+        this.gateway = gateway;
+        this.metrics = metrics == null ? com.opeshealth.platform.application.OpesMetrics.NOOP : metrics;
+    }
 
     /** Authentication carrying scopes as authorities only; no ROLE_ authority, and never the key itself. */
     static final class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {
@@ -55,11 +62,16 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         Decision d = gateway.admit(h.substring(prefix.length()).trim(), req.getMethod(), req.getRequestURI());
         switch (d.status()) {
             case UNAUTHENTICATED -> {
+                metrics.apiKeyFailure(com.opeshealth.platform.application.OpesMetrics.ApiKeyFailure.UNAUTHENTICATED);
                 res.setHeader("WWW-Authenticate", ApiKeyTokens.SCHEME);
                 problem(res, 401, "UNAUTHENTICATED", "invalid or expired API key", "unauthenticated");
             }
-            case FORBIDDEN -> problem(res, 403, "FORBIDDEN", "the API key does not carry the scope for this operation", "forbidden");
+            case FORBIDDEN -> {
+                metrics.apiKeyFailure(com.opeshealth.platform.application.OpesMetrics.ApiKeyFailure.FORBIDDEN);
+                problem(res, 403, "FORBIDDEN", "the API key does not carry the scope for this operation", "forbidden");
+            }
             case RATE_LIMITED -> {
+                metrics.apiKeyFailure(com.opeshealth.platform.application.OpesMetrics.ApiKeyFailure.RATE_LIMITED);
                 res.setHeader("Retry-After", Long.toString(d.retryAfterSeconds()));
                 problem(res, 429, "RATE_LIMITED", "rate limit exceeded; retry after " + d.retryAfterSeconds() + " seconds", "rate-limited");
             }

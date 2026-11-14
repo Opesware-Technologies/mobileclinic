@@ -19,7 +19,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties props,
-            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.ApiKeyGateway> apiKeys) throws Exception {
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.ApiKeyGateway> apiKeys,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) throws Exception {
         ProductionSecurityGuard.check(props);
         http.csrf(AbstractHttpConfigurer::disable);
         if (!props.jwt()) {
@@ -37,7 +38,7 @@ public class SecurityConfig {
         // API keys (flag opes.api-keys.enabled, default OFF): an extra, independent path that only handles "Authorization: ApiKey ...".
         // The bearer/JWT chain above is unchanged and runs for everything else.
         com.opeshealth.platform.application.ApiKeyGateway gateway = apiKeys.getIfAvailable();
-        if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway), BearerTokenAuthenticationFilter.class);
+        if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 
