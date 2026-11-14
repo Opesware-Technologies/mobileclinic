@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 26 operations.
+Product slug: `billing-payments`. 27 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -21,6 +21,7 @@ Product slug: `billing-payments`. 26 operations.
 | GET | `/api/v1/revenue-cycle/letters-of-guarantee/{id}` | getLetterOfGuarantee |
 | POST | `/api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions` | consumeLetterOfGuarantee |
 | POST | `/api/v1/revenue-cycle/migrations` | runBillingMigration |
+| POST | `/api/v1/revenue-cycle/migrations/cash` | runCashMigration |
 | GET | `/api/v1/revenue-cycle/payer-conventions` | listPayerConventions |
 | POST | `/api/v1/revenue-cycle/payer-conventions` | registerPayerConvention |
 | GET | `/api/v1/revenue-cycle/payer-conventions/{id}` | getPayerConvention |
@@ -405,6 +406,27 @@ Tag: revenue_cycle
 Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.
 
 Request body: `BillingMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/migrations/cash`
+
+Operation: `runCashMigration`  
+Tag: revenue_cycle
+
+Admin only. Whole XAF; ledger rebuilt; shift variance recomputed; counters raised past imported numbers.
+
+Request body: `CashMigrationRequest`
 
 | Field | Type | Required |
 |---|---|---|

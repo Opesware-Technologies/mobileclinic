@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class EngagementContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {MessagesController.class, NotificationTemplatesController.class, NotificationsController.class}) {
+        for (Class<?> c : new Class<?>[] {MessagesController.class, NotificationTemplatesController.class, NotificationsController.class, com.opeshealth.patient_engagement.api.MigrationController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -45,7 +45,7 @@ class EngagementContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(8);
+        assertThat(declared).hasSize(9);   // + the legacy-export importer (5C)
         for (String create : new String[] {"/api/v1/patient-engagement/notification-templates", "/api/v1/patient-engagement/notifications"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

@@ -43,7 +43,7 @@ public final class Reconciliation {
 
         public EntityRun(String entity, int source) { this.entity = entity; this.source = source; }
 
-        public void reject(String id, String reason) { rejections.add(new Rejection(id, reason == null || reason.isBlank() ? "invalid record" : reason)); }
+        public void reject(String id, String reason) { rejections.add(new Rejection(id, reason == null || reason.isBlank() ? "invalid record" : readable(reason))); }
 
         /** Already present (or repeated inside this file): accounted for; both sides carry the same line so the checksum is unaffected. */
         public void skip(String sourceLine, String targetLine) { skipped++; sourceLines.add(sourceLine); targetLines.add(targetLine); }
@@ -69,6 +69,14 @@ public final class Reconciliation {
         for (String l : lines) hashes.add(IdempotencyKeys.sha256(l));
         Collections.sort(hashes);
         return IdempotencyKeys.sha256(String.join("\n", hashes));
+    }
+
+    private static final Pattern ENUM_MISS = Pattern.compile("No enum constant (?:[\\w$]+\\.)*([\\w$]+)\\.([\\w$]+)");
+
+    /** {@code Enum.valueOf} failures name internal classes; the report shows the vocabulary and the offending value instead ("invalid value 'BOAT' for Category"). */
+    static String readable(String reason) {
+        java.util.regex.Matcher m = ENUM_MISS.matcher(reason);
+        return m.find() ? "invalid value '" + m.group(2) + "' for " + m.group(1) : reason;
     }
 
     public static <T> List<T> nz(List<T> l) { return l == null ? List.of() : l; }
