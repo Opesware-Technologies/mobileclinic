@@ -1748,6 +1748,64 @@ def typed_tenant_flag_admin(paths, schemas):
                    "parameters": [pid, pmod, idp], "responses": {**jok("200", "Cleared", {"$ref": "#/components/schemas/CpFlagResult"}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
 
 
+def typed_pricing(paths, schemas):
+    """Configurable SaaS pricing (D360-D369): price band, cycle discounts, trial length, per-plan entitlements, invoice preview, tenant health. Product 'platform' (no API key access).
+    No price, limit, discount or module set is defined here or shipped: all are owner-configured values."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"]
+    cycles = ["monthly", "quarterly", "annual"]
+    # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
+    schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpProvisionRequest"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpSubscriptionRequest"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpPlan"]["properties"].update({
+        "maxBeds": nul("integer", minimum=0, description="null = unlimited (no limit configured)"),
+        "maxActiveStaffUsers": nul("integer", minimum=0, description="null = unlimited"),
+        "maxFacilities": nul("integer", minimum=0, description="null = unlimited"),
+        "apiModules": arr(s_("string", enum=mods))})
+    schemas["CpPlanEntitlementRequest"] = {"type": "object", "description": "Full replace. A null limit means unlimited; empty apiModules means none.", "properties": {
+        "maxBeds": nul("integer", minimum=0), "maxActiveStaffUsers": nul("integer", minimum=0), "maxFacilities": nul("integer", minimum=0), "apiModules": arr(s_("string", enum=mods))}}
+    schemas["CpPricingSettings"] = {"type": "object", "required": ["minMonthlyFeeXaf", "maxMonthlyFeeXaf", "quarterlyDiscountPct", "annualDiscountPct", "trialMonths"], "properties": {
+        "minMonthlyFeeXaf": s_("integer", format="int64", minimum=0), "maxMonthlyFeeXaf": s_("integer", format="int64", minimum=0),
+        "quarterlyDiscountPct": s_("integer", minimum=0, maximum=100), "annualDiscountPct": s_("integer", minimum=0, maximum=100), "trialMonths": s_("integer", minimum=0, maximum=24)}}
+    schemas["CpPricingView"] = {"type": "object", "required": ["settings"], "properties": {"settings": ref("CpPricingSettings"), "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string")}}
+    schemas["CpPricingRequest"] = {"type": "object", "description": "Null/absent fields keep the current value. Existing subscription fees are not re-validated; the band applies to every later set-fee, provisioning and subscription change.",
+        "properties": {k: nul(v[0], **v[1]) for k, v in {"minMonthlyFeeXaf": ("integer", {"format": "int64", "minimum": 0}), "maxMonthlyFeeXaf": ("integer", {"format": "int64", "minimum": 0}),
+        "quarterlyDiscountPct": ("integer", {"minimum": 0, "maximum": 100}), "annualDiscountPct": ("integer", {"minimum": 0, "maximum": 100}), "trialMonths": ("integer", {"minimum": 0, "maximum": 24})}.items()}}
+    schemas["CpInvoice"] = {"type": "object", "required": ["billingCycle", "periodMonths", "monthlyFeeXaf", "grossXaf", "discountPct", "discountXaf", "amountDueXaf", "currency"],
+        "description": "One billing period, whole XAF integer math: gross = monthly fee x months; discount = floor(gross x pct / 100); no tax.", "properties": {
+        "billingCycle": s_("string", enum=cycles), "periodMonths": s_("integer"), "monthlyFeeXaf": s_("integer", format="int64"), "grossXaf": s_("integer", format="int64"),
+        "discountPct": s_("integer"), "discountXaf": s_("integer", format="int64"), "amountDueXaf": s_("integer", format="int64"), "currency": s_("string", enum=["XAF"])}}
+    schemas["CpTrialHealth"] = {"type": "object", "required": ["state"], "description": "EXPIRED = status still 'trial' past the end date; nothing is suspended automatically (owner decision).", "properties": {
+        "state": s_("string", enum=["NONE", "ACTIVE", "EXPIRED", "CONVERTED"]), "startedAt": nul("string", format="date-time"), "endsAt": nul("string", format="date-time"),
+        "daysRemaining": nul("integer", format="int64"), "daysOverdue": nul("integer", format="int64")}}
+    schemas["CpInvoicePreview"] = {"type": "object", "required": ["tenantId", "invoice", "trial"], "properties": {"tenantId": s_("string"), "planId": nul("string"), "status": nul("string"),
+        "invoice": ref("CpInvoice"), "trial": ref("CpTrialHealth"), "note": s_("string")}}
+    schemas["CpTenantHealth"]["properties"].update({"planId": nul("string"), "status": nul("string"), "trial": ref("CpTrialHealth")})   # D369: trial state added to the D351 health view
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    who = "platform_admin only. "
+    base = "/api/v1/platform/control-plane"
+    paths[base + "/plans/{id}/entitlements"] = {"put": {"tags": tag, "operationId": "setCpPlanEntitlements", "x-opes-product": prod, "security": sec,
+        "description": who + "Sets a plan's limits (beds, active staff users, facilities) and included api.<module> flags; audited (CONFIG_UPDATED). Limits are enforced only when set; modules are applied at provisioning.",
+        "parameters": [pid], "requestBody": jbody("CpPlanEntitlementRequest"), "responses": {**jok("200", "Updated", ref("CpPlan")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/pricing-settings"] = {
+        "get": {"tags": tag, "operationId": "getCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).",
+                "responses": {**jok("200", "Settings", ref("CpPricingView")), "403": pr, "default": pr}},
+        "put": {"tags": tag, "operationId": "setCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Changes the band, discounts or trial length; audited (CONFIG_UPDATED).",
+                "requestBody": jbody("CpPricingRequest"), "responses": {**jok("200", "Updated", ref("CpPricingView")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/tenants/{id}/invoice-preview"] = {"get": {"tags": tag, "operationId": "previewCpInvoice", "x-opes-product": prod, "security": sec,
+        "description": who + "Read-only preview of one billing period for the tenant's current fee; optional what-if cycle. Nothing is stored or invoiced.",
+        "parameters": [pid, {"name": "cycle", "in": "query", "required": False, "schema": s_("string", enum=cycles)}], "responses": {**jok("200", "Preview", ref("CpInvoicePreview")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    # the set-fee / provisioning / subscription endpoints now also answer 422 (price outside the configured band)
+    for path, method in ((base + "/plans/{id}/price", "put"), (base + "/tenants", "post"), (base + "/tenants/{id}/subscription", "put")):
+        paths[path][method]["responses"]["422"] = {"$ref": "#/components/responses/Problem"}   # monthly fee outside the configured price band (title PRICE_BAND)
+
+
 def typed_platform_ops_6n(paths, schemas):
     """Pass 6N (D350-D352): per-tenant usage (existing metering only) and tenant health for the platform administrator. Product 'platform' (no API key access).
     Flag api.platform_admin on the caller's tenant (default OFF => 404), then the platform_admin role (403). Ids, counts and times only: no PHI."""
@@ -1885,6 +1943,7 @@ def build():
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)
     typed_platform_ops_6n(paths, schemas)
+    typed_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     # platform sync

@@ -5,6 +5,7 @@ import com.opeshealth.inpatient_acute.application.InpatientException.Kind;
 import com.opeshealth.inpatient_acute.application.InpatientRepository.Page;
 import com.opeshealth.inpatient_acute.domain.Inpatient.*;
 import com.opeshealth.patient_access.application.PatientSummary;
+import com.opeshealth.platform.application.EntitlementLimits;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
@@ -22,6 +23,15 @@ public class InpatientService {
     /** Wires the audit trail (D250). Returns this service. */
     public InpatientService withAudit(AuditRecorder audit) {
         this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
+    /** Plan limits (D360-D369); {@link EntitlementLimits#NONE} unless wired by the module configuration. */
+    private EntitlementLimits entitlements = EntitlementLimits.NONE;
+
+    /** Wires the plan limits (only a configured max-beds is enforced). Returns this service. */
+    public InpatientService withEntitlements(EntitlementLimits entitlements) {
+        this.entitlements = java.util.Objects.requireNonNull(entitlements, "entitlements");
         return this;
     }
 
@@ -60,6 +70,8 @@ public class InpatientService {
             Ward w = repo.findWard(ctx.tenantId(), wardId).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "ward not found"));
             requireFacility(ctx, w.facilityId());
             Bed b = valid(() -> new Bed(UUID.randomUUID().toString(), w.facilityId(), w.id(), label, BedStatus.AVAILABLE, null, 1));
+            Long maxBeds = entitlements.current().maxBeds();
+            if (maxBeds != null) EntitlementLimits.requireRoomForOne("beds", maxBeds, repo.countBeds(ctx.tenantId()));
             repo.insertBed(ctx.tenantId(), b);
             return b;
         });
