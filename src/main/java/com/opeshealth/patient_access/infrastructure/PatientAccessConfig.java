@@ -36,16 +36,16 @@ public class PatientAccessConfig {
     }
 
     /** Offline-sync handlers: each is its own bean so the platform SyncService can collect them (entities patient, insurance_policy, insurance_verification). */
-    @Bean com.opeshealth.platform.application.EntitySyncHandler patientSyncHandler(PatientService patients, tools.jackson.databind.json.JsonMapper mapper) {
-        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.patient(patients, mapper);
+    @Bean com.opeshealth.platform.application.EntitySyncHandler patientSyncHandler(PatientService patients, tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.patient(patients, mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(new com.opeshealth.platform.infrastructure.persistence.CallerTransaction(), jdbc));
     }
 
-    @Bean com.opeshealth.platform.application.EntitySyncHandler insurancePolicySyncHandler(InsuranceService insurance, tools.jackson.databind.json.JsonMapper mapper) {
-        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.policy(insurance, mapper);
+    @Bean com.opeshealth.platform.application.EntitySyncHandler insurancePolicySyncHandler(InsuranceService insurance, tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.policy(insurance, mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(new com.opeshealth.platform.infrastructure.persistence.CallerTransaction(), jdbc));
     }
 
-    @Bean com.opeshealth.platform.application.EntitySyncHandler insuranceVerificationSyncHandler(InsuranceService insurance, tools.jackson.databind.json.JsonMapper mapper) {
-        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.verification(insurance, mapper);
+    @Bean com.opeshealth.platform.application.EntitySyncHandler insuranceVerificationSyncHandler(InsuranceService insurance, tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        return com.opeshealth.patient_access.infrastructure.sync.PatientAccessSyncHandlers.verification(insurance, mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(new com.opeshealth.platform.infrastructure.persistence.CallerTransaction(), jdbc));
     }
 
     @Bean

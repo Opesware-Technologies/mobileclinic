@@ -21,6 +21,12 @@ public interface AuditRepository {
 
     Optional<Entry> find(String tenantId, String id, Chain chain);
 
+    /** By id in either chain (legacy import idempotency: a uuid is unique per tenant across both chains). {@code id} must be a valid UUID. */
+    Optional<Entry> findAnyChain(String tenantId, String id);
+
+    /** The entry imported from this legacy id into this chain, if any (D212). */
+    Optional<Entry> findLegacy(String tenantId, Chain chain, String legacyId);
+
     /** {@code facilityScope == null} means every facility; otherwise organisation-wide rows plus those facilities. */
     Page<Entry> page(String tenantId, Chain chain, String action, Status status, String actorId, String entityId, Set<String> facilityScope, String cursor, int limit);
 

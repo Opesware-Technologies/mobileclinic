@@ -1,0 +1,103 @@
+# MobileEMR: quick reference for clinic staff
+
+This guide describes what the screens do **today**. It contains no clinical rules: triage scores, doses, prices and diagnoses come from your clinic's own protocols and from the people named in `docs/LAUNCH_BLOCKERS.md`. Screenshots in `docs/img/` were produced from **synthetic** test data.
+
+French version: [CLINIC_TRAINING_FR.md](CLINIC_TRAINING_FR.md).
+
+---
+
+## 1. Two ways the app can work: offline or server ("flag ON / OFF")
+
+Each part of the app (patients, triage and consultation, pharmacy stock, laboratory, wards, billing, ...) is either:
+
+| State | What it means for you |
+|---|---|
+| **Flag OFF** (default) | The screen works exactly as before, on the data stored **on this device**. Nothing is sent to the central server from that screen. |
+| **Flag ON** | The screen reads and saves on the **central server**. Other devices of your clinic see the same records. |
+
+Your administrator switches a module ON per clinic. You do not choose it on your device. To see what is ON for your clinic, an administrator opens **Go-live Status** (section 9).
+
+When a module is ON:
+- **Saving never falls back to the device.** If the server refuses or cannot be reached, you see a **red message** and *nothing is saved*. Correct the problem or try again; pressing the same button again is safe (the server recognises the repeated request and does not save it twice).
+- **Reading can fall back.** If the server cannot be reached, a **yellow message** says so and the screen shows the copy stored on this device, which may be out of date.
+- Some actions that have no server version yet are **refused with a message** instead of being done on the device (for example mobile-money gateway settings).
+
+## 2. Messages you may see
+
+| Message | Meaning | What to do |
+|---|---|---|
+| Yellow: "Could not load ... from the server. Showing the offline copy" | Server not reachable for reading | Continue reading with care; the list may be old. Tell your administrator if it persists. |
+| Red: "... not saved / not created / not recorded: (reason)" | The server refused the save, with its reason | Read the reason, correct the form, press the button again. Nothing was saved. |
+| Red banner at the top: **"Signed out: the server no longer accepts your session"** (401) | Your login expired or was revoked | Sign in again. The last action was **not** saved. |
+| Amber banner at the top: **"Access refused (403) ..."** | Your role is not allowed to do this action | Ask your administrator; do not try another way. Nothing was changed. |
+| "... is not available in server mode / not connected to the server API" | That action has no server version yet | Use the screen named in the message, or wait for the feature. |
+
+![Signed-out banner (synthetic data)](img/signed-out-banner.png)
+
+## 3. Working offline
+
+- With all flags OFF the app keeps working without internet on the device's own data, as it always has.
+- With a module ON and no connection: reading shows the offline copy with a yellow message; **saving is refused** with a red message. Write the information on paper and enter it when the connection returns, or ask your administrator whether that module should stay ON at your site.
+
+## 4. Triage and consultation (module: outpatient)
+
+- **Triage & Pre-Consult**: choose the patient, enter the reason for the visit and the vital signs you measured, then **Complete Triage & Send to Doctor**. With the flag ON, the acuity shown afterwards is calculated by the server; the screen does not change it.
+- **Mobile App (quick triage)**: with the flag ON you must enter the **symptom duration** and a **pain score (0-10)** yourself; only the vital signs you typed are sent.
+- **Clinical Intake** (wizard): with the flag ON, chief complaint, examination notes, primary diagnosis and symptom duration are **required** (nothing is filled in for you). Saving runs in steps (triage, encounter, then the optional admission). If a step fails, the message tells you what was already saved; pressing save again **continues from the failed step** and does not create a duplicate.
+- **Doctor Consultation**: **Save Encounter** records the encounter on the server. Automatic billing from this screen is not available in server mode (create the invoice in billing). **Send to Central LIS** creates the laboratory order when the laboratory module is ON.
+
+## 5. Pharmacy stock (module: orders / medication)
+
+- With the flag ON, the stock list, lots and movements come from the server.
+- **Add stock / Restock** sends a receipt to the server. You must give the facility of the lot.
+- **Deducting stock is not done from this screen** in server mode: the server deducts automatically when the dispensing recorded in the encounter is processed. The screen tells you so if you try.
+
+## 6. Laboratory and radiology (module: diagnostics)
+
+- With the flag ON, orders and results are read from and saved to the server. Errors are shown in red and nothing is saved locally.
+
+## 7. Wards / inpatient (module: inpatient)
+
+- With the flag ON, the bed board, admissions, nursing notes and discharges go through the server.
+- Click a **free bed** to admit, then **Confirm Bed Assignment**. If the bed is taken in the meantime, the server refuses and the reason is shown.
+- **Discharge** does not create an invoice in server mode: create the inpatient invoice in billing.
+
+## 8. Billing and cashier (module: revenue)
+
+- **Create Itemized Invoice** then **Issue Itemized Invoice** creates the invoice on the server.
+- **Settle Bill**: choose the channel and the amount (whole XAF only; a decimal amount is refused before anything is sent). A payment **larger than the balance due is refused** by the server and the reason is shown; nothing is recorded. Mobile-money and voucher payments need a **reference**.
+- Mobile-money gateway configuration is not connected to the server and is refused in server mode.
+
+## 9. For administrators
+
+### Go-live Status
+Shows, for your clinic, which modules are ON or OFF and, next to each, the open launch blockers that apply when it is ON. It changes nothing: decisions belong to the people named in each blocker.
+
+![Go-live Status (synthetic data)](img/go-live-status.png)
+
+### Patient duplicates (Patient Registry, module: patient access)
+- The panel lists pairs of patients with the **same national health ID or phone number** (found by the server).
+- **Request merge review** needs a reason. An administrator other than the requester approves or rejects, with a note.
+- **Approving only records the decision. Patient records are NOT merged** (merging is not implemented).
+
+![Patient registry from the server (synthetic data)](img/patient-directory-server.png)
+
+### Legacy Data Import (clinic onboarding)
+1. Choose the importer and the facility, then load this device's offline export or upload the export file.
+2. Press **Dry run** first. The **Import for real** button stays disabled until a dry run succeeds on *exactly* this data; changing anything requires a new dry run.
+3. Read the report: counts, every **rejected** record with its reason, checksums and warnings. Records are never dropped silently.
+4. Press **Import for real**. If it fails, pressing it again is safe.
+The table at the top shows whether each module is ON; an importer whose module is OFF cannot run.
+
+![Data import after a dry run (synthetic data)](img/data-import-dry-run.png)
+
+### API keys and webhooks, research exports, tenant flags
+- A new API key or webhook secret is shown **once**. Copy it immediately; it is not stored on the device and cannot be shown again.
+- Research de-identified exports show only counts and a checksum; there is no download.
+- Tenant module flags (platform administrators only) change **one flag at a time after a confirmation**; every change is recorded in the platform audit trail.
+
+## 10. Who to contact
+
+- Login, roles, "Access refused": your clinic administrator.
+- A module that should or should not be ON: your clinic administrator (Go-live Status).
+- Clinical content (scores, doses, protocols): your clinical lead. The app does not decide these.
