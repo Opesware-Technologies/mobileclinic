@@ -208,6 +208,21 @@ Reverse: flag OFF; the switch code paths are not executed.
 - **Token**: the client sends the Firebase ID token as bearer. The Java resource server validates Keycloak tokens (D-security items); the owner must decide the identity bridge (Keycloak login in the SPA, or token exchange) before any flag is switched ON. Until then the flag path can only be exercised against a dev profile.
 - **Facility id**: registration sends `facilityId: null` (organisation-wide) because the SPA has no mapping from its facility to server facility ids. A user restricted to specific facilities will be refused by the server (visible error). Needs a facility selector.
 - **Role gate**: the settings panel uses the offline session role (`admin`) only to decide whether to SHOW the panel; the server remains the authority (403 is surfaced).
+
+## D100 Generic module DataSource helpers (2026-11-14, Pass 5H)
+`src/api/moduleSource.ts`: `useModuleApi` (typed client only when runtime configured AND flag ON, else null = old path), `useApiRead` (visible loadError, offline copy on failed read), `useIdempotentWrite` (one Idempotency-Key per identical input until success). Flag OFF = untouched offlineDb path.
+
+## D101 Writes never fall back; unsupported actions refused visibly (2026-11-14, Pass 5H)
+A failed write in API mode shows the server problem and writes nothing offline; retry reuses the key (bookings also reuse the slot). Refused in API mode with a message: protocol acknowledgement (public health), free-text SMS, staff shifts. Dispatch shows `queued`, never `delivered`.
+
+## D102 Specialties / HIV screen (2026-11-14, Pass 5H)
+HIV records are fetched only while the HIV tab is open, a failed read shows the error and NO offline HIV copy, and no value is logged. TB DOTS has no server module and stays local.
+
+## D103 Governance change requests in API mode (2026-11-14, Pass 5H)
+Offline code stamps `approved_deployed`, a fixed approver, tenant and snapshot id. API mode sends `submit:true`, `additiveOnlyVerified:false` and no approver/snapshot/tenant: the server assigns requester and number and the CR waits for approval.
+
+## D104 Workforce staff directory in API mode (2026-11-14, Pass 5H)
+No invented defaults (offline path invents appraisal 85 / 24 leave days); the form values are sent as-is. Note the existing "Onboard New Employee" button still pre-fills appraisal 85 in the form state (UI default, open owner decision).
 ## D50 Typed append-only hash-chained audit trail (2026-11-14, Pass 4B)
 Typed tables (V15200; the generic `audit-log-entries` scaffold is replaced in the contract, the table was never written): `governance.audit_entry` + `audit_chain_head`; RLS enabled+forced; app role gets SELECT, INSERT only on entries, plus a trigger that rejects UPDATE/DELETE/TRUNCATE even for the table owner. Ports `logActivity` (offlineSqlEngine.ts:3680) and `recordGlobalAuditLog` (:4181). Vocabularies copied verbatim (44 `AuditAction` values; 8 platform `actionType` values; status success|failure). Two chains per tenant: `tenant` (AuditLogEntry) and `platform` (PlatformGlobalAuditEntry, SaaS administration).
 - **New safeguard (vocabulary unchanged)**: `entryHash = SHA-256(previousHash + "\n" + canonical(entry))`, length-prefixed canonical form, genesis = 64 zeros; the chain head row is locked FOR UPDATE so concurrent appends serialise (40-append / 8-thread test). `POST .../verifications` (read-only recompute, no write) recomputes every link, hash, sequence gap and the head; tests tamper with a row, delete the tail and a middle row as the owner and see each detected. A known-answer vector was computed independently with Python hashlib, plus a mutation test over every field.
