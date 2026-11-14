@@ -1,0 +1,92 @@
+package com.opeshealth.governance.domain;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.Set;
+
+/**
+ * Audit trail value types. The action vocabularies are copied verbatim from TypeScript ({@code AuditAction}, {@code PlatformGlobalAuditEntry.actionType}).
+ * The tamper-evident hash chain is a new safeguard: {@code entryHash = SHA-256(prevHash "\n" canonical(entry))}.
+ */
+public final class AuditEntries {
+    private AuditEntries() {}
+
+    public static final String GENESIS_HASH = "0".repeat(64);
+    public static final int MAX_DETAILS = 1000;
+
+    public enum Chain { TENANT, PLATFORM;
+        public String db() { return name().toLowerCase(); }
+        public static Chain fromDb(String s) { return valueOf(s.toUpperCase()); }
+    }
+
+    public enum Status { SUCCESS, FAILURE;
+        public String db() { return name().toLowerCase(); }
+        public static Status fromDb(String s) { return valueOf(s.toUpperCase()); }
+    }
+
+    /** TypeScript AuditAction, verbatim. */
+    public static final Set<String> TENANT_ACTIONS = Set.of(
+            "LOGIN", "LOGOUT", "CREATE_PATIENT", "UPDATE_PATIENT", "DELETE_PATIENT", "GENERATE_DOCUMENT", "CREATE_ENCOUNTER", "CREATE_TRIAGE",
+            "EXPORT_DATA", "IMPORT_DATA", "UPDATE_SYSTEM_CONFIG", "RESTOCK_INVENTORY", "DISPENSE_INVENTORY", "VERIFY_INSURANCE", "ENROLL_INSURANCE",
+            "BOOK_RESOURCE", "CREATE_SHIFT", "CREATE_LAB_ORDER", "UPDATE_LAB_ORDER", "DELETE_LAB_ORDER", "CREATE_INVOICE", "RECORD_PAYMENT",
+            "UPDATE_FACILITY", "CREATE_STAFF", "UPDATE_STAFF", "DELETE_STAFF", "UPDATE_TARIFF", "UPDATE_RBAC", "CREATE_TENANT", "UPDATE_TENANT",
+            "DELETE_TENANT", "IMPERSONATE_TENANT", "ISSUE_PRISE_EN_CHARGE", "CREATE_PAYER_CONVENTION", "OPEN_CASHIER_SHIFT", "CLOSE_CASHIER_SHIFT",
+            "GENERATE_PAYSLIP", "DECLARE_CNPS_DIPE", "CREATE_FORM_VERSION", "SUBMIT_VERSIONED_FORM", "UPDATE_WORKFLOW_RULE", "ADD_TERMINOLOGY_CONCEPT",
+            "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST");
+
+    /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
+    public static final Set<String> PLATFORM_ACTIONS = Set.of(
+            "FACILITY_PROVISIONED", "CONFIG_UPDATED", "ADMIN_LOGIN", "SUBSCRIPTION_CHANGE", "STATUS_TOGGLED", "CLINICAL_ACCESS", "SCHEMA_MIGRATION",
+            "DISPENSATION_AUDIT");
+
+    public static class AuditValidationException extends RuntimeException {
+        public AuditValidationException(String m) { super(m); }
+    }
+
+    public record Entry(String id, Chain chain, long seq, Instant occurredAt, String facilityId, String facilityName, String actorId, String actorRoles, String action,
+                        String entityId, String details, Status status, String ipAddress, String prevHash, String entryHash) {
+        public Entry {
+            if (id == null || chain == null || occurredAt == null || status == null || prevHash == null || entryHash == null) throw new AuditValidationException("incomplete audit entry");
+            if (actorId == null || actorId.isBlank()) throw new AuditValidationException("actor is required");
+            if (!(chain == Chain.TENANT ? TENANT_ACTIONS : PLATFORM_ACTIONS).contains(action)) throw new AuditValidationException("unknown audit action");
+            if (details == null || details.isBlank()) throw new AuditValidationException("details is required");
+            if (details.length() > MAX_DETAILS) throw new AuditValidationException("details is limited to " + MAX_DETAILS + " characters");
+            if (entityId != null && entityId.length() > 200) throw new AuditValidationException("entityId is too long");
+        }
+
+        /** The hash this entry must carry given its own content and {@code prevHash}. */
+        public String expectedHash() { return hash(prevHash, this); }
+    }
+
+    /** Length-prefixed, so no field value can shift into a neighbour (field-injection safe). */
+    static String canonical(Entry e) {
+        StringBuilder b = new StringBuilder("v1");
+        for (String f : new String[] {e.chain().db(), Long.toString(e.seq()), e.id(), micros(e.occurredAt()), e.facilityId(), e.facilityName(), e.actorId(), e.actorRoles(), e.action(),
+                e.entityId(), e.details(), e.status().db(), e.ipAddress()}) {
+            b.append('|');
+            if (f == null) b.append('-'); else b.append(f.length()).append(':').append(f);
+        }
+        return b.toString();
+    }
+
+    private static String micros(Instant i) { return Long.toString(i.getEpochSecond() * 1_000_000L + i.getNano() / 1000); }
+
+    public static String hash(String prevHash, Entry e) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest((prevHash + "\n" + canonical(e)).getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    /** Builds an entry with its hash computed from {@code prevHash}. */
+    public static Entry seal(String id, Chain chain, long seq, Instant at, String facilityId, String facilityName, String actorId, String actorRoles, String action, String entityId,
+                             String details, Status status, String ip, String prevHash) {
+        Entry draft = new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, "0".repeat(64));
+        return new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, hash(prevHash, draft));
+    }
+
+    public record Verification(boolean intact, long entries, Long firstBrokenSeq, String reason) {}
+}

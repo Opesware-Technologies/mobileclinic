@@ -53,7 +53,7 @@ class AiNerScrubControllerTest {
         tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), jdbc);
         flags = new JdbcTenantFeatureFlags(tx, jdbc);
         scrubService = new AiNerScrubService(flags, (model, prompt) -> "SUGGESTION: " + prompt, new JdbcAiAudit(tx, jdbc), "test-ai-model");
-        controller = new AiNerScrubController(scrubService, flags);
+        controller = new AiNerScrubController(scrubService, new JdbcAiAudit(tx, jdbc), flags);
     }
 
     @AfterAll
