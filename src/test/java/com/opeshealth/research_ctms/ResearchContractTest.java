@@ -2,6 +2,7 @@ package com.opeshealth.research_ctms;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.opeshealth.research_ctms.api.DeidExportsController;
 import com.opeshealth.research_ctms.api.LicensingAgreementsController;
 import com.opeshealth.research_ctms.api.PipelinesController;
 import com.opeshealth.research_ctms.api.ScrubbingLogsController;
@@ -22,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ResearchContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {LicensingAgreementsController.class, ScrubbingLogsController.class, PipelinesController.class}) {
+        for (Class<?> c : new Class<?>[] {LicensingAgreementsController.class, ScrubbingLogsController.class, PipelinesController.class, DeidExportsController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -47,12 +48,16 @@ class ResearchContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(15);
-        for (String create : new String[] {"/api/v1/research-ctms/licensing-agreements", "/api/v1/research-ctms/pipelines"}) {
+        assertThat(declared).hasSize(18);      // 15 + the three de-identified export job routes (D135-D139); the generic export-jobs placeholder stays excluded
+        for (String create : new String[] {"/api/v1/research-ctms/licensing-agreements", "/api/v1/research-ctms/pipelines", "/api/v1/research-ctms/deid-exports"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
         for (String money : new String[] {"cash-payouts", "in-kind-claims"}) {
             assertThat(spec.at("/paths/" + ("/api/v1/research-ctms/licensing-agreements/{facilityId}/" + money).replace("/", "~1") + "/post").toString()).as(money).contains("IdempotencyKeyRequired");
+        }
+        // the export artefact has no payload, download or recipient in the contract: the job only records the artefact and its checksum
+        for (String schema : new String[] {"DeidExportJob", "DeidExportArtefact", "DeidExportRequest"}) {
+            for (String forbidden : new String[] {"payload", "data", "downloadUrl", "downloadToken", "recipient"}) assertThat(spec.at("/components/schemas/" + schema + "/properties").has(forbidden)).as(schema + "." + forbidden).isFalse();
         }
         // the pseudonym salt is write-only in the contract
         assertThat(spec.at("/components/schemas/DeidPipeline/properties").has("pseudonymSalt")).isFalse();

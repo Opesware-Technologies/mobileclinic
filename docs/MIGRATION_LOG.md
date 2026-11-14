@@ -86,3 +86,5 @@
 | 7A-4 | MinistryExportHub reads; gateway refusal (PaymentGatewayManager, PatientPortal pay); createInvoice audit (D157-D159) | frontend | MinistryExportSwitch.test.tsx (3), GatewayRefusal.test.tsx (2) |
 | 7B-1 | FacilityManagementHub RBAC -> role catalogue (D190) | frontend | RbacRolesSwitch.test.tsx (3) |
 | 7B-2 | SaasPlatformAdmin -> control plane (D191-D192) | frontend | ControlPlaneSwitch.test.tsx (3) |
+
+| 6C research_ctms de-identified export jobs + payload engine (typed, REST, OpenAPI, release disabled) | agent/6c-research-export | draft PR | V13200 (export_job, export_payload append-only with DB-verified checksum and count), DeidEngine/KAnonymity/ExportJobs/ExportService, 3 ops, golden vectors from the real TypeScript + 3 mutants killed, 12 integration tests (RLS read+write, consent, roles, k-anonymity, residual PHI, idempotency, append-only, HTTP), ArchUnit no-transmission | CLINICAL-RISK: zero-PHI attestation is a residual scan, not proof; release/accrual are owner decisions (D135-D139) |

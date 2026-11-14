@@ -1,3 +1,4 @@
+# SESSION UPDATE (6C, 2026-11-14): research_ctms de-identified export JOBS (patient cohort payload engine, pseudonymisation with the configured pipeline, k-anonymity, state machine, record-count attestation, payload artefact record + checksum; release is a disabled port, nothing is transmitted) on `agent/6c-research-export` (D135-D139). Needs owner review of CLINICAL_REVIEW_TODO 'Pass 6C'.
 7B-3: API keys & webhooks admin screen with one-time secrets (D193-D194).
 7B-2: SaasPlatformAdmin switched to the control plane behind api.platform_admin (D191-D192); flag not yet reported by api-flags.
 7B-1: RBAC tab switched to the server role catalogue (D190).

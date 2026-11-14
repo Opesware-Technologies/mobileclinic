@@ -2,10 +2,12 @@ package com.opeshealth.research_ctms.api;
 
 import com.opeshealth.research_ctms.application.ResearchRepository.LedgerEntry;
 import com.opeshealth.research_ctms.domain.DeidPipelines.Pipeline;
+import com.opeshealth.research_ctms.domain.ExportJobs;
 import com.opeshealth.research_ctms.domain.Licensing.Agreement;
 import com.opeshealth.research_ctms.domain.Licensing.Purpose;
 import com.opeshealth.research_ctms.domain.ScrubbingLogs.Entry;
 import java.util.List;
+import java.util.Map;
 
 /** Wire format of the research API (OpenAPI schemas in openapi/opes-v1.json). Amounts are whole XAF integers. The pseudonym salt of a pipeline is write-only. */
 public final class ResearchDtos {
@@ -66,5 +68,24 @@ public final class ResearchDtos {
                 new StandardRulesDto(r.scrubNames(), r.scrubPhones(), r.scrubEmails(), r.scrubDates(), r.scrubNationalIds(), r.scrubLocations(), r.clampOver89()),
                 p.customRules().stream().map(x -> new RuleView(x.id(), x.name(), x.description(), x.ruleType().db(), x.pattern(), x.replacement(), x.scope().db(), x.caseSensitive(), x.enabled())).toList(), s(p.createdAt()), s(p.updatedAt()),
                 s(p.retiredAt()), p.version());
+    }
+
+    // ---- de-identified export jobs (D135-D139): the payload itself is never part of the API ----------------------------------------
+    public record ExportJobRequest(String pipelineId, String irbProtocol, String intendedUse, Integer kAnonymityThreshold, List<String> facilityIds) {}
+    public record ExportArtefactView(String filename, String mimeType, long recordCount, long sourceRecordCount, long removedByKAnonymity, Map<String, Long> recordsByFacility, String checksumSha256, long byteSize, boolean zeroPhiAttested,
+                                     long residualPhiHits, String certificateId, String certificateStatus, String scrubbingLogId, String createdAt) {}
+    public record ExportJobView(String id, String status, String pipelineId, long pipelineVersion, String irbProtocol, String intendedUse, int kAnonymityThreshold, List<String> requestedFacilityIds, List<String> includedFacilityIds,
+                                List<String> excludedFacilityIds, boolean crossFacility, String requestedBy, String requestedAt, String startedAt, String finishedAt, String errorCode, String errorMessage, ExportArtefactView artefact, long version) {}
+    public record ExportJobPage(List<ExportJobView> items, String nextCursor) {}
+
+    public static ExportJobView view(ExportJobs.Job j, ExportJobs.Artefact a) {
+        var r = j.request();
+        return new ExportJobView(j.id(), j.status().db(), r.pipelineId(), j.pipelineVersion(), r.irbProtocol(), r.intendedUse(), r.kAnonymityThreshold(), r.facilityIds().stream().sorted().toList(), j.includedFacilityIds(), j.excludedFacilityIds(),
+                j.crossFacility(), j.requestedBy(), s(j.requestedAt()), s(j.startedAt()), s(j.finishedAt()), j.errorCode(), j.errorMessage(), a == null ? null : view(a), j.version());
+    }
+
+    public static ExportArtefactView view(ExportJobs.Artefact a) {
+        return new ExportArtefactView(a.filename(), a.mimeType(), a.recordCount(), a.sourceRecordCount(), a.removedByKAnonymity(), new java.util.TreeMap<>(a.recordsByFacility()), a.checksumSha256(), a.byteSize(), a.zeroPhiAttested(), a.residualPhiHits(),
+                a.certificateId(), a.certificateStatus(), a.scrubbingLogId(), s(a.createdAt()));
     }
 }

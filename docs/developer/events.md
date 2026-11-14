@@ -117,6 +117,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `research_ctms.export-job.created` | export-job | 1 |
 | `research_ctms.export-job.updated` | export-job | 1 |
+| `research_ctms.export_job.completed` | export_job | 1 |
+| `research_ctms.export_job.failed` | export_job | 1 |
 | `research_ctms.licence.accrued` | licensing_agreement | 1 |
 | `research_ctms.licence.cash_payout_recorded` | licensing_agreement | 1 |
 | `research_ctms.licence.created` | licensing_agreement | 1 |
