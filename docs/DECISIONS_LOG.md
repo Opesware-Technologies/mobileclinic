@@ -453,3 +453,6 @@ The four new handlers check the per-tenant flag of their module (`api.inpatient_
 `stock_receipt` is the only offline stock event: dispensing already deducts stock via the encounter outbox (DispenseConsumer) and adjustments/write-offs are not offline operations. CREATE-ONLY through `StockService.receive`; the lot's facility is the change's (ABAC-checked) facility, a payload naming another facility is REJECTED; on-hand, lot id and ledger rows are server-owned; DELETE refused (append-only ledger).
 
 ## D127 Reserved (Pass 6A); D128-D129 unused.
+- **D151** (7A) PatientOverview reads encounters (server `patientId` filter) and follow-ups (client filter; the follow-up API has no patient filter) when api.outpatient_clinical is ON; triage history stays offline because the API exposes only the waiting queue.
+- **D152** (7A) OutreachReports in API mode reports server data only. TypeScript defects: the offline report seeds fabricated diagnosis counts (Malaria 4, URTI 3, ...) and adds +75 to medications dispensed; both are dropped in API mode, kept unchanged offline (flag OFF = old behaviour).
+- **D153** (7A) FacilityOverview ward/bed board reads api.inpatient_acute; other tiles stay offline.

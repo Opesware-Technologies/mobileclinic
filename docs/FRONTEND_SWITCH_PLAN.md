@@ -85,3 +85,5 @@ Suggested order: patients elsewhere (TriageStation, wizard, portal) -> outpatien
 
 
 Pass 7A (D150): `AuditLogModule.tsx` switched behind `api.governance`: reads `/governance/audit-log-entries`, chain verification via `POST /audit-log-entries/verifications` (server SHA-256); failed read = banner + offline copy; failed verification = visible error, no local hash, no offline audit write. Still NOT switched (no work in 7A): PatientOverview, OutreachReports, FacilityOverview reads, RemoteConsult (needs a typed client), MinistryExportHub, DoctorConsultation inventory/lab order, ClinicalIntakeWizard createInvoice, emergency modal, PaymentGatewayManager, PatientPortal.
+
+Pass 7A-2 (D151-D153), read-only: `PatientOverview` encounters + follow-ups and `OutreachReports` encounters/follow-ups/waiting queue behind `api.outpatient_clinical`; `FacilityOverview` ward/bed board behind `api.inpatient_acute` (`src/api/overviewReadSource.ts`). Failed read = banner + offline copy. Still offline there: PatientOverview triage history (API exposes only the waiting queue), OutreachReports patients/inventory/current user, FacilityOverview encounters/shifts/alerts/queue.

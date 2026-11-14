@@ -1,3 +1,4 @@
+7A-2: PatientOverview/OutreachReports/FacilityOverview reads switched (D151-D153); OutreachReports fabricated seed counts dropped in API mode.
 7A: AuditLogModule switched behind api.governance (D150); other remaining screens not yet switched.
 # SESSION UPDATE (6A, 2026-11-14): offline sync handlers for admissions, invoices, payments and stock receipts on `agent/6a-sync-handlers` (D120-D127): create-only, idempotent by opId and recordId, deletes refused, server computes money, financial/stock mismatches go to the review queue, module flag enforced.
 # SESSION UPDATE (5K, 2026-11-14): API as a product part 2 on `agent/5k-api-product-webhooks-docs` (D115-D119): signed outbound webhooks on the outbox (flag api.webhooks + worker default OFF), generated developer docs + staleness test, generated TypeScript SDK, guarded synthetic sandbox seeder. Owner inputs in docs/API_PRODUCT_OWNER_INPUTS.md.
