@@ -49,6 +49,11 @@ public final class ApiProducts {
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        // configurable register modules (D650): product per module, whole module prefix
+        PREFIXES.put(api + "data-master", "platform-governance");
+        PREFIXES.put(api + "health-information-mgmt", "platform-governance");
+        PREFIXES.put(api + "clinical-media", "clinical-records");
+        PREFIXES.put(api + "long-term-care", "clinical-records");
     }
 
     private ApiProducts() {}

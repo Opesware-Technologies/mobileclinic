@@ -220,3 +220,10 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+
+## Register modules batch 11d (D650)
+- **REGISTER_ROLES placeholder**: records read admin|clinician|saas_admin, write admin|clinician, catalogue write admin (`RegistersService`). Real per-module roles (records officer, social worker, school nurse, ...) wait for the RBAC work.
+- **Form fields**: the blueprint lists form names only; `data` is an unvalidated JSON object (max 200 keys). Each clinic/owner must define required fields per form (Q-B answers) before any field rule is added.
+- **Status flows**: only the states the blueprint's flow line names (79 chart tracer: requested, tracked_out, tracked_in). No retention periods, completeness thresholds or destruction rules are implemented (REGISTER_RETENTION_RULES: owner/legal input needed, module 79).
+- **Catalogues** (master lists, wards, locations): empty; clinic-configured.
+- **REGISTER_AUDIT_ACTIONS**: the tenant audit action list is closed (TypeScript AuditAction + DB CHECK), so register writes reuse `SUBMIT_VERSIONED_FORM` (records) and `ADD_TERMINOLOGY_CONCEPT` (catalogue); the entry details name the module, form and record id. Owner/audit decision: add dedicated actions in one coordinated vocabulary migration.

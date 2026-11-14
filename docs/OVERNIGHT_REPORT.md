@@ -1,3 +1,4 @@
+11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).
 10D: zero-feature-loss parity audit (docs/PARITY_AUDIT.md: 66 screens, 65 entities, importer matrix) + ImportParityE2eTest over the TypeScript seed export through all 20 importers; found TB DOTS and emergency broadcast with no Java home, seed-vs-Java rejections (D460-D463).
 9G: configurable SaaS pricing on the control plane: owner price band (5000..55000 XAF default, configurable), per-plan entitlements (empty by default), trial support, invoice preview (D360-D368).
 9A: authorization matrix sweep over all 266 operations + generated docs/AUTHORIZATION_MATRIX.md; found and fixed missing role checks on generic document-store routes and /sync, and unique violations answering 500 (D290-D292).
