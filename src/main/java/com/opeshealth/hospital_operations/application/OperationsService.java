@@ -1,5 +1,6 @@
 package com.opeshealth.hospital_operations.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.hospital_operations.application.OperationsException.Kind;
 import com.opeshealth.hospital_operations.application.OperationsRepository.Page;
 import com.opeshealth.hospital_operations.domain.Operations.*;
@@ -17,6 +18,15 @@ import java.util.UUID;
  * Bookings of one resource are serialized by locking the resource row, so two requests cannot both take the same slot.
  */
 public class OperationsService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public OperationsService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> BOOK_ROLES = Set.of("admin", "clinician");
     public static final Set<String> MANAGE_ROLES = Set.of("admin");
@@ -88,6 +98,7 @@ public class OperationsService {
             if (!clash.isEmpty()) throw new OperationsException(Kind.CONFLICT, "the resource is already booked from " + clash.get(0).startTime() + " to " + clash.get(0).endTime());
             repo.insertBooking(ctx.tenantId(), b);
             events.publish(ctx, b.facilityId(), b.id(), "booking", "hospital_operations.booking.confirmed", "{\"bookingId\":\"" + b.id() + "\",\"resourceId\":\"" + res.id() + "\"}");
+            audit.record(ctx, b.facilityId(), "BOOK_RESOURCE", b.id(), "Booked resource, booking " + b.id());
             remember(ctx, key, "booking|" + in, b.id());
             return b;
         });
