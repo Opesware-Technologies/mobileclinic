@@ -52,3 +52,5 @@
 | 3F-1 governance forms/terminology/rules/change requests | agent/3f-01-governance-forms | PR to open | V15100, 19 ops, SHA-256 sealed submissions, immutable versions, 12 tests; vitest 150/150 | CLINICAL FORMS + GOVERNANCE |
 | 3E-2 workforce staff records + payslips (persisted statutory calc, approval path) | agent/3e-02-staff-payslips | PR to open | V12100, 11 ops, payslip == ported rule, frozen amounts, 7 tests; vitest 150/150 | PERSONAL DATA + FINANCE |
 | 3G-1 hospital_operations resources + bookings (no double booking) | agent/3g-01-hospital-operations | PR to open | V11100, 8 ops, row-locked bookings (4-thread test), 7 tests; vitest 150/150 | OPERATIONS |
+| 4B-1 governance typed append-only hash-chained audit trail + AuditTrail port | agent/4b-audit-ai | draft | V15200, 6 read-only ops, 14 audit tests (RLS read+write, tamper detection, 8-thread chain), KAT vs Python sha256 | AUDIT / SECURITY |
+| 4B-2 analytics_ai sealed AI decision log, wiring, typed contract | agent/4b-audit-ai | draft | V14100, 4 ops, 7 tests (sealed rows, roles, RLS, flag, fail-closed model, no real model call) | AI GOVERNANCE |
