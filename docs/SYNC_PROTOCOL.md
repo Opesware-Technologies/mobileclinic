@@ -12,7 +12,7 @@ Replace the unconsumed browser `sync_queue` with an incremental, idempotent, per
 ## Rules
 1. **Idempotency**: `opId` (client UUID) is stored per tenant. A replay returns the original result without re-applying.
 2. **Versions**: every (tenant, entity, recordId) has a server version starting at 1. A change applies only if `baseVersion` equals the current version (0 for a new record). Otherwise the result is `CONFLICT` with the server version, and the client resolves and re-pushes.
-3. **Never auto-merge**: entities `medication_order` and `medication_administration` (plus any in `opes.sync.review-entities`) never get a silent merge. A version mismatch creates a `pending` row in `platform.sync_review_queue` for human review, and the server record is NOT changed.
+3. **Never auto-merge**: entities `medication_order`, `medication_administration`, `invoice`, `payment` and `stock_receipt` (D124) (plus any in `opes.sync.review-entities`) never get a silent merge. A version mismatch creates a `pending` row in `platform.sync_review_queue` for human review, and the server record is NOT changed.
 4. **Facility access control**: a change for a facility outside the token's allowed facilities is `REJECTED`.
 5. **Deletes** are tombstones (version increments, `deleted=true`).
 6. **Ordering**: per record only. No cross-record ordering guarantee.

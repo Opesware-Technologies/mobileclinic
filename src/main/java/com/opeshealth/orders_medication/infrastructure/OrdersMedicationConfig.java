@@ -40,6 +40,13 @@ public class OrdersMedicationConfig {
     @Bean
     StockService stockService(TenantScopedTransactions tx, StockRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) { return new StockService(tx, repo, events, idem, clock); }
 
+    /** Stock receipt sync handler (D126), joined to the sync batch's transaction; gated by api.orders_medication. */
+    @Bean
+    com.opeshealth.platform.application.EntitySyncHandler stockReceiptSyncHandler(StockRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock, JsonMapper mapper, JdbcTemplate jdbc) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return com.opeshealth.orders_medication.infrastructure.sync.StockSyncHandlers.of(new StockService(joined, repo, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc)).get(0);
+    }
+
     @Bean
     @ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
     com.opeshealth.orders_medication.application.DispenseJob dispenseJob(DispenseConsumer consumer, com.opeshealth.platform.application.TenantFeatureFlags flags,
