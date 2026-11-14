@@ -1366,58 +1366,90 @@ def typed_roles(paths, schemas):
         "parameters": [{"name": "subjectId", "in": "query", "schema": s_("string")}, {"name": "roleKey", "in": "query", "schema": s_("string")}, lim], "responses": {**jok("200", "Newest first", ref("RoleAssignmentEventList")), **forb, **err}}}
 
 
-def typed_identity(paths, schemas):
-    """Identity bridge (8A, D230-D241): who am I, admin-only membership management, token exchange (option B, only when configured). Kernel (no flag).
-    Product 'platform' (no API-key access). Tenant, facilities and roles always come from the verified server-side membership, never from the request."""
+def typed_user_memberships(paths, schemas):
+    """User membership (identity bridge, D232). Kernel (no flag). Tenant admin login only, default deny; product 'platform' (no API-key access)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
-    st = ["active", "suspended", "disabled"]
+    schemas["UserMembership"] = {"type": "object", "required": ["subjectId", "status", "facilityIds", "version"], "properties": {"subjectId": s_("string", maxLength=120, description="External identity (Firebase uid); belongs to exactly one tenant"),
+        "displayName": nul("string"), "status": s_("string", enum=["active", "suspended"]), "facilityIds": arr(s_("string")), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time"),
+        "createdBy": s_("string"), "updatedAt": s_("string", format="date-time"), "updatedBy": s_("string")}}
+    schemas["UserMembershipList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("UserMembership"))}}
+    schemas["UserMembershipCreate"] = {"type": "object", "required": ["subjectId"], "properties": {"subjectId": s_("string", maxLength=120), "displayName": nul("string", maxLength=160),
+        "facilityIds": arr(s_("string", maxLength=64)), "reason": nul("string", maxLength=500)}}
+    schemas["UserMembershipStatusChange"] = {"type": "object", "required": ["version"], "properties": {"version": s_("integer", format="int64"), "reason": nul("string", maxLength=500)}}
+    schemas["UserMembershipFacilitiesChange"] = {"type": "object", "required": ["version", "facilityIds"], "properties": {"version": s_("integer", format="int64"), "facilityIds": arr(s_("string", maxLength=64)),
+        "reason": nul("string", maxLength=500)}}
+    schemas["UserMembershipEvent"] = {"type": "object", "required": ["eventId", "subjectId", "action", "actorId", "occurredAt"], "properties": {"eventId": s_("string"), "subjectId": s_("string"),
+        "action": s_("string", enum=["create", "suspend", "reactivate", "set_facilities", "rename", "claims_publish"]), "detail": nul("string"), "actorId": s_("string"), "reason": nul("string"),
+        "occurredAt": s_("string", format="date-time")}}
+    schemas["UserMembershipEventList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("UserMembershipEvent"))}}
+    schemas["UserClaimSet"] = {"type": "object", "required": ["subjectId", "tenantId", "allowedFacilityIds", "roles", "enabled"], "description": "The claims that belong in the user's identity token (tenant_id, allowed_facility_ids, roles); derived on the server only",
+        "properties": {"subjectId": s_("string"), "tenantId": s_("string"), "allowedFacilityIds": arr(s_("string")), "roles": arr(s_("string")), "enabled": s_("boolean")}}
+    schemas["UserClaimsPublication"] = {"type": "object", "required": ["published", "detail"], "properties": {"published": s_("boolean", description="false when no claims publisher is configured (default)"), "detail": s_("string")}}
+    schemas["UserMembershipReason"] = {"type": "object", "properties": {"reason": nul("string", maxLength=500)}}
+    P = {"$ref": "#/components/responses/Problem"}
+    bad, forb, nf, conf, err = {"400": P}, {"403": P}, {"404": P}, {"409": P}, {"default": P}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    adm = "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event."
+    base = "/api/v1/platform/user-memberships"
+    sub = {"name": "subjectId", "in": "path", "required": True, "schema": s_("string")}
+    lim = {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=200)}
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listUserMemberships", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [lim], "responses": {**jok("200", "Memberships of this tenant", ref("UserMembershipList")), **forb, **err}},
+        "post": {"tags": tag, "operationId": "createUserMembership", "x-opes-product": prod, "security": sec, "description": adm + " One identity belongs to ONE tenant: provisioning an identity that already exists elsewhere is a 409.",
+            "requestBody": jbody("UserMembershipCreate"), "responses": {**jok("201", "Created", ref("UserMembership")), **bad, **forb, **conf, **err}}}
+    paths[base + "/{subjectId}"] = {"get": {"tags": tag, "operationId": "getUserMembership", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [sub],
+        "responses": {**jok("200", "Membership", ref("UserMembership")), **forb, **nf, **err}}}
+    for op, name, text in (("suspension", "suspendUserMembership", "Suspends the identity (claims become empty and disabled). You cannot suspend yourself."), ("reactivation", "reactivateUserMembership", "Reactivates a suspended identity.")):
+        paths[base + "/{subjectId}/" + op] = {"post": {"tags": tag, "operationId": name, "x-opes-product": prod, "security": sec, "description": adm + " " + text + " Optimistic version check.", "parameters": [sub],
+            "requestBody": jbody("UserMembershipStatusChange"), "responses": {**jok("200", "Updated membership", ref("UserMembership")), **bad, **forb, **nf, **conf, **err}}}
+    paths[base + "/{subjectId}/facilities"] = {"put": {"tags": tag, "operationId": "setUserMembershipFacilities", "x-opes-product": prod, "security": sec, "description": adm + " Optimistic version check.", "parameters": [sub],
+        "requestBody": jbody("UserMembershipFacilitiesChange"), "responses": {**jok("200", "Updated membership", ref("UserMembership")), **bad, **forb, **nf, **conf, **err}}}
+    paths[base + "/{subjectId}/history"] = {"get": {"tags": tag, "operationId": "listUserMembershipHistory", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [sub, lim],
+        "responses": {**jok("200", "Newest first", ref("UserMembershipEventList")), **forb, **nf, **err}}}
+    paths[base + "/{subjectId}/claims"] = {"get": {"tags": tag, "operationId": "getUserClaims", "x-opes-product": prod, "security": sec, "description": adm + " The claim set derived from the membership and the active role assignments.",
+        "parameters": [sub], "responses": {**jok("200", "Claim set", ref("UserClaimSet")), **forb, **nf, **err}}}
+    paths[base + "/{subjectId}/claims-publication"] = {"post": {"tags": tag, "operationId": "publishUserClaims", "x-opes-product": prod, "security": sec, "description": adm + " Hands the claim set to the identity-provider port. The default adapter publishes nothing and reports published=false.",
+        "parameters": [sub], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("UserMembershipReason")}}}, "responses": {**jok("200", "Result", ref("UserClaimsPublication")), **forb, **nf, **err}}}
+
+
+def typed_identity(paths, schemas):
+    """Membership-enforced identity bridge (8A part 2, D233-D245), on top of the user membership of D232: who am I, the login roles of a membership,
+    token exchange (option B, only when enabled). Kernel (no flag). Product 'platform' (no API-key access). Tenant, facilities and roles always
+    come from verified server-side data, never from the request."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
     schemas["IdentityMe"] = {"type": "object", "required": ["tenantId", "actorId", "roles", "facilityIds", "mfaVerified", "permissions"], "properties": {
         "tenantId": s_("string"), "actorId": s_("string"), "roles": arr(s_("string")), "facilityIds": {**arr(s_("string")), "description": "Server facility ids the caller may access; '*' = whole tenant"},
         "mfaVerified": s_("boolean"), "permissions": arr(s_("string"))}}
-    schemas["IdentityUser"] = {"type": "object", "required": ["userId", "subject", "status", "roles", "facilityIds", "catalogueRoles", "version"], "properties": {
-        "userId": s_("string", format="uuid"), "subject": s_("string", description="The identity provider's user id (e.g. Firebase uid)"), "label": nul("string"), "status": s_("string", enum=st),
-        "roles": arr(s_("string")), "facilityIds": arr(s_("string")), "catalogueRoles": {**arr(s_("string")), "description": "Active catalogue role assignments of the same subject (managed under /api/v1/platform/roles)"},
-        "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string"), "updatedAt": s_("string", format="date-time"), "updatedBy": s_("string")}}
-    schemas["IdentityUserPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("IdentityUser")), "nextCursor": nul("string")}}
-    schemas["IdentityUserCreate"] = {"type": "object", "required": ["subject", "roles", "facilityIds"], "properties": {"subject": s_("string", maxLength=128), "label": nul("string", maxLength=160),
-        "roles": {**arr(s_("string")), "description": "Login roles a tenant admin may grant (placeholder: admin, clinician)"},
-        "facilityIds": {**arr(s_("string")), "description": "Facility ids of the caller's tenant inside the caller's own scope; '*' needs '*'"}, "reason": nul("string", maxLength=500)}}
-    schemas["IdentityStatusChange"] = {"type": "object", "required": ["status", "version", "reason"], "properties": {"status": s_("string", enum=st), "version": s_("integer", format="int64"), "reason": s_("string", maxLength=500)}}
-    schemas["IdentityAccessChange"] = {"type": "object", "required": ["roles", "facilityIds", "version", "reason"], "properties": {"roles": arr(s_("string")), "facilityIds": arr(s_("string")),
+    schemas["MembershipLoginRoles"] = {"type": "object", "required": ["subjectId", "roles", "version"], "properties": {"subjectId": s_("string"),
+        "roles": {**arr(s_("string")), "description": "Login roles of the membership (the roles the modules check today, e.g. admin, clinician)"},
+        "version": s_("integer", format="int64", description="Version of the membership (shared optimistic lock with the other membership changes)")}}
+    schemas["MembershipLoginRolesChange"] = {"type": "object", "required": ["roles", "version", "reason"], "properties": {
+        "roles": {**arr(s_("string")), "description": "The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician)"},
         "version": s_("integer", format="int64"), "reason": s_("string", maxLength=500)}}
-    schemas["IdentityMembershipEvent"] = {"type": "object", "required": ["eventId", "userId", "action", "status", "loginRoles", "facilityIds", "version", "actorId", "occurredAt"], "properties": {
-        "eventId": s_("string"), "userId": s_("string"), "action": s_("string", enum=["created", "status_changed", "access_changed"]), "status": s_("string", enum=st), "loginRoles": arr(s_("string")),
-        "facilityIds": arr(s_("string")), "version": s_("integer", format="int64"), "actorId": s_("string"), "reason": nul("string"), "occurredAt": s_("string", format="date-time")}}
-    schemas["IdentityMembershipEventPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("IdentityMembershipEvent")), "nextCursor": nul("string")}}
     schemas["TokenExchangeRequest"] = {"type": "object", "required": ["subjectToken"], "properties": {"subjectToken": s_("string", description="The upstream (Firebase) ID token")}}
     schemas["TokenExchangeResponse"] = {"type": "object", "required": ["accessToken", "tokenType", "expiresIn"], "properties": {"accessToken": s_("string"), "tokenType": s_("string", enum=["Bearer"]), "expiresIn": s_("integer", description="Seconds")}}
     P = {"$ref": "#/components/responses/Problem"}
     bad, una, forb, nf, conf, err = {"400": P}, {"401": P}, {"403": P}, {"404": P}, {"409": P}, {"default": P}
     tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
-    adm = "Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. "
-    base = "/api/v1/platform/identity"
-    uid = {"name": "userId", "in": "path", "required": True, "schema": s_("string", format="uuid")}
-    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
-    paths[base + "/me"] = {"get": {"tags": tag, "operationId": "getIdentityMe", "x-opes-product": prod, "security": sec, "description": "The caller as the server sees it. Any authenticated caller.",
-        "responses": {**jok("200", "Caller identity", ref("IdentityMe")), **una, **forb, **err}}}
-    paths[base + "/users"] = {
-        "get": {"tags": tag, "operationId": "listIdentityUsers", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=st)}] + cl,
-            "responses": {**jok("200", "Page", ref("IdentityUserPage")), **bad, **forb, **err}},
-        "post": {"tags": tag, "operationId": "createIdentityUser", "x-opes-product": prod, "security": sec, "description": adm + "The issuer is the deployment's configured identity provider. 409 when the subject is already registered (in any tenant; the answer does not say where).",
-            "requestBody": jbody("IdentityUserCreate"), "responses": {**jok("201", "Created", ref("IdentityUser")), **bad, **forb, **conf, **err}}}
-    paths[base + "/users/{userId}"] = {"get": {"tags": tag, "operationId": "getIdentityUser", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [uid],
-        "responses": {**jok("200", "User", ref("IdentityUser")), **forb, **nf, **err}}}
-    paths[base + "/users/{userId}/status"] = {"put": {"tags": tag, "operationId": "setIdentityUserStatus", "x-opes-product": prod, "security": sec, "description": adm + "Takes effect on the user's next request. Appends a history event. Users are never deleted.",
-        "parameters": [uid], "requestBody": jbody("IdentityStatusChange"), "responses": {**jok("200", "Updated", ref("IdentityUser")), **bad, **forb, **nf, **conf, **err}}}
-    paths[base + "/users/{userId}/access"] = {"put": {"tags": tag, "operationId": "setIdentityUserAccess", "x-opes-product": prod, "security": sec, "description": adm + "Replaces login roles and facility scope (send the complete sets). Appends a history event.",
-        "parameters": [uid], "requestBody": jbody("IdentityAccessChange"), "responses": {**jok("200", "Updated", ref("IdentityUser")), **bad, **forb, **nf, **conf, **err}}}
-    paths[base + "/users/{userId}/history"] = {"get": {"tags": tag, "operationId": "listIdentityUserHistory", "x-opes-product": prod, "security": sec, "description": adm + "Append-only, newest first.",
-        "parameters": [uid] + cl, "responses": {**jok("200", "History", ref("IdentityMembershipEventPage")), **bad, **forb, **nf, **err}}}
-    paths[base + "/token-exchange"] = {"post": {"tags": tag, "operationId": "exchangeIdentityToken", "x-opes-product": prod, "security": [],
-        "description": "Option B only (opes.security.identity.provider=exchange; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.",
+    sid = {"name": "subjectId", "in": "path", "required": True, "schema": s_("string")}
+    adm = "Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. "
+    paths["/api/v1/platform/identity/me"] = {"get": {"tags": tag, "operationId": "getIdentityMe", "x-opes-product": prod, "security": sec,
+        "description": "The caller as the server sees it (tenant, server facility ids, roles, permissions). Any authenticated caller.", "responses": {**jok("200", "Caller identity", ref("IdentityMe")), **una, **forb, **err}}}
+    paths["/api/v1/platform/user-memberships/{subjectId}/login-roles"] = {
+        "get": {"tags": tag, "operationId": "getMembershipLoginRoles", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [sid],
+            "responses": {**jok("200", "Login roles", ref("MembershipLoginRoles")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "setMembershipLoginRoles", "x-opes-product": prod, "security": sec,
+            "description": adm + "Used when tenant, facilities and roles are read from the membership on every request (opes.security.identity.claim-source=membership): takes effect on the user's next request. Appends a membership history event.",
+            "parameters": [sid], "requestBody": jbody("MembershipLoginRolesChange"), "responses": {**jok("200", "Updated", ref("MembershipLoginRoles")), **bad, **forb, **nf, **conf, **err}}}
+    paths["/api/v1/platform/identity/token-exchange"] = {"post": {"tags": tag, "operationId": "exchangeIdentityToken", "x-opes-product": prod, "security": [],
+        "description": "Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.",
         "requestBody": jbody("TokenExchangeRequest"), "responses": {**jok("200", "Backend token", ref("TokenExchangeResponse")), **una, **forb, **err}}}
+
+
 
 
 def typed_webhooks(paths, schemas):
@@ -1730,12 +1762,13 @@ def build():
     typed_migrations_6e_admin(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
-    typed_identity(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
     typed_mpi_duplicates(paths, schemas)
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)
+    typed_user_memberships(paths, schemas)
+    typed_identity(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

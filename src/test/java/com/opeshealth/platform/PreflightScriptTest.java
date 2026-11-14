@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Runs scripts/preflight-selftest.sh: the pre-deploy check must FAIL on permit-all, on an unknown or half-configured identity
- * provider and on the shipped defaults, and pass on each complete configuration (threat T32/T33). Local files and synthetic values
+ * provider and on the shipped defaults, and pass on each complete configuration (threat M32/M33). Local files and synthetic values
  * only; skipped where bash or python3 is missing.
  */
 class PreflightScriptTest {
@@ -31,7 +31,7 @@ class PreflightScriptTest {
         Process p = new ProcessBuilder("bash", script.getPath()).redirectErrorStream(true).start();
         String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertThat(p.waitFor(120, TimeUnit.SECONDS)).isTrue();
-        assertThat(out).contains("permit-all-by-override (exit 1)").contains("firebase-complete (exit 0)").contains("shipped-defaults-fail").contains(", 0 failed");
+        assertThat(out).contains("permit-all-by-override (exit 1)").contains("firebase-membership-complete (exit 0)").contains("exchange-weak-secret (exit 1)").contains("shipped-defaults-fail").contains(", 0 failed");
         assertThat(p.exitValue()).as(out).isZero();
     }
 }

@@ -10758,424 +10758,6 @@
         "summary": "listRoleAssignmentHistory"
       }
     },
-    "/api/v1/platform/identity/me": {
-      "get": {
-        "tags": [
-          "platform"
-        ],
-        "operationId": "getIdentityMe",
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "description": "The caller as the server sees it. Any authenticated caller.",
-        "responses": {
-          "200": {
-            "description": "Caller identity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityMe"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getIdentityMe"
-      }
-    },
-    "/api/v1/platform/identity/users": {
-      "get": {
-        "tags": [
-          "platform"
-        ],
-        "operationId": "listIdentityUsers",
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "description": "Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. ",
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "active",
-                "suspended",
-                "disabled"
-              ]
-            }
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityUserPage"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listIdentityUsers"
-      },
-      "post": {
-        "tags": [
-          "platform"
-        ],
-        "operationId": "createIdentityUser",
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "description": "Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. The issuer is the deployment's configured identity provider. 409 when the subject is already registered (in any tenant; the answer does not say where).",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IdentityUserCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityUser"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "createIdentityUser"
-      }
-    },
-    "/api/v1/platform/identity/users/{userId}": {
-      "get": {
-        "tags": [
-          "platform"
-        ],
-        "operationId": "getIdentityUser",
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "description": "Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. ",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "User",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityUser"
-                }
-              }
-            }
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getIdentityUser"
-      }
-    },
-    "/api/v1/platform/identity/users/{userId}/status": {
-      "put": {
-        "tags": [
-          "platform"
-        ],
-        "operationId": "setIdentityUserStatus",
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "description": "Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Takes effect on the user's next request. Appends a history event. Users are never deleted.",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IdentityStatusChange"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityUser"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "setIdentityUserStatus"
-      }
-    },
-    "/api/v1/platform/identity/users/{userId}/access": {
-      "put": {
-        "tags": [
-          "platform"
-        ],
-        "operationId": "setIdentityUserAccess",
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "description": "Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Replaces login roles and facility scope (send the complete sets). Appends a history event.",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IdentityAccessChange"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityUser"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "setIdentityUserAccess"
-      }
-    },
-    "/api/v1/platform/identity/users/{userId}/history": {
-      "get": {
-        "tags": [
-          "platform"
-        ],
-        "operationId": "listIdentityUserHistory",
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "description": "Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Append-only, newest first.",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "History",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityMembershipEventPage"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listIdentityUserHistory"
-      }
-    },
-    "/api/v1/platform/identity/token-exchange": {
-      "post": {
-        "tags": [
-          "platform"
-        ],
-        "operationId": "exchangeIdentityToken",
-        "x-opes-product": "platform",
-        "security": [],
-        "description": "Option B only (opes.security.identity.provider=exchange; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TokenExchangeRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Backend token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TokenExchangeResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "exchangeIdentityToken"
-      }
-    },
     "/api/v1/platform/webhooks/event-types": {
       "get": {
         "tags": [
@@ -12685,6 +12267,683 @@
           }
         },
         "summary": "clearCpTenantFlag"
+      }
+    },
+    "/api/v1/platform/user-memberships": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listUserMemberships",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Memberships of this tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMembershipList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listUserMemberships"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "createUserMembership",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. One identity belongs to ONE tenant: provisioning an identity that already exists elsewhere is a 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMembershipCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMembership"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createUserMembership"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getUserMembership",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Membership",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMembership"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getUserMembership"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}/suspension": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "suspendUserMembership",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Suspends the identity (claims become empty and disabled). You cannot suspend yourself. Optimistic version check.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMembershipStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated membership",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMembership"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "suspendUserMembership"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}/reactivation": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "reactivateUserMembership",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Reactivates a suspended identity. Optimistic version check.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMembershipStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated membership",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMembership"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "reactivateUserMembership"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}/facilities": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setUserMembershipFacilities",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Optimistic version check.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMembershipFacilitiesChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated membership",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMembership"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setUserMembershipFacilities"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}/history": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listUserMembershipHistory",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMembershipEventList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listUserMembershipHistory"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}/claims": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getUserClaims",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. The claim set derived from the membership and the active role assignments.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Claim set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserClaimSet"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getUserClaims"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}/claims-publication": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "publishUserClaims",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Hands the claim set to the identity-provider port. The default adapter publishes nothing and reports published=false.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMembershipReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserClaimsPublication"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "publishUserClaims"
+      }
+    },
+    "/api/v1/platform/identity/me": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getIdentityMe",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The caller as the server sees it (tenant, server facility ids, roles, permissions). Any authenticated caller.",
+        "responses": {
+          "200": {
+            "description": "Caller identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityMe"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getIdentityMe"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}/login-roles": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getMembershipLoginRoles",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. ",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Login roles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipLoginRoles"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMembershipLoginRoles"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setMembershipLoginRoles",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. Used when tenant, facilities and roles are read from the membership on every request (opes.security.identity.claim-source=membership): takes effect on the user's next request. Appends a membership history event.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipLoginRolesChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipLoginRoles"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setMembershipLoginRoles"
+      }
+    },
+    "/api/v1/platform/identity/token-exchange": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "exchangeIdentityToken",
+        "x-opes-product": "platform",
+        "security": [],
+        "description": "Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenExchangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Backend token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenExchangeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "exchangeIdentityToken"
       }
     },
     "/api/v1/sync/push": {
@@ -23283,361 +23542,6 @@
           }
         }
       },
-      "IdentityMe": {
-        "type": "object",
-        "required": [
-          "tenantId",
-          "actorId",
-          "roles",
-          "facilityIds",
-          "mfaVerified",
-          "permissions"
-        ],
-        "properties": {
-          "tenantId": {
-            "type": "string"
-          },
-          "actorId": {
-            "type": "string"
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "facilityIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Server facility ids the caller may access; '*' = whole tenant"
-          },
-          "mfaVerified": {
-            "type": "boolean"
-          },
-          "permissions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "IdentityUser": {
-        "type": "object",
-        "required": [
-          "userId",
-          "subject",
-          "status",
-          "roles",
-          "facilityIds",
-          "catalogueRoles",
-          "version"
-        ],
-        "properties": {
-          "userId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "subject": {
-            "type": "string",
-            "description": "The identity provider's user id (e.g. Firebase uid)"
-          },
-          "label": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "suspended",
-              "disabled"
-            ]
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "facilityIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "catalogueRoles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Active catalogue role assignments of the same subject (managed under /api/v1/platform/roles)"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "createdBy": {
-            "type": "string"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedBy": {
-            "type": "string"
-          }
-        }
-      },
-      "IdentityUserPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IdentityUser"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "IdentityUserCreate": {
-        "type": "object",
-        "required": [
-          "subject",
-          "roles",
-          "facilityIds"
-        ],
-        "properties": {
-          "subject": {
-            "type": "string",
-            "maxLength": 128
-          },
-          "label": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 160
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Login roles a tenant admin may grant (placeholder: admin, clinician)"
-          },
-          "facilityIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Facility ids of the caller's tenant inside the caller's own scope; '*' needs '*'"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500
-          }
-        }
-      },
-      "IdentityStatusChange": {
-        "type": "object",
-        "required": [
-          "status",
-          "version",
-          "reason"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "suspended",
-              "disabled"
-            ]
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          }
-        }
-      },
-      "IdentityAccessChange": {
-        "type": "object",
-        "required": [
-          "roles",
-          "facilityIds",
-          "version",
-          "reason"
-        ],
-        "properties": {
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "facilityIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          }
-        }
-      },
-      "IdentityMembershipEvent": {
-        "type": "object",
-        "required": [
-          "eventId",
-          "userId",
-          "action",
-          "status",
-          "loginRoles",
-          "facilityIds",
-          "version",
-          "actorId",
-          "occurredAt"
-        ],
-        "properties": {
-          "eventId": {
-            "type": "string"
-          },
-          "userId": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "created",
-              "status_changed",
-              "access_changed"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "suspended",
-              "disabled"
-            ]
-          },
-          "loginRoles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "facilityIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "actorId": {
-            "type": "string"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "occurredAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "IdentityMembershipEventPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IdentityMembershipEvent"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "TokenExchangeRequest": {
-        "type": "object",
-        "required": [
-          "subjectToken"
-        ],
-        "properties": {
-          "subjectToken": {
-            "type": "string",
-            "description": "The upstream (Firebase) ID token"
-          }
-        }
-      },
-      "TokenExchangeResponse": {
-        "type": "object",
-        "required": [
-          "accessToken",
-          "tokenType",
-          "expiresIn"
-        ],
-        "properties": {
-          "accessToken": {
-            "type": "string"
-          },
-          "tokenType": {
-            "type": "string",
-            "enum": [
-              "Bearer"
-            ]
-          },
-          "expiresIn": {
-            "type": "integer",
-            "description": "Seconds"
-          }
-        }
-      },
       "WebhookSubscriptionRequest": {
         "type": "object",
         "required": [
@@ -24910,6 +24814,402 @@
           },
           "replayed": {
             "type": "boolean"
+          }
+        }
+      },
+      "UserMembership": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "status",
+          "facilityIds",
+          "version"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "External identity (Firebase uid); belongs to exactly one tenant"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended"
+            ]
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "UserMembershipList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserMembership"
+            }
+          }
+        }
+      },
+      "UserMembershipCreate": {
+        "type": "object",
+        "required": [
+          "subjectId"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 160
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "UserMembershipStatusChange": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "UserMembershipFacilitiesChange": {
+        "type": "object",
+        "required": [
+          "version",
+          "facilityIds"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "UserMembershipEvent": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "subjectId",
+          "action",
+          "actorId",
+          "occurredAt"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "suspend",
+              "reactivate",
+              "set_facilities",
+              "rename",
+              "claims_publish"
+            ]
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserMembershipEventList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserMembershipEvent"
+            }
+          }
+        }
+      },
+      "UserClaimSet": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "tenantId",
+          "allowedFacilityIds",
+          "roles",
+          "enabled"
+        ],
+        "description": "The claims that belong in the user's identity token (tenant_id, allowed_facility_ids, roles); derived on the server only",
+        "properties": {
+          "subjectId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "allowedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UserClaimsPublication": {
+        "type": "object",
+        "required": [
+          "published",
+          "detail"
+        ],
+        "properties": {
+          "published": {
+            "type": "boolean",
+            "description": "false when no claims publisher is configured (default)"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "UserMembershipReason": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "IdentityMe": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "actorId",
+          "roles",
+          "facilityIds",
+          "mfaVerified",
+          "permissions"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Server facility ids the caller may access; '*' = whole tenant"
+          },
+          "mfaVerified": {
+            "type": "boolean"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MembershipLoginRoles": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "roles",
+          "version"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Login roles of the membership (the roles the modules check today, e.g. admin, clinician)"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Version of the membership (shared optimistic lock with the other membership changes)"
+          }
+        }
+      },
+      "MembershipLoginRolesChange": {
+        "type": "object",
+        "required": [
+          "roles",
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician)"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "TokenExchangeRequest": {
+        "type": "object",
+        "required": [
+          "subjectToken"
+        ],
+        "properties": {
+          "subjectToken": {
+            "type": "string",
+            "description": "The upstream (Firebase) ID token"
+          }
+        }
+      },
+      "TokenExchangeResponse": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresIn"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "Seconds"
           }
         }
       },

@@ -13,13 +13,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Builds TenantContext from the verified JWT only (never headers). Always cleared in finally. */
 public class TenantContextFilter extends OncePerRequestFilter {
-    private final java.util.function.Function<org.springframework.security.oauth2.jwt.Jwt, com.opeshealth.platform.domain.TenantContext> mapper;
+    private final java.util.function.Function<org.springframework.security.oauth2.jwt.Jwt, com.opeshealth.platform.domain.TenantContext> toContext;
 
-    /** Signed-claim mapping (tenant_id claim) by KeycloakJwtConverter: the behaviour before the identity bridge. */
     public TenantContextFilter() { this(KeycloakJwtConverter::toContext); }
 
-    /** @param mapper verified JWT to context; IllegalArgumentException and IdentityException both mean "no tenant scope" (403) */
-    public TenantContextFilter(java.util.function.Function<org.springframework.security.oauth2.jwt.Jwt, com.opeshealth.platform.domain.TenantContext> mapper) { this.mapper = mapper; }
+    public TenantContextFilter(java.util.function.Function<org.springframework.security.oauth2.jwt.Jwt, com.opeshealth.platform.domain.TenantContext> toContext) { this.toContext = toContext; }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
@@ -28,8 +26,8 @@ public class TenantContextFilter extends OncePerRequestFilter {
             Authentication a = SecurityContextHolder.getContext().getAuthentication();
             if (a instanceof JwtAuthenticationToken t) {
                 try {
-                    TenantContextHolder.set(mapper.apply(t.getToken()));
-                } catch (IllegalArgumentException | com.opeshealth.platform.application.identity.IdentityException e) {
+                    TenantContextHolder.set(toContext.apply(t.getToken()));
+                } catch (IllegalArgumentException e) {
                     res.sendError(HttpServletResponse.SC_FORBIDDEN, "Token has no tenant scope");
                     return;
                 }

@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
- * Token acceptance of the identity bridge (docs/IDENTITY_THREAT_MODEL.md T1-T11, T19, T20, T32-T34). Pure unit tests: RSA keys are
+ * Token acceptance of the identity bridge (docs/IDENTITY_THREAT_MODEL.md M1-M11, M19, M20, M32-M34). Pure unit tests: RSA keys are
  * generated here, the JWKS endpoint is a fake of the fetcher port, the clock is injected. No network, no real key or project.
  */
 class IdentityTokenVerifierTest {
@@ -80,7 +80,7 @@ class IdentityTokenVerifierTest {
         assertThat(id.issuer()).isEqualTo(ISSUER);
         assertThat(id.subject()).isEqualTo("uid-1");
         assertThat(id.secondFactor()).isFalse();
-        assertThat(id.claims()).as("no authorisation claim of a Firebase token is forwarded (T18)").isEmpty();
+        assertThat(id.claims()).as("no authorisation claim of a Firebase token is forwarded (M18)").isEmpty();
     }
 
     @Test
@@ -89,7 +89,7 @@ class IdentityTokenVerifierTest {
         assertThat(verifier.verify(token(google, "u", T0, b -> b.claim("amr", List.of("mfa")).claim("mfa", true))).secondFactor()).as("an amr/mfa claim proves nothing in a Firebase token").isFalse();
     }
 
-    // ---- T1/T2: algorithm ----------------------------------------------------------------------------------------------------------------
+    // ---- M1/M2: algorithm ----------------------------------------------------------------------------------------------------------------
 
     @Test
     void algNoneIsRejected() {
@@ -122,7 +122,7 @@ class IdentityTokenVerifierTest {
             rejected(sign(google, new JWSHeader.Builder(alg).keyID(google.kid()).build(), claims), Reason.ALGORITHM);
     }
 
-    // ---- T3: kid confusion ---------------------------------------------------------------------------------------------------------------
+    // ---- M3: kid confusion ---------------------------------------------------------------------------------------------------------------
 
     @Test
     void unknownKidIsRejected() { rejected(token(attacker, "uid-1", T0, null), Reason.KEY); }
@@ -168,7 +168,7 @@ class IdentityTokenVerifierTest {
         rejected(p[0] + "." + forged + "." + p[2], Reason.SIGNATURE);
     }
 
-    // ---- T4/T5: audience and issuer ------------------------------------------------------------------------------------------------------
+    // ---- M4/M5: audience and issuer ------------------------------------------------------------------------------------------------------
 
     @Test
     void tokenOfAnotherFirebaseProjectIsRejected() {
@@ -200,7 +200,7 @@ class IdentityTokenVerifierTest {
         rejected(token(google, "uid-1", T0, b -> b.subject("x".repeat(129))), Reason.SUBJECT);
     }
 
-    // ---- T6: time ------------------------------------------------------------------------------------------------------------------------
+    // ---- M6: time ------------------------------------------------------------------------------------------------------------------------
 
     @Test
     void expiredTokenIsRejected() {
@@ -250,7 +250,7 @@ class IdentityTokenVerifierTest {
         rejected(t, Reason.EXPIRED);
     }
 
-    // ---- T7: malformed -------------------------------------------------------------------------------------------------------------------
+    // ---- M7: malformed -------------------------------------------------------------------------------------------------------------------
 
     @Test
     void oversizedAndMalformedTokensAreRejected() {
@@ -261,7 +261,7 @@ class IdentityTokenVerifierTest {
         assertThat(fetcher.calls).isZero();
     }
 
-    // ---- T8-T10: key source --------------------------------------------------------------------------------------------------------------
+    // ---- M8-M10: key source --------------------------------------------------------------------------------------------------------------
 
     @Test
     void keysAreCachedAndRotationIsPickedUp() {
@@ -317,45 +317,50 @@ class IdentityTokenVerifierTest {
                 "file:///etc/passwd", "https://169.254.169.254/latest"))
             assertThatThrownBy(() -> new CachingJwksSource(fetcher, URI.create(uri), IdentityBridgeFactory.JWKS_HOSTS, clock, Duration.ofHours(1), Duration.ofSeconds(60), Duration.ofHours(24)))
                     .as(uri).isInstanceOf(IllegalStateException.class);
-        IdentityProperties bad = new IdentityProperties("firebase", null, null, null, null, null, new IdentityProperties.Firebase(PROJECT, "https://evil.example/jwks.json"), null, null);
-        assertThatThrownBy(() -> IdentityBridgeFactory.firebaseVerifier(bad, fetcher, clock)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> IdentityBridgeFactory.firebaseVerifier(PROJECT, "https://evil.example/jwks.json", IdentityProperties.defaults(), fetcher, clock)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> IdentityBridgeFactory.firebaseVerifier(PROJECT, " ", IdentityProperties.defaults(), fetcher, clock)).isInstanceOf(IllegalStateException.class);
     }
 
-    // ---- T32/T33/T34: configuration ------------------------------------------------------------------------------------------------------
+    // ---- M32/M33/M34: configuration ------------------------------------------------------------------------------------------------------
 
     @Test
     void permitAllCannotStartUnderAProductionProfile() {
         SecurityProperties permitAll = new SecurityProperties("disabled", false, null, "production"), unset = new SecurityProperties(null, false, null, null);
         for (String profile : List.of("prod", "PROD", "production", "staging"))
-            for (SecurityProperties p : List.of(permitAll, unset, new SecurityProperties("firebase", false, null, null), new SecurityProperties("Keycloak ", false, null, null)))
+            for (SecurityProperties p : List.of(permitAll, unset, new SecurityProperties("Firebase", false, null, null), new SecurityProperties("Keycloak ", false, null, null)))
                 assertThatThrownBy(() -> ProductionSecurityGuard.check(p, "other", profile)).isInstanceOf(IllegalStateException.class).hasMessageContaining("permit-all");
         assertThatCode(() -> ProductionSecurityGuard.check(new SecurityProperties("keycloak", false, null, "production"), "prod")).doesNotThrowAnyException();
+        assertThatCode(() -> ProductionSecurityGuard.check(new SecurityProperties("firebase", false, null, "production"), "prod")).as("firebase (D230) is a verified-bearer mode").doesNotThrowAnyException();
         assertThatCode(() -> ProductionSecurityGuard.check(permitAll)).as("no profile (local demo): unchanged legacy behaviour").doesNotThrowAnyException();
         assertThatCode(() -> ProductionSecurityGuard.check(permitAll, "local")).doesNotThrowAnyException();
         assertThatThrownBy(() -> ProductionSecurityGuard.check(new SecurityProperties("keycloak", true, null, "production"), "prod")).isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
-    void unknownProviderFailsStartup() {
-        for (String p : List.of("none", "disabled", "permit-all", "Firebase", "firebase,keycloak", "jwt"))
-            assertThatThrownBy(() -> IdentityBridgeFactory.validate(new IdentityProperties(p, null, null, null, null, null, null, null, null))).as(p).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> IdentityBridgeFactory.validate(new IdentityProperties(null, "header", null, null, null, null, null, null, null))).isInstanceOf(IllegalStateException.class);
-        assertThatCode(() -> IdentityBridgeFactory.validate(IdentityProperties.defaults())).doesNotThrowAnyException();
-        assertThat(IdentityProperties.defaults().provider()).as("the shipped default stays the existing Keycloak path").isEqualTo("keycloak");
-        assertThat(IdentityProperties.defaults().membershipClaims()).isFalse();
+    private static IdentityProperties props(String claimSource, boolean exchange) {
+        return new IdentityProperties(claimSource, null, null, null, null, null, new IdentityProperties.Exchange(exchange, null, null));
     }
 
     @Test
-    void firebaseProviderWithoutProjectIdFailsStartup() {
-        for (String project : new String[] {null, "", " ", "UPPER", "a", "has space", "https://securetoken.google.com/x"}) {
-            IdentityProperties p = new IdentityProperties("firebase", null, null, null, null, null, new IdentityProperties.Firebase(project, null), null, null);
-            assertThatThrownBy(() -> IdentityBridgeFactory.firebaseVerifier(p, fetcher, clock)).isInstanceOf(IllegalStateException.class);
-        }
-        IdentityProperties ok = new IdentityProperties("firebase", null, null, null, null, null, new IdentityProperties.Firebase(PROJECT, null), null, null);
-        assertThatThrownBy(() -> IdentityBridgeFactory.firebaseVerifier(ok, null, clock)).as("no fetcher").isInstanceOf(IllegalStateException.class);
-        assertThat(IdentityBridgeFactory.firebaseVerifier(ok, fetcher, clock).issuer()).isEqualTo(ISSUER);
-        assertThat(IdentityBridgeFactory.membershipIssuer(ok, "https://keycloak.example/realms/x")).isEqualTo(ISSUER);
-        assertThat(IdentityBridgeFactory.membershipIssuer(IdentityProperties.defaults(), "")).isNull();
+    void unknownClaimSourceFailsStartup() {
+        for (String cs : List.of("header", "none", "Membership", "token,membership", "permit-all"))
+            for (boolean firebase : new boolean[] {true, false})
+                assertThatThrownBy(() -> IdentityBridgeFactory.validate(props(cs, false), firebase)).as(cs).isInstanceOf(IllegalStateException.class);
+        // the exchange verifies Firebase tokens: it cannot be switched on under another mode
+        assertThatThrownBy(() -> IdentityBridgeFactory.validate(props(null, true), false)).isInstanceOf(IllegalStateException.class).hasMessageContaining("mode=firebase");
+        assertThatCode(() -> IdentityBridgeFactory.validate(props(null, true), true)).doesNotThrowAnyException();
+        assertThatCode(() -> IdentityBridgeFactory.validate(props("membership", false), false)).doesNotThrowAnyException();
+        assertThatCode(() -> IdentityBridgeFactory.validate(IdentityProperties.defaults(), false)).doesNotThrowAnyException();
+        assertThat(IdentityProperties.defaults().membershipClaims()).as("the shipped default stays the signed-claim path of main").isFalse();
+        assertThat(IdentityProperties.defaults().exchangeEnabled()).isFalse();
+    }
+
+    @Test
+    void membershipBridgeWithoutProjectIdFailsStartup() {
+        for (String project : new String[] {null, "", " ", "UPPER", "a", "has space", "https://securetoken.google.com/x"})
+            assertThatThrownBy(() -> IdentityBridgeFactory.firebaseVerifier(project, SecurityProperties.FIREBASE_JWKS, IdentityProperties.defaults(), fetcher, clock)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> IdentityBridgeFactory.firebaseVerifier(PROJECT, SecurityProperties.FIREBASE_JWKS, IdentityProperties.defaults(), null, clock)).as("no fetcher").isInstanceOf(IllegalStateException.class);
+        assertThat(IdentityBridgeFactory.firebaseVerifier(PROJECT, SecurityProperties.FIREBASE_JWKS, IdentityProperties.defaults(), fetcher, clock).issuer()).isEqualTo(ISSUER);
+        assertThat(URI.create(SecurityProperties.FIREBASE_JWKS)).as("the JWKS default of D230 is on the allow-list").isEqualTo(JWKS_URI);
     }
 
     @Test
@@ -381,7 +386,7 @@ class IdentityTokenVerifierTest {
     @Test
     void backendTokenRoundTripCarriesNoRolesAndExpires() throws Exception {
         BackendTokenService svc = new BackendTokenService(SECRET, clock, Duration.ofMinutes(5));
-        var issued = svc.issue(new ExternalIdentity(ISSUER, "uid-1", true, Map.of()), new Membership("ten_a", "u-1", "active", Set.of("admin"), Set.of("*"), null, 7));
+        var issued = svc.issue(new ExternalIdentity(ISSUER, "uid-1", true, Map.of()), new Membership("ten_a", "active", Set.of("admin"), Set.of("*"), null, 7));
         assertThat(issued.expiresInSeconds()).isEqualTo(300);
         JWTClaimsSet raw = SignedJWT.parse(issued.token()).getJWTClaimsSet();
         assertThat(raw.getClaims().keySet()).as("no role, facility or personal claim inside").containsExactlyInAnyOrder("iss", "aud", "sub", "jti", "iat", "exp", "uis", "tenant_id", "mver", "mfa");
@@ -397,7 +402,7 @@ class IdentityTokenVerifierTest {
     @Test
     void backendTokenRejectsForgeryAndConfusion() throws Exception {
         BackendTokenService svc = new BackendTokenService(SECRET, clock, Duration.ofMinutes(5));
-        Membership m = new Membership("ten_a", "u-1", "active", Set.of("admin"), Set.of("*"), null, 1);
+        Membership m = new Membership("ten_a", "active", Set.of("admin"), Set.of("*"), null, 1);
         String good = svc.issue(new ExternalIdentity(ISSUER, "uid-1", false, Map.of()), m).token();
         // another deployment's secret
         String other = new BackendTokenService("another-synthetic-secret-0123456789abcdef", clock, Duration.ofMinutes(5)).issue(new ExternalIdentity(ISSUER, "uid-1", false, Map.of()), m).token();

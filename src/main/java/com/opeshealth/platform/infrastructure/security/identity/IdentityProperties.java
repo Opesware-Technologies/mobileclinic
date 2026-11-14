@@ -4,20 +4,17 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * {@code opes.security.identity.*}: which identity bridge runs when {@code opes.security.mode=keycloak} (docs/IDENTITY_BRIDGE_DECISION.md).
- * provider: keycloak (default: the existing resource-server path, unchanged) | firebase (option A) | exchange (option B).
- * claim-source (provider keycloak only): token (default: tenant_id claim) | membership (the server-side table decides, option C hardened).
+ * {@code opes.security.identity.*}: opt-in hardening of the identity bridge on top of {@code opes.security.mode} (docs/IDENTITY_BRIDGE_DECISION.md).
+ * claim-source: token (default: tenant, facilities and roles from signed claims, exactly as before: Keycloak claims, or Firebase custom
+ *               claims of D231) | membership (the server-side user_memberships row is read on EVERY request and decides).
+ * exchange.enabled (firebase mode only, option B): the API bearer is a short-lived backend token obtained at the token-exchange route.
  * Nothing here is a secret except exchange.signing-secret, which has no default and arrives only through the environment.
+ * The Firebase project id and JWKS URI stay in SecurityProperties (opes.security.firebase-project-id / firebase-jwks-uri, D230).
  */
 @ConfigurationProperties("opes.security.identity")
-public record IdentityProperties(String provider, String claimSource, Integer clockSkewSeconds, List<String> blockedTenantStatuses, String platformAdminTenantId,
-        List<String> grantableRoles, Firebase firebase, Jwks jwks, Exchange exchange) {
-    public static final String KEYCLOAK = "keycloak", FIREBASE = "firebase", EXCHANGE = "exchange";
-    public static final String DEFAULT_JWKS_URI = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
-
-    public record Firebase(String projectId, String jwksUri) {
-        public Firebase { jwksUri = jwksUri == null || jwksUri.isBlank() ? DEFAULT_JWKS_URI : jwksUri.trim(); }
-    }
+public record IdentityProperties(String claimSource, Integer clockSkewSeconds, List<String> blockedTenantStatuses, String platformAdminTenantId,
+        List<String> grantableRoles, Jwks jwks, Exchange exchange) {
+    public static final String TOKEN = "token", MEMBERSHIP = "membership";
 
     public record Jwks(Integer cacheSeconds, Integer minRefreshSeconds, Integer maxStaleSeconds) {
         public Jwks {
@@ -27,20 +24,23 @@ public record IdentityProperties(String provider, String claimSource, Integer cl
         }
     }
 
-    public record Exchange(String signingSecret, Integer ttlSeconds) {
-        public Exchange { ttlSeconds = ttlSeconds == null ? 300 : ttlSeconds; }
+    public record Exchange(Boolean enabled, String signingSecret, Integer ttlSeconds) {
+        public Exchange {
+            enabled = enabled != null && enabled;
+            ttlSeconds = ttlSeconds == null ? 300 : ttlSeconds;
+        }
     }
 
     public IdentityProperties {
-        provider = provider == null || provider.isBlank() ? KEYCLOAK : provider.trim();
-        claimSource = claimSource == null || claimSource.isBlank() ? "token" : claimSource.trim();
+        claimSource = claimSource == null || claimSource.isBlank() ? TOKEN : claimSource.trim();
         clockSkewSeconds = clockSkewSeconds == null ? 60 : clockSkewSeconds;
-        firebase = firebase == null ? new Firebase(null, null) : firebase;
         jwks = jwks == null ? new Jwks(null, null, null) : jwks;
-        exchange = exchange == null ? new Exchange(null, null) : exchange;
+        exchange = exchange == null ? new Exchange(null, null, null) : exchange;
     }
 
-    public static IdentityProperties defaults() { return new IdentityProperties(null, null, null, null, null, null, null, null, null); }
+    public static IdentityProperties defaults() { return new IdentityProperties(null, null, null, null, null, null, null); }
 
-    public boolean membershipClaims() { return "membership".equals(claimSource); }
+    public boolean membershipClaims() { return MEMBERSHIP.equals(claimSource); }
+
+    public boolean exchangeEnabled() { return exchange.enabled(); }
 }

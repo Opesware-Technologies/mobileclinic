@@ -119,37 +119,37 @@ commit;
 
 Keycloak (realm `opes`, clients `opes-web` public, `opes-api` bearer-only, `opes-fhir-partner`): per user set attributes `tenant_id` and `allowed_facility_ids` (the realm mappers emit them as claims), assign one of the realm roles `admin`, `clinician` (the only two staff roles server modules accept today besides `saas_admin`/`research_officer`), require TOTP (`CONFIGURE_TOTP`): staff without an `amr` of `otp` or `mfa` get `mfaVerified=false`. Platform catalogue roles (`triage_nurse`, `pharmacist`, `cashier`, ...) are assigned in the database through `POST /api/v1/platform/roles/assignments/grant`, not in Keycloak (ROLE_MIGRATION_PLAN). A user with no `tenant_id` claim is refused (fail closed).
 
-### 6b. Identity bridge (8A, D230-D243): only when the owner has chosen option A or B (`docs/IDENTITY_BRIDGE_DECISION.md`)
-Default (`opes.security.identity.provider=keycloak`) needs nothing from this section. `opes.security.mode` stays `keycloak` for every option.
+### 6b. Identity bridge with Firebase sign-in (D230-D245): only when the owner has chosen option A or B (`docs/IDENTITY_BRIDGE_DECISION.md`)
+Keycloak mode needs nothing from this section. `OPES_SECURITY_MODE` is `keycloak` (default) or `firebase`; anything else is permit-all and refuses to start under the `prod` profile.
 
-| Variable | A firebase | B exchange | Secret |
-|---|---|---|---|
-| `OPES_IDENTITY_PROVIDER` | `firebase` | `exchange` | no |
-| `OPES_FIREBASE_PROJECT_ID` | required | required | no |
-| `OPES_JWT_ISSUER_URI` | `https://securetoken.google.com/<project id>` | same | no |
-| `OPES_IDENTITY_EXCHANGE_SECRET` | - | required, at least 32 bytes | YES (secret manager) |
-| `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` | optional; required for `platform_admin` to work (D240); also recommended with provider keycloak | same | no |
-| `OPES_SECURITY_IDENTITY_BLOCKED_TENANT_STATUSES` | optional, must contain `deprovisioned` | same | no |
+| Variable | A custom claims (D230-D232) | A membership-enforced (D233) | B exchange (D239) | Secret |
+|---|---|---|---|---|
+| `OPES_SECURITY_MODE` | `firebase` | `firebase` | `firebase` | no |
+| `OPES_FIREBASE_PROJECT_ID` | required | required | required | no |
+| `OPES_IDENTITY_CLAIM_SOURCE` | `token` (default) | `membership` | (ignored) | no |
+| `OPES_IDENTITY_EXCHANGE_ENABLED` | - | - | `true` | no |
+| `OPES_IDENTITY_EXCHANGE_SECRET` | - | - | required, at least 32 bytes | YES (secret manager) |
+| `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` | - | needed for `platform_admin` to work (D241) | same | no |
+| `OPES_SECURITY_IDENTITY_BLOCKED_TENANT_STATUSES` | - | optional, must contain `deprovisioned` | same | no |
+| Custom claims published by an Admin SDK adapter | REQUIRED (does not exist yet, D232) | not needed | not needed | - |
 
-SPA build: `VITE_OPES_API_BASE_URL` plus `VITE_OPES_IDENTITY_BRIDGE=firebase` (or `exchange`); unset = OFF, the SPA behaves as before.
+`OPES_JWT_ISSUER_URI` stays required by the overlay (any https value; it is not used in firebase mode). `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` is also recommended in keycloak mode. SPA build: `VITE_OPES_API_BASE_URL` plus `VITE_OPES_IDENTITY_BRIDGE=firebase` (both A variants) or `exchange` (B); unset = OFF, the SPA behaves as before.
 
-Order: (a) migrate (V1230); (b) tenant + facility rows (above); (c) FIRST ADMIN of each tenant by `[owner SQL]`, two-person review (the subject is the user's id in the identity provider, e.g. the Firebase uid; no e-mail is stored):
+Order for the membership-enforced variants: (a) migrate (V1088, V1230); (b) tenant + facility rows (above); (c) FIRST ADMIN of each tenant by `[owner SQL]`, two-person review (the subject is the user's id in the identity provider, e.g. the Firebase uid; no e-mail is stored):
 ```
 begin;
 select set_config('app.tenant_id', '<tenant_id>', true);
-with u as (
-  insert into platform.identity_users (tenant_id, user_id, issuer, subject, label, status, login_roles, facility_ids, created_at, created_by, updated_at, updated_by)
-  values ('<tenant_id>', gen_random_uuid(), 'https://securetoken.google.com/<project id>', '<subject>', '<label>', 'active', '{admin}', '{*}', now(), '<operator>', now(), '<operator>')
-  returning tenant_id, user_id, status, login_roles, facility_ids, version)
-insert into platform.identity_membership_events (event_id, tenant_id, user_id, action, status, login_roles, facility_ids, version, actor_id, reason, occurred_at)
-select gen_random_uuid(), tenant_id, user_id, 'created', status, login_roles, facility_ids, version, '<operator>', '<ticket>', now() from u;
+insert into platform.user_memberships (tenant_id, subject_id, display_name, status, facility_ids, login_roles, created_at, created_by, updated_at, updated_by)
+values ('<tenant_id>', '<subject>', '<label>', 'active', '{*}', '{admin}', now(), '<operator>', now(), '<operator>');
+insert into platform.user_membership_events (event_id, tenant_id, subject_id, action, detail, actor_id, reason, occurred_at)
+values (gen_random_uuid(), '<tenant_id>', '<subject>', 'create', 'first admin: login_roles admin, facilities *', '<operator>', '<ticket>', now());
 commit;
 ```
-(d) that admin creates the other users with `POST /api/v1/platform/identity/users` and assigns catalogue roles with `POST /api/v1/platform/roles/assignments/grant` (same subject). Rollback of a membership: `PUT .../status` `disabled` (rows are never deleted). Rollback of the option: set `OPES_IDENTITY_PROVIDER=keycloak` and redeploy; V1230 can stay.
+(d) that admin creates the other memberships with `POST /api/v1/platform/user-memberships`, gives them login roles with `PUT /api/v1/platform/user-memberships/{subjectId}/login-roles` and catalogue roles with `POST /api/v1/platform/roles/assignments/grant` (same subject). Rollback of a membership: `POST .../suspension` (rows are never deleted). Rollback of the option: set `OPES_IDENTITY_CLAIM_SOURCE=token` (or `OPES_SECURITY_MODE=keycloak`) and redeploy; V1230 can stay.
 
-Revoking a person: set the membership to `disabled` (effective on the next request) AND revoke the user's sessions in the identity provider console. A lost device: the same two steps (`docs/OFFLINE_AUTH_PROTOCOL.md`).
+Revoking a person: suspend the membership (effective on the next request in the membership-enforced variants; at token expiry in claim mode) AND revoke the user's sessions in the identity provider console. A lost device: the same two steps (`docs/OFFLINE_AUTH_PROTOCOL.md`).
 
-Before every deploy: `scripts/preflight-check.sh --env-file <file>` (fails on permit-all, an unknown or half-configured provider); `scripts/preflight-selftest.sh` proves the script itself.
+Before every deploy: `scripts/preflight-check.sh --env-file <file>` (fails on permit-all and on a half-configured bridge); `scripts/preflight-selftest.sh` proves the script itself.
 
 ## 7. Per-tenant flag enable ORDER
 How to flip (`[owner SQL]`, one tenant at a time; the transaction-local setting is required because the table is FORCE-RLS):

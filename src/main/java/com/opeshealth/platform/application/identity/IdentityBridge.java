@@ -4,7 +4,7 @@ import com.opeshealth.platform.domain.TenantContext;
 
 /**
  * Port: bearer token to {@link TenantContext}. One implementation per option of docs/IDENTITY_BRIDGE_DECISION.md, selected by
- * {@code opes.security.identity.provider}. Every failure is an {@link IdentityException}; there is no anonymous or default result.
+ * {@code opes.security.mode} and {@code opes.security.identity.*}. Every failure is an {@link IdentityException}; there is no anonymous or default result.
  */
 public interface IdentityBridge {
     String provider();

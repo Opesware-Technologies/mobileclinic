@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 45 operations.
+Product slug: `platform`. 50 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -27,12 +27,6 @@ Product slug: `platform`. 45 operations.
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
-| GET | `/api/v1/platform/identity/users` | listIdentityUsers |
-| POST | `/api/v1/platform/identity/users` | createIdentityUser |
-| GET | `/api/v1/platform/identity/users/{userId}` | getIdentityUser |
-| PUT | `/api/v1/platform/identity/users/{userId}/access` | setIdentityUserAccess |
-| GET | `/api/v1/platform/identity/users/{userId}/history` | listIdentityUserHistory |
-| PUT | `/api/v1/platform/identity/users/{userId}/status` | setIdentityUserStatus |
 | GET | `/api/v1/platform/roles` | listRoles |
 | GET | `/api/v1/platform/roles/assignment-history` | listRoleAssignmentHistory |
 | GET | `/api/v1/platform/roles/assignments` | getRoleAssignments |
@@ -40,6 +34,17 @@ Product slug: `platform`. 45 operations.
 | POST | `/api/v1/platform/roles/assignments/revoke` | revokeRole |
 | GET | `/api/v1/platform/roles/permission-history` | listRolePermissionHistory |
 | PUT | `/api/v1/platform/roles/{roleKey}/permissions/{code}` | setRolePermission |
+| GET | `/api/v1/platform/user-memberships` | listUserMemberships |
+| POST | `/api/v1/platform/user-memberships` | createUserMembership |
+| GET | `/api/v1/platform/user-memberships/{subjectId}` | getUserMembership |
+| GET | `/api/v1/platform/user-memberships/{subjectId}/claims` | getUserClaims |
+| POST | `/api/v1/platform/user-memberships/{subjectId}/claims-publication` | publishUserClaims |
+| PUT | `/api/v1/platform/user-memberships/{subjectId}/facilities` | setUserMembershipFacilities |
+| GET | `/api/v1/platform/user-memberships/{subjectId}/history` | listUserMembershipHistory |
+| GET | `/api/v1/platform/user-memberships/{subjectId}/login-roles` | getMembershipLoginRoles |
+| PUT | `/api/v1/platform/user-memberships/{subjectId}/login-roles` | setMembershipLoginRoles |
+| POST | `/api/v1/platform/user-memberships/{subjectId}/reactivation` | reactivateUserMembership |
+| POST | `/api/v1/platform/user-memberships/{subjectId}/suspension` | suspendUserMembership |
 | GET | `/api/v1/platform/webhooks/deliveries` | listWebhookDeliveries |
 | GET | `/api/v1/platform/webhooks/deliveries/{id}` | getWebhookDelivery |
 | POST | `/api/v1/platform/webhooks/deliveries/{id}/redeliver` | redeliverWebhook |
@@ -525,7 +530,7 @@ Request body: `CpSubscriptionRequest`
 Operation: `getIdentityMe`  
 Tag: platform
 
-The caller as the server sees it. Any authenticated caller.
+The caller as the server sees it (tenant, server facility ids, roles, permissions). Any authenticated caller.
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -539,7 +544,7 @@ The caller as the server sees it. Any authenticated caller.
 Operation: `exchangeIdentityToken`  
 Tag: platform
 
-Option B only (opes.security.identity.provider=exchange; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.
+Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.
 
 Request body: `TokenExchangeRequest`
 
@@ -552,147 +557,6 @@ Request body: `TokenExchangeRequest`
 | 200 | Backend token | TokenExchangeResponse |
 | 401 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/platform/identity/users`
-
-Operation: `listIdentityUsers`  
-Tag: platform
-
-Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. 
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `status` | query | no | string (active, suspended, disabled) |
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | IdentityUserPage |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/platform/identity/users`
-
-Operation: `createIdentityUser`  
-Tag: platform
-
-Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. The issuer is the deployment's configured identity provider. 409 when the subject is already registered (in any tenant; the answer does not say where).
-
-Request body: `IdentityUserCreate`
-
-| Field | Type | Required |
-|---|---|---|
-| `facilityIds` | array of string | yes |
-| `label` | string or null | no |
-| `reason` | string or null | no |
-| `roles` | array of string | yes |
-| `subject` | string | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 201 | Created | IdentityUser |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/platform/identity/users/{userId}`
-
-Operation: `getIdentityUser`  
-Tag: platform
-
-Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. 
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `userId` | path | yes | string (uuid) |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | User | IdentityUser |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/platform/identity/users/{userId}/access`
-
-Operation: `setIdentityUserAccess`  
-Tag: platform
-
-Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Replaces login roles and facility scope (send the complete sets). Appends a history event.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `userId` | path | yes | string (uuid) |
-
-Request body: `IdentityAccessChange`
-
-| Field | Type | Required |
-|---|---|---|
-| `facilityIds` | array of string | yes |
-| `reason` | string | yes |
-| `roles` | array of string | yes |
-| `version` | integer (int64) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Updated | IdentityUser |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/platform/identity/users/{userId}/history`
-
-Operation: `listIdentityUserHistory`  
-Tag: platform
-
-Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Append-only, newest first.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `userId` | path | yes | string (uuid) |
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | History | IdentityMembershipEventPage |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/platform/identity/users/{userId}/status`
-
-Operation: `setIdentityUserStatus`  
-Tag: platform
-
-Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Takes effect on the user's next request. Appends a history event. Users are never deleted.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `userId` | path | yes | string (uuid) |
-
-Request body: `IdentityStatusChange`
-
-| Field | Type | Required |
-|---|---|---|
-| `reason` | string | yes |
-| `status` | string (active, suspended, disabled) | yes |
-| `version` | integer (int64) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Updated | IdentityUser |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/roles`
@@ -834,6 +698,254 @@ Request body: `RolePermissionChange`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/user-memberships`
+
+Operation: `listUserMemberships`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Memberships of this tenant | UserMembershipList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/user-memberships`
+
+Operation: `createUserMembership`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. One identity belongs to ONE tenant: provisioning an identity that already exists elsewhere is a 409.
+
+Request body: `UserMembershipCreate`
+
+| Field | Type | Required |
+|---|---|---|
+| `displayName` | string or null | no |
+| `facilityIds` | array of string | no |
+| `reason` | string or null | no |
+| `subjectId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | UserMembership |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/user-memberships/{subjectId}`
+
+Operation: `getUserMembership`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Membership | UserMembership |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/user-memberships/{subjectId}/claims`
+
+Operation: `getUserClaims`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. The claim set derived from the membership and the active role assignments.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Claim set | UserClaimSet |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/user-memberships/{subjectId}/claims-publication`
+
+Operation: `publishUserClaims`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Hands the claim set to the identity-provider port. The default adapter publishes nothing and reports published=false.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+Request body: `UserMembershipReason`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | UserClaimsPublication |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/user-memberships/{subjectId}/facilities`
+
+Operation: `setUserMembershipFacilities`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Optimistic version check.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+Request body: `UserMembershipFacilitiesChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityIds` | array of string | yes |
+| `reason` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated membership | UserMembership |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/user-memberships/{subjectId}/history`
+
+Operation: `listUserMembershipHistory`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Newest first | UserMembershipEventList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/user-memberships/{subjectId}/login-roles`
+
+Operation: `getMembershipLoginRoles`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Login roles | MembershipLoginRoles |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/user-memberships/{subjectId}/login-roles`
+
+Operation: `setMembershipLoginRoles`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. Used when tenant, facilities and roles are read from the membership on every request (opes.security.identity.claim-source=membership): takes effect on the user's next request. Appends a membership history event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+Request body: `MembershipLoginRolesChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+| `roles` | array of string | yes |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | MembershipLoginRoles |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/user-memberships/{subjectId}/reactivation`
+
+Operation: `reactivateUserMembership`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Reactivates a suspended identity. Optimistic version check.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+Request body: `UserMembershipStatusChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated membership | UserMembership |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/user-memberships/{subjectId}/suspension`
+
+Operation: `suspendUserMembership`  
+Tag: platform
+
+Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Suspends the identity (claims become empty and disabled). You cannot suspend yourself. Optimistic version check.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+Request body: `UserMembershipStatusChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated membership | UserMembership |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/webhooks/deliveries`

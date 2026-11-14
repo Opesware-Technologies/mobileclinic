@@ -21,7 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * JWKS cache in front of the injected {@link JwksFetcher} (threats T8-T10). Refreshes when the set is older than {@code cacheFor} or
+ * JWKS cache in front of the injected {@link JwksFetcher} (threats M8-M10). Refreshes when the set is older than {@code cacheFor} or
  * a kid is unknown, but never more often than {@code minRefresh}; a failed or malformed fetch keeps the last good set, which is served
  * until {@code maxStale}; after that (or before the first good fetch) the source fails CLOSED. Only RSA signature keys of at least
  * 2048 bits are accepted.

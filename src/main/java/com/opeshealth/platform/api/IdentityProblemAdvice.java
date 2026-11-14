@@ -1,7 +1,6 @@
 package com.opeshealth.platform.api;
 
-import com.opeshealth.platform.application.RoleException;
-import com.opeshealth.platform.application.identity.IdentityAdminException;
+import com.opeshealth.platform.application.UserMembershipException;
 import com.opeshealth.platform.application.identity.IdentityException;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
@@ -12,8 +11,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /** RFC 9457 mapping for the identity endpoints only. Token failures get one fixed body per status: the reason is never disclosed. */
 @RestControllerAdvice(assignableTypes = {IdentityController.class, TokenExchangeController.class})
 public class IdentityProblemAdvice {
-    @ExceptionHandler(IdentityAdminException.class)
-    ProblemDetail handle(IdentityAdminException e) {
+    @ExceptionHandler(UserMembershipException.class)
+    ProblemDetail handle(UserMembershipException e) {
         HttpStatus s = switch (e.kind()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
@@ -22,9 +21,6 @@ public class IdentityProblemAdvice {
         };
         return problem(s, e.kind().name(), e.getMessage());
     }
-
-    @ExceptionHandler(RoleException.class)
-    ProblemDetail handle(RoleException e) { return problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "role not permitted"); }
 
     @ExceptionHandler(IdentityException.class)
     ProblemDetail handle(IdentityException e) {

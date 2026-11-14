@@ -3157,150 +3157,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/identity/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getIdentityMe
-         * @description The caller as the server sees it. Any authenticated caller.
-         */
-        get: operations["getIdentityMe"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/identity/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listIdentityUsers
-         * @description Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope.
-         */
-        get: operations["listIdentityUsers"];
-        put?: never;
-        /**
-         * createIdentityUser
-         * @description Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. The issuer is the deployment's configured identity provider. 409 when the subject is already registered (in any tenant; the answer does not say where).
-         */
-        post: operations["createIdentityUser"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/identity/users/{userId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getIdentityUser
-         * @description Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope.
-         */
-        get: operations["getIdentityUser"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/identity/users/{userId}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setIdentityUserStatus
-         * @description Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Takes effect on the user's next request. Appends a history event. Users are never deleted.
-         */
-        put: operations["setIdentityUserStatus"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/identity/users/{userId}/access": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setIdentityUserAccess
-         * @description Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Replaces login roles and facility scope (send the complete sets). Appends a history event.
-         */
-        put: operations["setIdentityUserAccess"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/identity/users/{userId}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listIdentityUserHistory
-         * @description Tenant admin only (default deny). An admin cannot change its own membership, grant roles outside the grantable list or facilities outside its own scope. Append-only, newest first.
-         */
-        get: operations["listIdentityUserHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/identity/token-exchange": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * exchangeIdentityToken
-         * @description Option B only (opes.security.identity.provider=exchange; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.
-         */
-        post: operations["exchangeIdentityToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/platform/webhooks/event-types": {
         parameters: {
             query?: never;
@@ -3824,6 +3680,234 @@ export interface paths {
          * @description platform_admin only. Clears the flag (row removed, back to default OFF). Audited like a set.
          */
         delete: operations["clearCpTenantFlag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listUserMemberships
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.
+         */
+        get: operations["listUserMemberships"];
+        put?: never;
+        /**
+         * createUserMembership
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. One identity belongs to ONE tenant: provisioning an identity that already exists elsewhere is a 409.
+         */
+        post: operations["createUserMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getUserMembership
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.
+         */
+        get: operations["getUserMembership"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * suspendUserMembership
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Suspends the identity (claims become empty and disabled). You cannot suspend yourself. Optimistic version check.
+         */
+        post: operations["suspendUserMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}/reactivation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reactivateUserMembership
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Reactivates a suspended identity. Optimistic version check.
+         */
+        post: operations["reactivateUserMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}/facilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setUserMembershipFacilities
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Optimistic version check.
+         */
+        put: operations["setUserMembershipFacilities"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listUserMembershipHistory
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event.
+         */
+        get: operations["listUserMembershipHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getUserClaims
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. The claim set derived from the membership and the active role assignments.
+         */
+        get: operations["getUserClaims"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}/claims-publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * publishUserClaims
+         * @description Tenant admin only (default deny). A caller can only assign facilities it can itself access. Never deletes; every change is an append-only event. Hands the claim set to the identity-provider port. The default adapter publishes nothing and reports published=false.
+         */
+        post: operations["publishUserClaims"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/identity/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getIdentityMe
+         * @description The caller as the server sees it (tenant, server facility ids, roles, permissions). Any authenticated caller.
+         */
+        get: operations["getIdentityMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/user-memberships/{subjectId}/login-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMembershipLoginRoles
+         * @description Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own.
+         */
+        get: operations["getMembershipLoginRoles"];
+        /**
+         * setMembershipLoginRoles
+         * @description Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. Used when tenant, facilities and roles are read from the membership on every request (opes.security.identity.claim-source=membership): takes effect on the user's next request. Appends a membership history event.
+         */
+        put: operations["setMembershipLoginRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/identity/token-exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * exchangeIdentityToken
+         * @description Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.
+         */
+        post: operations["exchangeIdentityToken"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6800,94 +6884,6 @@ export interface components {
         RolePermissionEventList: {
             items: components["schemas"]["RolePermissionEvent"][];
         };
-        IdentityMe: {
-            tenantId: string;
-            actorId: string;
-            roles: string[];
-            /** @description Server facility ids the caller may access; '*' = whole tenant */
-            facilityIds: string[];
-            mfaVerified: boolean;
-            permissions: string[];
-        };
-        IdentityUser: {
-            /** Format: uuid */
-            userId: string;
-            /** @description The identity provider's user id (e.g. Firebase uid) */
-            subject: string;
-            label?: string | null;
-            /** @enum {string} */
-            status: "active" | "suspended" | "disabled";
-            roles: string[];
-            facilityIds: string[];
-            /** @description Active catalogue role assignments of the same subject (managed under /api/v1/platform/roles) */
-            catalogueRoles: string[];
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            createdBy?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-            updatedBy?: string;
-        };
-        IdentityUserPage: {
-            items: components["schemas"]["IdentityUser"][];
-            nextCursor?: string | null;
-        };
-        IdentityUserCreate: {
-            subject: string;
-            label?: string | null;
-            /** @description Login roles a tenant admin may grant (placeholder: admin, clinician) */
-            roles: string[];
-            /** @description Facility ids of the caller's tenant inside the caller's own scope; '*' needs '*' */
-            facilityIds: string[];
-            reason?: string | null;
-        };
-        IdentityStatusChange: {
-            /** @enum {string} */
-            status: "active" | "suspended" | "disabled";
-            /** Format: int64 */
-            version: number;
-            reason: string;
-        };
-        IdentityAccessChange: {
-            roles: string[];
-            facilityIds: string[];
-            /** Format: int64 */
-            version: number;
-            reason: string;
-        };
-        IdentityMembershipEvent: {
-            eventId: string;
-            userId: string;
-            /** @enum {string} */
-            action: "created" | "status_changed" | "access_changed";
-            /** @enum {string} */
-            status: "active" | "suspended" | "disabled";
-            loginRoles: string[];
-            facilityIds: string[];
-            /** Format: int64 */
-            version: number;
-            actorId: string;
-            reason?: string | null;
-            /** Format: date-time */
-            occurredAt: string;
-        };
-        IdentityMembershipEventPage: {
-            items: components["schemas"]["IdentityMembershipEvent"][];
-            nextCursor?: string | null;
-        };
-        TokenExchangeRequest: {
-            /** @description The upstream (Firebase) ID token */
-            subjectToken: string;
-        };
-        TokenExchangeResponse: {
-            accessToken: string;
-            /** @enum {string} */
-            tokenType: "Bearer";
-            /** @description Seconds */
-            expiresIn: number;
-        };
         WebhookSubscriptionRequest: {
             /**
              * Format: uri
@@ -7241,6 +7237,109 @@ export interface components {
             /** @description null on an idempotent replay */
             previous?: components["schemas"]["CpFlagState"] | null;
             replayed: boolean;
+        };
+        UserMembership: {
+            /** @description External identity (Firebase uid); belongs to exactly one tenant */
+            subjectId: string;
+            displayName?: string | null;
+            /** @enum {string} */
+            status: "active" | "suspended";
+            facilityIds: string[];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            updatedBy?: string;
+        };
+        UserMembershipList: {
+            items: components["schemas"]["UserMembership"][];
+        };
+        UserMembershipCreate: {
+            subjectId: string;
+            displayName?: string | null;
+            facilityIds?: string[];
+            reason?: string | null;
+        };
+        UserMembershipStatusChange: {
+            /** Format: int64 */
+            version: number;
+            reason?: string | null;
+        };
+        UserMembershipFacilitiesChange: {
+            /** Format: int64 */
+            version: number;
+            facilityIds: string[];
+            reason?: string | null;
+        };
+        UserMembershipEvent: {
+            eventId: string;
+            subjectId: string;
+            /** @enum {string} */
+            action: "create" | "suspend" | "reactivate" | "set_facilities" | "rename" | "claims_publish";
+            detail?: string | null;
+            actorId: string;
+            reason?: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        UserMembershipEventList: {
+            items: components["schemas"]["UserMembershipEvent"][];
+        };
+        /** @description The claims that belong in the user's identity token (tenant_id, allowed_facility_ids, roles); derived on the server only */
+        UserClaimSet: {
+            subjectId: string;
+            tenantId: string;
+            allowedFacilityIds: string[];
+            roles: string[];
+            enabled: boolean;
+        };
+        UserClaimsPublication: {
+            /** @description false when no claims publisher is configured (default) */
+            published: boolean;
+            detail: string;
+        };
+        UserMembershipReason: {
+            reason?: string | null;
+        };
+        IdentityMe: {
+            tenantId: string;
+            actorId: string;
+            roles: string[];
+            /** @description Server facility ids the caller may access; '*' = whole tenant */
+            facilityIds: string[];
+            mfaVerified: boolean;
+            permissions: string[];
+        };
+        MembershipLoginRoles: {
+            subjectId: string;
+            /** @description Login roles of the membership (the roles the modules check today, e.g. admin, clinician) */
+            roles: string[];
+            /**
+             * Format: int64
+             * @description Version of the membership (shared optimistic lock with the other membership changes)
+             */
+            version: number;
+        };
+        MembershipLoginRolesChange: {
+            /** @description The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician) */
+            roles: string[];
+            /** Format: int64 */
+            version: number;
+            reason: string;
+        };
+        TokenExchangeRequest: {
+            /** @description The upstream (Firebase) ID token */
+            subjectToken: string;
+        };
+        TokenExchangeResponse: {
+            accessToken: string;
+            /** @enum {string} */
+            tokenType: "Bearer";
+            /** @description Seconds */
+            expiresIn: number;
         };
         SyncChange: {
             opId: string;
@@ -13367,227 +13466,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    getIdentityMe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Caller identity */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityMe"];
-                };
-            };
-            401: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listIdentityUsers: {
-        parameters: {
-            query?: {
-                status?: "active" | "suspended" | "disabled";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityUserPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    createIdentityUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityUserCreate"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityUser"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getIdentityUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description User */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityUser"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    setIdentityUserStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityStatusChange"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityUser"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    setIdentityUserAccess: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityAccessChange"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityUser"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listIdentityUserHistory: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description History */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityMembershipEventPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    exchangeIdentityToken: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TokenExchangeRequest"];
-            };
-        };
-        responses: {
-            /** @description Backend token */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TokenExchangeResponse"];
-                };
-            };
-            401: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
     listWebhookEventTypes: {
         parameters: {
             query?: never;
@@ -14425,6 +14303,363 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listUserMemberships: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Memberships of this tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMembershipList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createUserMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserMembershipCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMembership"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getUserMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Membership */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMembership"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    suspendUserMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserMembershipStatusChange"];
+            };
+        };
+        responses: {
+            /** @description Updated membership */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMembership"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reactivateUserMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserMembershipStatusChange"];
+            };
+        };
+        responses: {
+            /** @description Updated membership */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMembership"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setUserMembershipFacilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserMembershipFacilitiesChange"];
+            };
+        };
+        responses: {
+            /** @description Updated membership */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMembership"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listUserMembershipHistory: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMembershipEventList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getUserClaims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Claim set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserClaimSet"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    publishUserClaims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UserMembershipReason"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserClaimsPublication"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getIdentityMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caller identity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityMe"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMembershipLoginRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Login roles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipLoginRoles"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setMembershipLoginRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipLoginRolesChange"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipLoginRoles"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    exchangeIdentityToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Backend token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenExchangeResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

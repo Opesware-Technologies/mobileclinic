@@ -1,80 +1,93 @@
-# Identity bridge: options, trade-offs and recommendation (blocker I1) - OWNER DECISION PENDING
+# Identity bridge: Firebase Auth tokens vs the Java backend (launch blocker I1)
 
-The SPA signs users in with Firebase Auth; the Java backend accepted only Keycloak-style JWTs. **Nothing here is decided.** All three options sit behind
-one port and one configuration key; the shipped production default is unchanged (`opes.security.mode=keycloak`, `opes.security.identity.provider=keycloak`),
-so merging this work changes no running behaviour. Threats and tests: `IDENTITY_THREAT_MODEL.md`. Offline devices: `OFFLINE_AUTH_PROTOCOL.md`.
+Status: OPTION A IMPLEMENTED behind `opes.security.mode=firebase` (D230/D231, default OFF: the default stays `disabled`/legacy and production must use `keycloak` or `firebase`, never permit-all; see `scripts/preflight-check.sh`). The owner still has to choose A, B or C for the production launch.
+
+## The problem
+The SPA signs users in with Firebase Auth. The Java backend only accepted Keycloak-style JWTs (`opes.security.mode=keycloak`), so nothing connected the browser session to the API.
+
+## Options
+| | A. Backend verifies Firebase ID tokens directly (IMPLEMENTED) | B. Token exchange endpoint | C. Keycloak identity brokering |
+|---|---|---|---|
+| How | Spring resource server with a Firebase decoder: RS256 only, key from Google's JWKS by `kid`, issuer and audience pinned to the project, exp/nbf/iat with a 2 minute skew cap. Tenant, facilities and roles come from custom claims. | The SPA posts a Firebase ID token, the backend verifies it and issues a short-lived backend token. | Keycloak federates Firebase (OIDC/SAML); the SPA talks to Keycloak. |
+| Pros | No extra service; smallest change; works offline-first with Firebase's token refresh; claims are server-set. | One place for session policy and revocation; backend token carries exactly what the API needs. | Single IdP for staff, partners and API; Keycloak MFA and admin UI. |
+| Cons | Revocation is limited to the Firebase token lifetime (about 1 hour) unless refresh tokens are revoked; custom claims need a provisioning step (Admin SDK) and a 1000 byte limit. | New component to run and secure; token signing keys to manage. | Largest migration; a second IdP to operate; Firebase must still be the user store. |
+| Not built | | Interface point: `FirebaseTokens` + a signing port. | Realm config as code. |
+
+Recommendation: A for the 3 month, 4 clinic trial (least moving parts), with B or C evaluated before scale-up. Decision needed from the owner.
+
+## What option A guarantees (tested in `FirebaseTokenTest`)
+- Wrong project (audience or issuer), expired, not-yet-valid, future `iat`/`auth_time`, alg=none, HS256 with the public key as secret, another signing key, tampered payload: all rejected.
+- Tenant, facility scope and roles come ONLY from verified custom claims `tenant_id`, `allowed_facility_ids`, `roles` (set server-side; a client cannot add them). A token without `tenant_id` has no context (403). Unknown roles are dropped. `realm_access` from a Firebase token is ignored.
+- MFA is true only when Firebase recorded `firebase.sign_in_second_factor` and the user has a staff role.
+- Startup fails closed in firebase mode without `opes.security.firebase-project-id`.
+
+## Still to do (not done, needs owner input or a live project)
+1. Provisioning: the authoritative membership record, its admin API and the server-side claim derivation now EXIST (D232: `/api/v1/platform/user-memberships`, `GET .../claims`). What is NOT done is the last hop: a `ClaimsPublisher` adapter that calls the Firebase Admin SDK to set the custom claims. It needs live credentials, so the default adapter publishes nothing and says so (`published=false`).
+2. Revocation policy and refresh behaviour for offline devices (see threat model T5).
+3. Frontend: attach `Authorization: Bearer <Firebase ID token>` in the typed client (the 401/403 banner from #96 already surfaces refusals).
+4. Role mapping per module (docs/ROLE_MIGRATION_PLAN.md).
+
+---
+
+# Part 2 (8A part 2, D233-D245): membership-enforced bridge, options B and C as adapters - OWNER DECISION STILL PENDING
+
+**Nothing here is decided and nothing above is changed.** With no extra configuration the behaviour is exactly part 1 (`keycloak`, or `firebase` with custom
+claims). Part 2 adds opt-in settings under `opes.security.identity.*`, a threat model (`IDENTITY_THREAT_MODEL.md` part 2), the offline protocol
+(`OFFLINE_AUTH_PROTOCOL.md`) and the SPA flag.
+
+## Why a second variant of option A
+Option A as merged derives tenant, facilities and roles from Firebase **custom claims**. That needs (1) a `ClaimsPublisher` adapter with live Admin SDK
+credentials, which does not exist, so today no real token can carry a tenant; and (2) accepts that a suspended user, a changed facility scope or a
+deprovisioned tenant stays effective until the ID token expires (up to 1 hour; residual T5/T12). The membership-enforced variant removes both: the token
+only proves WHO the user is, and the D232 membership row is read on every request.
 
 ## The seam
 ```
 bearer token --> IdentityBridge.authenticate(token) --> TenantContext        (application port)
-                  |-- TokenVerifier        : token -> ExternalIdentity(issuer, subject, mfa, claims)   [crypto, per provider]
-                  '-- IdentityClaimMapper  : ExternalIdentity -> TenantContext                          [tenant/facility/role authority]
-                         |-- MembershipClaimMapper : server-side table platform.identity_users (V1230)
+                  |-- TokenVerifier        : token -> ExternalIdentity(issuer, subject, second factor)   [crypto, per option]
+                  '-- IdentityClaimMapper  : ExternalIdentity -> TenantContext                           [authority for tenant/facility/role]
+                         |-- MembershipClaimMapper : platform.user_memberships (D232) + login_roles (V1230), read per request
                          '-- SignedClaimMapper     : claims signed by an issuer the owner controls (Keycloak tenant_id claim)
 ```
-`opes.security.mode` keeps its meaning (anything but `keycloak` is permit-all and cannot start under a production profile).
-`opes.security.identity.provider` selects the adapter. An unknown value or a half-configured provider refuses to start.
 
-| provider | Option | Verifier | Tenant / facility / role authority | Status in this PR |
-|---|---|---|---|---|
-| `keycloak` (default) | C when Keycloak brokers Firebase/Google; also plain Keycloak | Spring resource server (issuer discovery), unchanged | signed claims `tenant_id`, `allowed_facility_ids`, `realm_access.roles` (default) or the membership table with `claim-source=membership` | existing path untouched; membership variant implemented and tested, realm not configured |
-| `firebase` | A | `FirebaseTokenVerifier` (RS256 only, pinned issuer + audience, bounded skew, JWKS behind a port) | membership table only | **implemented and tested** |
-| `exchange` | B | `BackendTokenService` (HS256, 5 min, `jti`) after a one-off Firebase verification at `POST /api/v1/platform/identity/token-exchange` | membership table at exchange time, re-checked on every request | implemented and unit-tested as an adapter; no staging proof |
+| `opes.security.mode` | `identity.claim-source` | `identity.exchange.enabled` | Option | Bearer verified by | Tenant / facilities / roles from | Status |
+|---|---|---|---|---|---|---|
+| keycloak | token (default) | - | Keycloak, also C when it brokers the sign-in | Spring resource server | signed Keycloak claims | unchanged |
+| keycloak | membership | - | C hardened | Spring resource server | membership row; the token's `tenant_id` must agree | adapter, tested, no realm configured |
+| firebase | token (default) | false | A with custom claims (part 1) | Spring decoder (D230) | Firebase custom claims | unchanged; needs a claims publisher |
+| firebase | membership | false | **A membership-enforced** | `FirebaseTokenVerifier` (JWKS behind a port) | membership row, every request | **implemented and tested** |
+| firebase | (ignored) | true | B token exchange | `BackendTokenService` (5 min HS256) after one Firebase verification | membership row, every request | adapter, tested, no staging proof |
 
-## Option A: the backend validates Firebase ID tokens directly
-How: the SPA keeps sending `Authorization: Bearer <Firebase ID token>`. The backend verifies the RS256 signature against Google's `securetoken` JWKS
-(fetched through an injected port, cached, rate limited, fail closed), pins `iss = https://securetoken.google.com/<project>` and `aud = <project>`, bounds
-clock skew and lifetime, and then ignores every authorisation claim: tenant, facilities and roles come from `platform.identity_users`.
-
-- For: no new infrastructure, no change to sign-in, works with the SPA as it is (D62), offline devices keep one credential, smallest moving part count for a
-  4-clinic trial. Revocation is immediate because the membership is read per request.
-- Against: the backend trusts Google's keys and the Firebase project administrators (R2); a stolen token lives up to 1 h (R1); no standard OIDC features
-  (back-channel logout, fine-grained client policies); the Keycloak realm in `config/keycloak` stays unused for staff.
-- Cost: one membership query per request (R3).
-
-## Option B: token exchange
-How: the SPA posts its Firebase ID token once to the exchange endpoint, receives a backend token (5 minutes, `jti`, tenant/user/membership version inside),
-and uses that as the bearer. The Firebase token is verified exactly as in A.
-
-- For: the bearer on the wire is short-lived and minted by the backend (smaller replay window, R1); the token format is under the owner's control; the
-  identity provider can change later without touching API clients.
-- Against: a new secret to custody and rotate (HS256 here; an asymmetric key in a KMS would be the production form), a new unauthenticated endpoint to
-  protect and rate limit, more client logic (refresh every few minutes, impossible offline: the device must exchange again on reconnect), and it does
-  not remove the trust in Firebase. With the per-request membership re-check kept (it is: fail closed) it saves no database work compared with A.
-
-## Option C: Keycloak identity brokering
-How: Keycloak becomes the only issuer the backend knows. Staff sign in through Keycloak (which brokers Google/Firebase as an upstream identity provider or
-holds the accounts itself); realm mappers put `tenant_id`, `allowed_facility_ids` and realm roles in the token; the SPA replaces the Firebase sign-in
-by an OIDC code flow.
-
-- For: one standard OIDC issuer, MFA/step-up, session revocation and brute-force protection out of the box, the existing converter and realm export are
-  reused, `platform_admin` can live in a separate realm/client (I6).
-- Against: the largest change: a Keycloak deployment to run, secure, back up and patch (new availability dependency for sign-in, A8), the SPA login is
-  rewritten (the legacy login and Firestore listeners still need a Firebase session until they are retired), offline first sign-in needs a design, and
-  tenant claims managed in Keycloak attributes duplicate the membership table unless `claim-source=membership` is used.
+Any other mode is permit-all and cannot start under a production profile; a typo in these settings refuses to start.
 
 ## Comparison
-| Criterion | A direct | B exchange | C brokering |
-|---|---|---|---|
-| New infrastructure | none | none (one secret) | Keycloak cluster + database |
-| SPA change | flag only | token provider + refresh | new login flow |
-| Replay window of a stolen bearer | <= 1 h | <= 5 min | realm setting (typ. 5 min) |
-| Immediate disable | yes (membership) | yes (membership re-check) | with `claim-source=membership`; otherwise token lifetime |
-| Tenant authority | server table | server table | signed claim or server table |
-| Works after long offline | yes (refresh on reconnect) | exchange on reconnect | refresh/offline tokens: to design |
-| Standards / future partners | proprietary issuer | proprietary token | OIDC |
-| Effort to staging proof | days | days + secret custody | weeks |
+| Criterion | A custom claims (part 1) | A membership-enforced | B exchange | C brokering |
+|---|---|---|---|---|
+| New infrastructure | Admin SDK credentials + publisher adapter | none | none (one secret) | Keycloak cluster + database |
+| SPA change | flag only | flag only | token provider + refresh | new login flow |
+| Replay window of a stolen bearer | <= 1 h | <= 1 h | <= 5 min | realm setting (typ. 5 min) |
+| Suspension / scope change takes effect | token expiry (<= 1 h) or session revocation | next request | next request | with `claim-source=membership`: next request; otherwise token lifetime |
+| Deprovisioned tenant refused | not checked | yes | yes | with `claim-source=membership` |
+| Database work per request | none | one membership lookup | one membership lookup | none, or one lookup |
+| Works after long offline | yes (refresh on reconnect) | yes | exchange on reconnect | refresh/offline tokens: to design |
+| Standards / future partners | proprietary issuer | proprietary issuer | proprietary token | OIDC |
+| Effort to a staging proof | publisher adapter + days | days | days + secret custody | weeks |
+
+Costs of the membership-enforced variant: one indexed lookup per request (no cache, on purpose: R3), trust in Google's keys and in the Firebase project
+administrators stays (R2), a stolen ID token still lives up to 1 h unless the membership is suspended (R1).
 
 ## Recommendation (not a decision)
-**Trial (4 clinics): option A with the membership table.** It is the only option that needs no new infrastructure and no login rewrite, its residual risks
-(R1, R2) are bounded and listed, and the membership table it introduces is needed by every option. **Target: option C with `claim-source=membership`**
-once Keycloak is operated for other reasons (partners, MFA policy, `platform_admin` realm): the switch is a configuration change on the backend because the
-mapper and the table stay. Option B is worth choosing only if the owner wants a 5-minute bearer without running Keycloak.
+**Trial (4 clinics): option A, membership-enforced** (`mode=firebase`, `claim-source=membership`): the only variant that works end to end without new
+infrastructure or live Admin SDK credentials, and the only A variant in which suspending a user is immediate. **Target: option C with
+`claim-source=membership`** once Keycloak is operated for other reasons (partners, MFA policy, a separate `platform_admin` realm): the mapper and the
+table stay, the switch is configuration. Option B is worth choosing only if the owner wants a 5-minute bearer without running Keycloak; its shared
+secret should become an asymmetric KMS key first. This refines, and does not contradict, the recommendation of part 1 (A for the trial).
 
 ## What the owner must decide
-1. A, B or C for the trial; and the target.
+1. A (custom claims or membership-enforced), B or C for the trial; and the target.
 2. The Firebase project id per environment (configuration, not a secret) and confirmation that staff MFA is enforced in Firebase.
 3. Whether a suspended tenant is blocked (R11) and the grantable login roles (placeholder `admin`, `clinician`; blocker I3).
-4. Issuance of `platform_admin` (I6, D200/D240): name the platform operator's tenant (`opes.security.identity.platform-admin-tenant-id`) so that no other tenant's identity can carry the role; required before the role works in options A/B.
-5. Offline rules O-1..O-4 in `OFFLINE_AUTH_PROTOCOL.md`.
-6. Exit criterion of I1: a staging proof with a synthetic account (never done here: no live system was touched).
+4. `platform_admin` (I6, D200/D241): name the platform operator's tenant (`opes.security.identity.platform-admin-tenant-id`).
+5. What the `roles` custom claim should carry if claim mode is kept (finding F1 of the threat model).
+6. Offline rules O-1..O-4 in `OFFLINE_AUTH_PROTOCOL.md`.
+7. Exit criterion of I1: a staging proof with a synthetic account (never done here: no live system was touched).

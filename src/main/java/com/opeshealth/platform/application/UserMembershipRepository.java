@@ -1,0 +1,20 @@
+package com.opeshealth.platform.application;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/** Port (tenant-bound: always called inside a TenantScopedTransactions unit of work). */
+public interface UserMembershipRepository {
+    record Membership(String subjectId, String displayName, String status, List<String> facilityIds, long version, Instant createdAt, String createdBy, Instant updatedAt, String updatedBy) {}
+
+    record Event(String eventId, String subjectId, String action, String detail, String actorId, String reason, Instant occurredAt) {}
+
+    /** @return false when the subject already belongs to some tenant (the unique index spans tenants). */
+    boolean insert(String tenantId, Membership m);
+    Optional<Membership> find(String subjectId, boolean forUpdate);
+    List<Membership> list(int limit);
+    boolean update(Membership before, String displayName, String status, List<String> facilityIds, Instant now, String by);
+    void insertEvent(String tenantId, Event e);
+    List<Event> history(String subjectId, int limit);
+}

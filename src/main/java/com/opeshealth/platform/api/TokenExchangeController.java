@@ -10,13 +10,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Option B only ({@code opes.security.identity.provider=exchange}; the bean does not exist otherwise). The one route that is called
+ * Option B only ({@code opes.security.identity.exchange.enabled=true} in firebase mode; the bean does not exist otherwise). The one route that is called
  * without a backend token: the caller authenticates with the upstream ID token in the body, which is verified exactly as in option A,
  * and the subject must hold an active membership. Answers a 5-minute bearer; nothing is stored.
  */
 @RestController
 @RequestMapping(TokenExchangeController.PATH)
-@ConditionalOnProperty(name = "opes.security.identity.provider", havingValue = "exchange")
+@ConditionalOnProperty(name = "opes.security.identity.exchange.enabled", havingValue = "true")
 public class TokenExchangeController {
     public static final String PATH = "/api/v1/platform/identity/token-exchange";
 

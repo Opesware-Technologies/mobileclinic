@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Option A: verifies a Firebase ID token offline against the pinned Google securetoken keys (docs/IDENTITY_THREAT_MODEL.md T1-T7).
+ * Option A: verifies a Firebase ID token offline against the pinned Google securetoken keys (docs/IDENTITY_THREAT_MODEL.md M1-M7).
  * Order matters: size, structure, algorithm allow-list and header hygiene are checked BEFORE any key is looked up, the signature
  * BEFORE any claim is trusted. Nothing but issuer, subject and the second-factor marker leaves this class as an authority.
  */
@@ -37,7 +37,7 @@ public final class FirebaseTokenVerifier implements TokenVerifier {
     private final Duration skew;
 
     public FirebaseTokenVerifier(String projectId, JwksSource keys, Clock clock, Duration skew) {
-        if (projectId == null || !projectId.matches("[a-z0-9][a-z0-9-]{4,62}")) throw new IllegalStateException("opes.security.identity.firebase.project-id is missing or malformed");
+        if (projectId == null || !projectId.matches("[a-z0-9][a-z0-9-]{4,62}")) throw new IllegalStateException("opes.security.firebase-project-id is missing or malformed");
         if (skew == null || skew.isNegative() || skew.compareTo(MAX_SKEW) > 0) throw new IllegalStateException("clock skew must be between 0 and " + MAX_SKEW.toSeconds() + " seconds");
         this.projectId = projectId;
         this.issuer = ISSUER_PREFIX + projectId;
@@ -95,7 +95,7 @@ public final class FirebaseTokenVerifier implements TokenVerifier {
         if (authTime != null && authTime.isAfter(now.plus(skew))) throw new IdentityException(Reason.NOT_YET_VALID);
         if (!exp.isAfter(iat) || Duration.between(iat, exp).compareTo(MAX_LIFETIME) > 0) throw new IdentityException(Reason.LIFETIME);
         boolean secondFactor = claims.getClaim("firebase") instanceof Map<?, ?> fb && fb.get("sign_in_second_factor") instanceof String s && !s.isBlank();
-        // Deliberately NOT forwarded: every other claim. Roles, tenant and facility claims of a Firebase token are not an authority (T14, T18);
+        // Deliberately NOT forwarded: every other claim. Roles, tenant and facility claims of a Firebase token are not an authority (M14, M18);
         // tenant_id is passed only so that the mapper can refuse a token that disagrees with the membership.
         Object claimedTenant = claims.getClaim("tenant_id");
         return new ExternalIdentity(issuer, sub, secondFactor, claimedTenant == null ? Map.of() : Map.of("tenant_id", claimedTenant));

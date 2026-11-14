@@ -2,7 +2,7 @@ package com.opeshealth.platform.application.identity;
 
 /**
  * Authentication/authorisation failure of the identity bridge. {@link Kind} decides the HTTP status (401 or 403); {@link Reason}
- * is for logs and tests only and is never sent to the client (threat T11). The message never contains token content.
+ * is for logs and tests only and is never sent to the client (threat M11). The message never contains token content.
  */
 public class IdentityException extends RuntimeException {
     public enum Kind { UNAUTHENTICATED, FORBIDDEN }
