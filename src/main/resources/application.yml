@@ -7,6 +7,16 @@ server:
 spring:
   application:
     name: opes-health-platform
+  jackson:
+    factory:
+      constraints:
+        read:                       # D314: a huge or deeply nested JSON body is a 400, never an OOM / StackOverflow
+          max-nesting-depth: 64
+          max-document-length: 10485760
+          max-token-count: 500000
+          max-string-length: 5242880
+          max-name-length: 256
+          max-number-length: 100
   datasource:
     url: jdbc:h2:mem:opeshealthdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
@@ -52,6 +62,10 @@ management:
           include: readinessState,db,migrations
 
 opes:
+  http:
+    max-body-bytes: 10485760   # D314: request bodies above this are refused with 413 before being read
+  cors:
+    allowed-origins: []        # D311: exact origins allowed to call the API from a browser; empty = same-origin only; never '*'
   jobs:
     enabled: false          # background per-tenant jobs (outbox relay, pharmacy stock consumer); opt-in
     batch-size: 100
