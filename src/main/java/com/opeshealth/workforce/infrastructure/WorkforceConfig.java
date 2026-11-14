@@ -1,0 +1,27 @@
+package com.opeshealth.workforce.infrastructure;
+
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.workforce.application.StaffService;
+import com.opeshealth.workforce.application.WorkforceEvents;
+import com.opeshealth.workforce.application.WorkforceRepository;
+import java.time.Clock;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@Configuration
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class WorkforceConfig {
+    @Bean @ConditionalOnMissingBean Clock workforceClock() { return Clock.systemUTC(); }
+    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys workforceIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean WorkforceRepository workforceRepository(JdbcTemplate jdbc) { return new JdbcWorkforceRepository(jdbc); }
+    @Bean WorkforceEvents workforceEvents(JdbcTemplate jdbc) { return new OutboxWorkforceEvents(jdbc); }
+
+    @Bean
+    StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new StaffService(tx, repo, events, idem, clock); }
+}
+

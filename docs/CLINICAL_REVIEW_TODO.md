@@ -80,3 +80,7 @@ All module resources currently store free-form JSON (data). Required before enab
 
 ## Pass 3C-3 guarantees and cashier shifts (CLINICAL-RISK flag: billing; NOT validated by finance)
 - Needs finance/owner decisions: cashier, supervisor and billing roles (currently admin-only), whether a supervisor must differ from the cashier, variance tolerance and escalation, refund and float top-up flows, how insurance payments should consume a PEC (link invoice lines to covered services and coverage %), PEC validity checks against the convention (status, validity dates, annual ceiling per beneficiary), co-pay/discount application, automatic expiry/revocation, and PEC/convention/shift numbering formats.
+
+## Pass 3E-2 staff and payslips (PERSONAL DATA + FINANCE/LEGAL-RISK; NOT validated)
+- Payslip arithmetic is the D39 rule: exact parity with TypeScript, NOT validated against current Cameroon statute (see the Pass 3E-1 entry); a payroll/tax specialist must confirm it before this flag is enabled.
+- Owner decisions: who may view/maintain personnel files and run payroll (currently any admin; a dedicated HR/payroll role and a separate approver are needed), retention and access logging for personnel data (licence numbers, phones, emergency contacts, salaries), the real CNPS matricule and DIPE declaration process, how a payslip becomes a payment (no bank/mobile-money file is produced), and whether offboarded staff keep read access to their own payslips.

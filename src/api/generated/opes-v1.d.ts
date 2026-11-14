@@ -1743,6 +1743,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workforce/staff-employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStaffEmployees
+         * @description Admin only (placeholder).
+         */
+        get: operations["listStaffEmployees"];
+        put?: never;
+        /**
+         * onboardStaffEmployee
+         * @description Admin only. The employee number is assigned by the server.
+         */
+        post: operations["onboardStaffEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-employees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStaffEmployee */
+        get: operations["getStaffEmployee"];
+        /**
+         * updateStaffEmployee
+         * @description Replaces the editable fields; an offboarded record cannot be changed.
+         */
+        put: operations["updateStaffEmployee"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-employees/{id}/offboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * offboardStaffEmployee
+         * @description Replaces the TypeScript hard delete: the record is kept and marked offboarded.
+         */
+        post: operations["offboardStaffEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPayslips
+         * @description Admin only.
+         */
+        get: operations["listPayslips"];
+        put?: never;
+        /**
+         * generatePayslip
+         * @description FINANCE/LEGAL-RISK. Computes a DRAFT payslip with the ported statutory rule (figures NOT validated against current law). One payslip per employee and month.
+         */
+        post: operations["generatePayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPayslip */
+        get: operations["getPayslip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approvePayslip
+         * @description Admin only. draft -> approved; the approver must differ from the person who generated it.
+         */
+        post: operations["approvePayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markPayslipPaid
+         * @description Admin only. approved -> paid.
+         */
+        post: operations["markPayslipPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{id}/dipe-declaration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * declarePayslipDipe
+         * @description Admin only. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).
+         */
+        post: operations["declarePayslipDipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -3303,6 +3469,222 @@ export interface components {
         };
         PublicHealthAlertPage: {
             items: components["schemas"]["PublicHealthAlert"][];
+            nextCursor?: string | null;
+        };
+        StaffEmployeeRequest: {
+            facilityId?: string | null;
+            fullName: string;
+            /** @enum {string} */
+            role: "Medical Director" | "Senior Clinician" | "Triage Nurse" | "Head Pharmacist" | "Lab Scientist" | "Billing & Cashier" | "Ward Matron" | "Community Agent";
+            /** @enum {string} */
+            systemAppRole: "clinician" | "admin";
+            /** @enum {string} */
+            department: "Clinical OPD" | "Inpatient IPD" | "Pharmacy" | "Laboratory" | "Revenue & Administration" | "Outreach Van";
+            /** @enum {string} */
+            contractType: "Permanent (CDI)" | "Fixed-Term (CDD)" | "Ministry Civil Servant" | "Community Volunteer";
+            /** @description National medical/nursing council registration */
+            onmcLicenseNumber: string;
+            /** Format: date */
+            licenseExpiryDate?: string | null;
+            /** Format: date */
+            hireDate: string;
+            phone: string;
+            /** Format: email */
+            email: string;
+            /**
+             * @default onboarding
+             * @enum {string}
+             */
+            status: "onboarding" | "active" | "leave" | "appraisal" | "offboarded";
+            emergencyContact?: string | null;
+            lastAppraisalScore?: number | null;
+            /** @default 0 */
+            annualLeaveDaysRemaining: number;
+            assignedWard?: string | null;
+            /** @description Real social-security number; payslips copy it (TypeScript fabricated one) */
+            cnpsMatricule?: string | null;
+        };
+        StaffEmployee: {
+            facilityId?: string | null;
+            fullName: string;
+            /** @enum {string} */
+            role: "Medical Director" | "Senior Clinician" | "Triage Nurse" | "Head Pharmacist" | "Lab Scientist" | "Billing & Cashier" | "Ward Matron" | "Community Agent";
+            /** @enum {string} */
+            systemAppRole?: "clinician" | "admin";
+            /** @enum {string} */
+            department?: "Clinical OPD" | "Inpatient IPD" | "Pharmacy" | "Laboratory" | "Revenue & Administration" | "Outreach Van";
+            /** @enum {string} */
+            contractType?: "Permanent (CDI)" | "Fixed-Term (CDD)" | "Ministry Civil Servant" | "Community Volunteer";
+            /** @description National medical/nursing council registration */
+            onmcLicenseNumber?: string;
+            /** Format: date */
+            licenseExpiryDate?: string | null;
+            /** Format: date */
+            hireDate?: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            /**
+             * @default onboarding
+             * @enum {string}
+             */
+            status: "onboarding" | "active" | "leave" | "appraisal" | "offboarded";
+            emergencyContact?: string | null;
+            lastAppraisalScore?: number | null;
+            /** @default 0 */
+            annualLeaveDaysRemaining: number;
+            assignedWard?: string | null;
+            /** @description Real social-security number; payslips copy it (TypeScript fabricated one) */
+            cnpsMatricule?: string | null;
+            id: string;
+            /** @description EMP-YYYY-NNN, tenant-wide from 1 */
+            employeeNumber: string;
+            /** Format: int64 */
+            version: number;
+        };
+        StaffEmployeePage: {
+            items: components["schemas"]["StaffEmployee"][];
+            nextCursor?: string | null;
+        };
+        PayslipRequest: {
+            employeeId: string;
+            periodMonth: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            baseSalaryXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             * @default 0
+             */
+            onCallAllowanceXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             * @default 0
+             */
+            clinicalRiskAllowanceXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             * @default 0
+             */
+            transportHousingAllowanceXaf: number;
+            paymentMethod: string;
+        };
+        Payslip: {
+            id: string;
+            /** @description PAIE-CM-YYYY-MM-NNN, counted per month */
+            payslipNumber: string;
+            employeeId: string;
+            employeeNumber?: string;
+            employeeName?: string;
+            role?: string;
+            department?: string;
+            contractType?: string;
+            cnpsMatricule?: string | null;
+            periodMonth: string;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            baseSalaryXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            onCallAllowanceXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            clinicalRiskAllowanceXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            transportHousingAllowanceXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            grossSalaryXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            cnpsPvidEmployeeXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            irppTaxXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            cacSurtaxXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            creditFoncierEmployeeXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            ravTaxXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            tdlTaxXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            totalEmployeeDeductionsXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            cnpsFamilyAllowanceEmployerXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            cnpsPvidEmployerXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            cnpsWorkInjuryEmployerXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            totalEmployerCnpsXaf?: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            netPayableXaf: number;
+            paymentMethod?: string;
+            dipeDeclared: boolean;
+            /** @enum {string} */
+            status: "draft" | "approved" | "paid";
+            approvedBy?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PayslipPage: {
+            items: components["schemas"]["Payslip"][];
             nextCursor?: string | null;
         };
         SyncChange: {
@@ -7236,6 +7618,311 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStaffEmployees: {
+        parameters: {
+            query?: {
+                status?: "onboarding" | "active" | "leave" | "appraisal" | "offboarded";
+                department?: "Clinical OPD" | "Inpatient IPD" | "Pharmacy" | "Laboratory" | "Revenue & Administration" | "Outreach Van";
+                /** @description Substring of name or employee number */
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffEmployeePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    onboardStaffEmployee: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffEmployeeRequest"];
+            };
+        };
+        responses: {
+            /** @description Onboarded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffEmployee"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStaffEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffEmployee"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateStaffEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffEmployeeRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffEmployee"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    offboardStaffEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Offboarded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffEmployee"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayslips: {
+        parameters: {
+            query?: {
+                employeeId?: string;
+                periodMonth?: string;
+                status?: "draft" | "approved" | "paid";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    generatePayslip: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayslipRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft generated */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approvePayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markPayslipPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    declarePayslipDipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

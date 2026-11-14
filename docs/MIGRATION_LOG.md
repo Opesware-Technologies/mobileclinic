@@ -48,3 +48,4 @@
 | 3C-2 specialties (pregnancy, HIV) + public_health alerts (typed, REST, OpenAPI) | agent/3c-02-specialties | draft (stacked on #43) | V7100, V8100, 2 services, 9 ops, 5 service/HTTP + 1 contract tests; vitest 149/149, tsc clean | CLINICAL-RISK (confidential) |
 | 3E-1 workforce payroll calculation (BR-017) with golden parity | agent/3d-01-patient-engagement (carries it) | pending PR | CameroonPayroll + 4,249 vectors from real TS; 2 mutants killed; D37 correction | FINANCE-RISK |
 | 3C-3 revenue_cycle conventions, letters of guarantee (PEC), cashier shifts | agent/3c-03-pec-cashier | draft (stacked on #45) | V10200, CashService, JDBC, 11 ops, 5 service tests (shift attribution, ledger, RLS); vitest 150/150 | CLINICAL-RISK (billing) |
+| 3E-2 workforce staff records + payslips (persisted statutory calc, approval path) | agent/3e-02-staff-payslips | PR to open | V12100, 11 ops, payslip == ported rule, frozen amounts, 7 tests; vitest 150/150 | PERSONAL DATA + FINANCE |

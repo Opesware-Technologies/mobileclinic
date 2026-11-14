@@ -1,0 +1,25 @@
+package com.opeshealth.workforce.application;
+
+import com.opeshealth.workforce.domain.Staff.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** Port; every method runs inside the service's tenant-scoped transaction (RLS binds the tenant). Saves are optimistic (version) and bump it; false = mismatch. */
+public interface WorkforceRepository {
+    record Page<T>(List<T> items, String nextCursor) {}
+
+    /** Atomically returns the current value and increments it; initialises at {@code start}. */
+    long nextSequence(String tenantId, String name, String scope, long start);
+
+    void insertEmployee(String tenantId, Employee e);
+    Optional<Employee> findEmployee(String tenantId, String id, boolean forUpdate);
+    boolean saveEmployee(String tenantId, Employee before, Employee after);
+    Page<Employee> employees(String tenantId, Lifecycle status, Department department, String q, Set<String> facilityScope, String cursor, int limit);
+
+    void insertPayslip(String tenantId, Payslip p);
+    boolean payslipExists(String tenantId, String employeeId, String periodMonth);
+    Optional<Payslip> findPayslip(String tenantId, String id, boolean forUpdate);
+    boolean savePayslip(String tenantId, Payslip before, Payslip after);
+    Page<Payslip> payslips(String tenantId, String employeeId, String periodMonth, PayslipStatus status, String cursor, int limit);
+}

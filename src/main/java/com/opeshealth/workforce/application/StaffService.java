@@ -1,0 +1,179 @@
+package com.opeshealth.workforce.application;
+
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.domain.TenantContext;
+import com.opeshealth.workforce.application.WorkforceException.Kind;
+import com.opeshealth.workforce.application.WorkforceRepository.Page;
+import com.opeshealth.workforce.domain.Staff.*;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Staff records and payslips. Personnel and payroll data are sensitive: every operation is admin-only (placeholder, D43; no HR, payroll or accountant role exists yet) and
+ * platform staff (saas_admin) are excluded. Employee numbers EMP-YYYY-NNN are tenant-wide from 1; payslip numbers PAIE-CM-YYYY-MM-NNN count per month (TypeScript: list length + 1 across all months).
+ */
+public class StaffService {
+    public static final Set<String> ROLES = Set.of("admin");
+
+    public record EmployeeInput(String facilityId, String fullName, Role role, SystemRole systemRole, Department department, Contract contract, String onmcLicenseNumber, LocalDate licenseExpiryDate,
+                                LocalDate hireDate, String phone, String email, Lifecycle status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule) {}
+    public record PayslipInput(String employeeId, String periodMonth, long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, String paymentMethod) {}
+
+    private final TenantScopedTransactions tx;
+    private final WorkforceRepository repo;
+    private final WorkforceEvents events;
+    private final IdempotencyKeys idempotency;
+    private final Clock clock;
+
+    public StaffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idempotency, Clock clock) {
+        this.tx = tx; this.repo = repo; this.events = events; this.idempotency = idempotency; this.clock = clock;
+    }
+
+    // ---- staff ------------------------------------------------------------------------------------------------------------
+    public Employee onboard(TenantContext ctx, EmployeeInput in, String key) {
+        requireRole(ctx);
+        requireFacility(ctx, in.facilityId());
+        return tx.execute(ctx, () -> {
+            var replay = replay(ctx, key, "employee|" + in);
+            if (replay != null) return repo.findEmployee(ctx.tenantId(), replay, false).orElseThrow();
+            Instant now = now();
+            int year = now.atZone(ZoneOffset.UTC).getYear();
+            long seq = repo.nextSequence(ctx.tenantId(), "employee", String.valueOf(year), 1);
+            Employee e = valid(() -> new Employee(UUID.randomUUID().toString(), in.facilityId(), "EMP-" + year + "-" + String.format("%03d", seq), in.fullName(), in.role(), in.systemRole(), in.department(), in.contract(),
+                    in.onmcLicenseNumber(), in.licenseExpiryDate(), in.hireDate(), in.phone(), in.email(), in.status(), blank(in.emergencyContact()), in.lastAppraisalScore(), in.annualLeaveDaysRemaining(),
+                    blank(in.assignedWard()), blank(in.cnpsMatricule()), ctx.actorId(), now, 1));
+            repo.insertEmployee(ctx.tenantId(), e);
+            events.publish(ctx, e.facilityId(), e.id(), "staff_employee", "workforce.employee.onboarded", "{\"employeeId\":\"" + e.id() + "\",\"number\":\"" + e.employeeNumber() + "\"}");
+            remember(ctx, key, "employee|" + in, e.id());
+            return e;
+        });
+    }
+
+    /** Full replacement of the editable fields (the number and creator never change). */
+    public Employee update(TenantContext ctx, String id, EmployeeInput in) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> {
+            Employee before = loadEmployee(ctx, id, true);
+            Employee replacement = valid(() -> new Employee(id, before.facilityId(), before.employeeNumber(), in.fullName(), in.role(), in.systemRole(), in.department(), in.contract(), in.onmcLicenseNumber(),
+                    in.licenseExpiryDate(), in.hireDate(), in.phone(), in.email(), in.status(), blank(in.emergencyContact()), in.lastAppraisalScore(), in.annualLeaveDaysRemaining(), blank(in.assignedWard()), blank(in.cnpsMatricule()),
+                    before.createdByActor(), before.createdAt(), before.version()));
+            Employee after = valid(() -> before.withChanges(replacement));
+            if (!repo.saveEmployee(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "employee changed concurrently");
+            events.publish(ctx, before.facilityId(), id, "staff_employee", "workforce.employee.updated", "{\"employeeId\":\"" + id + "\"}");
+            return repo.findEmployee(ctx.tenantId(), id, false).orElseThrow();
+        });
+    }
+
+    /** Replaces the hard delete of TypeScript: the record is kept and marked offboarded. */
+    public Employee offboard(TenantContext ctx, String id) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> {
+            Employee before = loadEmployee(ctx, id, true);
+            Employee after = valid(before::offboarded);
+            if (!repo.saveEmployee(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "employee changed concurrently");
+            events.publish(ctx, before.facilityId(), id, "staff_employee", "workforce.employee.offboarded", "{\"employeeId\":\"" + id + "\"}");
+            return repo.findEmployee(ctx.tenantId(), id, false).orElseThrow();
+        });
+    }
+
+    public Employee get(TenantContext ctx, String id) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> loadEmployee(ctx, id, false));
+    }
+
+    public Page<Employee> list(TenantContext ctx, Lifecycle status, Department department, String q, String cursor, int limit) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> repo.employees(ctx.tenantId(), status, department, q == null || q.isBlank() ? null : q.trim(), ctx.allowedFacilityIds(), cursor, bounded(limit)));
+    }
+
+    // ---- payslips ---------------------------------------------------------------------------------------------------------
+    public Payslip generate(TenantContext ctx, PayslipInput in, String key) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> {
+            var replay = replay(ctx, key, "payslip|" + in);
+            if (replay != null) return repo.findPayslip(ctx.tenantId(), replay, false).orElseThrow();
+            if (in.periodMonth() == null || !in.periodMonth().matches("^[0-9]{4}-(0[1-9]|1[0-2])$")) throw new WorkforceException(Kind.INVALID, "periodMonth must be yyyy-MM");
+            Employee e = loadEmployee(ctx, in.employeeId(), false);
+            if (repo.payslipExists(ctx.tenantId(), e.id(), in.periodMonth())) throw new WorkforceException(Kind.INVALID, "a payslip already exists for this employee and month");
+            long seq = repo.nextSequence(ctx.tenantId(), "payslip", String.valueOf(in.periodMonth()), 1);
+            Payslip p = valid(() -> Payslip.draft(UUID.randomUUID().toString(), "PAIE-CM-" + in.periodMonth() + "-" + String.format("%03d", seq), e, in.periodMonth(), in.baseSalaryXaf(), in.onCallAllowanceXaf(),
+                    in.clinicalRiskAllowanceXaf(), in.transportHousingAllowanceXaf(), in.paymentMethod(), ctx.actorId(), now()));
+            repo.insertPayslip(ctx.tenantId(), p);
+            events.publish(ctx, e.facilityId(), p.id(), "payslip", "workforce.payslip.generated", "{\"payslipId\":\"" + p.id() + "\",\"period\":\"" + p.periodMonth() + "\"}");
+            remember(ctx, key, "payslip|" + in, p.id());
+            return p;
+        });
+    }
+
+    public Payslip approve(TenantContext ctx, String id) { return step(ctx, id, "approved", p -> p.approved(ctx.actorId())); }
+
+    public Payslip markPaid(TenantContext ctx, String id) { return step(ctx, id, "paid", p -> p.paid(now())); }
+
+    public Payslip declareDipe(TenantContext ctx, String id) { return step(ctx, id, "dipe_declared", Payslip::withDipeDeclared); }
+
+    private Payslip step(TenantContext ctx, String id, String what, java.util.function.Function<Payslip, Payslip> f) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> {
+            Payslip before = repo.findPayslip(ctx.tenantId(), id, true).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found"));
+            Payslip after = valid(() -> f.apply(before));
+            if (!repo.savePayslip(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "payslip changed concurrently");
+            events.publish(ctx, null, id, "payslip", "workforce.payslip." + what, "{\"payslipId\":\"" + id + "\"}");
+            return repo.findPayslip(ctx.tenantId(), id, false).orElseThrow();
+        });
+    }
+
+    public Payslip getPayslip(TenantContext ctx, String id) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> repo.findPayslip(ctx.tenantId(), id, false).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found")));
+    }
+
+    public Page<Payslip> payslips(TenantContext ctx, String employeeId, String periodMonth, PayslipStatus status, String cursor, int limit) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> repo.payslips(ctx.tenantId(), employeeId, periodMonth, status, cursor, bounded(limit)));
+    }
+
+    // ---- helpers ----------------------------------------------------------------------------------------------------------
+    private Employee loadEmployee(TenantContext ctx, String id, boolean forUpdate) {
+        Employee e = repo.findEmployee(ctx.tenantId(), id, forUpdate).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "employee not found"));
+        requireFacility(ctx, e.facilityId());
+        return e;
+    }
+
+    private String replay(TenantContext ctx, String key, String material) {
+        if (key == null || idempotency == null) return null;
+        var prior = idempotency.find(ctx.tenantId(), key);
+        if (prior.isEmpty()) return null;
+        if (!prior.get().requestHash().equals(IdempotencyKeys.sha256(material))) throw new WorkforceException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+        return prior.get().resultId();
+    }
+
+    private void remember(TenantContext ctx, String key, String material, String resultId) {
+        if (key != null && idempotency != null) idempotency.remember(ctx.tenantId(), key, IdempotencyKeys.sha256(material), resultId);
+    }
+
+    private static <T> T valid(java.util.function.Supplier<T> s) {
+        try {
+            return s.get();
+        } catch (StaffValidationException e) {
+            throw new WorkforceException(Kind.INVALID, e.getMessage());
+        }
+    }
+
+    private static String blank(String s) { return s == null || s.isBlank() ? null : s.trim(); }
+    private static int bounded(int l) { return Math.max(1, Math.min(l, 200)); }
+    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+
+    private static void requireFacility(TenantContext ctx, String facilityId) {
+        if (facilityId != null && !ctx.canAccessFacility(facilityId)) throw new WorkforceException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+    }
+
+    private static void requireRole(TenantContext ctx) {
+        if (ctx.roles().stream().noneMatch(ROLES::contains)) throw new WorkforceException(Kind.FORBIDDEN, "role not permitted");
+    }
+}
