@@ -89,6 +89,21 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 3E-2 staff and payslips (PERSONAL DATA + FINANCE/LEGAL-RISK; NOT validated)
 - Payslip arithmetic is the D39 rule: exact parity with TypeScript, NOT validated against current Cameroon statute (see the Pass 3E-1 entry); a payroll/tax specialist must confirm it before this flag is enabled.
 - Owner decisions: who may view/maintain personnel files and run payroll (currently any admin; a dedicated HR/payroll role and a separate approver are needed), retention and access logging for personnel data (licence numbers, phones, emergency contacts, salaries), the real CNPS matricule and DIPE declaration process, how a payslip becomes a payment (no bank/mobile-money file is produced), and whether offboarded staff keep read access to their own payslips.
+## Pass 4B audit trail and AI decision log (SECURITY/AI GOVERNANCE; NOT validated)
+- Audit: decide retention and legal-hold rules for `audit_entry` (it is append-only; nothing can ever be purged by the application), who may read it (placeholder: admin; platform chain saas_admin), whether `details` needs automated PII/secret detection (only a length cap exists), and whether the hash chain head should be anchored outside the database (e.g. periodic export) so a database owner cannot rewrite the whole chain.
+- Other modules must adopt `AuditTrail`; until then their actions are not in this trail. The action vocabulary is the TypeScript one; actions for new modules (e.g. payroll approval) need owner-approved names.
+- AI: no model is integrated and none is called; real integration, the tenant AI terms wording, which roles may request or decide (placeholder admin|clinician) and whether a decision needs a second reviewer are owner decisions. Human decision values are the existing ACCEPTED|REJECTED|EDITED; the EDITED text itself is not stored.
+## Pass 5E outpatient frontend switch
+- API mode stops fabricating default vitals (the offline path still inserts 120/80/72/37.0 when none were recorded: clinical review should decide whether to remove that default). The offline triage preview and the server score can differ until the rules are confirmed identical.
+
+## Pass 5F frontend switch: stock and diagnostics (CLINICAL-RISK display only)
+- Critical lab results: in API mode the screen shows the server `hasCriticalResult` plus technician-set `critical` flags with the existing red row, counter and filter. No threshold is computed in the client. A clinician must confirm that critical-result NOTIFICATION (who is called, how fast) exists server-side before the flag is enabled; the screen only displays.
+- Stock deduction in API mode happens only via the encounter dispensing event; shortfalls (requested vs deducted) must be reviewed and resolved by a pharmacist role (currently any user who can call the endpoint).
+
+## Pass 5G inpatient/billing frontend switch (FINANCE-RISK; NOT validated)
+- API mode refuses discharge auto-billing (client prices removed); the owner must decide the real inpatient billing rule (D96/D99).
+- The insurance co-pay discount in the new-invoice modal is still a client calculation from the policy tier text; it must move server-side or be confirmed by finance before `api.revenue_cycle` is switched ON (D97).
+- Nursing vitals in API mode are sent exactly as entered; the offline defaults (120/80/76/37.0/98) were fabricated values and are not used.
 
 ## Pass 5D remote consults and pediatric dosing (NOT validated)
 - BR-009 `PediatricDose` is arithmetic only and has NO limits (no maximum dose, no minimum weight, no validation; negative/NaN pass through). A pharmacist/clinical owner must define limits before it is used in any prescribing path (D81).

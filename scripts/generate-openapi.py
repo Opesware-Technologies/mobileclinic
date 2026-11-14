@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions")}
 
 
 def pascal(s):
@@ -774,45 +774,6 @@ def typed_staff_payslips(paths, schemas):
         paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
 
 
-def typed_remote_consults(paths, schemas):
-    """Typed remote (tele) consultations (Pass 5D, D80). Flag api.outpatient_clinical (default OFF). Status vocabulary and 'any status may follow any other' are exactly the TypeScript behaviour; no routing rules."""
-    s_ = lambda t, **k: {"type": t, **k}
-    nul = lambda t, **k: {"type": [t, "null"], **k}
-    arr = lambda items: {"type": "array", "items": items}
-    st = s_("string", enum=["queued", "active", "completed", "canceled"])
-    pr = s_("string", enum=["routine", "urgent", "emergency"])
-    ty = ["video", "audio"]
-    schemas["RemoteConsultRequest"] = {"type": "object", "required": ["patientId", "priority", "reason"], "properties": {"patientId": s_("string"), "requestingClinician": nul("string", description="Defaults to the authenticated actor"),
-        "consultantName": nul("string"), "priority": pr, "consultationType": nul("string", enum=ty + [None]), "reason": s_("string", minLength=1), "meetingUrl": nul("string", description="Supplied by the caller; the server invents no meeting host")}}
-    schemas["RemoteConsult"] = {"type": "object", "required": ["id", "patientId", "patientName", "requestingClinician", "priority", "status", "reason", "requestedAt", "version"], "properties": {
-        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "clinicNumber": nul("string"), "requestingClinician": s_("string"), "consultantName": nul("string"),
-        "priority": pr, "status": st, "reason": s_("string"), "meetingUrl": nul("string"), "consultationType": nul("string", enum=ty + [None]), "durationMinutes": nul("integer", minimum=1), "consultationNotes": nul("string"),
-        "followUpId": nul("string", description="Set when escalated from a follow-up"), "requestedAt": s_("string", format="date-time"), "completedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
-    schemas["RemoteConsultPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RemoteConsult")), "nextCursor": nul("string")}}
-    schemas["RemoteConsultStatusRequest"] = {"type": "object", "required": ["status"], "properties": {"status": st, "notes": nul("string"), "durationMinutes": nul("integer", minimum=1)}}
-    schemas["FollowUpEscalateRequest"] = {"type": "object", "required": ["consultantName"], "properties": {"consultantName": s_("string", minLength=1), "meetingUrl": nul("string")}}
-    schemas["FollowUpEscalation"] = {"type": "object", "required": ["consult", "followUp"], "properties": {"consult": ref("RemoteConsult"), "followUp": ref("FollowUp")}}
-    err = {"default": {"$ref": "#/components/responses/Problem"}}
-    bad = {"400": {"$ref": "#/components/responses/Problem"}}
-    nf = {"404": {"$ref": "#/components/responses/Problem"}}
-    tag, prod = ["outpatient_clinical"], "clinical-records"
-    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
-    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
-    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
-    base = "/api/v1/outpatient-clinical"
-    paths[base + "/remote-consults"] = {
-        "get": {"tags": tag, "operationId": "listRemoteConsults", "x-opes-product": prod, "description": "Newest first. The clinician inbox is status=queued; no routing or priority ordering exists in the TypeScript app.",
-                "parameters": [{"name": "status", "in": "query", "schema": st}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("RemoteConsultPage")), **err}},
-        "post": {"tags": tag, "operationId": "createRemoteConsult", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("RemoteConsultRequest"),
-                 "responses": {**jok("201", "Queued", ref("RemoteConsult")), **bad, "403": {"$ref": "#/components/responses/Problem"}, **nf, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
-    paths[base + "/remote-consults/{id}"] = {"get": {"tags": tag, "operationId": "getRemoteConsult", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("RemoteConsult")), **nf, **err}}}
-    paths[base + "/remote-consults/{id}/status"] = {"post": {"tags": tag, "operationId": "updateRemoteConsultStatus", "x-opes-product": prod, "description": "Any status may follow any other; completed stamps completedAt; notes and duration replace the stored value only when supplied.",
-        "parameters": [pid], "requestBody": jbody("RemoteConsultStatusRequest"), "responses": {**jok("200", "Updated", ref("RemoteConsult")), **bad, **nf, **err}}}
-    paths[base + "/follow-ups/{id}/escalate-to-consult"] = {"post": {"tags": tag, "operationId": "escalateFollowUpToConsult", "x-opes-product": prod,
-        "description": "Queues a video consult (urgent when the follow-up requires a visit, otherwise routine) and marks the follow-up contacted, in one transaction.", "parameters": [pid, idp],
-        "requestBody": jbody("FollowUpEscalateRequest"), "responses": {**jok("201", "Escalated", ref("FollowUpEscalation")), **bad, **nf, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
-
-
 def typed_hospital_operations(paths, schemas):
     """Typed hospital resources and bookings (Pass 3G-1). Flag api.hospital_operations (default OFF). inventory-items stays generic."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -862,6 +823,105 @@ def typed_hospital_operations(paths, schemas):
     paths[base + "/bookings/{id}"] = {"get": {"tags": tag, "operationId": "getResourceBooking", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("ResourceBooking")), **nf, **err}}}
     paths[base + "/bookings/{id}/cancel"] = {"post": {"tags": tag, "operationId": "cancelResourceBooking", "x-opes-product": prod, "description": "Frees the slot. A reason is required; a booking that already ended cannot be cancelled.", "parameters": [pid],
         "requestBody": jbody("BookingCancelRequest"), "responses": {**jok("200", "Cancelled", ref("ResourceBooking")), **bad, **forb, **nf, **err}}}
+
+
+def typed_audit_and_ai(paths, schemas):
+    """Typed audit trail (governance, flag api.governance) and AI decision log / NER scrub (analytics_ai, flag api.analytics_ai); Pass 4B. Both default OFF.
+    The audit trail is read-only over HTTP: it is written only by services through the AuditTrail port."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    tenant_actions = ["LOGIN", "LOGOUT", "CREATE_PATIENT", "UPDATE_PATIENT", "DELETE_PATIENT", "GENERATE_DOCUMENT", "CREATE_ENCOUNTER", "CREATE_TRIAGE", "EXPORT_DATA", "IMPORT_DATA", "UPDATE_SYSTEM_CONFIG",
+        "RESTOCK_INVENTORY", "DISPENSE_INVENTORY", "VERIFY_INSURANCE", "ENROLL_INSURANCE", "BOOK_RESOURCE", "CREATE_SHIFT", "CREATE_LAB_ORDER", "UPDATE_LAB_ORDER", "DELETE_LAB_ORDER", "CREATE_INVOICE", "RECORD_PAYMENT",
+        "UPDATE_FACILITY", "CREATE_STAFF", "UPDATE_STAFF", "DELETE_STAFF", "UPDATE_TARIFF", "UPDATE_RBAC", "CREATE_TENANT", "UPDATE_TENANT", "DELETE_TENANT", "IMPERSONATE_TENANT", "ISSUE_PRISE_EN_CHARGE",
+        "CREATE_PAYER_CONVENTION", "OPEN_CASHIER_SHIFT", "CLOSE_CASHIER_SHIFT", "GENERATE_PAYSLIP", "DECLARE_CNPS_DIPE", "CREATE_FORM_VERSION", "SUBMIT_VERSIONED_FORM", "UPDATE_WORKFLOW_RULE",
+        "ADD_TERMINOLOGY_CONCEPT", "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST"]
+    platform_actions = ["FACILITY_PROVISIONED", "CONFIG_UPDATED", "ADMIN_LOGIN", "SUBSCRIPTION_CHANGE", "STATUS_TOGGLED", "CLINICAL_ACCESS", "SCHEMA_MIGRATION", "DISPENSATION_AUDIT"]
+    schemas["AuditEntry"] = {"type": "object", "required": ["id", "sequence", "timestamp", "actorId", "actorRoles", "action", "details", "status", "previousHash", "entryHash"], "properties": {
+        "id": s_("string", format="uuid"), "sequence": s_("integer", format="int64", description="Position in the tenant's chain, starting at 1"), "timestamp": s_("string", format="date-time"),
+        "facilityId": nul("string"), "facilityName": nul("string", description="Platform entries only"), "actorId": s_("string", description="The authenticated actor; never client-supplied"),
+        "actorRoles": s_("string"), "action": s_("string", enum=tenant_actions + platform_actions, description="Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType"),
+        "entityId": nul("string"), "details": s_("string", maxLength=1000), "status": s_("string", enum=["success", "failure"]),
+        "previousHash": s_("string", description="entryHash of the previous entry (64 zeros for the first)"), "entryHash": s_("string", description="SHA-256 over previousHash and the canonical entry content")}}
+    page("AuditEntryPage", "AuditEntry")
+    schemas["AuditChainVerification"] = {"type": "object", "required": ["intact", "entries"], "properties": {"intact": s_("boolean"), "entries": s_("integer", format="int64"),
+        "firstBrokenSequence": nul("integer", format="int64"), "reason": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    filt = [{"name": "action", "in": "query", "schema": s_("string", enum=tenant_actions + platform_actions)}, {"name": "status", "in": "query", "schema": s_("string", enum=["success", "failure"])},
+            {"name": "actorId", "in": "query", "schema": s_("string")}, {"name": "entityId", "in": "query", "schema": s_("string")}]
+    tag, prod = ["governance"], "platform-governance"
+    for base, who, name in (("/api/v1/governance/audit-log-entries", "admin only (placeholder)", "AuditLog"), ("/api/v1/governance/platform-audit-entries", "saas_admin only (placeholder)", "PlatformAudit")):
+        paths[base] = {"get": {"tags": tag, "operationId": f"list{name}Entries", "x-opes-product": prod, "description": f"Append-only trail, newest first; {who}. Read-only: entries are written by the services, never over HTTP.",
+                               "parameters": filt + cl, "responses": {**jok("200", "Page", ref("AuditEntryPage")), **bad, **forb, **err}}}
+        paths[base + "/verifications"] = {"post": {"tags": tag, "operationId": f"verify{name}Chain", "x-opes-product": prod, "description": f"Read-only despite POST (no state is written, no Idempotency-Key needed): recomputes every hash link of the chain; {who}. Tenant chain needs access to every facility.",
+                                                 "responses": {**jok("200", "Result", ref("AuditChainVerification")), **forb, **err}}}
+        paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": f"get{name}Entry", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("AuditEntry")), **forb, **nf, **err}}}
+
+    decisions = ["ACCEPTED", "REJECTED", "EDITED"]
+    schemas["NerScrubRequest"] = {"type": "object", "required": ["rawText"], "properties": {"rawText": s_("string", minLength=1), "patientNameHint": nul("string"), "facilityId": nul("string")}}
+    schemas["NerScrubOutcome"] = {"type": "object", "required": ["auditId", "scrubbedInput", "suggestion", "redactionCount"], "properties": {"auditId": s_("string", format="uuid"),
+        "scrubbedInput": s_("string", description="Stage-1 regex scrub of the input; the only text a model ever sees"), "suggestion": s_("string", description="Model output, re-scrubbed"), "redactionCount": s_("integer")}}
+    schemas["AiDecisionRequest"] = {"type": "object", "required": ["decision"], "properties": {"decision": s_("string", enum=decisions)}}
+    schemas["AiDecision"] = {"type": "object", "required": ["id", "actorId", "model", "requestHash", "redactionCount", "humanDecision", "createdAt"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"),
+        "actorId": s_("string"), "model": s_("string", description="Configured model name (OPES_AI_MODEL)"), "requestHash": s_("string", description="SHA-256 of the scrubbed prompt; no text is stored"),
+        "redactionCount": s_("integer"), "responseHash": nul("string"), "humanDecision": s_("string", enum=["PENDING_HUMAN_REVIEW"] + decisions, description="One-way: PENDING_HUMAN_REVIEW to a final decision, recorded once"),
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "createdAt": s_("string", format="date-time")}}
+    page("AiDecisionPage", "AiDecision")
+    tag, prod = ["analytics_ai"], "analytics-ai"
+    base = "/api/v1/analytics-ai"
+    paths[base + "/ner-scrub-requests"] = {"post": {"tags": tag, "operationId": "requestNerScrub", "x-opes-product": prod, "description": "Admin or clinician (placeholder). 403 when the tenant has not enabled AI. Regex scrub first, model sees scrubbed text only, "
+        "output re-scrubbed, one audit row (hashes only). Fails closed when no model is configured.", "requestBody": jbody("NerScrubRequest"), "responses": {**jok("200", "Suggestion awaiting human review", ref("NerScrubOutcome")), **bad, **forb, **err}}}
+    paths[base + "/ai-decisions"] = {"get": {"tags": tag, "operationId": "listAiDecisions", "x-opes-product": prod, "description": "Admin only (placeholder).", "parameters": [{"name": "humanDecision", "in": "query", "schema": s_("string", enum=["PENDING_HUMAN_REVIEW"] + decisions)}] + cl,
+        "responses": {**jok("200", "Page", ref("AiDecisionPage")), **bad, **forb, **err}}}
+    paths[base + "/ai-decisions/{id}"] = {
+        "get": {"tags": tag, "operationId": "getAiDecision", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("AiDecision")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "recordAiDecision", "x-opes-product": prod, "description": "Records the human decision once; a second attempt is rejected (the database seals the row).", "parameters": [pid], "requestBody": jbody("AiDecisionRequest"),
+                "responses": {"204": {"description": "Recorded"}, **bad, **forb, **nf, **err}}}
+
+
+def typed_remote_consults(paths, schemas):
+    """Typed remote (tele) consultations (Pass 5D, D80). Flag api.outpatient_clinical (default OFF). Status vocabulary and 'any status may follow any other' are exactly the TypeScript behaviour; no routing rules."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    st = s_("string", enum=["queued", "active", "completed", "canceled"])
+    pr = s_("string", enum=["routine", "urgent", "emergency"])
+    ty = ["video", "audio"]
+    schemas["RemoteConsultRequest"] = {"type": "object", "required": ["patientId", "priority", "reason"], "properties": {"patientId": s_("string"), "requestingClinician": nul("string", description="Defaults to the authenticated actor"),
+        "consultantName": nul("string"), "priority": pr, "consultationType": nul("string", enum=ty + [None]), "reason": s_("string", minLength=1), "meetingUrl": nul("string", description="Supplied by the caller; the server invents no meeting host")}}
+    schemas["RemoteConsult"] = {"type": "object", "required": ["id", "patientId", "patientName", "requestingClinician", "priority", "status", "reason", "requestedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "clinicNumber": nul("string"), "requestingClinician": s_("string"), "consultantName": nul("string"),
+        "priority": pr, "status": st, "reason": s_("string"), "meetingUrl": nul("string"), "consultationType": nul("string", enum=ty + [None]), "durationMinutes": nul("integer", minimum=1), "consultationNotes": nul("string"),
+        "followUpId": nul("string", description="Set when escalated from a follow-up"), "requestedAt": s_("string", format="date-time"), "completedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["RemoteConsultPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RemoteConsult")), "nextCursor": nul("string")}}
+    schemas["RemoteConsultStatusRequest"] = {"type": "object", "required": ["status"], "properties": {"status": st, "notes": nul("string"), "durationMinutes": nul("integer", minimum=1)}}
+    schemas["FollowUpEscalateRequest"] = {"type": "object", "required": ["consultantName"], "properties": {"consultantName": s_("string", minLength=1), "meetingUrl": nul("string")}}
+    schemas["FollowUpEscalation"] = {"type": "object", "required": ["consult", "followUp"], "properties": {"consult": ref("RemoteConsult"), "followUp": ref("FollowUp")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["outpatient_clinical"], "clinical-records"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/outpatient-clinical"
+    paths[base + "/remote-consults"] = {
+        "get": {"tags": tag, "operationId": "listRemoteConsults", "x-opes-product": prod, "description": "Newest first. The clinician inbox is status=queued; no routing or priority ordering exists in the TypeScript app.",
+                "parameters": [{"name": "status", "in": "query", "schema": st}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("RemoteConsultPage")), **err}},
+        "post": {"tags": tag, "operationId": "createRemoteConsult", "x-opes-product": prod, "parameters": [idp], "requestBody": jbody("RemoteConsultRequest"),
+                 "responses": {**jok("201", "Queued", ref("RemoteConsult")), **bad, "403": {"$ref": "#/components/responses/Problem"}, **nf, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/remote-consults/{id}"] = {"get": {"tags": tag, "operationId": "getRemoteConsult", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("RemoteConsult")), **nf, **err}}}
+    paths[base + "/remote-consults/{id}/status"] = {"post": {"tags": tag, "operationId": "updateRemoteConsultStatus", "x-opes-product": prod, "description": "Any status may follow any other; completed stamps completedAt; notes and duration replace the stored value only when supplied.",
+        "parameters": [pid], "requestBody": jbody("RemoteConsultStatusRequest"), "responses": {**jok("200", "Updated", ref("RemoteConsult")), **bad, **nf, **err}}}
+    paths[base + "/follow-ups/{id}/escalate-to-consult"] = {"post": {"tags": tag, "operationId": "escalateFollowUpToConsult", "x-opes-product": prod,
+        "description": "Queues a video consult (urgent when the follow-up requires a visit, otherwise routine) and marks the follow-up contacted, in one transaction.", "parameters": [pid, idp],
+        "requestBody": jbody("FollowUpEscalateRequest"), "responses": {**jok("201", "Escalated", ref("FollowUpEscalation")), **bad, **nf, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
 
 
 def build():
@@ -946,6 +1006,7 @@ def build():
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
+    typed_audit_and_ai(paths, schemas)
     typed_remote_consults(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
