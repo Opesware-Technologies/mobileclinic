@@ -36,4 +36,5 @@ public class ClinicFormsConfig {
     private ClinicFormService of(ClinicFormSpec spec) { return new ClinicFormService(spec, tx, repo, patients, events, idem, clock).withAudit(audit); }
 
     @Bean ClinicFormService rehabilitationFormService() { return of(com.opeshealth.specialties.application.rehabilitation.RehabilitationForms.SPEC); }
+    @Bean ClinicFormService neurologyFormService() { return of(com.opeshealth.specialties.application.neurology.NeurologyForms.SPEC); }
 }
