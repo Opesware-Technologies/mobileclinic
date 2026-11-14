@@ -25,3 +25,4 @@ patient_access `PatientService.summary` opens its own transaction; an exception 
 - (7B, D192) `GET /api/v1/platform/api-flags` (ApiFlagsController.MODULES) does not report `platform_admin`, `keys`, `webhooks`; the frontend switches for the control plane, API keys and webhooks therefore always resolve OFF. Needs a backend change (add the three keys). Coordinator informed.
 - (7B) `/api/v1/research-ctms/deid-exports` is not in openapi/opes-v1.json on main: the de-identified export screen (7B item 4) cannot be switched until the endpoint lands.
 - (7C) Sync review queue: the API exposes only `/api/v1/sync/push` and `/api/v1/sync/pull`; there are no review-queue endpoints, so SyncHealthMonitor/SyncQueueDashboard were not switched.
+- (7D, D229) SaasProgressAuditor server counters need a per-module counts/summary endpoint; none exists (list endpoints return pages without totals).

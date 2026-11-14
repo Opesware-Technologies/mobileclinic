@@ -97,3 +97,4 @@
 | 7C-2 | DeidExportAdmin: research de-identified exports (D198-D199) | frontend | DeidExportAdmin.test.tsx (3) |
 | 7D-1 | PatientDirectory duplicates + merge-request review (D220-D221) | frontend | PatientDuplicatesPanel.test.tsx (3) |
 | 7D-2 | offlineDb audit table + TelehealthHistory read switch (D222-D224) | frontend | TelehealthHistorySwitch.test.tsx (3) |
+| 7D-7 | SaasProgressAuditor: not switched, defects recorded (D229) | docs | - |
