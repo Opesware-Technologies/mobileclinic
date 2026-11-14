@@ -63,9 +63,9 @@ public class GovernanceConfig {
     /** Sync handler: the same service joined to the sync batch's transaction (see CallerTransaction). */
     @Bean
     com.opeshealth.platform.application.EntitySyncHandler formSubmissionSyncHandler(GovernanceRepository repo, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
-                                                                                    tools.jackson.databind.json.JsonMapper mapper) {
+                                                                                    tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.governance.infrastructure.sync.GovernanceSyncHandlers.of(new FormService(joined, repo, dir, events, idem, clock), mapper).get(0);
+        return com.opeshealth.governance.infrastructure.sync.GovernanceSyncHandlers.of(new FormService(joined, repo, dir, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc)).get(0);
     }
 }
 
