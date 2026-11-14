@@ -252,17 +252,24 @@ class IdentityMembershipTest {
     }
 
     @Test
-    void facilityOfAnotherTenantNeverReachesTheContext() {
-        // The D232 service checks the caller's scope but not that a facility id exists: an admin with '*' can store another tenant's
-        // facility id or a made-up one. The authenticator keeps only ids that exist in the membership's OWN tenant.
+    void facilityOfAnotherTenantCannotBeGrantedAndNeverReachesTheContext() {
+        // write time (F2): fac_b1 exists, but in tenant 2: for tenant 1 it is simply unknown
+        for (List<String> bad : List.of(List.of("fac_b1"), List.of("fac_a1", "fac_ghost"), List.of("*", "fac_b1")))
+            denied(() -> memberships.create(admin("ten_i1"), uid(), null, bad, "cross-tenant facility injection attempt"), Kind.INVALID);
         String u = uid();
-        memberships.create(admin("ten_i1"), u, null, List.of("fac_a1", "fac_b1", "fac_ghost"), "cross-tenant facility injection attempt");
+        long v = member("ten_i1", u, Set.of("clinician"), Set.of("fac_a1"));
+        denied(() -> memberships.setFacilities(admin("ten_i1"), u, v, List.of("fac_a1", "fac_b1"), "inject"), Kind.INVALID);
+        assertThat(memberships.setFacilities(admin("ten_i1"), u, v, List.of("fac_a1", "fac_a2"), "second site").facilityIds()).containsExactly("fac_a1", "fac_a2");
+        // defence in depth at authentication: a row written around the service (owner SQL, a facility removed later) is filtered to the tenant's own facilities
+        asOwner("ten_i1", () -> owner.update("update platform.user_memberships set facility_ids = '{fac_a1,fac_b1,fac_ghost}', version = version + 1 where subject_id = ?", u));
         assertThat(bridge.authenticate(token(google, u, clock.instant(), null)).allowedFacilityIds()).containsExactly("fac_a1");
         String all = uid();
-        member("ten_i1", all, Set.of("admin"), Set.of("*", "fac_b1"));
+        member("ten_i1", all, Set.of("admin"), Set.of("*"));
+        asOwner("ten_i1", () -> owner.update("update platform.user_memberships set facility_ids = '{*,fac_b1}', version = version + 1 where subject_id = ?", all));
         assertThat(bridge.authenticate(token(google, all, clock.instant(), null)).allowedFacilityIds()).containsExactly("*");
         String none = uid();
-        member("ten_i1", none, Set.of("clinician"), Set.of("fac_b1"));
+        member("ten_i1", none, Set.of("clinician"), Set.of());
+        asOwner("ten_i1", () -> owner.update("update platform.user_memberships set facility_ids = '{fac_b1}', version = version + 1 where subject_id = ?", none));
         TenantContext ctx = bridge.authenticate(token(google, none, clock.instant(), null));
         assertThat(ctx.allowedFacilityIds()).isEmpty();
         assertThat(ctx.canAccessFacility("fac_b1")).isFalse();

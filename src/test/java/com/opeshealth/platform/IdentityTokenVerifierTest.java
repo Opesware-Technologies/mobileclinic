@@ -321,6 +321,15 @@ class IdentityTokenVerifierTest {
         assertThatThrownBy(() -> IdentityBridgeFactory.firebaseVerifier(PROJECT, " ", IdentityProperties.defaults(), fetcher, clock)).isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    void claimModeDecoderAlsoRefusesAForeignJwksHost() {
+        // finding F3: the Spring decoder of claim mode (D230) had no allow-list; a mistyped or hostile URI is now a startup failure
+        for (String uri : new String[] {null, "", "http://www.googleapis.com/x", "https://evil.example/jwks.json", "https://www.googleapis.com.evil.example/x", "https://user@www.googleapis.com/x",
+                "file:///etc/passwd", "https://169.254.169.254/latest", "not a uri"})
+            assertThatThrownBy(() -> com.opeshealth.platform.infrastructure.security.FirebaseTokens.decoder(PROJECT, uri, clock)).as(String.valueOf(uri)).isInstanceOf(IllegalStateException.class);
+        assertThatCode(() -> com.opeshealth.platform.infrastructure.security.FirebaseTokens.decoder(PROJECT, SecurityProperties.FIREBASE_JWKS, clock)).as("building the decoder fetches nothing").doesNotThrowAnyException();
+    }
+
     // ---- M32/M33/M34: configuration ------------------------------------------------------------------------------------------------------
 
     @Test

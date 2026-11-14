@@ -20,7 +20,7 @@ import java.util.Set;
  */
 public final class IdentityBridgeFactory {
     /** Hosts a JWKS may be fetched from by the membership bridge. Google's securetoken keys only. */
-    public static final Set<String> JWKS_HOSTS = Set.of("www.googleapis.com");
+    public static final Set<String> JWKS_HOSTS = com.opeshealth.platform.infrastructure.security.FirebaseTokens.JWKS_HOSTS;
 
     private IdentityBridgeFactory() {}
 
