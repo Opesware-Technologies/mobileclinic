@@ -46,6 +46,8 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Language, RemoteConsultRequest, Patient, VitalSigns } from '../types/index.ts';
+import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { createRemoteConsultApi, type RemoteConsult as ApiRemoteConsult } from '../api/remoteConsultApi';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 
@@ -53,6 +55,17 @@ interface RemoteConsultProps {
   language: Language;
   onDataMutated?: () => void;
 }
+
+const fromServer = (r: ApiRemoteConsult): RemoteConsultRequest => ({
+  id: r.id, patientId: r.patientId, patientName: r.patientName, requestingClinician: r.requestingClinician,
+  consultantName: r.consultantName ?? undefined, priority: r.priority, requestedAt: r.requestedAt, status: r.status, reason: r.reason,
+  meetingUrl: r.meetingUrl ?? undefined, consultationType: r.consultationType ?? undefined, durationMinutes: r.durationMinutes ?? undefined,
+  consultationNotes: r.consultationNotes ?? undefined, completedAt: r.completedAt ?? undefined, clinicNumber: r.clinicNumber ?? undefined,
+});
+
+/** Shown instead of the offline "commit to encounter", which fabricates vitals and a fixed follow-up date (D156). */
+export const REMOTE_CONSULT_COMMIT_REFUSED =
+  'Committing a tele-consult as an encounter is not available in server mode: record the encounter in Doctor Consultation with the real vitals.';
 
 // Predefined specialist roster across regional referral centers in Cameroon
 const SPECIALIST_CONSULTANTS = [
@@ -66,7 +79,20 @@ const SPECIALIST_CONSULTANTS = [
 
 export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMutated }) => {
   const { currentUser } = useAuth();
-  const [requests, setRequests] = useState<RemoteConsultRequest[]>(offlineDb.getRemoteConsults());
+  const [offlineRequests, setRequests] = useState<RemoteConsultRequest[]>(offlineDb.getRemoteConsults());
+  // api.outpatient_clinical ON => server remote consults (D156); OFF => SQLite exactly as before.
+  const rcApi = useModuleApi('outpatient_clinical', createRemoteConsultApi);
+  const remote = useApiRead(rcApi, async (a) => (await a.listRemoteConsults({ limit: 200 })).items.map(fromServer));
+  const requests = remote.items ?? offlineRequests;
+  const rcWrite = useIdempotentWrite();
+  const [rcError, setRcError] = useState<string | null>(null);
+  /** Server status change; failure is shown and nothing is written offline. Resolves true on success. */
+  const serverStatus = async (id: string, body: { status: 'active' | 'completed' | 'canceled'; notes?: string | null; durationMinutes?: number | null }) => {
+    if (!rcApi) return false;
+    setRcError(null);
+    try { await rcApi.updateRemoteConsultStatus(id, body); remote.reload(); onDataMutated?.(); return true; }
+    catch (e) { setRcError(`Remote consult not updated: ${problemMessage(e)}`); return false; }
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'queued' | 'active' | 'completed'>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
@@ -161,10 +187,13 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
   }, [requests, searchQuery, statusFilter, priorityFilter, typeFilter]);
 
   // Launch Live Consultation Session
-  const handleLaunchConsultation = (request: RemoteConsultRequest) => {
+  const handleLaunchConsultation = async (request: RemoteConsultRequest) => {
+    if (rcApi && !(await serverStatus(request.id, { status: 'active' }))) return;
+    if (!rcApi) {
     // Update status in SQLite to active
     offlineDb.updateRemoteConsultStatus(request.id, 'active');
     refreshRequests();
+    }
 
     setActiveSession({
       ...request,
@@ -177,9 +206,16 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
   };
 
   // End Live Call and Save Notes
-  const handleEndConsultation = () => {
+  const handleEndConsultation = async () => {
     if (!activeSession) return;
     const durationMins = Math.max(1, Math.round(callDuration / 60));
+    if (rcApi) {
+      // Server mode: only notes the clinician typed are sent (no default text is invented).
+      if (!(await serverStatus(activeSession.id, { status: 'completed', notes: sessionNotes.trim() || null, durationMinutes: durationMins }))) return;
+      setActiveSession(null);
+      showBanner(`Tele-consultation with ${activeSession.consultantName || 'Specialist'} completed and saved.`);
+      return;
+    }
 
     offlineDb.updateRemoteConsultStatus(
       activeSession.id,
@@ -195,6 +231,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
 
   // Commit Specialist Consultation Findings as a Formal SOAP Encounter in SQLite
   const handleCommitToEncounter = (req: RemoteConsultRequest) => {
+    if (rcApi) { setRcError(REMOTE_CONSULT_COMMIT_REFUSED); return; }
     const pat = patients.find((p) => p.id === req.patientId);
     if (!pat) return;
 
@@ -233,7 +270,13 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
   };
 
   // Cancel consultation request (Iframe-safe inline confirmation)
-  const handleCancelRequest = (reqId: string) => {
+  const handleCancelRequest = async (reqId: string) => {
+    if (rcApi) {
+      if (!(await serverStatus(reqId, { status: 'canceled', notes: 'Canceled by clinician.' }))) return;
+      setConfirmCancelId(null);
+      showBanner('Remote consultation request canceled.');
+      return;
+    }
     offlineDb.updateRemoteConsultStatus(reqId, 'canceled', 'Canceled by clinician.');
     setConfirmCancelId(null);
     refreshRequests();
@@ -249,6 +292,23 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
     }
     const pat = patients.find((p) => p.id === newPatientId);
     if (!pat) return;
+
+    if (rcApi) {
+      // Server mode: requesting clinician = authenticated actor (server default); no meeting URL is invented (D156).
+      const input = { patientId: pat.id, consultantName: newConsultant, priority: newPriority, consultationType: newConsultType, reason: newReason };
+      setRcError(null);
+      rcWrite(input, (key) => rcApi.createRemoteConsult(input, key)).then(
+        () => {
+          setIsNewModalOpen(false);
+          setNewReason('');
+          remote.reload();
+          onDataMutated?.();
+          showBanner(`Tele-consultation request dispatched to ${newConsultant} for ${pat.fullName}.`);
+        },
+        (err) => setRcError(`Remote consult not created: ${problemMessage(err)}`),
+      );
+      return;
+    }
 
     offlineDb.createRemoteConsultRequest({
       patientId: pat.id,
@@ -310,6 +370,14 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
         </div>
       </div>
 
+      {remote.loadError && (
+        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Server remote consults unavailable ({remote.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
+      {rcError && (
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{rcError}</div>
+      )}
       {statusBanner && (
         <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-bold flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import { useOutpatientReads } from '../api/overviewReadSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { FieldCoverageMap } from './FieldCoverageMap.tsx';
 import { MinistryExportHub } from './MinistryExportHub.tsx';
@@ -32,10 +33,15 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
   const t = translations[language];
 
   const patients = offlineDb.getPatients();
-  const encounters = offlineDb.getEncounters();
-  const followups = offlineDb.getFollowUps();
-  const inventory = offlineDb.getInventory();
-  const preconsults = offlineDb.getPreconsultQueue();
+  // api.outpatient_clinical ON => server encounters/follow-ups/waiting queue (D152); OFF => offlineDb exactly as before.
+  const remote = useOutpatientReads();
+  const apiMode = !!remote.data;
+  const encounters = remote.data?.encounters ?? offlineDb.getEncounters();
+  const followups = remote.data?.followUps ?? offlineDb.getFollowUps();
+  const inventory = offlineDb.getInventory(); // inventory switch belongs to the pharmacy slice
+  const preconsults = remote.data?.queue ?? offlineDb.getPreconsultQueue();
+  // TS defect (D152): the offline report seeds fabricated diagnosis counts and adds +75 dispensed units. API mode reports real data only.
+  const dispensedPadding = apiMode ? 0 : 75;
   const currentUser = offlineDb.getCurrentUser();
 
   // Aggregate stats
@@ -52,7 +58,7 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
   const diagnosisCounts = encounters.reduce<{ [diag: string]: number }>((acc, enc) => {
     acc[enc.primaryDiagnosis] = (acc[enc.primaryDiagnosis] || 0) + 1;
     return acc;
-  }, {
+  }, apiMode ? {} : {
     'Malaria (Uncomplicated)': 4,
     'Acute Bronchitis / URTI': 3,
     'Hypertension (Stage 1-2)': 2,
@@ -101,7 +107,7 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
       ['Summary', 'Total Registered Patients', String(patients.length)],
       ['Summary', 'Total Encounters & Active Intake', String(totalPatientsSeen)],
       ['Summary', 'High-Priority Triaged Cases', String(highAcuityTriaged)],
-      ['Summary', 'Medications Dispensed (Units)', String(totalMedsDispensed + 75)],
+      ['Summary', 'Medications Dispensed (Units)', String(totalMedsDispensed + dispensedPadding)],
       ['Summary', 'Follow-Ups Scheduled', String(followups.length)],
       ...sortedDiagnoses.map(([diag, count]) => ['Diagnosis', diag, String(count)]),
       ...Object.entries(villageCounts).map(([vil, count]) => ['Village Coverage', vil, String(count)]),
@@ -122,6 +128,11 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+      {remote.loadError && (
+        <div role="alert" className="mx-4 my-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Server outreach data unavailable ({remote.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5 no-print">
         <div>
@@ -220,7 +231,7 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
               {t.medicationsDispensed}
             </span>
             <span className="text-3xl font-extrabold font-mono text-teal-600 dark:text-teal-400 mt-1 block tabular-nums">
-              {totalMedsDispensed + 75}
+              {totalMedsDispensed + dispensedPadding}
             </span>
             <span className="text-[11px] text-slate-400 mt-1 block">Doses distributed free</span>
           </div>
