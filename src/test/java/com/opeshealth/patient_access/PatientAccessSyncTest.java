@@ -52,7 +52,8 @@ class PatientAccessSyncTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE sy_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_a','A'),('ten_b','B')");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_a','A'),('ten_b','B'),('ten_c','C')");
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_a','api.patient_access',true),('ten_b','api.patient_access',true)");   // D251; ten_c OFF
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("sy_login", "postgres"), "sy_login", "x");
         app = new JdbcTemplate(ds);
@@ -62,7 +63,7 @@ class PatientAccessSyncTest {
         var patientRepo = new JdbcPatientRepository(app);
         patients = new PatientService(tx, patientRepo, events, ClinicNumberFormat.legacy(Clock.systemUTC()), Clock.systemUTC(), idem);
         insurance = new InsuranceService(tx, new JdbcInsuranceRepository(app), patientRepo, InsurerEligibilityPort.unconfigured(), events, Clock.systemUTC(), idem);
-        sync = new SyncService(tx, app, SyncService.DEFAULT_REVIEW_ENTITIES, 100, PatientAccessSyncHandlers.of(patients, insurance, JsonMapper.builder().build()));
+        sync = new SyncService(tx, app, SyncService.DEFAULT_REVIEW_ENTITIES, 100, PatientAccessSyncHandlers.of(patients, insurance, JsonMapper.builder().build(), new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(new com.opeshealth.platform.infrastructure.persistence.CallerTransaction(), app)));
     }
 
     @AfterAll
@@ -192,5 +193,17 @@ class PatientAccessSyncTest {
         assertThat(one(c, ch("op-j5", "insurance_verification", "dev-ver-8", "fac_s8", 0, "UPSERT", "{\"policyId\":\"dev-pol-8\"}")).status()).as("reason required").isEqualTo(Status.REJECTED);
         assertThat(one(c, ch("op-j6", "insurance_verification", "dev-ver-8", "fac_s8", 0, "UPSERT", "{\"policyId\":\"nope\",\"offlineOverrideReason\":\"r\"}")).status()).isEqualTo(Status.REJECTED);
         assertThat(one(c, ch("op-j7", "insurance_verification", "dev-ver-8", "fac_s8", 0, "DELETE", "{}")).status()).isEqualTo(Status.REJECTED);
+    }
+
+    // D251: with api.patient_access OFF every patient/insurance sync change is rejected and nothing is written (intentional behaviour change)
+    @Test
+    void flagOffRejectsPatientPolicyAndVerification() {
+        TenantContext c = ctx("ten_c", "clinician", "*");
+        for (String e : List.of("patient", "insurance_policy", "insurance_verification")) {
+            Result r = one(c, ch("op-off-" + e, e, "dev-off-" + e, "fac_s5", 0, "UPSERT", "{}"));
+            assertThat(r.status()).isEqualTo(Status.REJECTED);
+            assertThat(r.detail()).contains("not enabled");
+        }
+        assertThat(tx.execute(c, () -> app.queryForObject("select count(*) from platform.sync_records", Integer.class))).isZero();
     }
 }

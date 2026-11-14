@@ -118,6 +118,8 @@ class ClinicalFlowE2eTest extends E2eBase {
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'CREATE_PATIENT' and actor_id = 'u-admin-ten_a'")).isGreaterThanOrEqualTo(1);
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and (details ilike '%Synthetic Flow%' or details ilike '%Malaria%' or details ilike '%severe%')")).isZero();
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_b'")).isZero();
+        // D252: the dispense consumer audits each deduction once (replay above added nothing), under its own system actor
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'DISPENSE_INVENTORY' and entity_id = ? and actor_id = 'system:dispense'", lotId)).isEqualTo(1);
 
         // ---- tenant B: nothing leaks, and every module answers 404 with its flag OFF ------------------------------------------------
         RequestPostProcessor bAdmin = login(B, "admin");
@@ -136,5 +138,11 @@ class ClinicalFlowE2eTest extends E2eBase {
         } finally {
             OWNER.update("delete from platform.tenant_feature_flags where tenant_id = 'ten_b' and flag = 'api.patient_access'");
         }
+
+        // D252: archiving the patient (TypeScript DELETE_PATIENT) is audited and the chain still verifies
+        post("/api/v1/patient-access/patients/" + pid + "/archive", admin, "{\"reason\":\"synthetic duplicate\"}", null).andExpect(status().is2xxSuccessful());
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'DELETE_PATIENT' and entity_id = ?", pid)).isEqualTo(1);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and details ilike '%synthetic duplicate%'")).isZero();   // free-text reason not copied
+        assertThat(json(post("/api/v1/governance/audit-log-entries/verifications", admin, null, null).andExpect(status().isOk())).get("intact").asBoolean()).isTrue();
     }
 }

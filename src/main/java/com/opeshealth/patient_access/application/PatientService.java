@@ -197,6 +197,7 @@ public class PatientService {
             if (!repo.isArchived(ctx.tenantId(), id)) {
                 repo.archive(ctx.tenantId(), id, ctx.actorId(), "deleted on an offline device (synced)", Instant.now(clock));
                 events.publish(ctx, existing.get().facilityId(), id, "patient_access.patient.archived", "{\"patientId\":\"" + id + "\"}");
+                audit.record(ctx, existing.get().facilityId(), "DELETE_PATIENT", id, "Archived patient " + id + " (deleted on an offline device)");
             }
             return null;
         }).get();
@@ -297,6 +298,7 @@ public class PatientService {
             Patient cur = load(ctx, id, false);
             repo.archive(ctx.tenantId(), id, ctx.actorId(), reason, Instant.now(clock));
             events.publish(ctx, cur.facilityId(), id, "patient_access.patient.archived", "{\"patientId\":\"" + id + "\"}");
+            audit.record(ctx, cur.facilityId(), "DELETE_PATIENT", id, "Archived patient " + id);
             return null;
         });
     }

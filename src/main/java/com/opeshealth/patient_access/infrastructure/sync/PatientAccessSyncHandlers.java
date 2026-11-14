@@ -21,15 +21,15 @@ import tools.jackson.databind.json.JsonMapper;
 public final class PatientAccessSyncHandlers {
     private PatientAccessSyncHandlers() {}
 
-    public static List<EntitySyncHandler> of(PatientService patients, InsuranceService insurance, JsonMapper mapper) {
-        return List.of(patient(patients, mapper), policy(insurance, mapper), verification(insurance, mapper));
+    public static List<EntitySyncHandler> of(PatientService patients, InsuranceService insurance, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) {
+        return List.of(patient(patients, mapper, flags), policy(insurance, mapper, flags), verification(insurance, mapper, flags));
     }
 
-    public static EntitySyncHandler patient(PatientService patients, JsonMapper mapper) { return new PatientHandler(patients, mapper); }
+    public static EntitySyncHandler patient(PatientService patients, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { return new PatientHandler(patients, mapper, flags); }
 
-    public static EntitySyncHandler policy(InsuranceService insurance, JsonMapper mapper) { return new PolicyHandler(insurance, mapper); }
+    public static EntitySyncHandler policy(InsuranceService insurance, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { return new PolicyHandler(insurance, mapper, flags); }
 
-    public static EntitySyncHandler verification(InsuranceService insurance, JsonMapper mapper) { return new VerificationHandler(insurance, mapper); }
+    public static EntitySyncHandler verification(InsuranceService insurance, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { return new VerificationHandler(insurance, mapper, flags); }
 
     private static <T> T parse(JsonMapper mapper, String json, Class<T> type) {
         try {
@@ -50,13 +50,15 @@ public final class PatientAccessSyncHandlers {
     static final class PatientHandler implements EntitySyncHandler {
         private final PatientService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        PatientHandler(PatientService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        PatientHandler(PatientService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "patient"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.patient_access");
             if ("DELETE".equals(c.action())) {
                 run(() -> service.syncArchive(ctx, c.recordId()));
                 return;
@@ -70,13 +72,15 @@ public final class PatientAccessSyncHandlers {
     static final class PolicyHandler implements EntitySyncHandler {
         private final InsuranceService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        PolicyHandler(InsuranceService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        PolicyHandler(InsuranceService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "insurance_policy"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.patient_access");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("insurance policies cannot be deleted");
             PolicyInput in = parse(mapper, c.payloadJson(), PolicyInput.class);
             run(() -> service.syncEnroll(ctx, c.recordId(), in.patientId(), PatientAccessDtos.toDraft(in)));
@@ -86,13 +90,15 @@ public final class PatientAccessSyncHandlers {
     static final class VerificationHandler implements EntitySyncHandler {
         private final InsuranceService service;
         private final JsonMapper mapper;
+        private final com.opeshealth.platform.application.TenantFeatureFlags flags;
 
-        VerificationHandler(InsuranceService service, JsonMapper mapper) { this.service = service; this.mapper = mapper; }
+        VerificationHandler(InsuranceService service, JsonMapper mapper, com.opeshealth.platform.application.TenantFeatureFlags flags) { this.service = service; this.mapper = mapper; this.flags = flags; }
 
         @Override public String entity() { return "insurance_verification"; }
 
         @Override
         public void apply(TenantContext ctx, Change c) {
+            com.opeshealth.platform.application.SyncModuleGate.require(flags, ctx, "api.patient_access");
             if ("DELETE".equals(c.action())) throw new SyncRejectedException("verification log entries cannot be deleted");
             JsonNode n = parse(mapper, c.payloadJson(), JsonNode.class);
             String policyId = n.path("policyId").asString("");

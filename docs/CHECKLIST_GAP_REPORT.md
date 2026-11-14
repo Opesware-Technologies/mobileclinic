@@ -126,7 +126,7 @@ Size: S <= 1 day, M 2-4 days, L >= 1 week (agent days, incl. tests). "Decisions"
 
 | Pri | Item | Modules | Size | Owner decisions needed |
 |---|---|---|---|---|
-| P0 | Sync handlers for every already-typed module (only patient_access and outpatient_clinical have them) | 88 | M per 2 modules | none (protocol fixed, D28); decide conflict policy for financial records |
+| P0 (DONE) | Sync handlers for every already-typed module: done for all offline-written entities (18), each gated by its module flag (D59, D120-D126, D160, D210, D251); public_health/workforce have no offline write path (D168) | 88 | - | remaining owner decision: conflict policy for financial/stock records (D124, CLINICAL_REVIEW_TODO) |
 | P0 | Scheduler / tenant enumeration source for outbox relay and `DispenseConsumer.drain` (hardening package) | 16, 5, 87 | M | platform-owned role (BLOCKERS) |
 | P0 | Identity bridge Keycloak <-> SPA token; facility selector; role model (cashier, pharmacist, billing, finance roles do not exist, every module uses placeholder roles) | 87 | M | D62 items; role catalogue |
 | P1 | Link invoice lines to the tariff price list (price lookup, never client-supplied price) and post invoice/payment/cashier-close journal entries automatically | 50, 51, 55 | M | chart of accounts and posting rules (accountant); tax handling; which price (standard vs subsidised vs CNPS co-pay) applies when. TS has no such computation: must be specified |

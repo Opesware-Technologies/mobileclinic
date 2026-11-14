@@ -453,16 +453,6 @@
     ],
     "research_ctms": [
       {
-        "eventType": "research_ctms.export-job.created",
-        "aggregateType": "export-job",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "research_ctms.export-job.updated",
-        "aggregateType": "export-job",
-        "schemaVersion": 1
-      },
-      {
         "eventType": "research_ctms.licence.created",
         "aggregateType": "licensing_agreement",
         "schemaVersion": 1
