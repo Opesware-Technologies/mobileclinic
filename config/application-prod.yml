@@ -62,6 +62,16 @@ opes:
     environment: production
     header-auth-enabled: false
     step-up-secret: ${OPES_SECURITY_STEP_UP_SECRET}
+    # Identity bridge (docs/IDENTITY_BRIDGE_DECISION.md, OWNER DECISION PENDING). mode above is the literal default; the owner may override it
+    # with OPES_SECURITY_MODE=firebase (option A, D230). Any value other than keycloak/firebase is permit-all and refuses to start under this profile.
+    firebase-project-id: ${OPES_FIREBASE_PROJECT_ID:}       # not a secret; required in firebase mode (pins issuer and audience)
+    # Opt-in hardening (D237-D245): the server-side membership (platform.user_memberships) is read on EVERY request and decides tenant,
+    # facilities and roles; a suspended user or a deprovisioned tenant is refused at once; no custom claim is needed.
+    identity:
+      claim-source: ${OPES_IDENTITY_CLAIM_SOURCE:token}     # token (signed claims, as before) | membership
+      exchange:
+        enabled: ${OPES_IDENTITY_EXCHANGE_ENABLED:false}    # option B (firebase mode only): short-lived backend bearer
+        signing-secret: ${OPES_IDENTITY_EXCHANGE_SECRET:}   # secret manager only; required (>= 32 bytes) when the exchange is enabled
   api:
     v1:
       enabled: true

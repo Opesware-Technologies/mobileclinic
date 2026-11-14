@@ -59,6 +59,13 @@ class UserMembershipTest {
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE um_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_m' || g, 'M' || g FROM generate_series(1, 3) g");
+            // fixture only (F2, D247): facility ids must now exist in the tenant; FORCE RLS binds the owner too, hence one bound transaction per tenant
+            for (int t = 1; t <= 3; t++) {
+                s.execute("BEGIN");
+                s.execute("SELECT set_config('app.tenant_id', 'ten_m" + t + "', true)");
+                s.execute("INSERT INTO platform.facilities (tenant_id, facility_id, display_name) SELECT 'ten_m" + t + "', f, f FROM unnest(ARRAY['f1', 'f2', 'f9']) f");
+                s.execute("COMMIT");
+            }
         }
         owner = new JdbcTemplate(pg.getPostgresDatabase());
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("um_login", "postgres"), "um_login", "x");
