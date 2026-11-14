@@ -285,6 +285,31 @@ v, src = get("springdoc.swagger-ui.enabled")
 if v is None or truthy(v):
     warn("springdoc swagger-ui is enabled (default): disable it in production unless the owner wants a public contract page")
 
+# --- 5. launch hardening (D310-D319) -------------------------------------------------------------------------------------------------
+require_eq("opes.security.auth-rate-limit.enabled", "true", "failed authentications must be throttled per client address and per credential (D312)")
+for key, hi in (("opes.security.auth-rate-limit.max-failures-per-ip", 1000), ("opes.security.auth-rate-limit.max-failures-per-credential", 100)):
+    v, src = get(key)
+    if v is not None and (not v.isdigit() or not 1 <= int(v) <= hi):
+        fail(f"{key} must be a number between 1 and {hi} (from {src}); the code default is used when it is unset")
+require_eq("opes.security.headers.hsts-enabled", "true", "Strict-Transport-Security must be sent in production (D313)")
+co, cosrc = get("opes.cors.allowed-origins")
+if co and re.search(r"\*", co):
+    fail(f"opes.cors.allowed-origins must list exact origins, never a wildcard (from {cosrc}); the application refuses to start (D311)")
+elif co:
+    ok("opes.cors.allowed-origins = " + co)
+else:
+    ok("opes.cors.allowed-origins empty: same-origin only (set OPES_CORS_ALLOWED_ORIGINS when the SPA is served from another origin)")
+mb, mbsrc = get("opes.http.max-body-bytes")
+if mb is not None and (not mb.isdigit() or int(mb) > 16 * 1024 * 1024):
+    fail(f"opes.http.max-body-bytes must be at most 16777216 (from {mbsrc}) (D314)")
+v, src = get("spring.jackson.factory.constraints.read.max-nesting-depth")
+if v is None or not v.isdigit() or int(v) > 100:
+    fail(f"spring.jackson.factory.constraints.read.max-nesting-depth must be set to at most 100, effective '{v}' from {src} (D314)")
+th, _ = get("opes.security.auth-rate-limit.trusted-proxy-hops")
+if th in (None, "0"):
+    warn("opes.security.auth-rate-limit.trusted-proxy-hops is 0: behind Cloud Run or an HTTPS load balancer every caller shares the proxy's address, so the per-address throttle "
+         "would lock everyone together; set OPES_TRUSTED_PROXY_HOPS to the number of proxies that append to X-Forwarded-For (normally 1)")
+
 print("OPES preflight (profile '%s', env-file %s)" % (profile, env_file or "none"))
 for m in oks:   print("  ok    ", m)
 for m in warns: print("  WARN  ", m)
