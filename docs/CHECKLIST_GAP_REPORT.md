@@ -1,4 +1,4 @@
-# CHECKLIST GAP REPORT (Pass 5i, 2026-11-14)
+# CHECKLIST GAP REPORT (Pass 5i, 2026-11-14; statuses refreshed 2026-11-14 evening, see 'Refresh' below)
 
 Scope: every module of the master blueprint checklist (`OPES_Health_Platform_—_Master_Blueprint_of_Modules,_Forms_&_Reports.md`, Part 1, modules 1-100; the brief calls it docs/OPES_MASTER_CHECKLIST.md, see D-P2-01) measured against **current main plus this PR**. Nothing here is copied from older docs: each claim below was re-checked in the Java packages (`src/main/java/com/opeshealth/<module>`), Flyway folders (`src/main/resources/db/migration/<module>`), `openapi/opes-v1.json` (126 paths / 185 operations after this PR) and `src/test/java`. Older statements in `docs/inventory/*` that predate Pass 3/4 (e.g. "no module qualifies", "34 collections have no Java counterpart") are superseded by this report; `COVERAGE_MATRIX.md` was regenerated to match.
 
@@ -19,10 +19,10 @@ Scope: every module of the master blueprint checklist (`OPES_Health_Platform_—
 | Status | Count | Modules |
 |---|---|---|
 | DONE | 9 | 1, 5, 12, 14, 16, 18, 50, 71, 88 |
-| PART | 28 | 2, 3, 7, 9, 10, 19, 21, 23, 42, 45, 46, 48, 51, 52, 53, 55, 58, 59, 70, 74, 76, 81, 84, 85, 87, 90, 91, 92 |
+| PART | 32 | 2, 3, 7, 9, 10, 19, 21, 23, 42, 45, 46, 47, 48, 51, 52, 53, 55, 58, 59, 70, 74, 76, 81, 84, 85, 86, 87, 89, 90, 91, 92, 95 |
 | SCAF | 2 | 8, 11 |
-| NONE | 58 | 4, 6, 13, 15, 17, 20, 22, 24, 25-41, 43, 44, 47, 49, 54, 56, 57, 60-69, 72, 73, 75, 77-80, 82, 83, 86, 93, 96-100 |
-| OUT | 3 | 89, 94, 95 |
+| NONE | 56 | 4, 6, 13, 15, 17, 20, 22, 24, 25-41, 43, 44, 49, 54, 56, 57, 60-69, 72, 73, 75, 77-80, 82, 83, 93, 96-100 |
+| OUT | 1 | 94 |
 
 Most NONE modules are greenfield (the COVERAGE_MATRIX TS column says `no`); 17, 20, 22, 24 are seed-data-only in TS and 6, 47, 86, 93 have UI/engine fragments. 47 (remote consults) and 86 (interop) are being converted by in-flight packages. Module 81 is PART (domain policy classes) with a generic scaffold for its stored entities.
 
@@ -62,7 +62,7 @@ Evidence abbreviations: **pkg** = Java package under `com.opeshealth`, **V** = F
 | 44 | CHW Mobile | NONE | - | Not in TS (sync protocol exists, module 88) |
 | 45 | Disease Surveillance | PART | pkg `public_health` (Alert), V8100, API `public-health/public-health-alerts` | Surveillance reporting, outbreak case definitions: not in TS |
 | 46 | Patient Portal & Mobile App | PART | Messages/notifications typed (module 48/74 data); patient<->account link is NOT built | `PatientPortal` exposes any patient by name substring (known defect, WF-17): needs the MPI account link before the portal can be switched |
-| 47 | Telehealth & RPM | NONE | no `remote_consult` table | `remoteConsults` (BR-014): in flight (outpatient remote consults) |
+| 47 | Telehealth & RPM | PART | remote consults typed (D80, V3200: `outpatient-clinical/remote-consults`, status vocabulary exactly as TypeScript, escalate-from-follow-up), importer (D211), frontend switch (RemoteConsult) | Video, virtual waiting room, remote patient monitoring devices: nothing in TS; consult routing/priority rules are owner decisions |
 | 48 | Patient CRM & Communications | PART | pkg `patient_engagement`, V9100, API `patient-engagement/{notification-templates,notifications,messages}`; T TemplateRenderParityTest (golden from real TS), EngagementServiceTest | Real SMS/WhatsApp/email/IVR provider adapters, delivery receipts, opt-out, seeding the 34 templates (D41) |
 | 49 | Contact Centre & Tele-Triage | NONE | - | Not in TS |
 | 50 | Tariff, Price List & Packages | DONE (price list) **this PR** | pkg `revenue_cycle` (Tariffs, TariffLedgerService); V10300; API `revenue-cycle/tariff-prices`; T TariffLedgerTest | Package/bundle pricing, payer-specific price lists, effective-dating: not in TS; CNPS/subsidy arithmetic is only stored, never computed in TS |
@@ -92,16 +92,16 @@ Evidence abbreviations: **pkg** = Java package under `com.opeshealth`, **V** = F
 | 83 | Data Warehouse & Master Data | NONE | - | Not in TS |
 | 84 | AI Services Layer | PART | pkg `analytics_ai`: NER scrub service (fails closed without a model), `RegexScrubber`, sealed AI decision log (V14100, D52-D54); API `analytics-ai/*` | Real model adapter (needs owner-chosen model + key); no other AI in TS |
 | 85 | Multi-Tenant Admin & Subscription | PART | `platform.tenants`, `tenant_feature_flags`, `GET platform/api-flags`; control-plane entities absent | `tenantHospitals` CRUD, `impersonateTenant`, `provisionNewFacilityWithSchemaAndAdmin`, `platformSubscriptions`, `facilityAccount`, `getPlatformMetrics`: no Java; control-plane needs a platform-owned role and its own audit (Part 14) |
-| 86 | Interoperability & API Gateway | NONE | HAPI FHIR not in build (BLOCKERS) | `generateFhirBundle`, FHIR ingest, dead-letter replay BR-021 (Firestore), `runMockInteropTest`; API-as-a-product package in flight |
+| 86 | Interoperability & API Gateway | PART | OpenAPI 3.1 contract + generated TypeScript types, developer docs and SDK (D115-D119), API keys/scopes/rate limits/metering (D110-D114), outbound webhooks (V1750) | HL7/FHIR/DICOM:  HAPI FHIR not in build (BLOCKERS) | `generateFhirBundle`, FHIR ingest, dead-letter replay BR-021 (Firestore), `runMockInteropTest`; API-as-a-product package in flight |
 | 87 | Security, Privacy & Compliance | PART | RLS + forced policies (RlsTenantIsolationTest), Keycloak JWT converter, `ProductionSecurityGuard`, `StepUpMfaService`, hash-chained audit trail (V15200, D50-D51, AuditTrailTest); `governance/audit-log-entries` | `users`/`login`/biometrics (Keycloak replaces; migration is Pass 4), RBAC matrix + server permission map BR-023, zero-PHI client isolation flag, impersonation audit |
 | 88 | Offline Sync & Edge Resilience | DONE (protocol) | pkg `platform` (SyncService, EntitySyncHandler); V1002; API `sync/push`, `sync/pull`; handlers for `patient_access`, `outpatient_clinical`, diagnostics (lab, radiology), inpatient (nursing note, admission), hospital_operations (booking), revenue_cycle (invoice, payment), orders_medication (stock receipt) (D59, D120-D126); T SyncServiceTest | Handlers for the other modules (each module conversion owes one); snapshots/restore, conflict simulation are frontend demo features |
-| 89 | Developer Marketplace & White-Label | OUT (in flight) | API-as-a-product package | - |
+| 89 | Developer Marketplace & White-Label | PART | API keys and scopes, usage metering, webhooks, generated developer docs and TypeScript SDK, sandbox tenant seeder (D110-D119) | Plugin marketplace, white-label branding, partner lifecycle, billing/quotas (docs/API_PRODUCT_OWNER_INPUTS.md) |
 | 90 | Terminology Service | PART | `governance.terminology_concept` typed (V15100, API `governance/terminology-concepts`) | Code-system import (ICD-10/LOINC/ATC), mapping, search; not in TS beyond a seeded list |
 | 91 | Form Builder & Workflow/Rules Engine | PART | Versioned forms + submissions + rule registry (V15100, `governance/{forms,workflow-rules}`); T FormsDomainTest, GovernanceServiceTest | A rule ENGINE: TS only records/toggles rules (`triggerCount` never moves); nothing to port |
 | 92 | Notification & Messaging Engine | PART | Templates + render parity + dispatch log (module 48) | Provider adapters, retries, scheduling |
 | 93 | Document, Print & Verification | NONE | object-storage port exists (`ObjectStoragePort`) | `generatedDocuments` CRUD (client-side PDFs); document verification service: no Java |
 | 94 | Localisation & Regional Compliance | OUT (frontend) | `src/i18n/translations.ts` (en/fr/es/pidgin/fulfulde); templates carry en/fr text server-side | - |
-| 95 | Observability, Backup & DR | OUT (in flight, hardening/scheduler; infra) | `infra/` Terraform unvalidated (BLOCKERS) | - |
+| 95 | Observability, Backup & DR | PART | health probes, graceful shutdown, log-redaction test, `docs/OPERATIONS.md` (backup/restore, monitoring table, runbooks), preflight script, Dockerfile (D170-D174, D274-D277); Micrometer metrics follow | Terraform unvalidated (BLOCKERS); no uptime/status page; DR drills not run | `infra/` Terraform unvalidated (BLOCKERS) | - |
 | 96 | Long-Term Care | NONE | - | Not in TS |
 | 97 | School Health | NONE | - | Not in TS |
 | 98 | Correctional Health | NONE | - | Not in TS |
@@ -153,3 +153,9 @@ Staff shifts (module 70), research_ctms (81), hardening/scheduler (95, 16, 87), 
 ## Implemented in this PR (small, fully specified by existing TypeScript)
 
 Tariff price list and append-only accounting journal (revenue_cycle, modules 50 and 55). Ported: `getTariffPricing`, `updateTariffPrice` (with its automatic `tariff_adjustment` journal entry), `recordJournalEntry` (offlineSqlEngine.ts:3974-4036). Details, defects fixed and owner decisions in D105. Tests: `TariffLedgerTest`, `RevenueContractTest` (updated for the 7 new routes). Considered and rejected as not "fully specified": gateway configs/logs (random ping, secrets, provider contracts), clinician inbox (creation undefined), wave-2 seed-only entities.
+
+
+## Refresh (2026-11-14 evening, against main after PR #117)
+Changes since Pass 5i, all verified against merged code: **47** NONE to PART (remote consults, D80/D211); **86** NONE to PART (OpenAPI, SDK, API keys, webhooks; HL7/FHIR/DICOM still absent); **89** OUT to PART (API product, sandbox); **95** OUT to PART (probes, graceful shutdown, log redaction, operations guide; metrics pending). Counts now: DONE 9, PART 32, SCAF 2, NONE 56, OUT 1 (total 100).
+Also landed that move rows within their status but add no new module: module 1 gained duplicate detection and merge-request records (D180-D184; merge execution is an owner decision); 70/71 gained typed shifts and payslips; 81 gained the de-identified export engine with release disabled (D135-D139) and importers; 85 gained the control plane and tenant-flag administration (D130-D134, D200-D204); 87 gained the role catalogue (D140-D144), user membership, Firebase token verification (D230-D232, D236), audit wiring (D250-D252) and the audit-import security review (D234); 88 sync handlers all flag-gated (D251) with a review queue API (D260); 90/91/92 unchanged.
+Not-in-TypeScript modules stay NONE: nothing may be invented for them.
