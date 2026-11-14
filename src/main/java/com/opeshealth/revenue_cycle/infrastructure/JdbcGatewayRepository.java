@@ -55,8 +55,16 @@ public class JdbcGatewayRepository implements GatewayRepository {
     }
 
     @Override
-    public List<Gateway> list(String t) {
-        return jdbc.query("select " + COLS + " from revenue_cycle.payment_gateway where tenant_id = ? order by provider, environment", JdbcGatewayRepository::gateway, t);
+    public GatewayPage list(String t, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + COLS + " from revenue_cycle.payment_gateway where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (cursor != null && !cursor.isBlank()) { sql.append(" and id > ?"); args.add(cursor); }
+        sql.append(" order by id limit ?");
+        args.add(limit + 1);
+        List<Gateway> rows = new ArrayList<>(jdbc.query(sql.toString(), JdbcGatewayRepository::gateway, args.toArray()));
+        String next = null;
+        if (rows.size() > limit) { rows = new ArrayList<>(rows.subList(0, limit)); next = rows.get(rows.size() - 1).id(); }
+        return new GatewayPage(rows, next);
     }
 
     @Override

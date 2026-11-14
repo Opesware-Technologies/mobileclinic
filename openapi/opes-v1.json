@@ -7944,16 +7944,27 @@
         "operationId": "listPaymentGateways",
         "x-opes-product": "billing-payments",
         "description": "Admin or saas_admin (placeholder roles). One record per provider and environment; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "List",
+            "description": "Page",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaymentGatewayList"
+                  "$ref": "#/components/schemas/PaymentGatewayPage"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
           },
           "403": {
             "$ref": "#/components/responses/Problem"
@@ -22392,7 +22403,7 @@
           }
         }
       },
-      "PaymentGatewayList": {
+      "PaymentGatewayPage": {
         "type": "object",
         "required": [
           "items"
@@ -22403,6 +22414,12 @@
             "items": {
               "$ref": "#/components/schemas/PaymentGateway"
             }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

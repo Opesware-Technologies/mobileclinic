@@ -6616,8 +6616,9 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        PaymentGatewayList: {
+        PaymentGatewayPage: {
             items: components["schemas"]["PaymentGateway"][];
+            nextCursor?: string | null;
         };
         PaymentGatewayPing: {
             /** @enum {string} */
@@ -12846,22 +12847,26 @@ export interface operations {
     };
     listPaymentGateways: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description List */
+            /** @description Page */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentGatewayList"];
+                    "application/json": components["schemas"]["PaymentGatewayPage"];
                 };
             };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];

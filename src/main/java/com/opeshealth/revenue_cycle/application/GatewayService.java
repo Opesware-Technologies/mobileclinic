@@ -92,10 +92,9 @@ public class GatewayService {
         return tx.execute(ctx, () -> repo.find(ctx.tenantId(), id, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "gateway not found")));
     }
 
-    /** At most a handful per tenant (one per provider and environment): unpaginated. */
-    public List<Gateway> list(TenantContext ctx) {
+    public GatewayRepository.GatewayPage list(TenantContext ctx, String cursor, int limit) {
         requireRole(ctx, READ_ROLES);
-        return tx.execute(ctx, () -> repo.list(ctx.tenantId()));
+        return tx.execute(ctx, () -> repo.list(ctx.tenantId(), cursor, Math.max(1, Math.min(limit, 200))));
     }
 
     /**

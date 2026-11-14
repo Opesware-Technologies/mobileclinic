@@ -699,9 +699,15 @@ Tag: revenue_cycle
 
 Admin or saas_admin (placeholder roles). One record per provider and environment; nothing is seeded.
 
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | List | PaymentGatewayList |
+| 200 | Page | PaymentGatewayPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

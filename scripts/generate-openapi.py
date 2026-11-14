@@ -959,7 +959,7 @@ def typed_payment_gateways(paths, schemas):
         "provider": s_("string", enum=prov), "environment": s_("string", enum=env), "apiEndpoint": s_("string"), "merchantCode": s_("string"), "callbackWebhookUrl": s_("string"), "currency": s_("string", enum=["XAF"]), "scope": arr(s_("string", enum=scp)),
         "isActive": s_("boolean"), "disbursementEnabled": s_("boolean"), "primaryKeyRef": nul("string"), "secondaryKeyRef": nul("string"), "lastPingStatus": nul("string", enum=["healthy", "degraded", "offline"]),
         "lastPingTimestamp": nul("string", format="date-time"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
-    schemas["PaymentGatewayList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PaymentGateway"))}}
+    schemas["PaymentGatewayPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PaymentGateway")), "nextCursor": nul("string")}}
     schemas["PaymentGatewayPing"] = {"type": "object", "required": ["status", "reason", "pingedAt", "gateway"], "properties": {"status": s_("string", enum=["healthy", "degraded", "offline"]), "reason": s_("string"), "pingedAt": s_("string", format="date-time"), "gateway": ref("PaymentGateway")}}
     schemas["GatewayLogRequest"] = {"type": "object", "required": ["provider", "scope", "endpoint", "httpStatus", "phone", "amount", "reference", "transactionStatus"], "properties": {"provider": s_("string", enum=prov), "scope": s_("string", enum=scp),
         "endpoint": s_("string", minLength=1), "httpStatus": s_("integer", minimum=100, maximum=599), "phone": s_("string", description="Stored masked (last three digits only)"), "amount": s_("integer", format="int64", minimum=0, description="Whole XAF"),
@@ -977,7 +977,7 @@ def typed_payment_gateways(paths, schemas):
     cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
     rtag, rprod, b = ["revenue_cycle"], "billing-payments", "/api/v1/revenue-cycle"
     paths[b + "/payment-gateways"] = {
-        "get": {"tags": rtag, "operationId": "listPaymentGateways", "x-opes-product": rprod, "description": "Admin or saas_admin (placeholder roles). One record per provider and environment; nothing is seeded.", "responses": {**jok("200", "List", ref("PaymentGatewayList")), **forb, **err}},
+        "get": {"tags": rtag, "operationId": "listPaymentGateways", "x-opes-product": rprod, "description": "Admin or saas_admin (placeholder roles). One record per provider and environment; nothing is seeded.", "parameters": cl, "responses": {**jok("200", "Page", ref("PaymentGatewayPage")), **bad, **forb, **err}},
         "post": {"tags": rtag, "operationId": "createPaymentGateway", "x-opes-product": rprod, "description": "FINANCE-RISK. Admin only. Stores configuration and secret REFERENCES only; starts inactive. No provider is contacted.", "parameters": [idp],
                  "requestBody": jbody("PaymentGatewayRequest"), "responses": {**jok("201", "Created", ref("PaymentGateway")), **bad, **forb, **err}}}
     paths[b + "/payment-gateways/{id}"] = {

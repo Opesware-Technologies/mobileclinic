@@ -18,7 +18,10 @@ public class PaymentGatewaysController extends RevenueApi {
     public PaymentGatewaysController(GatewayService service, TenantFeatureFlags flags) { super(flags); this.service = service; }
 
     @GetMapping("/payment-gateways")
-    public GatewayList list() { return new GatewayList(service.list(gate()).stream().map(GatewayDtos::view).toList()); }
+    public GatewayPage list(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+        var page = service.list(gate(), cursor, bounded(limit));
+        return new GatewayPage(page.items().stream().map(GatewayDtos::view).toList(), page.nextCursor());
+    }
 
     @GetMapping("/payment-gateways/{id}")
     public GatewayView get(@PathVariable String id) { return GatewayDtos.view(service.get(gate(), id)); }

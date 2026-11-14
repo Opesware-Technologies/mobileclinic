@@ -12,7 +12,7 @@ public final class GatewayDtos {
     public record GatewayUpdateRequest(Long version, String environment, String apiEndpoint, String merchantCode, String callbackWebhookUrl, List<String> scopes, Boolean isActive, Boolean disbursementEnabled, String primaryKeyRef, String secondaryKeyRef) {}
     public record GatewayView(String id, String provider, String environment, String apiEndpoint, String merchantCode, String callbackWebhookUrl, String currency, List<String> scope, boolean isActive, boolean disbursementEnabled,
             String primaryKeyRef, String secondaryKeyRef, String lastPingStatus, String lastPingTimestamp, String createdAt, String updatedAt, long version) {}
-    public record GatewayList(List<GatewayView> items) {}
+    public record GatewayPage(List<GatewayView> items, String nextCursor) {}
     public record PingView(String status, String reason, String pingedAt, GatewayView gateway) {}
     public record GatewayLogRequest(String provider, String scope, String endpoint, Integer httpStatus, String phone, Long amount, String reference, String transactionStatus, String rawResponseSnippet) {}
     public record GatewayLogView(String id, String timestamp, String provider, String scope, String endpoint, Integer httpStatus, String phone, Long amount, String reference, String transactionStatus, String rawResponseSnippet) {}

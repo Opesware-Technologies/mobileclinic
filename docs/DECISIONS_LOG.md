@@ -890,3 +890,5 @@ Flag `api.revenue_cycle` (default OFF => 404). Placeholder roles: configure/ping
 
 ## D406 Cashier reconciliation already complete (2026-11-14, Pass 10A)
 `openCashierShift/closeCashierShift` (variance = counted - (float + cash - refunds), supervisor sign-off) are already in `CashService` (BR-016). TS has no gateway settlement reconciliation, so none is added. Frontend: unchanged (the app keeps refusing gateway actions with the API on, D158); switching `PaymentGatewayManager` to this API is a follow-up.
+
+Note (D405): `RevenueContractTest` operation count 33 -> 40 and `PaymentGatewaysController` added to its route list: an intentional contract extension, not a weakened expectation.
