@@ -10811,6 +10811,201 @@
         "summary": "redeliverWebhook"
       }
     },
+    "/api/v1/revenue-cycle/migrations/cash": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "runCashMigration",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. Whole XAF; ledger rebuilt; shift variance recomputed; counters raised past imported numbers.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runCashMigration"
+      }
+    },
+    "/api/v1/hospital-operations/migrations": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "runOperationsMigration",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationsMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runOperationsMigration"
+      }
+    },
+    "/api/v1/workforce/migrations": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "runWorkforceMigration",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only. CLINICAL-RISK (payroll): figures are recomputed with the ported rule, never trusted; no approver, payment date or CNPS matricule is invented.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkforceMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runWorkforceMigration"
+      }
+    },
+    "/api/v1/governance/migrations": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "runGovernanceMigration",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. All form versions kept under legacy numbers; a legacy 'approved_deployed' change request is imported as draft with a warning.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernanceMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runGovernanceMigration"
+      }
+    },
+    "/api/v1/patient-engagement/migrations": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "runEngagementMigration",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin only. Imported log rows carry creator 'legacy-import' and are never 'delivered'.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngagementMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runEngagementMigration"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -18581,7 +18776,11 @@
             "type": "boolean"
           },
           "facilityId": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null for tenant-wide imports (governance)"
           },
           "entities": {
             "type": "array",
@@ -21220,6 +21419,217 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CashMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "Payer conventions, letters of guarantee (consumed total rebuilt as ONE ledger entry) and CLOSED cashier shifts; an open shift is rejected",
+            "additionalProperties": true,
+            "properties": {
+              "conventions": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "letters": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "shifts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          },
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          }
+        }
+      },
+      "OperationsMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "Resources and bookings; an overlapping non-cancelled booking or an end before the start is rejected",
+            "additionalProperties": true,
+            "properties": {
+              "resources": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "bookings": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          },
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          }
+        }
+      },
+      "WorkforceMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "Staff records and payslips. Payslips are RECOMPUTED with the ported statutory rule and rejected on any mismatch; only drafts are imported",
+            "additionalProperties": true,
+            "properties": {
+              "staffEmployees": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "payrollSlips": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          },
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          }
+        }
+      },
+      "GovernanceMigrationRequest": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "Tenant-wide governance data; every record of formTemplates with one id is one version of that form; change requests are imported as draft or pending only",
+            "additionalProperties": true,
+            "properties": {
+              "terminologyConcepts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "formTemplates": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "workflowRules": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "changeRequests": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "EngagementMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "Templates and the SMS log; no imported log is ever 'delivered' (queued, or failed when the legacy record failed)",
+            "additionalProperties": true,
+            "properties": {
+              "notificationTemplates": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "smsLogs": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          },
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
           }
         }
       },
