@@ -33,8 +33,8 @@ public class OperationsConfig {
     /** Sync handler: the same service joined to the sync batch's transaction (see CallerTransaction). */
     @Bean
     com.opeshealth.platform.application.EntitySyncHandler bookingSyncHandler(OperationsRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir, OperationsEvents events, IdempotencyKeys idem, Clock clock,
-                                                                         tools.jackson.databind.json.JsonMapper mapper) {
+                                                                         tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.hospital_operations.infrastructure.sync.OperationsSyncHandlers.of(new OperationsService(joined, repo, dir, events, idem, clock), mapper).get(0);
+        return com.opeshealth.hospital_operations.infrastructure.sync.OperationsSyncHandlers.of(new OperationsService(joined, repo, dir, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc)).get(0);
     }
 }
