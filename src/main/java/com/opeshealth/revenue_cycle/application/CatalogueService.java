@@ -39,6 +39,9 @@ public class CatalogueService {
 
     public CatalogueService(TenantScopedTransactions tx, CatalogueRepository repo, IdempotencyKeys idempotency, Clock clock) { this.tx = tx; this.repo = repo; this.idempotency = idempotency; this.clock = clock; }
 
+    /** Role gate first, so a refused role gets 403 whatever the body says (the controller parses the body after this). */
+    public void requireWriteRole(TenantContext ctx) { requireRole(ctx, WRITE_ROLES); }
+
     public Item create(TenantContext ctx, ItemInput in, String key) {
         requireRole(ctx, WRITE_ROLES);
         return tx.execute(ctx, () -> {

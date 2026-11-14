@@ -113,12 +113,22 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/hospital-operations/queues/{queue}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/hospital-operations/resources": [
   "saas_admin",
   "admin",
   "clinician"
  ],
  "GET /api/v1/hospital-operations/resources/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/worklist-items/{id}": [
   "saas_admin",
   "admin",
   "clinician"
@@ -341,6 +351,12 @@
  "GET /api/v1/platform/control-plane/tenants/{id}/api-flags": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/health": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/usage": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/identity/me": [
   "saas_admin",
   "research_officer",
@@ -463,6 +479,16 @@
   "clinician"
  ],
  "GET /api/v1/revenue-cycle/cashier-shifts/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/catalogue-items": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/catalogue-items/{id}": [
   "saas_admin",
   "admin",
   "clinician"
@@ -641,11 +667,23 @@
  "POST /api/v1/governance/workflow-rules/{id}/toggle": [
   "admin"
  ],
+ "POST /api/v1/hospital-operations/administrations": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/admission-requests": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/hospital-operations/bookings": [
   "admin",
   "clinician"
  ],
  "POST /api/v1/hospital-operations/bookings/{id}/cancel": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/check-ins": [
   "admin",
   "clinician"
  ],
@@ -658,6 +696,14 @@
  ],
  "POST /api/v1/hospital-operations/resources": [
   "admin"
+ ],
+ "POST /api/v1/hospital-operations/worklist-items/{id}/complete": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/worklist-items/{id}/dispense": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/inpatient-acute/admissions": [
   "admin",
@@ -901,6 +947,12 @@
  "POST /api/v1/revenue-cycle/cashier-shifts/{id}/close": [
   "admin"
  ],
+ "POST /api/v1/revenue-cycle/catalogue-items": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/import": [
+  "admin"
+ ],
  "POST /api/v1/revenue-cycle/invoices": [
   "admin"
  ],
@@ -1043,6 +1095,9 @@
  ],
  "PUT /api/v1/research-ctms/pipelines/{id}": [
   "research_officer",
+  "admin"
+ ],
+ "PUT /api/v1/revenue-cycle/catalogue-items/{id}": [
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [

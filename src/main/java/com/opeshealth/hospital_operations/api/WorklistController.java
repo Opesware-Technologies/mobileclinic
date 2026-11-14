@@ -26,7 +26,10 @@ public class WorklistController extends OperationsApi {
     public WorkItemPage queue(@PathVariable String queue, @RequestParam(required = false) String status, @RequestParam(required = false) String patientId, @RequestParam(required = false) String cursor,
                               @RequestParam(defaultValue = "50") int limit) {
         var ctx = gate();
-        var page = service.queue(ctx, parse(queue, Queue::fromDb, "queue"), parse(status, Status::fromDb, "status"), patientId, cursor, bounded(limit));
+        service.requireReadRole(ctx);
+        Queue q;
+        try { q = Queue.fromDb(queue); } catch (IllegalArgumentException e) { throw new com.opeshealth.hospital_operations.application.OperationsException(com.opeshealth.hospital_operations.application.OperationsException.Kind.NOT_FOUND, "unknown queue"); }
+        var page = service.queue(ctx, q, parse(status, Status::fromDb, "status"), patientId, cursor, bounded(limit));
         return new WorkItemPage(page.items().stream().map(WorkflowDtos::view).toList(), page.nextCursor());
     }
 
@@ -59,6 +62,7 @@ public class WorklistController extends OperationsApi {
     @ResponseStatus(HttpStatus.CREATED)
     public AdministrationView administer(@RequestBody AdministrationRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
+        service.requireWorkRole(ctx);
         var a = service.administer(ctx, new WorkflowService.AdministrationInput(in.patientId(), parse(in.kind(), AdminKind::fromDb, "kind"), in.itemRef(), in.description(), in.quantity()), requireKey(key));
         return new AdministrationView(a.id(), a.patientId(), a.kind(), a.itemRef(), a.quantity(), a.invoiceId(), a.unpriced(), a.chargeDuplicate());
     }

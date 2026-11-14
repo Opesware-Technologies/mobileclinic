@@ -7308,7 +7308,7 @@
           "hospital_operations"
         ],
         "operationId": "listWorkQueue",
-        "x-opes-product": "resource-scheduling",
+        "x-opes-product": "clinical-records",
         "description": "Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events.",
         "parameters": [
           {
@@ -7387,7 +7387,7 @@
           "hospital_operations"
         ],
         "operationId": "getWorkItem",
-        "x-opes-product": "resource-scheduling",
+        "x-opes-product": "clinical-records",
         "parameters": [
           {
             "name": "id",
@@ -7431,7 +7431,7 @@
           "hospital_operations"
         ],
         "operationId": "completeWorkItem",
-        "x-opes-product": "resource-scheduling",
+        "x-opes-product": "clinical-records",
         "description": "Admin or clinician. Pharmacy items are completed by dispensing.",
         "parameters": [
           {
@@ -7479,7 +7479,7 @@
           "hospital_operations"
         ],
         "operationId": "dispenseWorkItem",
-        "x-opes-product": "resource-scheduling",
+        "x-opes-product": "clinical-records",
         "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent.",
         "parameters": [
           {
@@ -7527,7 +7527,7 @@
           "hospital_operations"
         ],
         "operationId": "checkInPatient",
-        "x-opes-product": "resource-scheduling",
+        "x-opes-product": "clinical-records",
         "description": "A returning patient joins the triage queue (first registration does it automatically).",
         "parameters": [
           {
@@ -7580,7 +7580,7 @@
           "hospital_operations"
         ],
         "operationId": "requestAdmission",
-        "x-opes-product": "resource-scheduling",
+        "x-opes-product": "clinical-records",
         "description": "The doctor's admission order: appears in the admission queue until the patient is admitted.",
         "parameters": [
           {
@@ -7633,7 +7633,7 @@
           "hospital_operations"
         ],
         "operationId": "recordAdministration",
-        "x-opes-product": "resource-scheduling",
+        "x-opes-product": "clinical-records",
         "description": "CLINICAL-RISK (billing). A treatment/procedure/service/medication given is charged automatically on the open invoice at the clinic tariff (no tariff => flagged unpriced line). Idempotent on the key.",
         "parameters": [
           {

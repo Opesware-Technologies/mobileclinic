@@ -452,7 +452,7 @@ def typed_care_workflow(paths, schemas):
     idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
     cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
-    tag, prod = ["hospital_operations"], "resource-scheduling"
+    tag, prod = ["hospital_operations"], "clinical-records"
     base = "/api/v1/hospital-operations"
     paths[base + "/queues/{queue}"] = {"get": {"tags": tag, "operationId": "listWorkQueue", "x-opes-product": prod, "description": "Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events.",
         "parameters": [{"name": "queue", "in": "path", "required": True, "schema": s_("string", enum=queues)}, {"name": "status", "in": "query", "schema": s_("string", enum=stt)}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl,

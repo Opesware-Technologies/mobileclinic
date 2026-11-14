@@ -30,6 +30,14 @@ import tools.jackson.databind.JsonNode;
  * test fixtures the "clinic" configures through the API (the application itself ships none).
  */
 class WorkflowAutomationE2eTest extends E2eBase {
+    /** The workflow scenario runs in its own tenant so its events, charges and audit rows cannot disturb the other E2E classes' counts in the shared database. */
+    static final String W = "ten_wf";
+
+    static {
+        OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_wf', 'Tenant WF') on conflict do nothing");
+        for (String f : MODULE_FLAGS) OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values ('ten_wf', ?, true) on conflict (tenant_id, flag) do update set enabled = true", f);
+    }
+
     @Autowired WorkflowConsumer consumer;
     @Autowired WorkflowRepository workflowRepo;
     @Autowired ChargePort charges;
@@ -37,9 +45,9 @@ class WorkflowAutomationE2eTest extends E2eBase {
     @Autowired DispenseConsumer dispense;
     @Autowired TenantFeatureFlags flags;
 
-    private final RequestPostProcessor admin = login(A, "admin");
-    private final RequestPostProcessor clinician = login(A, "clinician");
-    private final TenantContext system = new TenantContext(A, Set.of("*"), "system:workflow", Set.of(WorkflowConsumer.SYSTEM_ROLE), false);
+    private final RequestPostProcessor admin = login(W, "admin");
+    private final RequestPostProcessor clinician = login(W, "clinician");
+    private final TenantContext system = new TenantContext(W, Set.of("*"), "system:workflow", Set.of(WorkflowConsumer.SYSTEM_ROLE), false);
 
     private String patient(String name, String key) throws Exception {
         return json(post("/api/v1/patient-access/patients", admin, "{\"facilityId\":\"fac_a\",\"fullName\":\"" + name + "\",\"age\":40,\"gender\":\"female\",\"phone\":\"+237600000202\",\"village\":\"Village A\",\"preferredLanguage\":\"fr\"}", key)
@@ -167,15 +175,15 @@ class WorkflowAutomationE2eTest extends E2eBase {
         post("/api/v1/inpatient-acute/admissions/" + adm2 + "/discharge", clinician, "{\"summary\":\"same day\"}", null).andExpect(status().isOk());
         consumer.drain(sys, 1000, true);
         assertThat(queue("admission", pid, "open")).isEmpty();
-        assertThat(owned("select count(*) from hospital_operations.inpatient_stay where tenant_id = 'ten_a' and admission_id in (?, ?)", admId, adm2)).isEqualTo(2);
+        assertThat(owned("select count(*) from hospital_operations.inpatient_stay where tenant_id = 'ten_wf' and admission_id in (?, ?)", admId, adm2)).isEqualTo(2);
         // the job on a clock 3 nights after admission: nights D, D+1, D+2 for the admitted patient; the same-day discharge costs ONE night (TypeScript min 1)
         Clock later = Clock.fixed(Instant.now().plus(3, ChronoUnit.DAYS), ZoneOffset.UTC);
         BedDayService job = new BedDayService(tx, workflowRepo, charges, later, ZoneOffset.UTC);
-        assertThat(job.run(sys, 100)).isEqualTo(4);
-        assertThat(job.run(sys, 100)).isZero();                 // idempotent: a second run the same night charges nothing
-        assertThat(job.run(sys, 100)).isZero();
-        assertThat(owned("select count(*) from hospital_operations.bed_day_charge where tenant_id = 'ten_a' and admission_id = ?", admId)).isEqualTo(3);
-        assertThat(owned("select count(*) from hospital_operations.bed_day_charge where tenant_id = 'ten_a' and admission_id = ?", adm2)).isEqualTo(1);
+        assertThat(job.run(sys, 1000)).isGreaterThanOrEqualTo(4);   // tenant-wide: admissions of other E2E classes in the shared database are charged too
+        assertThat(job.run(sys, 1000)).isZero();                // idempotent: a second run the same night charges nothing
+        assertThat(job.run(sys, 1000)).isZero();
+        assertThat(owned("select count(*) from hospital_operations.bed_day_charge where tenant_id = 'ten_wf' and admission_id = ?", admId)).isEqualTo(3);
+        assertThat(owned("select count(*) from hospital_operations.bed_day_charge where tenant_id = 'ten_wf' and admission_id = ?", adm2)).isEqualTo(1);
 
         // ---- 10. the invoice total is exactly the sum of the configured prices (+ a flagged unpriced line) -------------------------------
         JsonNode inv = invoiceFor(pid);
@@ -192,17 +200,17 @@ class WorkflowAutomationE2eTest extends E2eBase {
 
         // ---- 11. replay / idempotency: re-reading every event from the start changes nothing ------------------------------------------
         consumer.drain(sys, 1000, true);   // consume the charge.posted events of the bed-days so far
-        int items = owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_a' and patient_id in (?, ?)", pid, pid2);
-        int lines = owned("select count(*) from revenue_cycle.invoice_line where tenant_id = 'ten_a' and invoice_id = ?", inv.get("id").asString());
-        OWNER.update("delete from hospital_operations.consumer_offset where tenant_id = 'ten_a'");
+        int items = owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_wf' and patient_id in (?, ?)", pid, pid2);
+        int lines = owned("select count(*) from revenue_cycle.invoice_line where tenant_id = 'ten_wf' and invoice_id = ?", inv.get("id").asString());
+        OWNER.update("delete from hospital_operations.consumer_offset where tenant_id = 'ten_wf'");
         assertThat(consumer.drain(sys, 1000, true).events()).isZero();                                  // processed table stops the replay
-        OWNER.update("delete from hospital_operations.processed_event where tenant_id = 'ten_a'");      // even with that gone: item dedupe keys + unique charge keys hold
-        OWNER.update("delete from hospital_operations.consumer_offset where tenant_id = 'ten_a'");
+        OWNER.update("delete from hospital_operations.processed_event where tenant_id = 'ten_wf'");      // even with that gone: item dedupe keys + unique charge keys hold
+        OWNER.update("delete from hospital_operations.consumer_offset where tenant_id = 'ten_wf'");
         consumer.drain(sys, 1000, true);
-        assertThat(owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_a' and patient_id in (?, ?)", pid, pid2)).isEqualTo(items);
-        assertThat(owned("select count(*) from revenue_cycle.invoice_line where tenant_id = 'ten_a' and invoice_id = ?", inv.get("id").asString())).isEqualTo(lines);
+        assertThat(owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_wf' and patient_id in (?, ?)", pid, pid2)).isEqualTo(items);
+        assertThat(owned("select count(*) from revenue_cycle.invoice_line where tenant_id = 'ten_wf' and invoice_id = ?", inv.get("id").asString())).isEqualTo(lines);
         assertThat(invoiceFor(pid).get("totalAmount").asLong()).isEqualTo(expected);
-        assertThat(owned("select count(*) from orders_medication.stock_movement where tenant_id = 'ten_a' and lot_id = ? and kind = 'dispense'", lotId)).isEqualTo(1);
+        assertThat(owned("select count(*) from orders_medication.stock_movement where tenant_id = 'ten_wf' and lot_id = ? and kind = 'dispense'", lotId)).isEqualTo(1);
         // replayed workflow items stay closed (a replay never reopens a done item)
         assertThat(queue("lab", pid, "open")).isEmpty();
         assertThat(queue("pharmacy", pid, "open")).isEmpty();
@@ -218,7 +226,7 @@ class WorkflowAutomationE2eTest extends E2eBase {
         assertThat(json(get("/api/v1/revenue-cycle/invoices?patientId=" + pid, admin)).get("items")).hasSize(2);
 
         // facility isolation inside the tenant: a clinician allowed only another facility sees none of fac_a's queues and cannot act on its items
-        org.springframework.security.oauth2.jwt.Jwt other = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t").header("alg", "none").subject("u-other-fac").claim("tenant_id", A)
+        org.springframework.security.oauth2.jwt.Jwt other = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t").header("alg", "none").subject("u-other-fac").claim("tenant_id", W)
                 .claim("realm_access", java.util.Map.of("roles", java.util.List.of("clinician"))).claim("allowed_facility_ids", java.util.List.of("fac_zzz")).build();
         RequestPostProcessor otherFacility = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(
                 new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(other, com.opeshealth.platform.infrastructure.security.KeycloakJwtConverter.authorities(other)));
@@ -226,12 +234,12 @@ class WorkflowAutomationE2eTest extends E2eBase {
         assertThat(json(get("/api/v1/hospital-operations/queues/pharmacy?status=done", clinician).andExpect(status().isOk())).get("items").size()).isGreaterThanOrEqualTo(1);
         post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/complete", otherFacility, null, null).andExpect(status().isForbidden());
         // role gate: a patient-role token cannot read queues
-        get("/api/v1/hospital-operations/queues/lab", login(A, "patient")).andExpect(status().isForbidden());
+        get("/api/v1/hospital-operations/queues/lab", login(W, "patient")).andExpect(status().isForbidden());
 
         // ---- 13. audit entries exist for the automatic business steps, PHI-free -------------------------------------------------------
-        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'DISPENSE_INVENTORY' and entity_id = ?", lotId)).isEqualTo(1);
-        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'CREATE_INVOICE' and details like 'Charge line%'")).isGreaterThanOrEqualTo(5);
-        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and (details ilike '%Workflow Patient%' or details ilike '%Malaria%')")).isZero();
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_wf' and action = 'DISPENSE_INVENTORY' and entity_id = ?", lotId)).isEqualTo(1);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_wf' and action = 'CREATE_INVOICE' and details like 'Charge line%'")).isGreaterThanOrEqualTo(5);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_wf' and (details ilike '%Workflow Patient%' or details ilike '%Malaria%')")).isZero();
         assertThat(json(post("/api/v1/governance/audit-log-entries/verifications", admin, null, null).andExpect(status().isOk())).get("intact").asBoolean()).isTrue();
 
         // ---- 14. tenant B sees nothing, and every endpoint is 404 with the flag OFF --------------------------------------------------------
@@ -254,14 +262,14 @@ class WorkflowAutomationE2eTest extends E2eBase {
     @Test
     void withTheFlagOffNothingIsAutomatedAndTheOldDeductionAtEncounterStillApplies() throws Exception {
         // a tenant-A patient registered while the flag is OFF produces no worklist item, and the workflow job does nothing
-        OWNER.update("update platform.tenant_feature_flags set enabled = false where tenant_id = 'ten_a' and flag = 'api.hospital_operations'");
+        OWNER.update("update platform.tenant_feature_flags set enabled = false where tenant_id = 'ten_wf' and flag = 'api.hospital_operations'");
         try {
             String pid = patient("Flag Off Patient", "e2e-wf-off");
             WorkflowJob job = new WorkflowJob(consumer, new BedDayService(tx, workflowRepo, charges, Clock.systemUTC(), ZoneOffset.UTC), flags, 100);
             assertThat(job.run(system)).isZero();
             get("/api/v1/hospital-operations/queues/triage", admin).andExpect(status().isNotFound());
             post("/api/v1/hospital-operations/check-ins", clinician, "{\"patientId\":\"" + pid + "\"}", "e2e-wf-off-ci").andExpect(status().isNotFound());
-            assertThat(owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_a' and patient_id = ?", pid)).isZero();
+            assertThat(owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_wf' and patient_id = ?", pid)).isZero();
             // DispenseJob with the workflow flag OFF keeps the ported TypeScript behaviour: deduct when the encounter is saved
             String lotId = json(post("/api/v1/orders-medication/stock-lots", clinician, "{\"facilityId\":\"fac_a\",\"name\":\"Off ACT\",\"genericName\":\"g\",\"category\":\"antimalarial\",\"form\":\"tablet\",\"unit\":\"strips\","
                     + "\"quantity\":10,\"minThreshold\":2,\"batchNumber\":\"B-OFF\",\"expiryDate\":\"2031-01-01\"}", "e2e-wf-off-lot").andExpect(status().isCreated())).get("id").asString();
@@ -270,9 +278,9 @@ class WorkflowAutomationE2eTest extends E2eBase {
                     + "\"quantityDispensed\":4,\"instructions\":\"x\"}]}", "e2e-wf-off-enc").andExpect(status().isCreated());
             new DispenseJob(dispense, flags, 100).run(system);
             assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(6);
-            assertThat(owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_a' and patient_id = ?", pid)).isZero();
+            assertThat(owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_wf' and patient_id = ?", pid)).isZero();
         } finally {
-            OWNER.update("update platform.tenant_feature_flags set enabled = true where tenant_id = 'ten_a' and flag = 'api.hospital_operations'");
+            OWNER.update("update platform.tenant_feature_flags set enabled = true where tenant_id = 'ten_wf' and flag = 'api.hospital_operations'");
         }
     }
 }

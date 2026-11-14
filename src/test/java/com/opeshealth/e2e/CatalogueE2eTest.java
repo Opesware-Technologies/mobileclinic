@@ -9,8 +9,15 @@ import tools.jackson.databind.JsonNode;
 
 /** Clinics configure their own medication / lab / imaging / service / bed catalogues and tariffs through the API; nothing is seeded; JSON and CSV import (D372). */
 class CatalogueE2eTest extends E2eBase {
-    private final RequestPostProcessor admin = login(A, "admin");
-    private final RequestPostProcessor clinician = login(A, "clinician");
+    static final String W = "ten_wf";
+
+    static {
+        OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_wf', 'Tenant WF') on conflict do nothing");
+        for (String f : MODULE_FLAGS) OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values ('ten_wf', ?, true) on conflict (tenant_id, flag) do update set enabled = true", f);
+    }
+
+    private final RequestPostProcessor admin = login(W, "admin");
+    private final RequestPostProcessor clinician = login(W, "clinician");
 
     @Test
     void createEditDeactivateImportIsolationAndFlags() throws Exception {
@@ -40,9 +47,9 @@ class CatalogueE2eTest extends E2eBase {
         assertThat(r3.get("created").asInt()).isEqualTo(1);
         assertThat(r3.get("updated").asInt()).isEqualTo(1);
         // all-or-nothing: one bad row rejects the whole file
-        int before = owned("select count(*) from revenue_cycle.catalogue_item where tenant_id = 'ten_a'");
+        int before = owned("select count(*) from revenue_cycle.catalogue_item where tenant_id = 'ten_wf'");
         post("/api/v1/revenue-cycle/catalogue-items/import", admin, "{\"items\":[{\"kind\":\"bed\",\"code\":\"CAT-E2E-OK\",\"name\":\"ok\"},{\"kind\":\"bed\",\"code\":\"\",\"name\":\"bad\"}]}", null).andExpect(status().isBadRequest());
-        assertThat(owned("select count(*) from revenue_cycle.catalogue_item where tenant_id = 'ten_a'")).isEqualTo(before);
+        assertThat(owned("select count(*) from revenue_cycle.catalogue_item where tenant_id = 'ten_wf'")).isEqualTo(before);
         post("/api/v1/revenue-cycle/catalogue-items/import", admin, "{}", null).andExpect(status().isBadRequest());
 
         // tenant B: flag OFF => 404; flag ON => RLS shows none of A's items
@@ -56,6 +63,6 @@ class CatalogueE2eTest extends E2eBase {
             OWNER.update("delete from platform.tenant_feature_flags where tenant_id = 'ten_b' and flag = 'api.revenue_cycle'");
         }
         // a deactivated catalogue item is not used for pricing; tariffs (own catalogue) are edited through the existing tariff API
-        assertThat(owned("select count(*) from revenue_cycle.catalogue_item where tenant_id = 'ten_a' and id = ? and active", id)).isZero();
+        assertThat(owned("select count(*) from revenue_cycle.catalogue_item where tenant_id = 'ten_wf' and id = ? and active", id)).isZero();
     }
 }

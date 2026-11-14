@@ -33,6 +33,7 @@ public class CatalogueItemsController extends RevenueApi {
     @ResponseStatus(HttpStatus.CREATED)
     public CatalogueItemView create(@RequestBody CatalogueItemRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
+        service.requireWriteRole(ctx);
         requireKey(key);
         return CatalogueDtos.view(service.create(ctx, new CatalogueService.ItemInput(parse(in.kind(), Kind::fromDb, "kind"), in.code(), in.name(), in.tariffCode()), key));
     }
@@ -46,6 +47,7 @@ public class CatalogueItemsController extends RevenueApi {
     @PostMapping("/import")
     public CatalogueImportView importItems(@RequestBody CatalogueImportRequest in) {
         var ctx = gate();
+        service.requireWriteRole(ctx);
         List<CatalogueService.ImportRow> rows;
         if (in.csv() != null && !in.csv().isBlank()) {
             try { rows = CatalogueCsv.parse(in.csv()); } catch (IllegalArgumentException e) { throw new RevenueException(RevenueException.Kind.INVALID, e.getMessage()); }

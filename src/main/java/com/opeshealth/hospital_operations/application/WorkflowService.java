@@ -46,6 +46,10 @@ public class WorkflowService {
     }
 
     // ---- reads ---------------------------------------------------------------------------------------------------------------
+    /** Role gate first, so a refused role gets 403 whatever the path says (the controller parses the queue name after this). */
+    public void requireReadRole(TenantContext ctx) { requireRole(ctx, READ_ROLES); }
+    public void requireWorkRole(TenantContext ctx) { requireRole(ctx, WORK_ROLES); }
+
     public Page<WorkItem> queue(TenantContext ctx, Queue queue, Status status, String patientId, String cursor, int limit) {
         requireRole(ctx, READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
