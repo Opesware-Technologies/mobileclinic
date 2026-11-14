@@ -23,6 +23,10 @@ spring:
         jwt:
           issuer-uri: ${OPES_JWT_ISSUER_URI}
 
+opes:
+  legacy:
+    enabled: false        # the H2-era com.opeshealth.mobileclinic controllers (/api/v1/domain-*, CORS *, ddl-auto tables) must not run on PostgreSQL (BLOCKERS E2E-1, D233)
+
 server:
   error:
     include-message: never

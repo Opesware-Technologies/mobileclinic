@@ -19,6 +19,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class OperationsConfig {
+    /** Tenant audit trail every service built here writes to (D250). */
+    @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
+
     @Bean @ConditionalOnMissingBean Clock operationsClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys operationsIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean OperationsRepository operationsRepository(JdbcTemplate jdbc) { return new JdbcOperationsRepository(jdbc); }
@@ -27,7 +30,7 @@ public class OperationsConfig {
 
     @Bean
     OperationsService operationsService(TenantScopedTransactions tx, OperationsRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir, OperationsEvents events, IdempotencyKeys idem, Clock clock) {
-        return new OperationsService(tx, repo, dir, events, idem, clock);
+        return new OperationsService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
     }
 
     @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
@@ -44,6 +47,6 @@ public class OperationsConfig {
     com.opeshealth.platform.application.EntitySyncHandler bookingSyncHandler(OperationsRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir, OperationsEvents events, IdempotencyKeys idem, Clock clock,
                                                                          tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.hospital_operations.infrastructure.sync.OperationsSyncHandlers.of(new OperationsService(joined, repo, dir, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc)).get(0);
+        return com.opeshealth.hospital_operations.infrastructure.sync.OperationsSyncHandlers.of(new OperationsService(joined, repo, dir, events, idem, clock).withAudit(auditRecorder), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc)).get(0);
     }
 }

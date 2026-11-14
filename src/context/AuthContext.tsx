@@ -10,6 +10,7 @@ import { signInWithPopup, signOut as firebaseSignOut, onAuthStateChanged } from 
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
+import { apiIdToken, setIdTokenSource } from '../api/idTokenProvider';
 import { biometricService } from '../services/biometricService.ts';
 import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/firebase.ts';
 import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
@@ -149,11 +150,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   // Typed Spring Boot client wiring (Pass 4). Does nothing unless VITE_OPES_API_BASE_URL is set; every api.<module> flag stays OFF otherwise.
-  const tokenGetterRef = React.useRef(getFirebaseIdToken);
-  tokenGetterRef.current = getFirebaseIdToken;
+  // D264: the API token goes through the ID-token seam: only when VITE_OPES_API_AUTH_MODE=firebase, asked from the Firebase SDK on
+  // every request (the SDK refreshes it), never cached or stored by this app.
   useEffect(() => {
-    configureApiRuntime({ baseUrl: apiBaseUrlFromEnv(), getToken: () => tokenGetterRef.current() });
-    return () => configureApiRuntime(null);
+    setIdTokenSource(() => (auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null)));
+    configureApiRuntime({ baseUrl: apiBaseUrlFromEnv(), getToken: apiIdToken });
+    return () => { configureApiRuntime(null); setIdTokenSource(null); };
   }, []);
 
   const logout = () => {

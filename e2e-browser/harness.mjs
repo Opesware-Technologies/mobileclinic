@@ -1,0 +1,112 @@
+/**
+ * Browser smoke-test harness (D270-D272). Boots the Vite dev server with VITE_OPES_API_BASE_URL pointing at a fake origin,
+ * and answers that origin IN-PROCESS through Playwright request routing (no real network, synthetic data only).
+ * Every other non-localhost request is aborted, so nothing ever leaves the machine.
+ */
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+export const API = 'http://mock-api.test';
+export const PORT = Number(process.env.E2E_PORT || 5179);
+export const APP = `http://localhost:${PORT}`;
+const ARTIFACTS = path.resolve('e2e-browser/artifacts');
+
+let server;
+let browser;
+
+export async function startServer() {
+  server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], {
+    env: { ...process.env, VITE_OPES_API_BASE_URL: API, DISABLE_HMR: 'true' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true, // own process group so stopServer can stop npx AND vite
+  });
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('vite did not start within 60 s')), 60_000);
+    const onData = (d) => { if (String(d).includes(`localhost:${PORT}`)) { clearTimeout(timer); resolve(); } };
+    server.stdout.on('data', onData);
+    server.stderr.on('data', onData);
+    server.once('exit', (code) => reject(new Error(`vite exited (${code})`)));
+  });
+  browser = await chromium.launch();
+}
+
+export async function stopServer() {
+  await browser?.close();
+  if (server?.pid) { try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already gone */ } }
+}
+
+/**
+ * Typed-API mock. `flags` are the api.<module> flags returned by /platform/api-flags; `routes` maps
+ * "METHOD /path" (exact) or "METHOD /prefix*" to a handler (req) => { status, body }. Unmatched API paths answer an empty page.
+ */
+export function mockApi(flags, routes = {}) {
+  const requests = [];
+  const cors = {
+    'access-control-allow-origin': APP,
+    'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
+    'access-control-allow-headers': 'authorization,content-type,idempotency-key,if-match',
+  };
+  const handle = async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const url = new URL(req.url());
+    const p = url.pathname;
+    let body;
+    try { body = req.postDataJSON(); } catch { body = undefined; }
+    const r = { method: req.method(), path: p, query: url.searchParams, headers: req.headers(), body };
+    requests.push(r);
+    if (p === '/api/v1/platform/api-flags') return route.fulfill({ headers: cors, json: { flags } });
+    const key = `${r.method} ${p}`;
+    // Contract-valid defaults for reads that are not lists (synthetic values).
+    if (r.method === 'GET' && p.startsWith('/api/v1/patient-access/numbering/') && !routes[key]) {
+      return route.fulfill({ headers: cors, json: { prefix: 'MC', start: 1 } });
+    }
+    const h = routes[key] ?? Object.entries(routes).find(([k]) => k.endsWith('*') && key.startsWith(k.slice(0, -1)))?.[1];
+    const out = h ? h(r) : { status: 200, body: { items: [], nextCursor: null } };
+    return route.fulfill({ status: out.status, headers: cors, json: out.body ?? {} });
+  };
+  return { requests, handle };
+}
+
+const USERS = { admin: ['Dr. André', 'admin123'], clinician: ['Dr. Kwame', 'doctor123'], saas: ['Prof. Diane', 'superadmin123'] };
+
+/** New isolated context + page, routed to the mock, logged in through the real login screen. */
+export async function openApp(api, who = 'admin') {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.route(`${API}/**`, api.handle);
+  await page.route((url) => url.hostname !== 'localhost' && !url.href.startsWith(API), (r) => r.abort());
+  await page.goto(APP);
+  const [profile, password] = USERS[who];
+  await page.getByText(profile, { exact: true }).click();
+  await page.getByPlaceholder('••••••••').fill(password);
+  await page.getByRole('button', { name: /^Sign in as/ }).click();
+  // The login view stores the remembered session; the app picks it up on load.
+  await page.waitForFunction(() => localStorage.getItem('mobileemr_auth_session') !== null);
+  await page.reload();
+  await page.getByRole('button', { name: 'Logout' }).first().waitFor();
+  return { context, page };
+}
+
+/** Runs a scenario; on failure saves a screenshot to e2e-browser/artifacts/<name>.png, then rethrows. */
+export async function scenario(name, api, who, fn) {
+  const { context, page } = await openApp(api, who);
+  try {
+    await fn(page);
+  } catch (e) {
+    mkdirSync(ARTIFACTS, { recursive: true });
+    await page.screenshot({ path: path.join(ARTIFACTS, `${name.replace(/[^a-z0-9]+/gi, '_')}.png`), fullPage: true }).catch(() => {});
+    throw e;
+  } finally {
+    await context.close();
+  }
+}
+
+export async function nav(page, label) {
+  await page.getByRole('button', { name: label, exact: false }).first().click();
+}

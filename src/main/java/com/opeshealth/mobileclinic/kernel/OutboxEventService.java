@@ -10,6 +10,7 @@ import java.util.List;
  * Transactional Outbox Service (Part 7.0)
  * Persists every DomainEvent in the relational database within the same transaction and dispatches to Spring event listeners.
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @Service
 public class OutboxEventService {
 

@@ -1,0 +1,208 @@
+/**
+ * Browser smoke tests (D270-D272): run with `npm run e2e:browser`. Not part of `npx vitest run`.
+ * One module flag ON at a time against an in-process mock of the typed API; synthetic data only; no sleeps.
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, stopServer, mockApi, scenario, nav } from './harness.mjs';
+
+before(startServer);
+after(stopServer);
+
+const patient = (id, clinicNumber, fullName) => ({
+  id, clinicNumber, fullName, registeredAt: '2026-11-01T10:00:00Z', version: 1, facilityId: null,
+  age: 40, gender: 'female', phone: '+237 600 000 000', village: 'Synthetic Village', knownAllergies: [], chronicConditions: [],
+});
+
+test('flag OFF: offline registration still works and the patient is listed', async () => {
+  const api = mockApi({});
+  await scenario('flag_off_offline_registration', api, 'admin', async (page) => {
+    await nav(page, 'Patient Registry (MPI)');
+    await page.getByText('Intake New Patient').click();
+    await page.getByPlaceholder('e.g. Fatima Diallo').fill('Synthetic Offline Newcomer');
+    await page.getByText('Save to SQLite Registry').click();
+    await page.getByText('Synthetic Offline Newcomer').first().waitFor();
+    assert.equal(api.requests.filter((r) => r.path.startsWith('/api/v1/patient-access')).length, 0);
+  });
+});
+
+test('patient_access ON: list from the API, registration POSTs with an Idempotency-Key', async () => {
+  const api = mockApi({ patient_access: true }, {
+    'GET /api/v1/patient-access/patients': () => ({ status: 200, body: { items: [patient('srv-1', 'MC-0900', 'Synthetic Server Patient')], nextCursor: null } }),
+    'POST /api/v1/patient-access/patients': (r) => ({ status: 201, body: patient('srv-2', 'MC-0901', r.body.fullName) }),
+  });
+  await scenario('patients_api', api, 'admin', async (page) => {
+    await nav(page, 'Patient Registry (MPI)');
+    await page.getByText('Synthetic Server Patient').first().waitFor();
+    await page.getByText('Intake New Patient').click();
+    await page.getByPlaceholder('e.g. Fatima Diallo').fill('Synthetic Api Newcomer');
+    const sent = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/patient-access/patients'));
+    await page.getByText('Save to SQLite Registry').click();
+    await sent;
+    await page.getByText('Synthetic Api Newcomer').first().waitFor();
+    const post = api.requests.find((r) => r.method === 'POST' && r.path === '/api/v1/patient-access/patients');
+    assert.ok(post, 'registration POST sent');
+    assert.match(post.headers['idempotency-key'] ?? '', /\S{8,}/);
+    assert.equal(post.body.fullName, 'Synthetic Api Newcomer');
+  });
+});
+
+test('keys ON: API key shown once in the dialog and absent from storage after close', async () => {
+  const FULL_KEY = 'opk_synth001_SYNTHETIC-not-a-real-secret';
+  const keyView = { id: 'k1', clientId: 'c1', prefix: 'synth001', scopes: [{ product: 'clinical-records', access: 'read' }], status: 'active', createdAt: '2026-11-14T00:00:00Z', expiresAt: '2027-02-12' };
+  const api = mockApi({ keys: true }, {
+    'GET /api/v1/platform/api-clients': () => ({ status: 200, body: { items: [{ id: 'c1', name: 'Synthetic LIS', status: 'active', facilityIds: [], createdAt: '2026-11-14T00:00:00Z' }], nextCursor: null } }),
+    'GET /api/v1/platform/api-clients/c1/keys': () => ({ status: 200, body: { items: [keyView], nextCursor: null } }),
+    'POST /api/v1/platform/api-clients/c1/keys': () => ({ status: 201, body: { key: keyView, apiKey: FULL_KEY } }),
+  });
+  await scenario('api_key_one_time_secret', api, 'saas', async (page) => {
+    await nav(page, 'API Keys & Webhooks');
+    await page.getByText('Synthetic LIS').click();
+    await page.getByRole('button', { name: 'Issue key' }).click();
+    await page.getByTestId('one-time-secret').getByText(FULL_KEY).waitFor();
+    await page.getByRole('button', { name: 'I have stored it' }).click();
+    await page.getByTestId('one-time-secret').waitFor({ state: 'detached' });
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+    assert.ok(!stored.includes(FULL_KEY), 'full key must not be in local/session storage');
+    assert.equal(await page.getByText(FULL_KEY).count(), 0);
+  });
+});
+
+test('patient_access ON: data import requires a dry run before the real run', async () => {
+  const report = (dryRun) => ({ runId: dryRun ? 'dry-1' : 'real-1', dryRun, facilityId: 'fac-1', reconciled: true,
+    entities: [{ entity: 'patients', source: 2, imported: 1, skippedExisting: 0, rejected: 1, rejections: [{ id: 'p-bad', reason: 'missing date of birth' }], sourceChecksum: 'abcdef1234567890', targetChecksum: 'abcdef1234567890', checksumMatch: true }] });
+  const api = mockApi({ patient_access: true }, { 'POST /api/v1/patient-access/migrations': (r) => ({ status: 200, body: report(r.body.dryRun) }) });
+  await scenario('data_import_dry_run', api, 'saas', async (page) => {
+    await nav(page, 'Legacy Data Import');
+    await page.getByTestId('flag-states').getByText('api.patient_access: ON').waitFor();
+    await page.getByLabel('Facility ID').fill('fac-1');
+    await page.getByLabel('Export JSON').fill('{"patients":[]}');
+    const real = page.getByRole('button', { name: 'Import for real' });
+    assert.equal(await real.isDisabled(), true, 'real run disabled before a dry run');
+    await page.getByRole('button', { name: 'Dry run' }).click();
+    await page.getByText('missing date of birth').waitFor();
+    await page.waitForFunction(() => !(document.evaluate("//button[contains(., 'Import for real')]", document, null, 9, null).singleNodeValue).disabled);
+    await page.getByLabel('Export JSON').fill('{"patients":[{}]}');
+    assert.equal(await real.isDisabled(), true, 'editing the data invalidates the dry run');
+    assert.equal(api.requests.filter((r) => r.method === 'POST' && r.body?.dryRun === false).length, 0);
+  });
+});
+
+test('401 from the API: global signed-out banner', async () => {
+  const api = mockApi({ patient_access: true }, {
+    'GET /api/v1/patient-access/patients': () => ({ status: 401, body: { title: 'Unauthorized', status: 401 } }),
+  });
+  await scenario('signed_out_banner', api, 'admin', async (page) => {
+    await nav(page, 'Patient Registry (MPI)');
+    await page.getByTestId('api-auth-banner').getByText(/Signed out/).waitFor();
+  });
+});
+
+test('revenue_cycle ON: invoice created on the server, overpayment refused visibly', async () => {
+  const invoices = [];
+  const api = mockApi({ revenue_cycle: true }, {
+    'GET /api/v1/revenue-cycle/invoices': () => ({ status: 200, body: { items: invoices, nextCursor: null } }),
+    'POST /api/v1/revenue-cycle/invoices': (r) => {
+      const total = r.body.lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0) - (r.body.discount ?? 0);
+      const inv = { id: 'inv-e2e-1', invoiceNumber: 'INV-E2E-001', patientId: r.body.patientId, patientName: 'Synthetic Payer', issuedAt: '2026-11-14T08:00:00Z',
+        dueDate: r.body.dueDate, status: 'unpaid', lines: r.body.lines.map((l) => ({ ...l, total: l.quantity * l.unitPrice })), subtotal: total, tax: 0, discount: r.body.discount ?? 0,
+        totalAmount: total, balanceDue: total, version: 1 };
+      invoices.push(inv);
+      return { status: 201, body: inv };
+    },
+    'POST /api/v1/revenue-cycle/invoices/inv-e2e-1/payments': () => ({ status: 422, body: { title: 'Unprocessable', status: 422, detail: 'payment exceeds the balance due' } }),
+  });
+  await scenario('revenue_invoice_overpayment', api, 'admin', async (page) => {
+    await nav(page, 'Revenue & MoMo Hub');
+    await page.getByRole('button', { name: /Create Itemized Invoice/ }).click();
+    const created = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/revenue-cycle/invoices'));
+    await page.getByRole('button', { name: /Issue Itemized Invoice/ }).click();
+    const post = await created;
+    assert.match(post.headers()['idempotency-key'] ?? '', /\S{8,}/);
+    await page.getByText('inv-e2e-1').first().waitFor();
+    await page.getByRole('button', { name: 'Close receipt' }).click();
+    await page.getByText('Synthetic Payer').first().waitFor();
+    await page.getByText('Settle Bill').first().click();
+    await page.getByRole('button', { name: 'Cash Desk', exact: true }).click();
+    await page.getByLabel('Settlement amount').fill('999999');
+    await page.getByRole('button', { name: /Record .* XAF Settlement/ }).click();
+    await page.getByRole('alert').filter({ hasText: 'payment exceeds the balance due' }).first().waitFor();
+  });
+});
+
+test('inpatient_acute ON: admit to a server bed and discharge, both through the API', async () => {
+  const ward = { id: 'w-e2e', name: 'Synthetic Ward', category: 'general', capacity: 2, version: 1 };
+  const beds = [
+    { id: 'b-1', wardId: 'w-e2e', label: 'E2E-BED-1', status: 'available', version: 1 },
+    { id: 'b-3', wardId: 'w-e2e', label: 'E2E-BED-3', status: 'occupied', currentAdmissionId: 'adm-1', version: 1 },
+  ];
+  const admissions = [{ id: 'adm-1', patientId: 'p-x', patientName: 'Synthetic Inpatient', wardId: 'w-e2e', bedId: 'b-3', admittedAt: '2026-11-01T08:00:00Z', admittedBy: 'Dr Synthetic', provisionalDiagnosis: 'Observation', status: 'admitted', version: 1 }];
+  const api = mockApi({ inpatient_acute: true }, {
+    'GET /api/v1/inpatient-acute/wards': () => ({ status: 200, body: { items: [ward], nextCursor: null } }),
+    'GET /api/v1/inpatient-acute/beds': () => ({ status: 200, body: { items: beds, nextCursor: null } }),
+    'GET /api/v1/inpatient-acute/admissions': () => ({ status: 200, body: { items: admissions, nextCursor: null } }),
+    'POST /api/v1/inpatient-acute/admissions': (r) => {
+      const a = { ...admissions[0], id: 'adm-2', patientId: r.body.patientId, patientName: 'Synthetic Admitted', bedId: r.body.bedId };
+      beds[0] = { ...beds[0], status: 'occupied', currentAdmissionId: 'adm-2' };
+      admissions.push(a);
+      return { status: 201, body: a };
+    },
+    'POST /api/v1/inpatient-acute/admissions/adm-1/discharge': () => {
+      admissions[0] = { ...admissions[0], status: 'discharged' };
+      beds[1] = { ...beds[1], status: 'cleaning', currentAdmissionId: undefined };
+      return { status: 200, body: admissions[0] };
+    },
+  });
+  await scenario('inpatient_admit_discharge', api, 'admin', async (page) => {
+    await nav(page, 'Inpatient Wards (IPD)');
+    await page.getByText('E2E-BED-1').click();
+    const admit = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/inpatient-acute/admissions'));
+    await page.getByText('Confirm Bed Assignment').click();
+    const a = await admit;
+    assert.equal(a.postDataJSON().bedId, 'b-1');
+    assert.match(a.headers()['idempotency-key'] ?? '', /\S{8,}/);
+    const bed3 = page.locator('div').filter({ hasText: 'E2E-BED-3' }).filter({ has: page.getByRole('button', { name: 'Discharge' }) }).last();
+    await bed3.getByRole('button', { name: 'Discharge' }).click();
+    const dis = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/admissions/adm-1/discharge'));
+    await page.getByText('Confirm Discharge').click();
+    await dis;
+    await page.getByText(/Discharged/).first().waitFor();
+    assert.equal(api.requests.filter((r) => r.path.includes('/revenue-cycle')).length, 0, 'no auto-billing in API mode');
+  });
+});
+
+test('outpatient_clinical ON: triage recorded on the server, then the encounter', async () => {
+  const OP = '/api/v1/outpatient-clinical';
+  const queue = [];
+  const api = mockApi({ outpatient_clinical: true }, {
+    [`GET ${OP}/preconsults`]: () => ({ status: 200, body: { items: queue, nextCursor: null } }),
+    [`POST ${OP}/preconsults`]: (r) => {
+      const preconsult = { id: 'pc-e2e-1', patientId: r.body.patientId, patientName: 'Synthetic Triaged', clinicNumber: 'MC-1', reasonForVisit: r.body.reasonForVisit,
+        symptoms: r.body.symptoms ?? [], durationValue: r.body.durationValue, durationUnit: r.body.durationUnit, tookPriorMedication: r.body.tookPriorMedication,
+        painScore: r.body.painScore, triageAcuity: 'urgent', status: 'waiting', createdAt: '2026-11-14T10:00:00Z' };
+      queue.push({ preconsult });
+      return { status: 201, body: { preconsult, score: { score: 5, acuity: 'urgent', label: 'Urgent', triggers: [], rationale: '', recommendedAction: '' }, alerts: [] } };
+    },
+    [`POST ${OP}/encounters`]: (r) => ({ status: 201, body: { encounter: { id: 'enc-e2e-1', patientId: r.body.patientId, patientName: 'Synthetic Triaged', clinicNumber: 'MC-1',
+      date: '2026-11-14', clinicianName: r.body.clinicianName, clinicianRole: r.body.clinicianRole, chiefComplaint: r.body.chiefComplaint, examinationNotes: r.body.examinationNotes,
+      primaryDiagnosis: r.body.primaryDiagnosis, labTests: [], prescriptions: [], followUpRequired: false }, followUp: null, closedVisits: 1 } }),
+  });
+  await scenario('triage_then_encounter', api, 'clinician', async (page) => {
+    await nav(page, 'Triage & Pre-Consult');
+    await page.getByRole('button', { name: /Select →/i }).first().click();
+    await page.getByPlaceholder('e.g. High fever, chest tightness, severe body pains, child coughing...').fill('Synthetic fever');
+    const triage = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${OP}/preconsults`));
+    await page.getByRole('button', { name: /Complete Triage & Send to Doctor/i }).click();
+    const t = await triage;
+    assert.match(t.headers()['idempotency-key'] ?? '', /\S{8,}/);
+
+    await nav(page, 'Doctor Consultation');
+    await page.getByText('Synthetic Triaged').first().click();
+    await page.getByPlaceholder('e.g. Malaria (Uncomplicated)').fill('Synthetic Diagnosis');
+    const enc = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${OP}/encounters`));
+    await page.getByRole('button', { name: /Save Encounter & Generate Discharge Slip/i }).click();
+    const e = await enc;
+    assert.equal(e.postDataJSON().primaryDiagnosis, 'Synthetic Diagnosis');
+    assert.match(e.headers()['idempotency-key'] ?? '', /\S{8,}/);
+  });
+});

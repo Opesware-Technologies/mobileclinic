@@ -15,6 +15,7 @@ import java.util.Map;
  * RFC 9457 Problem Details Exception Handler (Part 7.2)
  * Provides bilingual French/English structured error responses across all APIs.
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestControllerAdvice
 public class BilingualProblemExceptionHandler {
 

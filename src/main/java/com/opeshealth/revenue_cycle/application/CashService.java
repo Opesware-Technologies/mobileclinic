@@ -1,5 +1,6 @@
 package com.opeshealth.revenue_cycle.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.patient_access.application.PatientSummary;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
@@ -22,6 +23,15 @@ import java.util.UUID;
  * TypeScript derived them from list length and hard-coded 2026.
  */
 public class CashService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public CashService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
     public static final long PEC_START = 8841;
@@ -55,6 +65,7 @@ public class CashService {
                     in.annualCeilingPerBeneficiaryXaf(), in.channel(), in.paymentTermsDays(), in.validFrom(), in.validUntil(), in.status(), in.contactPerson(), in.contactPhone(), ctx.actorId(), now, 1));
             repo.insertConvention(ctx.tenantId(), c);
             events.publish(ctx, null, c.id(), "payer_convention", "revenue_cycle.convention.registered", "{\"conventionId\":\"" + c.id() + "\",\"code\":\"" + c.code() + "\"}");
+            audit.record(ctx, null, "CREATE_PAYER_CONVENTION", c.id(), "Registered payer convention " + c.id());
             remember(ctx, key, "convention|" + in, c.id());
             return c;
         });
@@ -84,6 +95,7 @@ public class CashService {
                     in.coveredServices(), in.issuedAt(), in.expiresAt(), ctx.actorId(), blank(in.diagnosisCode()), LetterStatus.ACTIVE, blank(in.notes()), 1));
             repo.insertLetter(ctx.tenantId(), l);
             events.publish(ctx, l.facilityId(), l.id(), "letter_of_guarantee", "revenue_cycle.pec.issued", "{\"pecId\":\"" + l.id() + "\",\"number\":\"" + l.pecNumber() + "\",\"ceiling\":" + l.ceilingAmountXaf() + "}");
+            audit.record(ctx, l.facilityId(), "ISSUE_PRISE_EN_CHARGE", l.id(), "Issued Prise en Charge " + l.id());
             remember(ctx, key, "pec|" + in, l.id());
             return l;
         });
@@ -126,6 +138,7 @@ public class CashService {
             Shift s = valid(() -> Shift.open(UUID.randomUUID().toString(), in.facilityId(), "CSH-" + day + "-" + String.format("%02d", seq), ctx.actorId(), in.cashierName(), in.deskName(), now, in.openingFloatXaf(), blank(in.notes())));
             repo.insertShift(ctx.tenantId(), s);
             events.publish(ctx, s.facilityId(), s.id(), "cashier_shift", "revenue_cycle.shift.opened", "{\"shiftId\":\"" + s.id() + "\",\"code\":\"" + s.shiftCode() + "\"}");
+            audit.record(ctx, s.facilityId(), "OPEN_CASHIER_SHIFT", s.id(), "Opened cashier shift " + s.id());
             remember(ctx, key, "shift|" + in, s.id());
             return s;
         });
@@ -138,6 +151,7 @@ public class CashService {
             Shift after = valid(() -> before.closed(countedPhysicalCashXaf, supervisorSignOff, notes, now()));
             if (!repo.saveShift(ctx.tenantId(), before, after)) throw new RevenueException(Kind.VERSION_CONFLICT, "shift changed concurrently");
             events.publish(ctx, before.facilityId(), id, "cashier_shift", "revenue_cycle.shift.closed", "{\"shiftId\":\"" + id + "\",\"variance\":" + after.varianceXaf() + ",\"status\":\"" + after.status().db() + "\"}");
+            audit.record(ctx, before.facilityId(), "CLOSE_CASHIER_SHIFT", id, "Closed cashier shift " + id);
             return repo.findShift(ctx.tenantId(), id, false).orElseThrow();
         });
     }

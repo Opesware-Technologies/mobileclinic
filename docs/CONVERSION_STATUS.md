@@ -1,0 +1,25 @@
+# Conversion status (written while the owner was away; refresh before relying on it)
+
+Repository: exerateanalytical/mobileclinic. Everything below is on `main` unless it says otherwise. All new API surface is behind per-tenant flags that default OFF; the old React/offline path keeps working untouched.
+
+## What exists on main
+- **Backend (Java 21 / Spring Boot 4 modular monolith, hexagonal, Postgres with forced RLS):** patient_access, outpatient_clinical, orders_medication (stock), diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle (invoices, payments, conventions, PEC, cashier shifts, tariffs, journal), hospital_operations, workforce (staff, payslips, shifts, Cameroon payroll with 4,249 golden vectors), governance (versioned forms, terminology, rules, change requests, hash-chained audit), research_ctms (licensing, scrubbing log, pipelines, de-identified export engine with release DISABLED), analytics_ai (NER scrub, decision log), control_plane (tenants, plans, impersonation, tenant flag admin), platform kernel (sync, outbox, idempotency, API keys, rate limits, metering, webhooks, role catalogue, user membership, Firebase token verification), sandbox seeder.
+- **Contract:** `openapi/opes-v1.json` (about 197 paths / 264 operations), generated TypeScript types, developer docs and a TypeScript SDK (`sdk/typescript`), all generated and freshness-tested.
+- **Data migration:** admin-only dry-run/real-run importers per module with per-record rejection reasons and reconciliation (see docs/MIGRATION_LOG.md); a Legacy Data Import screen drives them.
+- **Sync:** offline sync handlers for patients, encounters, labs, radiology, admissions, nursing notes, invoices, payments, stock receipts, bookings, form submissions, chat, pregnancy/HIV records, each flag-gated.
+- **Frontend:** typed clients plus flag-gated switches for the outpatient, pharmacy stock, diagnostics, inpatient, billing, specialties, public health, engagement, governance, hospital ops, staff, patient duplicates, research export, API keys/webhooks, role catalogue, control plane screens; go-live dashboard; global 401/403 banner; French labels on the new admin screens.
+- **Tests:** per-module unit/RLS/workflow tests, golden-vector parity from the real TypeScript (clinical rules, dosing, payroll, renderer, de-identification, pediatric dose), an end-to-end suite across modules (found and fixed four production defects), a real-browser Playwright suite (`npm run e2e:browser`).
+- **Ops:** `docs/GO_LIVE_RUNBOOK.md`, `docs/CLINIC_ONBOARDING_CHECKLIST.md`, `docs/LAUNCH_BLOCKERS.md` (about 57 items, each with an owner role), Dockerfile, `config/application-prod.yml`, `scripts/preflight-check.sh`. NOTHING has been built as an image, deployed, or run against any live system.
+
+## Not done (and why)
+1. **Deploy and the 4 clinic onboarding.** Deliberately not done: the hard limits forbid deploying or touching live systems. The runbook and checklist are ready for whoever runs it.
+2. **Identity, last hop.** Firebase ID token verification, membership records and claim derivation are built and tested. Missing: an Admin SDK adapter that actually publishes the claims (needs live credentials) and the owner's choice among options A/B/C (docs/IDENTITY_BRIDGE_DECISION.md).
+3. **Importers still in progress** (second working session, paused by the shared usage limit until 16:30 UTC): remote consults, audit trail, research collections.
+4. **Modules with no TypeScript to port** (so nothing may be invented): payment gateways (MTN/Orange), standalone prescriptions/eMAR, claims/EDI, wave-2 acute-care entities (ED, ICU, theatre, blood bank), terminology import and the rule engine, document service, consent and e-signature, merge execution for duplicate patients, most of the 20 specialty and the finance/ops extras. See docs/CHECKLIST_GAP_REPORT.md.
+5. **Known gaps:** the legacy `mobileclinic` JPA package cannot run under the non-owner database role (BLOCKERS E2E-1); four research export-job operations are declared in the spec without an implementation (E2E-4); DISPENSE_INVENTORY/LOGIN/GENERATE_DOCUMENT/PHI-read auditing and API-key admin audit are not in the chain yet (E2E-3 remainder).
+
+## Owner decisions that block go-live (full list: docs/LAUNCH_BLOCKERS.md)
+Identity option A/B/C and claim provisioning; role mapping (cashier, billing, pharmacist, nurse, HR, lab); facility ids and selector; consent and retention policy; clinical sign-off on every ported rule (they stay behind OFF flags until reviewed); finance and payroll sign-off (CNPS, tariffs, journal, payslips); security hardening items S1-S6; hosting region and migration-role rehearsal; support contacts; first Docker build in CI.
+
+## Honest summary
+The code for everything that could be ported from the existing TypeScript is on main, tested, and switched OFF. "The entire platform converted, deployed, with 4 clinics onboarded" is not a state that code alone can reach: it needs the decisions above, real credentials, and a human-run deployment.

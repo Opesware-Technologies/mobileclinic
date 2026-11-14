@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
  *   18-Identifier HIPAA Safe Harbor scrubbing, k-Anonymity verification (k >= 5), Step-Up MFA gating,
  *   Hybrid NER clinical note scrubbing, Facility Data Licensing Marketplace, and Async Bulk Export Jobs.
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @CrossOrigin(origins = "*")
 @Tag(name = "Domain M — Research, CTMS (#81) & HIPAA Safe Harbor De-Identification Engine")
