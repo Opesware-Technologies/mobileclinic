@@ -169,3 +169,8 @@ All module resources currently store free-form JSON (data). Required before enab
 - Licensing accrual from an export is NOT wired (TypeScript accrues per ingested pharmacy dispensation). If the owner wants compensation per exported record, the attested per-facility counts are stored on the artefact (D137).
 - Roles are existing permissions (RESEARCH_DEID_EXPORT); a research-specific role set and an approver for large exports are owner decisions. The cohort is bounded at 50,000 patients per job (a placeholder limit).
 - Not ported: encounters, triage vitals, pharmacy dispensations, the other four categories, CSV/SQL/JSONL/FHIR formats, the privacy audit and schema validation. The React research screens still use the TypeScript engine.
+
+## 6I platform_admin role and tenant flag administration (D200-D204)
+- Owner/security decision: how `platform_admin` is issued (separate realm/client, never a tenant-issued claim), whether it replaces or sits beside `saas_admin`, and its MFA policy (it is deliberately not treated as MFA-capable staff yet, so impersonation stays unreachable).
+- Owner decision: two-person approval or change ticket for flag changes (only the platform audit row exists); module prerequisites are not checked when a flag is switched on.
+- Safety guard added without an owner rule: the control-plane tenant cannot switch its own `api.platform_admin` off.

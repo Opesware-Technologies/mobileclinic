@@ -19,10 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class ApiFlagsController {
     /** The modules of the v1 contract; a fixed list so the response never exposes arbitrary flag names. */
-    static final List<String> MODULES = List.of(
-            "patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties",
-            "public_health", "patient_engagement", "revenue_cycle", "hospital_operations", "workforce", "governance",
-            "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks");
+    static final List<String> MODULES = com.opeshealth.platform.domain.ApiModules.ALL;
 
     public record ApiFlagsView(Map<String, Boolean> flags) {}
 

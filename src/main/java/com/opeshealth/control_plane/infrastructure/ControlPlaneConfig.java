@@ -2,6 +2,7 @@ package com.opeshealth.control_plane.infrastructure;
 
 import com.opeshealth.control_plane.application.ControlPlaneRepository;
 import com.opeshealth.control_plane.application.ControlPlaneService;
+import com.opeshealth.control_plane.application.TenantFlagRepository;
 import com.opeshealth.control_plane.domain.ControlPlane.ImpersonationPolicy;
 import com.opeshealth.governance.application.AuditTrail;
 import com.opeshealth.platform.application.TenantScopedTransactions;
@@ -31,6 +32,19 @@ public class ControlPlaneConfig {
                                             @Value("${opes.control-plane.impersonation.granted-roles:admin}") String roles) {
         Set<String> granted = Arrays.stream(roles.split(",")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toSet());
         return new ImpersonationPolicy(minReason, defMinutes, maxMinutes, granted);
+    }
+
+    @Bean TenantFlagRepository tenantFlagRepository(JdbcTemplate jdbc) { return new JdbcTenantFlagRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.control_plane.application.TenantFlagAdminService tenantFlagAdminService(TenantScopedTransactions tx, ControlPlaneRepository cp, TenantFlagRepository repo,
+            AuditTrail audit, com.opeshealth.platform.application.IdempotencyKeys idem) {
+        return new com.opeshealth.control_plane.application.TenantFlagAdminService(tx, cp, repo, audit, idem);
+    }
+
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.IdempotencyKeys.class)
+    com.opeshealth.platform.application.IdempotencyKeys controlPlaneIdempotencyKeys(JdbcTemplate jdbc) {
+        return new com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys(jdbc);
     }
 
     @Bean

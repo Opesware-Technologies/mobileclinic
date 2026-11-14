@@ -11597,6 +11597,227 @@
         "summary": "endCpImpersonation"
       }
     },
+    "/api/v1/platform/control-plane/tenants/{id}/api-flags": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpTenantFlags",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Reads the api.<module> switches of ONE tenant (fixed module list).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpTenantFlags"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpTenantFlags"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setCpTenantFlag",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Sets api.<module> on or off for the tenant. Only the fixed module list. Audited in the platform chain (CONFIG_UPDATED: actor, tenant, flag, old and new value) in the same transaction.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "patient_access",
+                "outpatient_clinical",
+                "orders_medication",
+                "diagnostics",
+                "inpatient_acute",
+                "specialties",
+                "public_health",
+                "patient_engagement",
+                "revenue_cycle",
+                "hospital_operations",
+                "workforce",
+                "governance",
+                "research_ctms",
+                "analytics_ai",
+                "platform_admin",
+                "keys",
+                "webhooks"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpFlagRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpFlagResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setCpTenantFlag"
+      },
+      "delete": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "clearCpTenantFlag",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Clears the flag (row removed, back to default OFF). Audited like a set.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "patient_access",
+                "outpatient_clinical",
+                "orders_medication",
+                "diagnostics",
+                "inpatient_acute",
+                "specialties",
+                "public_health",
+                "patient_engagement",
+                "revenue_cycle",
+                "hospital_operations",
+                "workforce",
+                "governance",
+                "research_ctms",
+                "analytics_ai",
+                "platform_admin",
+                "keys",
+                "webhooks"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cleared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpFlagResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "clearCpTenantFlag"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -22954,6 +23175,105 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CpFlagState": {
+        "type": "object",
+        "required": [
+          "module",
+          "enabled",
+          "explicit"
+        ],
+        "properties": {
+          "module": {
+            "type": "string",
+            "enum": [
+              "patient_access",
+              "outpatient_clinical",
+              "orders_medication",
+              "diagnostics",
+              "inpatient_acute",
+              "specialties",
+              "public_health",
+              "patient_engagement",
+              "revenue_cycle",
+              "hospital_operations",
+              "workforce",
+              "governance",
+              "research_ctms",
+              "analytics_ai",
+              "platform_admin",
+              "keys",
+              "webhooks"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "explicit": {
+            "type": "boolean",
+            "description": "false = no row (default OFF)"
+          }
+        }
+      },
+      "CpTenantFlags": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "flags"
+        ],
+        "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpFlagState"
+            }
+          }
+        }
+      },
+      "CpFlagRequest": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CpFlagResult": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "flag",
+          "replayed"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "flag": {
+            "$ref": "#/components/schemas/CpFlagState"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpFlagState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null on an idempotent replay"
+          },
+          "replayed": {
+            "type": "boolean"
           }
         }
       },
