@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders", "export-jobs"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("hospital_operations", "resources"), ("hospital_operations", "bookings")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources")}
 
 
 def pascal(s):
@@ -577,6 +577,203 @@ def typed_cash(paths, schemas):
         "parameters": [pid], "requestBody": jbody("CloseCashierShiftRequest"), "responses": {**jok("200", "Closed", ref("CashierShift")), **bad, **forb, **nf, **err}}}
 
 
+def typed_patient_engagement(paths, schemas):
+    """Typed staff chat, notification templates and dispatch log (Pass 3D-1). Flag api.patient_engagement (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    cats = ["Appointments", "Before & after care", "Results & medicines", "Prevention", "Billing", "Feedback", "Account & security", "Staff-facing"]
+    chs = ["sms", "whatsapp", "email", "push", "voice_ivr"]
+    sts = ["queued", "sent", "delivered", "failed"]
+    schemas["ChatMessageRequest"] = {"type": "object", "required": ["text"], "properties": {"facilityId": nul("string", description="Omit for a tenant-wide channel"), "channelId": s_("string", default="general"), "text": s_("string", minLength=1, maxLength=4000), "senderName": nul("string")}}
+    schemas["ChatMessage"] = {"type": "object", "required": ["id", "channelId", "senderId", "senderName", "text", "timestamp"], "properties": {"id": s_("string"), "facilityId": nul("string"), "channelId": s_("string"), "senderId": s_("string", description="The authenticated actor"),
+        "senderName": s_("string"), "text": s_("string"), "timestamp": s_("string", format="date-time")}}
+    page("ChatMessagePage", "ChatMessage")
+    schemas["NotificationTemplateRequest"] = {"type": "object", "required": ["templateCode", "category", "nameEn", "nameFr", "channels", "subjectEn", "subjectFr", "bodyEn", "bodyFr"], "properties": {"templateCode": s_("string", minLength=1), "category": s_("string", enum=cats),
+        "nameEn": s_("string"), "nameFr": s_("string"), "channels": {**arr(s_("string", enum=chs)), "minItems": 1}, "subjectEn": s_("string"), "subjectFr": s_("string"), "bodyEn": s_("string", minLength=1, description="Placeholders: {{patientName}}, {{facilityName}}, {{date}}"),
+        "bodyFr": s_("string", minLength=1), "variables": arr(s_("string")), "isVerifiedBilingual": s_("boolean", default=False), "isActive": s_("boolean", default=True)}}
+    schemas["NotificationTemplate"] = {"type": "object", "required": ["id", "templateCode", "category", "channels", "bodyEn", "bodyFr", "isActive", "version"], "properties": {"id": s_("string"), "templateCode": s_("string"), "category": s_("string", enum=cats), "nameEn": s_("string"),
+        "nameFr": s_("string"), "channels": arr(s_("string", enum=chs)), "subjectEn": s_("string"), "subjectFr": s_("string"), "bodyEn": s_("string"), "bodyFr": s_("string"), "variables": arr(s_("string")), "isVerifiedBilingual": s_("boolean"),
+        "isActive": s_("boolean"), "version": s_("integer", format="int64")}}
+    page("NotificationTemplatePage", "NotificationTemplate")
+    schemas["NotificationDispatchRequest"] = {"type": "object", "required": ["templateId", "patientId", "channel", "facilityName"], "properties": {"templateId": s_("string"), "patientId": s_("string"), "channel": s_("string", enum=chs),
+        "overrideLanguage": nul("string", enum=["en", "fr"], description="Defaults to the patient's preferred language: English for en and pidgin, French otherwise"), "facilityName": s_("string", minLength=1, description="Facility profile is not converted yet, so the caller supplies it")}}
+    schemas["NotificationLog"] = {"type": "object", "required": ["id", "patientId", "message", "type", "channel", "status", "timestamp"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "phone": s_("string"),
+        "message": s_("string"), "type": s_("string", enum=["appointment_reminder", "lab_ready", "medication_alert"]), "channel": s_("string", enum=chs), "templateCode": nul("string"),
+        "status": s_("string", enum=sts, description="A dispatch is queued; nothing is sent until a messaging provider adapter exists (TypeScript logged every dispatch as delivered)"), "timestamp": s_("string", format="date-time")}}
+    page("NotificationLogPage", "NotificationLog")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["patient_engagement"], "patient-messaging"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/patient-engagement"
+    paths[base + "/messages"] = {
+        "get": {"tags": tag, "operationId": "listChatMessages", "x-opes-product": prod, "parameters": [{"name": "channelId", "in": "query", "schema": s_("string", default="general")}] + cl, "responses": {**jok("200", "Page (newest first)", ref("ChatMessagePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "sendChatMessage", "x-opes-product": prod, "description": "Admin or clinician. Messages are never edited or deleted.", "requestBody": jbody("ChatMessageRequest"), "responses": {**jok("201", "Sent", ref("ChatMessage")), **bad, **forb, **err}}}
+    paths[base + "/notification-templates"] = {
+        "get": {"tags": tag, "operationId": "listNotificationTemplates", "x-opes-product": prod, "parameters": [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}, {"name": "active", "in": "query", "schema": s_("boolean")}] + cl,
+                "responses": {**jok("200", "Page", ref("NotificationTemplatePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "registerNotificationTemplate", "x-opes-product": prod, "description": "Admin only. The template code is unique per tenant.", "parameters": [idp], "requestBody": jbody("NotificationTemplateRequest"),
+                 "responses": {**jok("201", "Registered", ref("NotificationTemplate")), **bad, **forb, **err}}}
+    paths[base + "/notification-templates/{id}"] = {"get": {"tags": tag, "operationId": "getNotificationTemplate", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("NotificationTemplate")), **nf, **err}}}
+    paths[base + "/notifications"] = {
+        "get": {"tags": tag, "operationId": "listNotifications", "x-opes-product": prod, "description": "Dispatch log. Admin only.", "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl,
+                "responses": {**jok("200", "Page", ref("NotificationLogPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "dispatchNotification", "x-opes-product": prod, "description": "Renders the template for the patient (bilingual, patient language) and QUEUES it. The template must be active and support the channel.",
+                 "parameters": [idp], "requestBody": jbody("NotificationDispatchRequest"), "responses": {**jok("201", "Queued", ref("NotificationLog")), **bad, **forb, **nf, **err}}}
+    paths[base + "/notifications/{id}"] = {"get": {"tags": tag, "operationId": "getNotification", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("NotificationLog")), **nf, **err}}}
+
+
+def typed_governance(paths, schemas):
+    """Typed versioned forms, terminology, workflow-rule registry and change requests (Pass 3F-1). Flag api.governance (default OFF). The audit-log-entries resource stays generic."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    ftypes = ["text", "number", "select", "checkbox", "textarea", "date", "score_scale"]
+    schemas["FormField"] = {"type": "object", "required": ["key", "labelEn", "labelFr", "type"], "properties": {"id": nul("string"), "key": s_("string", minLength=1), "labelEn": s_("string"), "labelFr": s_("string"), "type": s_("string", enum=ftypes),
+        "required": s_("boolean", default=False), "options": arr(s_("string")), "terminologyBinding": nul("string"), "conditionalOnFieldKey": nul("string"), "conditionalEqualsValue": nul("string")}}
+    schemas["FormRequest"] = {"type": "object", "required": ["formCode", "blueprintSection", "moduleNumber", "titleEn", "titleFr", "fields"], "properties": {"formCode": s_("string", minLength=1), "blueprintSection": s_("string"), "moduleNumber": s_("integer"),
+        "titleEn": s_("string"), "titleFr": s_("string"), "fields": {**arr(ref("FormField")), "minItems": 1}, "changelogNote": nul("string")}}
+    schemas["Form"] = {"type": "object", "required": ["id", "formCode", "version", "versionLabel", "status", "fields"], "properties": {"id": s_("string"), "formCode": s_("string"), "blueprintSection": s_("string"), "moduleNumber": s_("integer"),
+        "titleEn": s_("string"), "titleFr": s_("string"), "version": s_("integer"), "versionLabel": s_("string"), "status": s_("string", enum=["draft", "published", "archived"]), "updatedAt": s_("string", format="date-time"),
+        "changelogNote": s_("string"), "fields": arr(ref("FormField"))}}
+    page("FormPage", "Form")
+    schemas["FormVersion"] = {"type": "object", "required": ["version", "versionLabel", "fields"], "properties": {"version": s_("integer"), "versionLabel": s_("string"), "blueprintSection": s_("string"), "moduleNumber": s_("integer"), "titleEn": s_("string"),
+        "titleFr": s_("string"), "updatedAt": s_("string", format="date-time"), "changelogNote": s_("string"), "fields": arr(ref("FormField"))}}
+    page("FormVersionList", "FormVersion")
+    schemas["FormSubmissionRequest"] = {"type": "object", "required": ["patientId", "values"], "properties": {"patientId": s_("string"), "values": {"type": "object", "additionalProperties": True, "description": "Validated against the CURRENT version: unknown keys rejected, required fields present, types and select options checked"}}}
+    schemas["FormSubmission"] = {"type": "object", "required": ["id", "formId", "lockedVersion", "patientId", "values", "verificationHash"], "properties": {"id": s_("string"), "facilityId": nul("string"), "formId": s_("string"), "formCode": s_("string"), "formTitle": s_("string"),
+        "lockedVersion": s_("integer"), "lockedVersionLabel": s_("string"), "patientId": s_("string"), "patientName": s_("string"), "submittedAt": s_("string", format="date-time"), "values": {"type": "object", "additionalProperties": True},
+        "verificationHash": s_("string", description="SHA-256 seal over form code, locked version, patient, submitter, time and canonical values (TypeScript used random text)")}}
+    page("FormSubmissionPage", "FormSubmission")
+    systems = ["ICD-10", "ICD-11", "SNOMED-CT", "LOINC", "ATC", "CENAME-EML"]
+    schemas["TerminologyMapping"] = {"type": "object", "required": ["system", "code", "equivalence"], "properties": {"system": s_("string", enum=systems), "code": s_("string"), "display": nul("string"), "equivalence": s_("string", enum=["exact", "narrower", "wider", "related"])}}
+    schemas["TerminologyConceptRequest"] = {"type": "object", "required": ["domain", "primaryCode", "primarySystem", "displayEn", "displayFr", "minsanteCategory"], "properties": {"domain": s_("string", enum=["diagnosis", "laboratory", "medication", "procedure"]),
+        "primaryCode": s_("string", minLength=1), "primarySystem": s_("string", enum=systems), "displayEn": s_("string"), "displayFr": s_("string"), "minsanteCategory": s_("string"), "mappings": arr(ref("TerminologyMapping"))}}
+    schemas["TerminologyConcept"] = {"type": "object", "required": ["id", "domain", "primaryCode", "primarySystem", "status", "mappings"], "properties": {"id": s_("string"), "domain": s_("string"), "primaryCode": s_("string"), "primarySystem": s_("string", enum=systems),
+        "displayEn": s_("string"), "displayFr": s_("string"), "minsanteCategory": s_("string"), "status": s_("string", enum=["active", "deprecated"]), "mappings": arr(ref("TerminologyMapping"))}}
+    page("TerminologyConceptPage", "TerminologyConcept")
+    schemas["WorkflowRuleRequest"] = {"type": "object", "required": ["ruleCode", "nameEn", "nameFr", "moduleNumber", "triggerEvent", "conditionExpression", "actionType", "actionTarget"], "properties": {"ruleCode": s_("string", minLength=1), "nameEn": s_("string"),
+        "nameFr": s_("string"), "moduleNumber": s_("integer"), "triggerEvent": s_("string"), "conditionExpression": s_("string"), "actionType": s_("string"), "actionTarget": s_("string"), "isEnabled": s_("boolean", default=True)}}
+    schemas["WorkflowRule"] = {"type": "object", "required": ["id", "ruleCode", "isEnabled", "triggerCount", "version"], "properties": {"id": s_("string"), "ruleCode": s_("string"), "nameEn": s_("string"), "nameFr": s_("string"), "moduleNumber": s_("integer"),
+        "triggerEvent": s_("string"), "conditionExpression": s_("string", description="Recorded only: nothing evaluates it"), "actionType": s_("string"), "actionTarget": s_("string"), "isEnabled": s_("boolean"), "lastTriggeredAt": nul("string", format="date-time"),
+        "triggerCount": s_("integer", format="int64"), "version": s_("integer", format="int64")}}
+    page("WorkflowRulePage", "WorkflowRule")
+    crs = ["draft", "pending_approval", "approved_deployed", "rolled_back"]
+    schemas["ChangeRequestRequest"] = {"type": "object", "required": ["title", "waveOrPhase", "rollbackPlan"], "properties": {"title": s_("string", minLength=1), "waveOrPhase": s_("string"), "modulesAffected": arr(s_("integer")), "additiveOnlyVerified": s_("boolean", default=False),
+        "backupSnapshotId": nul("string"), "featureFlagKey": nul("string"), "pilotTenantId": nul("string"), "rollbackPlan": s_("string", minLength=1), "submit": s_("boolean", default=False, description="true => created as pending_approval, else draft")}}
+    schemas["ChangeRequest"] = {"type": "object", "required": ["id", "crNumber", "title", "status", "version"], "properties": {"id": s_("string"), "crNumber": s_("string", description="CR-YYYY-WAVE-NNN per tenant"), "title": s_("string"), "waveOrPhase": s_("string"),
+        "modulesAffected": arr(s_("integer")), "additiveOnlyVerified": s_("boolean"), "backupSnapshotId": nul("string"), "featureFlagKey": nul("string"), "pilotTenantId": nul("string"), "rollbackPlan": s_("string"), "status": s_("string", enum=crs),
+        "requestedBy": s_("string"), "approvedBy": nul("string"), "deployedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("ChangeRequestPage", "ChangeRequest")
+    schemas["ChangeRequestTransition"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=crs[1:])}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["governance"], "platform-governance"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/governance"
+    paths[base + "/forms"] = {
+        "get": {"tags": tag, "operationId": "listForms", "x-opes-product": prod, "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["draft", "published", "archived"])}] + cl, "responses": {**jok("200", "Page", ref("FormPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createForm", "x-opes-product": prod, "description": "Admin only. Publishes version 1.", "parameters": [idp], "requestBody": jbody("FormRequest"), "responses": {**jok("201", "Published", ref("Form")), **bad, **forb, **err}}}
+    paths[base + "/forms/{id}"] = {"get": {"tags": tag, "operationId": "getForm", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "Current version", ref("Form")), **nf, **err}}}
+    paths[base + "/forms/{id}/versions"] = {
+        "get": {"tags": tag, "operationId": "listFormVersions", "x-opes-product": prod, "description": "Every version, oldest first; versions are immutable. The cursor is the last version number seen.", "parameters": [pid] + cl, "responses": {**jok("200", "Versions", ref("FormVersionList")), **nf, **err}},
+        "post": {"tags": tag, "operationId": "reviseForm", "x-opes-product": prod, "description": "Admin only. Releases the next version (the form code is fixed); earlier submissions stay locked to their version.", "parameters": [pid], "requestBody": jbody("FormRequest"),
+                 "responses": {**jok("201", "Released", ref("Form")), **bad, **forb, **nf, **err}}}
+    paths[base + "/forms/{id}/submissions"] = {
+        "get": {"tags": tag, "operationId": "listFormSubmissions", "x-opes-product": prod, "parameters": [pid, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("FormSubmissionPage")), **nf, **err}},
+        "post": {"tags": tag, "operationId": "submitForm", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician or admin. Values are validated against the form and sealed with a SHA-256 hash; submissions are never edited.", "parameters": [pid, idp],
+                 "requestBody": jbody("FormSubmissionRequest"), "responses": {**jok("201", "Sealed", ref("FormSubmission")), **bad, **forb, **nf, **err}}}
+    paths[base + "/form-submissions/{id}"] = {"get": {"tags": tag, "operationId": "getFormSubmission", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("FormSubmission")), **nf, **err}}}
+    paths[base + "/terminology-concepts"] = {
+        "get": {"tags": tag, "operationId": "listTerminologyConcepts", "x-opes-product": prod, "parameters": [{"name": "domain", "in": "query", "schema": s_("string", enum=["diagnosis", "laboratory", "medication", "procedure"])},
+                {"name": "system", "in": "query", "schema": s_("string", enum=systems)}, {"name": "q", "in": "query", "schema": s_("string"), "description": "Case-insensitive substring over code and both display names"}] + cl, "responses": {**jok("200", "Page", ref("TerminologyConceptPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "addTerminologyConcept", "x-opes-product": prod, "description": "Admin only. A code is unique within its system.", "parameters": [idp], "requestBody": jbody("TerminologyConceptRequest"), "responses": {**jok("201", "Added", ref("TerminologyConcept")), **bad, **forb, **err}}}
+    paths[base + "/terminology-concepts/{id}"] = {"get": {"tags": tag, "operationId": "getTerminologyConcept", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("TerminologyConcept")), **nf, **err}}}
+    paths[base + "/workflow-rules"] = {
+        "get": {"tags": tag, "operationId": "listWorkflowRules", "x-opes-product": prod, "parameters": [{"name": "enabled", "in": "query", "schema": s_("boolean")}] + cl, "responses": {**jok("200", "Page", ref("WorkflowRulePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "registerWorkflowRule", "x-opes-product": prod, "description": "Admin only. Registry entry: no engine evaluates the condition or runs the action.", "parameters": [idp], "requestBody": jbody("WorkflowRuleRequest"),
+                 "responses": {**jok("201", "Registered", ref("WorkflowRule")), **bad, **forb, **err}}}
+    paths[base + "/workflow-rules/{id}"] = {"get": {"tags": tag, "operationId": "getWorkflowRule", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("WorkflowRule")), **nf, **err}}}
+    paths[base + "/workflow-rules/{id}/toggle"] = {"post": {"tags": tag, "operationId": "toggleWorkflowRule", "x-opes-product": prod, "description": "Admin only. Flips isEnabled.", "parameters": [pid], "responses": {**jok("200", "Toggled", ref("WorkflowRule")), **forb, **nf, **err}}}
+    paths[base + "/change-requests"] = {
+        "get": {"tags": tag, "operationId": "listChangeRequests", "x-opes-product": prod, "description": "Admin or platform staff.", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=crs)}] + cl, "responses": {**jok("200", "Page", ref("ChangeRequestPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "logChangeRequest", "x-opes-product": prod, "description": "Admin only. Starts as draft or pending_approval; deployedAt is set only on approval (TypeScript stamped it at creation).", "parameters": [idp],
+                 "requestBody": jbody("ChangeRequestRequest"), "responses": {**jok("201", "Logged", ref("ChangeRequest")), **bad, **forb, **err}}}
+    paths[base + "/change-requests/{id}"] = {"get": {"tags": tag, "operationId": "getChangeRequest", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("ChangeRequest")), **nf, **err}}}
+    paths[base + "/change-requests/{id}/transitions"] = {"post": {"tags": tag, "operationId": "transitionChangeRequest", "x-opes-product": prod,
+        "description": "draft -> pending_approval -> approved_deployed (the approver must differ from the requester and additive-only must be verified) -> rolled_back. No other move.", "parameters": [pid], "requestBody": jbody("ChangeRequestTransition"),
+        "responses": {**jok("200", "Moved", ref("ChangeRequest")), **bad, **forb, **nf, **err}}}
+
+
+def typed_staff_payslips(paths, schemas):
+    """Typed staff records and payslips (Pass 3E-2). Flag api.workforce (default OFF). Personnel/payroll data: admin only. FINANCE/LEGAL-RISK. Whole XAF. The staff-shifts resource stays generic."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    roles = ["Medical Director", "Senior Clinician", "Triage Nurse", "Head Pharmacist", "Lab Scientist", "Billing & Cashier", "Ward Matron", "Community Agent"]
+    depts = ["Clinical OPD", "Inpatient IPD", "Pharmacy", "Laboratory", "Revenue & Administration", "Outreach Van"]
+    contracts = ["Permanent (CDI)", "Fixed-Term (CDD)", "Ministry Civil Servant", "Community Volunteer"]
+    life = ["onboarding", "active", "leave", "appraisal", "offboarded"]
+    props = {"facilityId": nul("string"), "fullName": s_("string", minLength=1), "role": s_("string", enum=roles), "systemAppRole": s_("string", enum=["clinician", "admin"]), "department": s_("string", enum=depts), "contractType": s_("string", enum=contracts),
+             "onmcLicenseNumber": s_("string", description="National medical/nursing council registration"), "licenseExpiryDate": nul("string", format="date"), "hireDate": s_("string", format="date"), "phone": s_("string"), "email": s_("string", format="email"),
+             "status": s_("string", enum=life, default="onboarding"), "emergencyContact": nul("string"), "lastAppraisalScore": nul("integer", minimum=0, maximum=100), "annualLeaveDaysRemaining": s_("integer", minimum=0, default=0),
+             "assignedWard": nul("string"), "cnpsMatricule": nul("string", description="Real social-security number; payslips copy it (TypeScript fabricated one)")}
+    schemas["StaffEmployeeRequest"] = {"type": "object", "required": ["fullName", "role", "systemAppRole", "department", "contractType", "onmcLicenseNumber", "hireDate", "phone", "email"], "properties": props}
+    schemas["StaffEmployee"] = {"type": "object", "required": ["id", "employeeNumber", "fullName", "role", "status", "version"], "properties": {**props, "id": s_("string"), "employeeNumber": s_("string", description="EMP-YYYY-NNN, tenant-wide from 1"), "version": s_("integer", format="int64")}}
+    page("StaffEmployeePage", "StaffEmployee")
+    schemas["PayslipRequest"] = {"type": "object", "required": ["employeeId", "periodMonth", "baseSalaryXaf", "paymentMethod"], "properties": {"employeeId": s_("string"), "periodMonth": s_("string", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), "baseSalaryXaf": xaf(),
+        "onCallAllowanceXaf": {**xaf(), "default": 0}, "clinicalRiskAllowanceXaf": {**xaf(), "default": 0}, "transportHousingAllowanceXaf": {**xaf(), "default": 0}, "paymentMethod": s_("string", minLength=1)}}
+    fields = ["baseSalaryXaf", "onCallAllowanceXaf", "clinicalRiskAllowanceXaf", "transportHousingAllowanceXaf", "grossSalaryXaf", "cnpsPvidEmployeeXaf", "irppTaxXaf", "cacSurtaxXaf", "creditFoncierEmployeeXaf", "ravTaxXaf", "tdlTaxXaf",
+              "totalEmployeeDeductionsXaf", "cnpsFamilyAllowanceEmployerXaf", "cnpsPvidEmployerXaf", "cnpsWorkInjuryEmployerXaf", "totalEmployerCnpsXaf", "netPayableXaf"]
+    schemas["Payslip"] = {"type": "object", "required": ["id", "payslipNumber", "employeeId", "periodMonth", "netPayableXaf", "status", "dipeDeclared", "version"], "properties": {"id": s_("string"),
+        "payslipNumber": s_("string", description="PAIE-CM-YYYY-MM-NNN, counted per month"), "employeeId": s_("string"), "employeeNumber": s_("string"), "employeeName": s_("string"), "role": s_("string"), "department": s_("string"), "contractType": s_("string"),
+        "cnpsMatricule": nul("string"), "periodMonth": s_("string"), **{f: xaf() for f in fields}, "paymentMethod": s_("string"), "dipeDeclared": s_("boolean"), "status": s_("string", enum=["draft", "approved", "paid"]),
+        "approvedBy": nul("string"), "paidAt": nul("string", format="date-time"), "generatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("PayslipPage", "Payslip")
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["workforce"], "hr-payroll"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/workforce"
+    paths[base + "/staff-employees"] = {
+        "get": {"tags": tag, "operationId": "listStaffEmployees", "x-opes-product": prod, "description": "Admin only (placeholder).", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=life)}, {"name": "department", "in": "query", "schema": s_("string", enum=depts)},
+                {"name": "q", "in": "query", "schema": s_("string"), "description": "Substring of name or employee number"}] + cl, "responses": {**jok("200", "Page", ref("StaffEmployeePage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "onboardStaffEmployee", "x-opes-product": prod, "description": "Admin only. The employee number is assigned by the server.", "parameters": [idp], "requestBody": jbody("StaffEmployeeRequest"),
+                 "responses": {**jok("201", "Onboarded", ref("StaffEmployee")), **bad, **forb, **err}}}
+    paths[base + "/staff-employees/{id}"] = {
+        "get": {"tags": tag, "operationId": "getStaffEmployee", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StaffEmployee")), **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateStaffEmployee", "x-opes-product": prod, "description": "Replaces the editable fields; an offboarded record cannot be changed.", "parameters": [pid], "requestBody": jbody("StaffEmployeeRequest"),
+                "responses": {**jok("200", "Updated", ref("StaffEmployee")), **bad, **forb, **nf, **err}}}
+    paths[base + "/staff-employees/{id}/offboard"] = {"post": {"tags": tag, "operationId": "offboardStaffEmployee", "x-opes-product": prod, "description": "Replaces the TypeScript hard delete: the record is kept and marked offboarded.", "parameters": [pid],
+        "responses": {**jok("200", "Offboarded", ref("StaffEmployee")), **bad, **forb, **nf, **err}}}
+    paths[base + "/payslips"] = {
+        "get": {"tags": tag, "operationId": "listPayslips", "x-opes-product": prod, "description": "Admin only.", "parameters": [{"name": "employeeId", "in": "query", "schema": s_("string")}, {"name": "periodMonth", "in": "query", "schema": s_("string")},
+                {"name": "status", "in": "query", "schema": s_("string", enum=["draft", "approved", "paid"])}] + cl, "responses": {**jok("200", "Page", ref("PayslipPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "generatePayslip", "x-opes-product": prod, "description": "FINANCE/LEGAL-RISK. Computes a DRAFT payslip with the ported statutory rule (figures NOT validated against current law). One payslip per employee and month.",
+                 "parameters": [idp], "requestBody": jbody("PayslipRequest"), "responses": {**jok("201", "Draft generated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+    paths[base + "/payslips/{id}"] = {"get": {"tags": tag, "operationId": "getPayslip", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Payslip")), **nf, **err}}}
+    for seg, op, desc in [("approval", "approvePayslip", "draft -> approved; the approver must differ from the person who generated it."), ("payment", "markPayslipPaid", "approved -> paid."),
+                          ("dipe-declaration", "declarePayslipDipe", "Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).")]:
+        paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+
+
 def typed_hospital_operations(paths, schemas):
     """Typed hospital resources and bookings (Pass 3G-1). Flag api.hospital_operations (default OFF). inventory-items stays generic."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -706,6 +903,9 @@ def build():
     typed_revenue_cycle(paths, schemas)
     typed_cash(paths, schemas)
     typed_programs_and_alerts(paths, schemas)
+    typed_patient_engagement(paths, schemas)
+    typed_governance(paths, schemas)
+    typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
@@ -792,6 +992,11 @@ def build():
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
+    events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}]
+    events["modules"]["governance"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("governance.form.published", "form"), ("governance.form.submitted", "form_submission"), ("governance.rule.toggled", "workflow_rule"),
+        ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
+    events["modules"]["workforce"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("workforce.employee.onboarded", "staff_employee"), ("workforce.employee.updated", "staff_employee"), ("workforce.employee.offboarded", "staff_employee"),
+        ("workforce.payslip.generated", "payslip"), ("workforce.payslip.approved", "payslip"), ("workforce.payslip.paid", "payslip"), ("workforce.payslip.dipe_declared", "payslip")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
         ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
