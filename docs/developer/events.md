@@ -119,8 +119,6 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
-| `research_ctms.export-job.created` | export-job | 1 |
-| `research_ctms.export-job.updated` | export-job | 1 |
 | `research_ctms.export_job.completed` | export_job | 1 |
 | `research_ctms.export_job.failed` | export_job | 1 |
 | `research_ctms.licence.accrued` | licensing_agreement | 1 |

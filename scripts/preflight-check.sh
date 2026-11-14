@@ -206,7 +206,7 @@ if mode == "firebase":
     else:
         warn("firebase mode with claim-source token: tenant, facilities and roles come from Firebase custom claims, which nothing publishes yet (the ClaimsPublisher "
              "adapter needs live credentials, D232) and a suspended user keeps access until the token expires (up to 1 h); "
-             "set opes.security.identity.claim-source=membership to read the membership on every request (D235)")
+             "set opes.security.identity.claim-source=membership to read the membership on every request (D237)")
     if exchange or cs == "membership":
         warn("membership-enforced bridge: every staff member needs a row in platform.user_memberships with login roles before sign-in works (first admin by owner SQL, "
              "runbook 6b); never proven against a real identity provider (docs/IDENTITY_THREAT_MODEL.md R8)")
@@ -217,9 +217,9 @@ if bl and "deprovisioned" not in [x.strip() for x in bl.split(",")]:
     fail(f"opes.security.identity.blocked-tenant-statuses must include deprovisioned (from {blsrc})")
 pt, _ = get("opes.security.identity.platform-admin-tenant-id")
 if pt:
-    ok("platform_admin is restricted to the configured platform tenant (D243)")
+    ok("platform_admin is restricted to the configured platform tenant (D245)")
 elif mode == "keycloak" and cs == "token":
-    warn("opes.security.identity.platform-admin-tenant-id is not set: a Keycloak token of ANY tenant may carry the realm role platform_admin (D200); name the platform operator's tenant to restrict it (D243)")
+    warn("opes.security.identity.platform-admin-tenant-id is not set: a Keycloak token of ANY tenant may carry the realm role platform_admin (D200); name the platform operator's tenant to restrict it (D245)")
 
 require_set("opes.platform.hmac-master-secret", "export HMAC master secret; the shipped fallback literal must never run in production",
             bad_values=("OPES-SERVER-KMS-SECRET-2026",))
@@ -245,7 +245,7 @@ else:
 
 # --- 3. API switches and background work ---------------------------------------------------------------------------------------------
 require_eq("opes.api.v1.enabled", "true", "without it no module controller exists")
-require_eq("opes.legacy.enabled", "false", "the legacy H2-era domain controllers (/api/v1/domain-*, CORS *) must be disabled in production (BLOCKERS E2E-1, D235)")
+require_eq("opes.legacy.enabled", "false", "the legacy H2-era domain controllers (/api/v1/domain-*, CORS *) must be disabled in production (BLOCKERS E2E-1, D233)")
 v, src = get("opes.sandbox.seed.enabled")
 if v is not None and truthy(v):
     fail(f"opes.sandbox.seed.enabled must not be true (from {src}): synthetic sandbox data never belongs in production")

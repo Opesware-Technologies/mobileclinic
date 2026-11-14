@@ -65,6 +65,13 @@ public final class RoleCatalogueDefaults {
     public static final Map<String, String> MATRIX_ROLE_OF_JWT_ROLE = Map.of(
             "saas_admin", "super_admin", "admin", "facility_director", "clinician", "senior_doctor");
 
+    /**
+     * Inverse of {@link #MATRIX_ROLE_OF_JWT_ROLE}: the LOGIN role a catalogue role stands for (D236, identity bridge finding F1). A token carries login roles
+     * (admin, clinician, ...) that the module checks understand; catalogue-only roles (triage_nurse, pharmacist, cashier) have NO login role yet, so they
+     * never appear in a token (owner decision, docs/ROLE_MIGRATION_PLAN.md).
+     */
+    public static final Map<String, String> JWT_ROLE_OF_MATRIX_ROLE = Map.of("super_admin", "saas_admin", "facility_director", "admin", "senior_doctor", "clinician");
+
     /** Every JWT role the platform recognises (KeycloakJwtConverter.KNOWN_ROLES). */
     public static final Set<String> JWT_ROLES = Set.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner");
 

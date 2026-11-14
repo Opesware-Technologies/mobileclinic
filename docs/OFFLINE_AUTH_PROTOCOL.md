@@ -5,7 +5,7 @@ no clinical rule: every point that would be one is listed under "Owner decisions
 
 ## 1. Which credential: the USER token, not a device token
 `POST /api/v1/sync/push` and `GET /api/v1/sync/pull` are authenticated exactly like every other route: the bearer of the signed-in user, verified by the
-identity bridge (tenant and facility scope from the server-side membership in the membership-enforced modes, D238; from signed claims otherwise). There is **no device token** in v1.
+identity bridge (tenant and facility scope from the server-side membership in the membership-enforced modes, D240; from signed claims otherwise). There is **no device token** in v1.
 
 Reasons: clinical and financial records must name a person (A7 of the threat model); a device credential would be a long-lived secret on hardware that gets
 lost (M31); the facility filter of pull and the facility check of push already come from the user's membership. A device registry (inventory, remote

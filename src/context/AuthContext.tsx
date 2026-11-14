@@ -153,7 +153,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Typed Spring Boot client wiring (Pass 4). Does nothing unless VITE_OPES_API_BASE_URL is set; every api.<module> flag stays OFF otherwise.
   // D264: the API token goes through the ID-token seam: only when VITE_OPES_API_AUTH_MODE=firebase, asked from the Firebase SDK on
   // every request (the SDK refreshes it), never cached or stored by this app.
-  // Option B (D241): only when VITE_OPES_IDENTITY_BRIDGE=exchange as well, that Firebase token is swapped for a short-lived backend
+  // Option B (D243): only when VITE_OPES_IDENTITY_BRIDGE=exchange as well, that Firebase token is swapped for a short-lived backend
   // bearer instead of being sent to the API. Unset = the D264 wiring, unchanged.
   const bridgeRef = React.useRef<ReturnType<typeof createIdentityBridge> | null>(null);
   useEffect(() => {

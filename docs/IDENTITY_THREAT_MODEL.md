@@ -23,7 +23,7 @@ Residual risks to accept or fix before launch: T5 (revocation latency), T12 (pro
 
 ---
 
-# Part 2 (8A part 2, D235-D247): membership-enforced bridge, written BEFORE its code
+# Part 2 (8A part 2, D237-D249): membership-enforced bridge, written BEFORE its code
 
 Part 1 above covers option A with signed custom claims (D230-D232, `opes.security.mode=firebase`). It leaves two residual risks open: **T5** (a suspended
 user or a stolen token works until the token expires; no per-request revocation) and **T12** (nothing publishes the custom claims: the Admin SDK adapter
@@ -130,7 +130,7 @@ Control ids (M..) are referenced by the tests in `IdentityTokenVerifierTest`, `I
 | R10 | Offline: operations queued by a user who is later disabled are refused at push and stay on the device | Accepting them would let a revoked user write; discarding them may lose clinical data | Owner decision O-1 in `OFFLINE_AUTH_PROTOCOL.md` (supervisor re-submission) |
 | R11 | Suspended tenants (unpaid subscription) are NOT blocked by default, only deprovisioned ones | Locking a clinic out of patient records is a clinical-risk decision that was not invented here | Owner sets `opes.security.identity.blocked-tenant-statuses` |
 
-## 2.5 Findings on the merged part 1 (F1 left to the coordinator; F2-F4 fixed here at the coordinator's request)
+## 2.5 Findings on the merged part 1 (F1 fixed by the coordinator in #116, D236; F2-F4 fixed here at the coordinator's request)
 | # | Finding | Effect | Suggested owner/coordinator action |
 |---|---|---|---|
 | F1 | `UserMembershipService.claims()` publishes `roles` = the subject's CATALOGUE role assignments (`facility_director`, `senior_doctor`, ...), while `FirebaseJwtConverter.roles()` keeps only the login roles of `KNOWN_ROLES` (`admin`, `clinician`, ...). The two sets do not intersect | In claim mode a correctly provisioned user would arrive with NO login role and every module check (`ctx.roles()`) refuses | Decide what the `roles` claim carries. In membership mode the question does not arise: login roles are the `login_roles` column (V1230) and catalogue roles are read from the database by `PermissionChecker` |

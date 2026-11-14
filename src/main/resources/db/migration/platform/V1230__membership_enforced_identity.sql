@@ -1,4 +1,4 @@
--- Membership-enforced identity bridge (8A part 2, D235-D247, docs/IDENTITY_THREAT_MODEL.md part 2). ADDITIVE on V1088 (user_memberships, D232):
+-- Membership-enforced identity bridge (8A part 2, D237-D249, docs/IDENTITY_THREAT_MODEL.md part 2). ADDITIVE on V1088 (user_memberships, D232):
 -- the same authoritative record can now be read by the AUTHENTICATOR on every request (opes.security.identity.claim-source=membership), so that
 -- tenant, facility scope and roles need not travel as custom claims, a suspended user is refused on the next request, and a deprovisioned tenant
 -- fails closed. Nothing here changes the claims-publishing flow of D232. No personal data is added.

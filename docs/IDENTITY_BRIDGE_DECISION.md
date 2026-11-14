@@ -29,7 +29,7 @@ Recommendation: A for the 3 month, 4 clinic trial (least moving parts), with B o
 
 ---
 
-# Part 2 (8A part 2, D235-D247): membership-enforced bridge, options B and C as adapters - OWNER DECISION STILL PENDING
+# Part 2 (8A part 2, D237-D249): membership-enforced bridge, options B and C as adapters - OWNER DECISION STILL PENDING
 
 **Nothing here is decided and nothing above is changed.** With no extra configuration the behaviour is exactly part 1 (`keycloak`, or `firebase` with custom
 claims). Part 2 adds opt-in settings under `opes.security.identity.*`, a threat model (`IDENTITY_THREAT_MODEL.md` part 2), the offline protocol
@@ -87,7 +87,7 @@ secret should become an asymmetric KMS key first. This refines, and does not con
 1. A (custom claims or membership-enforced), B or C for the trial; and the target.
 2. The Firebase project id per environment (configuration, not a secret) and confirmation that staff MFA is enforced in Firebase.
 3. Whether a suspended tenant is blocked (R11) and the grantable login roles (placeholder `admin`, `clinician`; blocker I3).
-4. `platform_admin` (I6, D200/D243): name the platform operator's tenant (`opes.security.identity.platform-admin-tenant-id`).
+4. `platform_admin` (I6, D200/D245): name the platform operator's tenant (`opes.security.identity.platform-admin-tenant-id`).
 5. What the `roles` custom claim should carry if claim mode is kept (finding F1 of the threat model).
 6. Offline rules O-1..O-4 in `OFFLINE_AUTH_PROTOCOL.md`.
 7. Exit criterion of I1: a staging proof with a synthetic account (never done here: no live system was touched).

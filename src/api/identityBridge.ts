@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Option B of the identity bridge for the typed Spring Boot client (docs/IDENTITY_BRIDGE_DECISION.md part 2, backend D241).
+ * Option B of the identity bridge for the typed Spring Boot client (docs/IDENTITY_BRIDGE_DECISION.md part 2, backend D243).
  * Sending the Firebase ID token itself (option A) is the ID-token seam of D264 (idTokenProvider.ts) and is NOT duplicated here.
  * Build flag VITE_OPES_IDENTITY_BRIDGE: `exchange` = the Firebase ID token is swapped at /api/v1/platform/identity/token-exchange for a
  * short-lived backend bearer, kept in memory only and renewed shortly before it expires; anything else (default) = this module is unused.

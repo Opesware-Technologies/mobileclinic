@@ -50,7 +50,7 @@ public class SecurityConfig {
         com.opeshealth.platform.application.ApiKeyGateway gateway = apiKeys.getIfAvailable();
 
         if (props.firebase() && (identity.membershipClaims() || identity.exchangeEnabled())) {
-            // Membership-enforced bridge (D235-D243): the bearer is verified here (option A: the Firebase ID token; option B: the backend token of
+            // Membership-enforced bridge (D237-D245): the bearer is verified here (option A: the Firebase ID token; option B: the backend token of
             // the exchange) and tenant, facilities and roles are read from platform.user_memberships on EVERY request. No custom claim is needed.
             Clock c = clock.getIfAvailable(Clock::systemUTC);
             IdentityDirectory dir = directory.getIfAvailable();
