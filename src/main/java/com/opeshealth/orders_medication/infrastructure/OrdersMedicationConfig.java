@@ -41,5 +41,12 @@ public class OrdersMedicationConfig {
     StockService stockService(TenantScopedTransactions tx, StockRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) { return new StockService(tx, repo, events, idem, clock); }
 
     @Bean
+    @ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
+    com.opeshealth.orders_medication.application.DispenseJob dispenseJob(DispenseConsumer consumer, com.opeshealth.platform.application.TenantFeatureFlags flags,
+            @org.springframework.beans.factory.annotation.Value("${opes.jobs.batch-size:100}") int batchSize) {
+        return new com.opeshealth.orders_medication.application.DispenseJob(consumer, flags, batchSize);
+    }
+
+    @Bean
     DispenseConsumer dispenseConsumer(TenantScopedTransactions tx, StockRepository repo, DispenseFeed feed, StockEvents events) { return new DispenseConsumer(tx, repo, feed, events); }
 }

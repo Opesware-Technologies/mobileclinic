@@ -9,7 +9,7 @@ public final class ProductionSecurityGuard {
 
     public static void check(SecurityProperties p) {
         if (p.headerAuthEnabled() && !HEADER_AUTH_ENVS.contains(p.environment())) {
-            throw new IllegalStateException("Header authentication is forbidden in environment  + p.environment() + ");
+            throw new IllegalStateException("Header authentication is forbidden in environment " + p.environment());
         }
     }
 }
