@@ -68,6 +68,19 @@ public interface ControlPlaneRepository {
 
     boolean endImpersonation(String sessionId, Instant at);
 
+    /** One usage count (D350): month 'YYYY-MM' (UTC), source 'api_calls' | 'domain_events', module (API product or event module prefix). */
+    record UsageRow(String month, String source, String module, long count) {}
+
+    /** Last verification of one audit chain (D351/D352); all fields but chain are null when the chain was never verified. */
+    record ChainCheckRow(String chain, String outcome, Boolean intact, Long entriesChecked, Long firstBrokenSeq, Instant verifiedAt) {}
+
+    record HealthRow(Instant lastSyncPushAt, long outboxUnpublished, Instant outboxOldestUnpublishedAt, List<ChainCheckRow> chains) {}
+
+    /** Counts per month/source/module in [fromInclusive, toExclusive) from existing metering (api_usage_events, outbox_events). */
+    List<UsageRow> usage(String tenantId, Instant fromInclusive, Instant toExclusive);
+
+    HealthRow health(String tenantId);
+
     class DuplicateException extends RuntimeException { public DuplicateException(String m) { super(m); } }
 
     class DeprovisionedException extends RuntimeException { public DeprovisionedException(String m) { super(m); } }

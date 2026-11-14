@@ -51,6 +51,16 @@ public class GovernanceConfig {
     AuditService auditService(TenantScopedTransactions tx, AuditRepository repo, Clock clock) { return new AuditService(tx, repo, clock); }
 
     /** The platform audit port every clinical/financial module writes through (D250). */
+    /** D352: scheduled read-only audit-chain verification; a TenantJob, so it exists only with opes.jobs.enabled and runs through the TenantJobRunner. */
+    @Bean
+    @ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
+    com.opeshealth.governance.application.AuditChainVerifyJob auditChainVerifyJob(AuditService audit, TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics,
+            @org.springframework.beans.factory.annotation.Value("${opes.jobs.audit-verify.interval-hours:24}") long intervalHours) {
+        return new com.opeshealth.governance.application.AuditChainVerifyJob(audit, new com.opeshealth.platform.infrastructure.persistence.JdbcAuditVerificationLog(tx, jdbc),
+                metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP), clock, java.time.Duration.ofHours(intervalHours));
+    }
+
     @Bean
     com.opeshealth.platform.application.AuditRecorder auditRecorder(AuditService audit) { return new com.opeshealth.governance.infrastructure.audit.GovernanceAuditRecorder(audit); }
 

@@ -114,8 +114,16 @@ public class ControlPlaneController {
     @GetMapping("/tenants/{id}/invoice-preview")
     public InvoicePreview invoicePreview(@PathVariable String id, @RequestParam(required = false) String cycle) { return service.invoicePreview(gate(), id, cycle); }
 
+
+    /** D350: usage counts per month per module of ONE tenant from existing metering (API calls, domain events). Max 24 months. */
+    @GetMapping("/tenants/{id}/usage")
+    public UsageView usage(@PathVariable String id, @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+        return service.usage(gate(), id, from, to);
+    }
+
+    /** D351: operational health of ONE tenant (sync, outbox, last audit-chain verification). Ids, counts and times only. */
     @GetMapping("/tenants/{id}/health")
-    public TenantHealth health(@PathVariable String id) { return service.health(gate(), id); }
+    public HealthView health(@PathVariable String id) { return service.health(gate(), id); }
 
     @GetMapping("/metrics")
     public Metrics metrics() { return service.metrics(gate()); }

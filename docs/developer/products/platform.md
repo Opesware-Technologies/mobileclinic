@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 58 operations.
+Product slug: `platform`. 59 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -30,6 +30,7 @@ Product slug: `platform`. 58 operations.
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/invoice-preview` | previewCpInvoice |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
 | GET | `/api/v1/platform/roles` | listRoles |
@@ -548,7 +549,7 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 Operation: `getCpTenantHealth`  
 Tag: platform
 
-platform_admin only. Subscription status and trial expiry. Reporting only: no automatic suspension.
+platform_admin only. Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -637,6 +638,27 @@ Request body: `CpSubscriptionRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/usage`
+
+Operation: `getCpTenantUsage`  
+Tag: platform
+
+platform_admin only. Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `from` | query | no | string |
+| `to` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Usage | CpTenantUsage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/identity/me`
