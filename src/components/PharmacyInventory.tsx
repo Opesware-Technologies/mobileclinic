@@ -27,6 +27,9 @@ import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { Printer } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { SmartInventoryDashboard } from './SmartInventoryDashboard.tsx';
+import { usePharmacyStockSource, STOCK_DEDUCTION_REFUSED, type StockViewItem } from '../api/pharmacyStockSource';
+import { toProblemInfo } from '../api/apiCommon';
+import { PharmacyStockApiPanel } from './PharmacyStockApiPanel.tsx';
 
 interface PharmacyInventoryProps {
   language: Language;
@@ -58,7 +61,13 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
   const [batchNumber, setBatchNumber] = useState('');
   const [expiryDate, setExpiryDate] = useState('2028-06-30');
 
-  const inventory = offlineDb.getInventory();
+  // DataSource switch: flag api.orders_medication OFF => source.items is null and everything below is the old offline path.
+  const source = usePharmacyStockSource();
+  const apiMode = source.mode === 'api';
+  const [facilityId, setFacilityId] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const inventory: StockViewItem[] = source.items ?? offlineDb.getInventory();
+  const isLowItem = (i: StockViewItem) => (i.lowStock !== undefined ? i.lowStock : i.stockQuantity <= i.minThreshold);
 
   const filteredInventory = inventory
     .filter((item) => {
@@ -75,12 +84,38 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
       return a.expiryDate.localeCompare(b.expiryDate);
     });
 
-  const lowStockCount = inventory.filter((i) => i.stockQuantity <= i.minThreshold).length;
+  const lowStockCount = inventory.filter((i) => isLowItem(i)).length;
   const totalUnits = inventory.reduce((sum, i) => sum + i.stockQuantity, 0);
 
   const handleRestockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!itemName.trim() || !batchNumber.trim()) return;
+
+    if (apiMode) {
+      // Typed API: no silent defaults (the offline path turns 0/blank into 10); the server validates. Failures are shown, never written offline.
+      if (!facilityId.trim()) { setActionError('Enter the facility id that receives this lot.'); return; }
+      setActionError(null);
+      source.receive({
+        facilityId: facilityId.trim(),
+        name: itemName.trim(),
+        genericName: genericName.trim() || null,
+        category,
+        form,
+        unit: unit.trim() || null,
+        quantity: Number(quantity),
+        minThreshold: Number(minThreshold),
+        batchNumber: batchNumber.trim(),
+        expiryDate,
+      }).then(
+        () => {
+          onDataMutated();
+          setShowRestockModal(false);
+          setItemName(''); setGenericName(''); setBatchNumber(''); setQuantity(50);
+        },
+        (err) => setActionError(`Stock was not received: ${toProblemInfo(err).message}`),
+      );
+      return;
+    }
 
     offlineDb.restockInventory({
       name: itemName.trim(),
@@ -105,6 +140,17 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
   };
 
   const handleQuickAdjust = (itemId: string, delta: number) => {
+    if (apiMode) {
+      if (delta < 0) { setActionError(STOCK_DEDUCTION_REFUSED); return; }
+      const lot = inventory.find((i) => i.id === itemId);
+      if (!lot?.facilityId) { setActionError('This lot has no facility on the server; use Add stock and enter the facility id.'); return; }
+      setActionError(null);
+      source.receive({
+        facilityId: lot.facilityId, name: lot.name, genericName: lot.genericName, category: lot.category, form: lot.form,
+        unit: lot.unit || null, quantity: delta, minThreshold: lot.minThreshold, batchNumber: lot.batchNumber, expiryDate: lot.expiryDate,
+      }).then(() => onDataMutated(), (err) => setActionError(`Stock was not received: ${toProblemInfo(err).message}`));
+      return;
+    }
     if (delta > 0) {
       const item = inventory.find((i) => i.id === itemId);
       if (item) {
@@ -191,10 +237,31 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
         </div>
       </div>
 
+      {source.loadError && (
+        <div role="alert" className="p-3 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
+          Could not load stock from the server ({source.loadError}). Showing the offline copy, which may be out of date.
+        </div>
+      )}
+      {actionError && !showRestockModal && (
+        <div role="alert" className="p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs font-semibold">{actionError}</div>
+      )}
+      {apiMode && source.api && source.items && (
+        <PharmacyStockApiPanel api={source.api} items={source.items} refreshKey={source.version} onChanged={source.reload} />
+      )}
+
       {viewMode === 'dashboard' ? (
         <SmartInventoryDashboard
           inventory={inventory}
           onInventoryUpdated={onDataMutated}
+          onQuickRestock={apiMode ? (item, qty) => {
+            const lot = inventory.find((i) => i.id === item.id);
+            if (!lot?.facilityId) { setActionError('This lot has no facility on the server; use Add stock and enter the facility id.'); return; }
+            setActionError(null);
+            source.receive({
+              facilityId: lot.facilityId, name: lot.name, genericName: lot.genericName, category: lot.category, form: lot.form,
+              unit: lot.unit || null, quantity: qty, minThreshold: lot.minThreshold, batchNumber: lot.batchNumber, expiryDate: lot.expiryDate,
+            }).then(() => onDataMutated(), (err) => setActionError(`Stock was not received: ${toProblemInfo(err).message}`));
+          } : undefined}
         />
       ) : (
         <>
@@ -298,7 +365,7 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
                   {filteredInventory.map((item) => {
-                    const isLow = item.stockQuantity <= item.minThreshold;
+                    const isLow = isLowItem(item);
                     return (
                       <tr
                         key={item.id}
@@ -401,6 +468,19 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
             </div>
 
             <form onSubmit={handleRestockSubmit} className="py-4 space-y-3.5 text-xs">
+              {apiMode && (
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1" htmlFor="stock-facility-id">Facility ID *</label>
+                  <input
+                    id="stock-facility-id"
+                    type="text"
+                    value={facilityId}
+                    onChange={(e) => setFacilityId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  />
+                  {actionError && <p role="alert" className="mt-1 text-rose-600 font-semibold">{actionError}</p>}
+                </div>
+              )}
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   {t.medName} *

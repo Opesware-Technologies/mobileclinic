@@ -9,6 +9,11 @@ Rules for every later slice: flag OFF = old code path untouched; flag ON = typed
 |---|---|---|---|
 | Patient directory list + registration | `src/components/PatientDirectory.tsx` | `getPatients`, `createPatient` | `patientAccessApi` (`listPatients`, `registerPatient`) |
 | Clinic-number settings (new, API mode, admin) | `src/components/ClinicNumberSettings.tsx` | none (engine hardcodes `MC-2026-0nn`) | `getNumbering`, `updateNumbering` |
+| Pharmacy stock list, add stock, quick restock, smart dashboard restock, summary, shortfalls, movements | `src/components/PharmacyInventory.tsx`, `SmartInventoryDashboard.tsx`, `PharmacyStockApiPanel.tsx` (new, API mode) | `getInventory`, `restockInventory`; `decrementInventory` refused in API mode (server deducts on dispense) | `pharmacyStockApi` via `usePharmacyStockSource` (flag `orders_medication`) |
+| Lab orders, specimen steps, results, cancel (API only), radiology order + report | `src/components/LabManagementDashboard.tsx` | `getLabOrders`, `createLabOrder`, `updateSpecimenStatus`, `recordLabResult`, `getRadiologyStudies`, `orderRadiology`, `updateRadiologyStudy` | `diagnosticsApi` via `useDiagnosticsSource` (flag `diagnostics`) |
+| Radiology queue (read) | `src/components/LabImagingWorkflow.tsx` | `getRadiologyStudies` | `listRadiologyStudies` |
+
+Pass 5F notes: still offline in these screens: `getPatients` (patient picker; API mode uses a typed Patient ID), `getSyncQueue` tile in the smart dashboard, label/manifest printing. Not yet switched: `DoctorConsultation.tsx` (`getInventory`, `createLabOrder`), `OutreachReports.tsx`, `MinistryExportHub.tsx`, `PharmacyDataEngineView.tsx`. See D90-D94.
 
 Still offline inside PatientDirectory: `getEncounters`, `getFollowUps`, `getPreconsultQueue`, `getPatientHistoricalVitals`, `getAgeBracketStats` (outpatient slice); `deletePatients` and `bulkAssignFollowUp` are refused in API mode (see D61).
 
