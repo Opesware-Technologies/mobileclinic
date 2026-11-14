@@ -233,6 +233,7 @@ public class ControlPlaneService {
 
     /** Preview of ONE billing period for a tenant's current fee (or a what-if {@code cycle}). Read only: nothing is invoiced or stored. */
     public InvoicePreview invoicePreview(TenantContext ctx, String tenantId, String cycle) {
+        requirePlatformAdmin(ctx); // role first: a refused role must see 403, never a validation 400 (AUTHZ-2)
         String t = valid(() -> ControlPlane.tenantId(tenantId));
         BillingCycle override = valid(() -> cycle == null || cycle.isBlank() ? null : parseCycle(cycle));
         return run(ctx, () -> {
