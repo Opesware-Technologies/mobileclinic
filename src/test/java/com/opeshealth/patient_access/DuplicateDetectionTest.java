@@ -216,7 +216,7 @@ class DuplicateDetectionTest {
         assertThat(again.id()).isEqualTo(r.id());
         assertThat(kind(() -> dup.requestMerge(clin, p1, p2, "another reason", "mr-key-1"))).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
         assertThat(kind(() -> dup.requestMerge(clin, p1, p2, "same person registered twice", "mr-key-2"))).isEqualTo(Kind.INVALID);   // one request per pair
-        assertThat(admin_.queryForObject("select count(*) from patient_access.merge_request where tenant_id='ten_d1' and patient_a_id in (?,?)", Long.class, p1, p2)).isEqualTo(1L);
+        assertThat(admin_.queryForObject("select count(*) from patient_access.merge_request where tenant_id='ten_d1' and patient_a_id in (?,?) and patient_b_id in (?,?)", Long.class, p1, p2, p1, p2)).isEqualTo(1L);
         // nothing merged, archived or changed
         assertThat(admin_.queryForObject("select count(*) from patient_access.patient where tenant_id='ten_d1'", Long.class)).isEqualTo(before);
         assertThat(admin_.queryForObject("select version from patient_access.patient where tenant_id='ten_d1' and id=?", Long.class, p1)).isEqualTo(versionP1);
