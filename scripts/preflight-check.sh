@@ -168,6 +168,7 @@ else:
 
 # --- 3. API switches and background work ---------------------------------------------------------------------------------------------
 require_eq("opes.api.v1.enabled", "true", "without it no module controller exists")
+require_eq("opes.legacy.enabled", "false", "the legacy H2-era domain controllers (/api/v1/domain-*, CORS *) must be disabled in production (BLOCKERS E2E-1, D233)")
 v, src = get("opes.sandbox.seed.enabled")
 if v is not None and truthy(v):
     fail(f"opes.sandbox.seed.enabled must not be true (from {src}): synthetic sandbox data never belongs in production")

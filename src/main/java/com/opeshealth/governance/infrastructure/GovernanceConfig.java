@@ -50,6 +50,10 @@ public class GovernanceConfig {
     @Bean
     AuditService auditService(TenantScopedTransactions tx, AuditRepository repo, Clock clock) { return new AuditService(tx, repo, clock); }
 
+    /** The platform audit port every clinical/financial module writes through (D250). */
+    @Bean
+    com.opeshealth.platform.application.AuditRecorder auditRecorder(AuditService audit) { return new com.opeshealth.governance.infrastructure.audit.GovernanceAuditRecorder(audit); }
+
     @Bean
     FormService formService(TenantScopedTransactions tx, GovernanceRepository repo, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock) {
         return new FormService(tx, repo, dir, events, idem, clock);

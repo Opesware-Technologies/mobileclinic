@@ -23,6 +23,7 @@ import java.util.UUID;
  * - Module 7: Referral & Care Coordination — Closed-loop referrals & counter-referrals across Cameroon health pyramid
  * - Module 100: ★ Clinical Photography & Media Management — Consent-linked wound/lesion media tracking
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-b")
 @CrossOrigin(origins = "*")

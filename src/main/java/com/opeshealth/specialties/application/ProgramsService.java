@@ -1,5 +1,6 @@
 package com.opeshealth.specialties.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.patient_access.application.PatientSummary;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
@@ -17,6 +18,15 @@ import java.util.UUID;
 
 /** Enrols patients in the antenatal and HIV/ART programmes (create + read only; D38). Roles are placeholders: enrol = clinician; read = admin|clinician (+saas_admin for pregnancy, NOT for HIV data). */
 public class ProgramsService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public ProgramsService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> ENROL_ROLES = Set.of("clinician");
     public static final Set<String> PREGNANCY_READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> HIV_READ_ROLES = Set.of("admin", "clinician");
@@ -56,6 +66,7 @@ public class ProgramsService {
             }
             repo.insertPregnancy(ctx.tenantId(), p);
             events.publish(ctx, p.facilityId(), p.id(), "pregnancy_record", "specialties.pregnancy.enrolled", "{\"pregnancyId\":\"" + p.id() + "\",\"patientId\":\"" + pt.id() + "\"}");
+            audit.record(ctx, p.facilityId(), "CREATE_ENCOUNTER", p.id(), "Enrolled patient in ANC programme, record " + p.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return p;
         });
@@ -97,6 +108,7 @@ public class ProgramsService {
             repo.insertHiv(ctx.tenantId(), h);
             // the event carries ids only: no clinical values or status of an HIV record leave the module
             events.publish(ctx, h.facilityId(), h.id(), "hiv_program_record", "specialties.hiv_program.enrolled", "{\"recordId\":\"" + h.id() + "\",\"patientId\":\"" + pt.id() + "\"}");
+            audit.record(ctx, h.facilityId(), "CREATE_ENCOUNTER", h.id(), "Enrolled patient in HIV/ART programme, record " + h.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, h.id());
             return h;
         });

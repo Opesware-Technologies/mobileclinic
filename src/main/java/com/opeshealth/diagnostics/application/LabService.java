@@ -1,5 +1,6 @@
 package com.opeshealth.diagnostics.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.diagnostics.application.DiagnosticsException.Kind;
 import com.opeshealth.diagnostics.application.DiagnosticsRepository.Page;
 import com.opeshealth.diagnostics.domain.LabOrder;
@@ -23,6 +24,15 @@ import java.util.UUID;
  * order = clinician, specimen/results/cancel = clinician|admin (lab technician roles do not exist yet), read = admin|clinician|saas_admin.
  */
 public class LabService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public LabService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> ORDER_ROLES = Set.of("clinician");
     public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
@@ -72,6 +82,7 @@ public class LabService {
             }
             repo.insertLab(ctx.tenantId(), o);
             events.publish(ctx, o.facilityId(), o.id(), "lab_order", "diagnostics.lab_order.ordered", "{\"labOrderId\":\"" + o.id() + "\",\"accession\":\"" + accession + "\",\"patientId\":\"" + pt.id() + "\"}");
+            audit.record(ctx, o.facilityId(), "CREATE_LAB_ORDER", o.id(), "Ordered lab test " + o.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, o.id());
             return o;
         });
@@ -95,6 +106,7 @@ public class LabService {
             LabOrder after = transition(() -> before.withSpecimenStatus(status, now(), note, ctx.actorId()));
             save(ctx, before, after);
             events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_order.specimen_updated", "{\"labOrderId\":\"" + id + "\",\"specimenStatus\":\"" + after.specimenStatus().db() + "\"}");
+            audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, "Specimen status updated for lab order " + id);
             return load(ctx, id, false);
         });
     }
@@ -107,6 +119,7 @@ public class LabService {
             LabOrder after = transition(() -> before.withResults(results, interpretation, performedBy == null || performedBy.isBlank() ? ctx.actorId() : performedBy, ctx.actorId(), ctx.actorId(), now()));
             save(ctx, before, after);
             events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_result.recorded", "{\"labOrderId\":\"" + id + "\",\"accession\":\"" + after.accessionNumber() + "\",\"critical\":" + after.hasCritical() + "}");
+            audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, "Recorded lab results for lab order " + id);
             if (after.hasCritical()) {
                 events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_result.critical", "{\"labOrderId\":\"" + id + "\",\"accession\":\"" + after.accessionNumber() + "\",\"patientId\":\"" + after.patientId() + "\"}");
             }
@@ -121,6 +134,7 @@ public class LabService {
             LabOrder after = transition(() -> before.cancelled(reason));
             save(ctx, before, after);
             events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_order.cancelled", "{\"labOrderId\":\"" + id + "\"}");
+            audit.record(ctx, after.facilityId(), "DELETE_LAB_ORDER", id, "Cancelled lab order " + id);
             return load(ctx, id, false);
         });
     }
