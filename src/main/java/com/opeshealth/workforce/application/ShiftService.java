@@ -1,5 +1,6 @@
 package com.opeshealth.workforce.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
@@ -17,6 +18,15 @@ import java.util.UUID;
  * A person cannot hold two overlapping shifts (absent shifts free their slot); the database exclusion constraint is the final guard against races.
  */
 public class ShiftService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public ShiftService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician");
     public static final Set<String> MANAGE_ROLES = Set.of("admin");
 
@@ -52,6 +62,7 @@ public class ShiftService {
                 throw new WorkforceException(Kind.SHIFT_OVERLAP, "the person already has a shift overlapping this period");
             }
             events.publish(ctx, s.facilityId(), s.id(), "staff_shift", "workforce.shift.scheduled", "{\"shiftId\":\"" + s.id() + "\"}");
+            audit.record(ctx, s.facilityId(), "CREATE_SHIFT", s.id(), "Created shift " + s.id());
             if (key != null && idempotency != null) idempotency.remember(ctx.tenantId(), key, IdempotencyKeys.sha256(material), s.id());
             return s;
         });

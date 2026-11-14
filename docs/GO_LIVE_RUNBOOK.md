@@ -83,6 +83,7 @@ Non-secret required variables: `OPES_DB_URL` (jdbc:postgresql://...), `OPES_DB_U
 | `opes.security.step-up-secret` | secret | creates `StepUpMfaService` (`@ConditionalOnProperty`) |
 | `spring.security.oauth2.resourceserver.jwt.issuer-uri` | https issuer | token validation (NOT in the shipped yml: only the prod overlay carries it) |
 | `opes.api.v1.enabled` | `true` | **76 module controllers/beans** are `@ConditionalOnProperty` on it; without it no API exists |
+| `opes.legacy.enabled` | `false` | disables the legacy H2-era `/api/v1/domain-*` controllers (D233); set in `config/application-prod.yml`, enforced by `scripts/preflight-check.sh` |
 | `spring.datasource.*` | PostgreSQL | shipped default is in-memory H2 |
 | `spring.jpa.hibernate.ddl-auto` | `none` | shipped `update` must never touch the Flyway schema (SECURITY_REVIEW 11) |
 | `spring.h2.console.enabled` | `false` | shipped `true` (SECURITY_REVIEW 3) |

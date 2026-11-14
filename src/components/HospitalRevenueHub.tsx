@@ -1825,6 +1825,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               </div>
               <button
                 onClick={() => setReceiptInvoice(null)}
+                aria-label="Close receipt"
                 className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />

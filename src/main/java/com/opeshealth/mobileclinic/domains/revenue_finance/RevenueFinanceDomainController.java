@@ -27,6 +27,7 @@ import java.util.UUID;
  * - 56: ★ Budgeting, Treasury & Fixed Assets
  * - 57: Charity, Donor & Grant Management
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-i")
 @CrossOrigin(origins = "*")

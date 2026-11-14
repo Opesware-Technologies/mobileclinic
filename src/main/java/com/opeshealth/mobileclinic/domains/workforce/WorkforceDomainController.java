@@ -24,6 +24,7 @@ import java.util.UUID;
  * - 73: Academic & Medical Education
  * - 74: ★ Secure Clinical Communication (On-call paging & critical result call-back)
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.legacy.enabled", havingValue = "true", matchIfMissing = true)
 @RestController
 @RequestMapping("/api/v1/domain-k")
 @CrossOrigin(origins = "*")

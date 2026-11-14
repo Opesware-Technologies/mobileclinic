@@ -20,6 +20,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class PatientAccessConfig {
+    /** Tenant audit trail every service built here writes to (D250). */
+    @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
+
 
     @Bean @ConditionalOnMissingBean Clock clock() { return Clock.systemUTC(); }
     @Bean PatientRepository patientRepository(JdbcTemplate jdbc) { return new JdbcPatientRepository(jdbc); }
@@ -29,7 +32,7 @@ public class PatientAccessConfig {
 
     @Bean
     PatientService patientService(TenantScopedTransactions tx, PatientRepository repo, PatientService.Events events, Clock clock, IdempotencyStore idem) {
-        return new PatientService(tx, repo, events, ClinicNumberFormat.legacy(clock), clock, idem);
+        return new PatientService(tx, repo, events, ClinicNumberFormat.legacy(clock), clock, idem).withAudit(auditRecorder);
     }
 
     /** Offline-sync handlers: each is its own bean so the platform SyncService can collect them (entities patient, insurance_policy, insurance_verification). */
@@ -65,6 +68,6 @@ public class PatientAccessConfig {
     @Bean
     InsuranceService insuranceService(TenantScopedTransactions tx, InsuranceRepository repo, PatientRepository patients, InsurerEligibilityPort port,
                                       PatientService.Events events, Clock clock, IdempotencyStore idem) {
-        return new InsuranceService(tx, repo, patients, port, events, clock, idem);
+        return new InsuranceService(tx, repo, patients, port, events, clock, idem).withAudit(auditRecorder);
     }
 }

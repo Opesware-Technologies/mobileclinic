@@ -1,5 +1,6 @@
 package com.opeshealth.diagnostics.application;
 
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.diagnostics.application.DiagnosticsException.Kind;
 import com.opeshealth.diagnostics.application.DiagnosticsRepository.Page;
 import com.opeshealth.diagnostics.domain.LabOrder.DiagnosticsValidationException;
@@ -16,6 +17,15 @@ import java.util.UUID;
 
 /** Radiology studies (checklist 14; BR-013): order and complete (findings + interpretation), as TypeScript orderRadiology / updateRadiologyStudy. Study numbers from an atomic counter (TypeScript: array length + 41). */
 public class RadiologyService {
+    /** Tenant audit trail (D250); wired by the module configuration, {@link AuditRecorder#NONE} only where a test builds the service by hand. */
+    private AuditRecorder audit = AuditRecorder.NONE;
+
+    /** Wires the audit trail (D250). Returns this service. */
+    public RadiologyService withAudit(AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final long DEFAULT_STUDY_START = 41;
 
     private final TenantScopedTransactions tx;
@@ -55,6 +65,7 @@ public class RadiologyService {
             }
             repo.insertStudy(ctx.tenantId(), s);
             events.publish(ctx, s.facilityId(), s.id(), "radiology_study", "diagnostics.radiology_study.ordered", "{\"studyId\":\"" + s.id() + "\",\"studyNumber\":\"" + s.studyNumber() + "\"}");
+            audit.record(ctx, s.facilityId(), "CREATE_LAB_ORDER", s.id(), "Ordered radiology study " + s.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, s.id());
             return s;
         });
@@ -72,6 +83,7 @@ public class RadiologyService {
             }
             if (!repo.saveStudy(ctx.tenantId(), before, after)) throw new DiagnosticsException(Kind.VERSION_CONFLICT, "version mismatch");
             events.publish(ctx, after.facilityId(), id, "radiology_study", "diagnostics.radiology_study.completed", "{\"studyId\":\"" + id + "\"}");
+            audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, "Verified radiology report " + id);
             return load(ctx, id, false);
         });
     }

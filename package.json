@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e:browser": "node --test --test-concurrency=1 e2e-browser/smoke.spec.mjs",
     "java:test": "mvn test",
     "java:build": "mvn package -DskipTests",
     "java:run": "java -jar target/mobileclinic-platform-2.5.0-SNAPSHOT.jar"
