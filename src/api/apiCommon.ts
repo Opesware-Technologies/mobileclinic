@@ -5,6 +5,7 @@
  * and RFC 9457 (problem+json) error mapping. No clinical logic lives here.
  */
 import { ApiProblem, createOpesApiClient } from './opesClient';
+export { apiIdToken, setIdTokenSource, getApiAuthMode, setApiAuthMode, apiAuthModeFromEnv, type ApiAuthMode, type IdTokenSource } from './idTokenProvider';
 export { reportAuthProblem, getAuthProblem, clearAuthProblem, subscribeAuthProblem, type AuthProblem } from './authState';
 
 export type Client = ReturnType<typeof createOpesApiClient>;

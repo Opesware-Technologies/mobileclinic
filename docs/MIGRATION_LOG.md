@@ -108,3 +108,4 @@
 | 6I platform_admin role mapping + tenant flag admin (control plane, typed, audited) | agent/6i-platform-flag-admin | draft PR | V1072 (cp_set_tenant_flag / cp_get_tenant_flags SECURITY DEFINER, platform-role policy on tenant_feature_flags; opes_app still SELECT only) |
 
 | platform | V1088 user_memberships + events (identity bridge T12, D232) | RLS; unique subject across tenants; append-only history; default claims publisher is a no-op |
+| 7F-3 | Firebase ID-token seam for the typed client (D264-D266) | frontend | idTokenProvider.test.ts (3) |
