@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 27 operations.
+Product slug: `billing-payments`. 28 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -27,6 +27,7 @@ Product slug: `billing-payments`. 27 operations.
 | GET | `/api/v1/revenue-cycle/payer-conventions/{id}` | getPayerConvention |
 | GET | `/api/v1/revenue-cycle/payments` | listPayments |
 | GET | `/api/v1/revenue-cycle/payments/{id}` | getPayment |
+| POST | `/api/v1/revenue-cycle/tariff-migrations` | runTariffLedgerMigration |
 | GET | `/api/v1/revenue-cycle/tariff-prices` | listTariffPrices |
 | POST | `/api/v1/revenue-cycle/tariff-prices` | createTariffPrice |
 | GET | `/api/v1/revenue-cycle/tariff-prices/{id}` | getTariffPrice |
@@ -539,6 +540,27 @@ Tag: revenue_cycle
 |---|---|---|
 | 200 | OK | Payment |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/tariff-migrations`
+
+Operation: `runTariffLedgerMigration`  
+Tag: revenue_cycle
+
+Admin only; flag api.revenue_cycle. Idempotent (existing ids skipped, never overwritten). Journal entries are checked and rejected, never fixed: whole positive XAF, distinct debit/credit accounts, tariff-update amounts recomputed as |new - old|. Legacy voucher numbers are kept when valid and unique; the voucher counter is raised past them.
+
+Request body: `TariffLedgerMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/revenue-cycle/tariff-prices`

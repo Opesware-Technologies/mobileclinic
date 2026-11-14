@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { Video, Calendar, Clock, User, MessageSquare, ChevronRight } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi, useApiRead } from '../api/moduleSource';
+import { createRemoteConsultApi, toUiRemoteConsult } from '../api/remoteConsultApi';
 import { RemoteConsultRequest } from '../types/index.ts';
 
 interface TelehealthHistoryProps {
@@ -9,10 +11,14 @@ interface TelehealthHistoryProps {
 }
 
 export const TelehealthHistory: React.FC<TelehealthHistoryProps> = ({ patientId }) => {
-  const consults = useMemo(() => 
-    offlineDb.getRemoteConsultsByPatientId(patientId).sort((a, b) => 
+  // D222: api.outpatient_clinical ON => server consults for this patient; OFF (or failed read) => offline copy as before.
+  const api = useModuleApi('outpatient_clinical', createRemoteConsultApi);
+  const remote = useApiRead(api, async (a) =>
+    (await a.listRemoteConsults({ patientId, limit: 200 })).items.filter((r) => r.patientId === patientId).map(toUiRemoteConsult));
+  const consults = useMemo(() =>
+    (remote.items ?? offlineDb.getRemoteConsultsByPatientId(patientId)).slice().sort((a, b) =>
       new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime()
-    ), [patientId]);
+    ), [patientId, remote.items]);
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
@@ -26,6 +32,11 @@ export const TelehealthHistory: React.FC<TelehealthHistoryProps> = ({ patientId 
         </span>
       </div>
       
+      {remote.loadError && (
+        <div role="status" className="mx-5 my-2 p-2 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Server telehealth history unavailable ({remote.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
       <div className="divide-y divide-slate-100 dark:divide-slate-800">
         {consults.length > 0 ? (
           consults.map((rc) => (

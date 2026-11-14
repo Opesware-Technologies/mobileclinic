@@ -1,12 +1,34 @@
 # Public health reporting
 
-Product slug: `public-health-surveillance`. 3 operations.
+Product slug: `public-health-surveillance`. 4 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| POST | `/api/v1/public-health/migrations` | runPublicHealthMigration |
 | GET | `/api/v1/public-health/public-health-alerts` | listPublicHealthAlerts |
 | POST | `/api/v1/public-health/public-health-alerts` | createPublicHealthAlert |
 | GET | `/api/v1/public-health/public-health-alerts/{id}` | getPublicHealthAlert |
+
+### `POST /api/v1/public-health/migrations`
+
+Operation: `runPublicHealthMigration`  
+Tag: public_health
+
+Admin only; flag api.public_health. Idempotent (existing ids skipped, never overwritten). Alerts keep their ids and publishedDate (publishedAt = that date 00:00 UTC) and are scoped to facilityId.
+
+Request body: `PublicHealthMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/public-health/public-health-alerts`
 
