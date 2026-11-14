@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 49 operations.
+Product slug: `platform`. 53 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -25,6 +25,8 @@ Product slug: `platform`. 49 operations.
 | DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/identity/me` | getIdentityMe |
+| POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
 | GET | `/api/v1/platform/roles` | listRoles |
 | GET | `/api/v1/platform/roles/assignment-history` | listRoleAssignmentHistory |
 | GET | `/api/v1/platform/roles/assignments` | getRoleAssignments |
@@ -42,6 +44,8 @@ Product slug: `platform`. 49 operations.
 | POST | `/api/v1/platform/user-memberships/{subjectId}/claims-publication` | publishUserClaims |
 | PUT | `/api/v1/platform/user-memberships/{subjectId}/facilities` | setUserMembershipFacilities |
 | GET | `/api/v1/platform/user-memberships/{subjectId}/history` | listUserMembershipHistory |
+| GET | `/api/v1/platform/user-memberships/{subjectId}/login-roles` | getMembershipLoginRoles |
+| PUT | `/api/v1/platform/user-memberships/{subjectId}/login-roles` | setMembershipLoginRoles |
 | POST | `/api/v1/platform/user-memberships/{subjectId}/reactivation` | reactivateUserMembership |
 | POST | `/api/v1/platform/user-memberships/{subjectId}/suspension` | suspendUserMembership |
 | GET | `/api/v1/platform/webhooks/deliveries` | listWebhookDeliveries |
@@ -524,6 +528,40 @@ Request body: `CpSubscriptionRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/identity/me`
+
+Operation: `getIdentityMe`  
+Tag: platform
+
+The caller as the server sees it (tenant, server facility ids, roles, permissions). Any authenticated caller.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Caller identity | IdentityMe |
+| 401 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/identity/token-exchange`
+
+Operation: `exchangeIdentityToken`  
+Tag: platform
+
+Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.
+
+Request body: `TokenExchangeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `subjectToken` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Backend token | TokenExchangeResponse |
+| 401 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/roles`
 
 Operation: `listRoles`  
@@ -877,6 +915,52 @@ Tenant admin only (default deny). A caller can only assign facilities it can its
 | 200 | Newest first | UserMembershipEventList |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/user-memberships/{subjectId}/login-roles`
+
+Operation: `getMembershipLoginRoles`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Login roles | MembershipLoginRoles |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/user-memberships/{subjectId}/login-roles`
+
+Operation: `setMembershipLoginRoles`  
+Tag: platform
+
+Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. Used when tenant, facilities and roles are read from the membership on every request (opes.security.identity.claim-source=membership): takes effect on the user's next request. Appends a membership history event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+Request body: `MembershipLoginRolesChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+| `roles` | array of string | yes |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | MembershipLoginRoles |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/platform/user-memberships/{subjectId}/reactivation`

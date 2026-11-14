@@ -32,6 +32,10 @@ spring:
 
 server:
   shutdown: graceful      # D274: stop accepting requests, finish in-flight ones within spring.lifecycle.timeout-per-shutdown-phase
+  max-http-request-header-size: 16KB   # D314
+  tomcat:
+    max-swallow-size: 2MB             # D314: an oversize body is not drained beyond this
+    max-http-form-post-size: 1MB
   error:
     include-message: never
     include-binding-errors: never
@@ -57,11 +61,32 @@ management:
 opes:
   legacy:
     enabled: false        # the H2-era com.opeshealth.mobileclinic controllers (/api/v1/domain-*, CORS *, ddl-auto tables) must not run on PostgreSQL (BLOCKERS E2E-1, D233)
+  cors:
+    allowed-origins: ${OPES_CORS_ALLOWED_ORIGINS:}   # D311: comma-separated exact origins (https://app.example.org); empty = same-origin only; '*' refuses to start
   security:
+    headers:
+      hsts-enabled: true          # D313: Strict-Transport-Security on every response (TLS terminates at the load balancer)
+    auth-rate-limit:              # D312: throttle of FAILED authentications per client address and per presented credential
+      enabled: true
+      max-failures-per-ip: 20
+      max-failures-per-credential: 5
+      window-seconds: 300
+      lockout-seconds: 300
+      trusted-proxy-hops: ${OPES_TRUSTED_PROXY_HOPS:0}  # reverse proxies that append to X-Forwarded-For (Cloud Run / HTTPS LB: 1); 0 uses the socket peer
     mode: keycloak
     environment: production
     header-auth-enabled: false
     step-up-secret: ${OPES_SECURITY_STEP_UP_SECRET}
+    # Identity bridge (docs/IDENTITY_BRIDGE_DECISION.md, OWNER DECISION PENDING). mode above is the literal default; the owner may override it
+    # with OPES_SECURITY_MODE=firebase (option A, D230). Any value other than keycloak/firebase is permit-all and refuses to start under this profile.
+    firebase-project-id: ${OPES_FIREBASE_PROJECT_ID:}       # not a secret; required in firebase mode (pins issuer and audience)
+    # Opt-in hardening (D237-D245): the server-side membership (platform.user_memberships) is read on EVERY request and decides tenant,
+    # facilities and roles; a suspended user or a deprovisioned tenant is refused at once; no custom claim is needed.
+    identity:
+      claim-source: ${OPES_IDENTITY_CLAIM_SOURCE:token}     # token (signed claims, as before) | membership
+      exchange:
+        enabled: ${OPES_IDENTITY_EXCHANGE_ENABLED:false}    # option B (firebase mode only): short-lived backend bearer
+        signing-secret: ${OPES_IDENTITY_EXCHANGE_SECRET:}   # secret manager only; required (>= 32 bytes) when the exchange is enabled
   api:
     v1:
       enabled: true

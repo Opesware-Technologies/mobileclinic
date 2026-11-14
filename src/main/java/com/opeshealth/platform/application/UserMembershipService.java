@@ -40,6 +40,7 @@ public class UserMembershipService {
         String subject = subject(subjectId);
         List<String> facilities = facilities(ctx, facilityIds);
         return tx.execute(ctx, () -> {
+            requireExisting(facilities);
             Instant now = now();
             Membership m = new Membership(subject, blank(displayName), "active", facilities, 1, now, ctx.actorId(), now, ctx.actorId());
             if (!repo.insert(ctx.tenantId(), m)) throw new UserMembershipException(Kind.CONFLICT, "this identity is already provisioned");
@@ -72,6 +73,7 @@ public class UserMembershipService {
         String subject = subject(subjectId);
         List<String> facilities = facilities(ctx, facilityIds);
         return tx.execute(ctx, () -> {
+            requireExisting(facilities);
             Membership m = repo.find(subject, true).orElseThrow(this::notFound);
             // the caller must be able to manage every facility the user currently has, otherwise it could strip a scope it does not hold
             for (String f : m.facilityIds()) if (!ctx.canAccessFacility(f)) throw new UserMembershipException(Kind.FORBIDDEN, "the user has a facility you cannot access");
@@ -139,6 +141,15 @@ public class UserMembershipService {
             out.add(t);
         }
         return List.copyOf(out);
+    }
+
+    /**
+     * Finding F2 (D247): a facility id must be a facility of the caller's OWN tenant (platform.facilities under RLS), or "*" (whole tenant).
+     * Another tenant's id is simply unknown here. Runs inside the tenant-bound transaction.
+     */
+    private void requireExisting(List<String> facilities) {
+        List<String> real = facilities.stream().filter(f -> !f.equals(TenantContext.ALL_FACILITIES)).toList();
+        if (!repo.existingFacilities(real).containsAll(real)) throw new UserMembershipException(Kind.INVALID, "unknown facility id");
     }
 
     private static String subject(String s) {

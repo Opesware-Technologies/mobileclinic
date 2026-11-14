@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class ResearchConfig {
     @Bean @ConditionalOnMissingBean Clock researchClock() { return Clock.systemUTC(); }
-    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys researchIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys researchIdempotencyKeys(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) { return new JdbcIdempotencyKeys(jdbc, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)); }
     @Bean ResearchRepository researchRepository(JdbcTemplate jdbc) { return new JdbcResearchRepository(jdbc); }
     @Bean ResearchEvents researchEvents(JdbcTemplate jdbc) { return new OutboxResearchEvents(jdbc); }
     @Bean InKindCatalog inKindCatalog() { return InKindCatalog.fromClasspath(); }

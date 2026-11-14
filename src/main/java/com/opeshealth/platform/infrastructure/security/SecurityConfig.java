@@ -1,6 +1,17 @@
 package com.opeshealth.platform.infrastructure.security;
 
 import com.opeshealth.platform.application.StepUpMfaService;
+import com.opeshealth.platform.application.identity.BackendTokens;
+import com.opeshealth.platform.application.identity.IdentityBridge;
+import com.opeshealth.platform.application.identity.IdentityDirectory;
+import com.opeshealth.platform.application.identity.IdentityPolicy;
+import com.opeshealth.platform.application.identity.JwksFetcher;
+import com.opeshealth.platform.application.identity.MembershipClaimMapper;
+import com.opeshealth.platform.infrastructure.security.identity.BrokeredJwtMapper;
+import com.opeshealth.platform.infrastructure.security.identity.FirebaseTokenVerifier;
+import com.opeshealth.platform.infrastructure.security.identity.IdentityBridgeAuthenticationFilter;
+import com.opeshealth.platform.infrastructure.security.identity.IdentityBridgeFactory;
+import com.opeshealth.platform.infrastructure.security.identity.IdentityProperties;
 import java.time.Clock;
 import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -18,13 +29,79 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties props,
-            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.ApiKeyGateway> apiKeys) throws Exception {
-        ProductionSecurityGuard.check(props);
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties props, org.springframework.core.env.Environment env,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.ApiKeyGateway> apiKeys,
+            org.springframework.beans.factory.ObjectProvider<IdentityProperties> identityProps,
+            org.springframework.beans.factory.ObjectProvider<IdentityPolicy> identityPolicy,
+            org.springframework.beans.factory.ObjectProvider<IdentityDirectory> directory,
+            org.springframework.beans.factory.ObjectProvider<JwksFetcher> jwksFetcher,
+            org.springframework.beans.factory.ObjectProvider<BackendTokens> backendTokens,
+            org.springframework.beans.factory.ObjectProvider<Clock> clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) throws Exception {
+        // Refuses header auth outside demo/test AND permit-all under a production-like profile (threat M32).
+        ProductionSecurityGuard.check(props, env.getActiveProfiles());
         http.csrf(AbstractHttpConfigurer::disable);
         if (!props.jwt()) {
             // Legacy/demo mode until per-tenant cut-over: behaviour unchanged.
             return http.authorizeHttpRequests(a -> a.anyRequest().permitAll()).build();
+        }
+        IdentityProperties identity = identityProps.getIfAvailable(IdentityProperties::defaults);
+        IdentityBridgeFactory.validate(identity, props.firebase()); // a typo refuses to start, it never falls back
+        IdentityPolicy policy = identityPolicy.getIfAvailable(() -> IdentityBridgeFactory.policy(identity));
+        com.opeshealth.platform.application.ApiKeyGateway gateway = apiKeys.getIfAvailable();
+
+        if (props.firebase() && (identity.membershipClaims() || identity.exchangeEnabled())) {
+            // Membership-enforced bridge (D237-D245): the bearer is verified here (option A: the Firebase ID token; option B: the backend token of
+            // the exchange) and tenant, facilities and roles are read from platform.user_memberships on EVERY request. No custom claim is needed.
+            Clock c = clock.getIfAvailable(Clock::systemUTC);
+            IdentityDirectory dir = directory.getIfAvailable();
+            if (dir == null) throw new IllegalStateException("the membership-enforced identity bridge needs the membership store (a JDBC datasource)");
+            boolean exchange = identity.exchangeEnabled();
+            FirebaseTokenVerifier upstream = IdentityBridgeFactory.firebaseVerifier(props.firebaseProjectId(), props.firebaseJwksUri(), identity, jwksFetcher.getIfAvailable(), c);
+            IdentityBridge bridge;
+            if (exchange) {
+                BackendTokens tokens = backendTokens.getIfAvailable();
+                if (tokens == null) throw new IllegalStateException("opes.security.identity.exchange.enabled needs opes.security.identity.exchange.signing-secret");
+                bridge = IdentityBridgeFactory.exchange(tokens, dir, policy);
+            } else {
+                bridge = IdentityBridgeFactory.firebaseMembership(upstream, dir, policy);
+            }
+            http
+                    .sessionManagement(s -> s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
+                    .authorizeHttpRequests(a -> {
+                        a.requestMatchers("/actuator/health/**").permitAll();
+                        // Option B: the exchange route authenticates by the upstream token in its body.
+                        if (exchange) a.requestMatchers(org.springframework.http.HttpMethod.POST, com.opeshealth.platform.api.TokenExchangeController.PATH).permitAll();
+                        a.anyRequest().authenticated();
+                    })
+                    .exceptionHandling(e -> e
+                            .authenticationEntryPoint((req, res, ex) -> IdentityBridgeAuthenticationFilter.writeUnauthenticated(res))
+                            .accessDeniedHandler((req, res, ex) -> IdentityBridgeAuthenticationFilter.writeForbidden(res)))
+                    .addFilterBefore(new IdentityBridgeAuthenticationFilter(bridge), BearerTokenAuthenticationFilter.class);
+            if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway), IdentityBridgeAuthenticationFilter.class);
+            return http.build();
+        }
+
+        // Resource-server chain as before (D230/D231 for firebase, Keycloak otherwise). Only the claim mapping is pluggable for Keycloak:
+        // claim-source membership (option C hardened) lets the server-side membership decide; the token's tenant_id must then agree with it.
+        java.util.function.Function<org.springframework.security.oauth2.jwt.Jwt, com.opeshealth.platform.domain.TenantContext> mapper;
+        if (props.firebase()) {
+            mapper = FirebaseJwtConverter::toContext;
+        } else if (identity.membershipClaims()) {
+            IdentityDirectory dir = directory.getIfAvailable();
+            if (dir == null) throw new IllegalStateException("claim-source 'membership' needs the membership store (a JDBC datasource)");
+            BrokeredJwtMapper brokered = new BrokeredJwtMapper(new MembershipClaimMapper(dir, policy));
+            mapper = jwt -> {
+                try {
+                    return brokered.toContext(jwt);
+                } catch (com.opeshealth.platform.application.identity.IdentityException e) {
+                    throw new IllegalArgumentException("no tenant scope", e); // TenantContextFilter answers 403 (fail closed)
+                }
+            };
+        } else {
+            // Unchanged converter (D200). Optional hardening only: with a configured platform tenant, platform_admin is stripped from any other tenant's token.
+            String platformTenant = policy.platformAdminTenantId();
+            mapper = platformTenant == null ? KeycloakJwtConverter::toContext : jwt -> restrictPlatformAdmin(KeycloakJwtConverter.toContext(jwt), platformTenant);
         }
         JwtAuthenticationConverter conv = new JwtAuthenticationConverter();
         conv.setJwtGrantedAuthoritiesConverter(props.firebase() ? FirebaseJwtConverter::authorities : KeycloakJwtConverter::authorities);
@@ -33,12 +110,18 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
-                .addFilterAfter(props.firebase() ? new TenantContextFilter(FirebaseJwtConverter::toContext) : new TenantContextFilter(), BearerTokenAuthenticationFilter.class);
+                .addFilterAfter(new TenantContextFilter(mapper), BearerTokenAuthenticationFilter.class);
         // API keys (flag opes.api-keys.enabled, default OFF): an extra, independent path that only handles "Authorization: ApiKey ...".
         // The bearer/JWT chain above is unchanged and runs for everything else.
-        com.opeshealth.platform.application.ApiKeyGateway gateway = apiKeys.getIfAvailable();
-        if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway), BearerTokenAuthenticationFilter.class);
+        if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)), BearerTokenAuthenticationFilter.class);
         return http.build();
+    }
+
+    static com.opeshealth.platform.domain.TenantContext restrictPlatformAdmin(com.opeshealth.platform.domain.TenantContext ctx, String platformTenant) {
+        if (!ctx.hasRole(IdentityPolicy.PLATFORM_ADMIN) || platformTenant.equals(ctx.tenantId())) return ctx;
+        java.util.Set<String> roles = new java.util.LinkedHashSet<>(ctx.roles());
+        roles.remove(IdentityPolicy.PLATFORM_ADMIN);
+        return new com.opeshealth.platform.domain.TenantContext(ctx.tenantId(), ctx.allowedFacilityIds(), ctx.actorId(), roles, ctx.mfaVerified());
     }
 
     /** Firebase mode only (D230): the decoder that verifies Firebase ID tokens; keycloak mode keeps Spring's property-configured decoder. */

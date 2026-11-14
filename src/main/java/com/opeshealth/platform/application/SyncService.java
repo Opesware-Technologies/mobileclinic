@@ -35,6 +35,7 @@ public class SyncService {
     private final Set<String> reviewEntities;
     private final int maxBatch;
     private final Map<String, EntitySyncHandler> handlers;
+    private final OpesMetrics metrics;
 
     public SyncService(TenantScopedTransactions tx, JdbcTemplate jdbc, Set<String> reviewEntities, int maxBatch) {
         this(tx, jdbc, reviewEntities, maxBatch, List.of());
@@ -42,6 +43,13 @@ public class SyncService {
 
     /** With per-entity handlers: changes for those entities are applied to the owning module's typed tables. */
     public SyncService(TenantScopedTransactions tx, JdbcTemplate jdbc, Set<String> reviewEntities, int maxBatch, List<EntitySyncHandler> handlers) {
+        this(tx, jdbc, reviewEntities, maxBatch, handlers, OpesMetrics.NOOP);
+    }
+
+    /** With metrics (D270): request counters and a per-record outcome counter tagged by entity type and status only. */
+    public SyncService(TenantScopedTransactions tx, JdbcTemplate jdbc, Set<String> reviewEntities, int maxBatch, List<EntitySyncHandler> handlers,
+            OpesMetrics metrics) {
+        this.metrics = metrics == null ? OpesMetrics.NOOP : metrics;
         this.handlers = handlers.stream().collect(Collectors.toMap(EntitySyncHandler::entity, h -> h));
         this.tx = tx;
         this.jdbc = jdbc;
@@ -50,14 +58,18 @@ public class SyncService {
     }
 
     public List<Result> push(TenantContext ctx, List<Change> changes) {
+        metrics.syncRequest(OpesMetrics.SyncRequest.PUSH);
         if (changes.size() > maxBatch) {
             throw new IllegalArgumentException("batch exceeds " + maxBatch);
         }
-        return tx.execute(ctx, () -> {
+        List<Result> results = tx.execute(ctx, () -> {
             List<Result> out = new ArrayList<>();
             for (Change c : changes) out.add(applyOne(ctx, c));
             return out;
         });
+        // counted after commit, so a rolled-back batch is not reported
+        for (int i = 0; i < results.size(); i++) metrics.syncRecord(changes.get(i).entity(), results.get(i).status().name());
+        return results;
     }
 
     private Result applyOne(TenantContext ctx, Change c) {
@@ -123,6 +135,7 @@ public class SyncService {
     }
 
     public PullPage pull(TenantContext ctx, long cursor, int limit) {
+        metrics.syncRequest(OpesMetrics.SyncRequest.PULL);
         int n = Math.max(1, Math.min(limit, 500));
         return tx.execute(ctx, () -> {
             boolean all = ctx.allowedFacilityIds().contains(TenantContext.ALL_FACILITIES);

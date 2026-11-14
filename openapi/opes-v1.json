@@ -12884,6 +12884,194 @@
         "summary": "publishUserClaims"
       }
     },
+    "/api/v1/platform/identity/me": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getIdentityMe",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The caller as the server sees it (tenant, server facility ids, roles, permissions). Any authenticated caller.",
+        "responses": {
+          "200": {
+            "description": "Caller identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityMe"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getIdentityMe"
+      }
+    },
+    "/api/v1/platform/user-memberships/{subjectId}/login-roles": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getMembershipLoginRoles",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. ",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Login roles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipLoginRoles"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMembershipLoginRoles"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setMembershipLoginRoles",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (default deny). An admin cannot change its own login roles, grant a role outside the grantable list, or touch a user whose facility scope exceeds its own. Used when tenant, facilities and roles are read from the membership on every request (opes.security.identity.claim-source=membership): takes effect on the user's next request. Appends a membership history event.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipLoginRolesChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipLoginRoles"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setMembershipLoginRoles"
+      }
+    },
+    "/api/v1/platform/identity/token-exchange": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "exchangeIdentityToken",
+        "x-opes-product": "platform",
+        "security": [],
+        "description": "Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenExchangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Backend token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenExchangeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "exchangeIdentityToken"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -25257,6 +25445,132 @@
               "null"
             ],
             "maxLength": 500
+          }
+        }
+      },
+      "IdentityMe": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "actorId",
+          "roles",
+          "facilityIds",
+          "mfaVerified",
+          "permissions"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Server facility ids the caller may access; '*' = whole tenant"
+          },
+          "mfaVerified": {
+            "type": "boolean"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MembershipLoginRoles": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "roles",
+          "version"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Login roles of the membership (the roles the modules check today, e.g. admin, clinician)"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Version of the membership (shared optimistic lock with the other membership changes)"
+          }
+        }
+      },
+      "MembershipLoginRolesChange": {
+        "type": "object",
+        "required": [
+          "roles",
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician)"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "TokenExchangeRequest": {
+        "type": "object",
+        "required": [
+          "subjectToken"
+        ],
+        "properties": {
+          "subjectToken": {
+            "type": "string",
+            "description": "The upstream (Firebase) ID token"
+          }
+        }
+      },
+      "TokenExchangeResponse": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresIn"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "Seconds"
           }
         }
       },

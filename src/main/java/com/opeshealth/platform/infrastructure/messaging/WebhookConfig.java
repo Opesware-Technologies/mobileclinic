@@ -35,7 +35,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class WebhookConfig {
     @Bean @ConditionalOnMissingBean Clock webhookClock() { return Clock.systemUTC(); }
-    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys webhookIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys webhookIdempotencyKeys(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) { return new JdbcIdempotencyKeys(jdbc, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)); }
     @Bean WebhookRepository webhookRepository(JdbcTemplate jdbc) { return new JdbcWebhookRepository(jdbc); }
     @Bean WebhookEventCatalogue webhookEventCatalogue() { return WebhookEventCatalogue.fromClasspath(); }
 
@@ -63,9 +63,10 @@ public class WebhookConfig {
             @Value("${opes.webhooks.retry-max-attempts:8}") int maxAttempts, @Value("${opes.webhooks.retry-base-seconds:30}") long baseSeconds,
             @Value("${opes.webhooks.retry-max-seconds:21600}") long maxSeconds, @Value("${opes.webhooks.fan-out-lag-seconds:30}") long lagSeconds,
             @Value("${opes.webhooks.lease-seconds:300}") long leaseSeconds, @Value("${opes.webhooks.http-timeout-seconds:10}") long timeoutSeconds,
-            @Value("${opes.webhooks.batch:50}") int batch) {
+            @Value("${opes.webhooks.batch:50}") int batch, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) {
         return new WebhookDispatcher(tx, repo, http, cipher, policy, new WebhookRetryPolicy(maxAttempts, Duration.ofSeconds(baseSeconds), Duration.ofSeconds(maxSeconds)),
-                flags, clock, Duration.ofSeconds(lagSeconds), Duration.ofSeconds(leaseSeconds), Duration.ofSeconds(timeoutSeconds), batch);
+                flags, clock, Duration.ofSeconds(lagSeconds), Duration.ofSeconds(leaseSeconds), Duration.ofSeconds(timeoutSeconds), batch,
+                metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP));
     }
 
     /** Tenants served by the worker: configuration list (control-plane placeholder; RLS prevents the worker from discovering tenants itself). */

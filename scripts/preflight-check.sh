@@ -12,6 +12,7 @@
 #
 # Usage:  scripts/preflight-check.sh [--env-file FILE] [--profile prod] [--root DIR]
 # Exit:   0 = no FAIL (warnings may remain), 1 = at least one FAIL, 2 = usage error.
+# Self-test of this script (synthetic values only): scripts/preflight-selftest.sh
 set -u
 
 ENV_FILE=""; PROFILE="prod"; ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -129,7 +130,11 @@ def require_set(key, why, secret=True, bad_values=()):
     return v
 
 # --- 1. authentication ---------------------------------------------------------------------------------------------------------------
-require_eq("opes.security.mode", "keycloak", "any other mode is permit-all (docs/SECURITY_REVIEW.md finding 1)")
+mode, msrc = get("opes.security.mode")
+if mode in ("keycloak", "firebase"):
+    ok(f"opes.security.mode = {mode} ({msrc})")
+else:
+    fail(f"opes.security.mode must be keycloak or firebase, effective '{'<missing>' if mode is None else mode}' from {msrc}: any other mode is permit-all (docs/SECURITY_REVIEW.md finding 1)")
 v, src = get("opes.security.header-auth-enabled")
 if v is not None and truthy(v):
     fail(f"opes.security.header-auth-enabled must not be true (from {src}): header authentication is for demo/test only")
@@ -144,6 +149,78 @@ iss = require_set("spring.security.oauth2.resourceserver.jwt.issuer-uri", "the r
 if iss and not iss.lower().startswith("https://"):
     fail("spring.security.oauth2.resourceserver.jwt.issuer-uri must be https")
 require_set("opes.security.step-up-secret", "step-up MFA signing secret (value only via secret manager)")
+# --- 1b. identity bridge and "permit-all can never be reached" (docs/IDENTITY_THREAT_MODEL.md M32, M33) -----------------------------------------
+# (i) the overlay itself must pin a verified-bearer mode as a literal: then the only way to another mode is an explicit override, which
+#     check 1 above catches here and ProductionSecurityGuard catches again at startup.
+raw_mode = prof.get("opes.security.mode")
+if raw_mode not in ("keycloak", "firebase"):
+    fail(f"config/application-{profile}.yml must pin opes.security.mode: keycloak (or firebase) as a literal (found '{raw_mode}'); a placeholder or a missing line lets permit-all in")
+else:
+    ok(f"config/application-{profile}.yml pins opes.security.mode literally")
+# (ii) the startup guard exists, is wired into the filter chain, and covers this profile.
+guard = os.path.join(root, "src/main/java/com/opeshealth/platform/infrastructure/security/ProductionSecurityGuard.java")
+chain = os.path.join(root, "src/main/java/com/opeshealth/platform/infrastructure/security/SecurityConfig.java")
+if os.path.isfile(guard) and os.path.isfile(chain):
+    g, c = open(guard, encoding="utf-8").read(), open(chain, encoding="utf-8").read()
+    m = re.search(r"STRICT_PROFILES\s*=\s*Set\.of\(([^)]*)\)", g)
+    strict = set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+    if not m or "!p.jwt()" not in g:
+        fail("ProductionSecurityGuard no longer refuses permit-all under production profiles")
+    elif "ProductionSecurityGuard.check(props, env.getActiveProfiles())" not in c:
+        fail("SecurityConfig no longer calls ProductionSecurityGuard.check(props, env.getActiveProfiles()) before building the chain")
+    elif profile.lower() not in strict:
+        fail(f"profile '{profile}' is not covered by the startup guard (covered: {', '.join(sorted(strict))}); permit-all could start under it")
+    else:
+        ok(f"startup guard refuses permit-all under profile '{profile}'")
+    legacy_branch = c.split("if (!props.jwt())", 1)[-1].split("}", 1)[0] if "if (!props.jwt())" in c else ""
+    if c.count("anyRequest().permitAll()") != 1 or "anyRequest().permitAll()" not in legacy_branch or c.count("permitAll()") != 4:
+        fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route); review before deploying")
+    else:
+        ok("SecurityConfig: anyRequest().permitAll() exists only inside the non-keycloak branch")
+else:
+    warn("Java sources not found under --root: the startup-guard check was skipped (run preflight from a source checkout)")
+# (iii) the identity bridge is completely configured for the chosen mode.
+cs, cssrc = get("opes.security.identity.claim-source")
+cs = cs or "token"
+if cs not in ("token", "membership"):
+    fail(f"opes.security.identity.claim-source must be token or membership, effective '{cs}' from {cssrc} (the application refuses to start)")
+xe, _ = get("opes.security.identity.exchange.enabled")
+exchange = xe is not None and truthy(xe)
+if mode == "firebase":
+    pid = require_set("opes.security.firebase-project-id", "the Firebase project id pins issuer and audience of accepted tokens", secret=False)
+    if pid and not re.fullmatch(r"[a-z0-9][a-z0-9-]{4,62}", pid):
+        fail("opes.security.firebase-project-id is not a valid project id")
+    ju, jsrc = get("opes.security.firebase-jwks-uri")
+    if ju and not ju.startswith("https://www.googleapis.com/"):
+        fail(f"opes.security.firebase-jwks-uri must be on https://www.googleapis.com/ (from {jsrc})")
+    sk, _ = get("opes.security.identity.clock-skew-seconds")
+    if sk and (not sk.isdigit() or int(sk) > 300):
+        fail("opes.security.identity.clock-skew-seconds must be between 0 and 300")
+    if exchange:
+        xs = require_set("opes.security.identity.exchange.signing-secret", "backend token signing secret (secret manager only)")
+        if xs and len(xs.encode("utf-8")) < 32:
+            fail("opes.security.identity.exchange.signing-secret must be at least 32 bytes")
+        ok("identity bridge: token exchange (option B), membership read on every request")
+    elif cs == "membership":
+        ok("identity bridge: Firebase ID token + membership read on every request (immediate suspension, no custom claims needed)")
+    else:
+        warn("firebase mode with claim-source token: tenant, facilities and roles come from Firebase custom claims, which nothing publishes yet (the ClaimsPublisher "
+             "adapter needs live credentials, D232) and a suspended user keeps access until the token expires (up to 1 h); "
+             "set opes.security.identity.claim-source=membership to read the membership on every request (D237)")
+    if exchange or cs == "membership":
+        warn("membership-enforced bridge: every staff member needs a row in platform.user_memberships with login roles before sign-in works (first admin by owner SQL, "
+             "runbook 6b); never proven against a real identity provider (docs/IDENTITY_THREAT_MODEL.md R8)")
+elif exchange:
+    fail("opes.security.identity.exchange.enabled needs opes.security.mode=firebase (the application refuses to start)")
+bl, blsrc = get("opes.security.identity.blocked-tenant-statuses")
+if bl and "deprovisioned" not in [x.strip() for x in bl.split(",")]:
+    fail(f"opes.security.identity.blocked-tenant-statuses must include deprovisioned (from {blsrc})")
+pt, _ = get("opes.security.identity.platform-admin-tenant-id")
+if pt:
+    ok("platform_admin is restricted to the configured platform tenant (D245)")
+elif mode == "keycloak" and cs == "token":
+    warn("opes.security.identity.platform-admin-tenant-id is not set: a Keycloak token of ANY tenant may carry the realm role platform_admin (D200); name the platform operator's tenant to restrict it (D245)")
+
 require_set("opes.platform.hmac-master-secret", "export HMAC master secret; the shipped fallback literal must never run in production",
             bad_values=("OPES-SERVER-KMS-SECRET-2026",))
 v, src = get("opes.platform.strict-firebase-auth")
@@ -207,6 +284,31 @@ if v is None or v.lower() == "always":
 v, src = get("springdoc.swagger-ui.enabled")
 if v is None or truthy(v):
     warn("springdoc swagger-ui is enabled (default): disable it in production unless the owner wants a public contract page")
+
+# --- 5. launch hardening (D310-D319) -------------------------------------------------------------------------------------------------
+require_eq("opes.security.auth-rate-limit.enabled", "true", "failed authentications must be throttled per client address and per credential (D312)")
+for key, hi in (("opes.security.auth-rate-limit.max-failures-per-ip", 1000), ("opes.security.auth-rate-limit.max-failures-per-credential", 100)):
+    v, src = get(key)
+    if v is not None and (not v.isdigit() or not 1 <= int(v) <= hi):
+        fail(f"{key} must be a number between 1 and {hi} (from {src}); the code default is used when it is unset")
+require_eq("opes.security.headers.hsts-enabled", "true", "Strict-Transport-Security must be sent in production (D313)")
+co, cosrc = get("opes.cors.allowed-origins")
+if co and re.search(r"\*", co):
+    fail(f"opes.cors.allowed-origins must list exact origins, never a wildcard (from {cosrc}); the application refuses to start (D311)")
+elif co:
+    ok("opes.cors.allowed-origins = " + co)
+else:
+    ok("opes.cors.allowed-origins empty: same-origin only (set OPES_CORS_ALLOWED_ORIGINS when the SPA is served from another origin)")
+mb, mbsrc = get("opes.http.max-body-bytes")
+if mb is not None and (not mb.isdigit() or int(mb) > 16 * 1024 * 1024):
+    fail(f"opes.http.max-body-bytes must be at most 16777216 (from {mbsrc}) (D314)")
+v, src = get("spring.jackson.factory.constraints.read.max-nesting-depth")
+if v is None or not v.isdigit() or int(v) > 100:
+    fail(f"spring.jackson.factory.constraints.read.max-nesting-depth must be set to at most 100, effective '{v}' from {src} (D314)")
+th, _ = get("opes.security.auth-rate-limit.trusted-proxy-hops")
+if th in (None, "0"):
+    warn("opes.security.auth-rate-limit.trusted-proxy-hops is 0: behind Cloud Run or an HTTPS load balancer every caller shares the proxy's address, so the per-address throttle "
+         "would lock everyone together; set OPES_TRUSTED_PROXY_HOPS to the number of proxies that append to X-Forwarded-For (normally 1)")
 
 print("OPES preflight (profile '%s', env-file %s)" % (profile, env_file or "none"))
 for m in oks:   print("  ok    ", m)
