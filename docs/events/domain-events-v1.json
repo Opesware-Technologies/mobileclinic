@@ -279,16 +279,6 @@
     ],
     "workforce": [
       {
-        "eventType": "workforce.staff-shift.created",
-        "aggregateType": "staff-shift",
-        "schemaVersion": 1
-      },
-      {
-        "eventType": "workforce.staff-shift.updated",
-        "aggregateType": "staff-shift",
-        "schemaVersion": 1
-      },
-      {
         "eventType": "workforce.employee.onboarded",
         "aggregateType": "staff_employee",
         "schemaVersion": 1
@@ -321,6 +311,26 @@
       {
         "eventType": "workforce.payslip.dipe_declared",
         "aggregateType": "payslip",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.shift.scheduled",
+        "aggregateType": "staff_shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.shift.started",
+        "aggregateType": "staff_shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.shift.completed",
+        "aggregateType": "staff_shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.shift.absent",
+        "aggregateType": "staff_shift",
         "schemaVersion": 1
       }
     ],
