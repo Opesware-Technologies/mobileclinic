@@ -57,6 +57,7 @@ class OutpatientSyncTest {
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE os_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_s' || g, 'S' || g FROM generate_series(1, 8) g");
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) SELECT 'ten_s' || g, 'api.outpatient_clinical', true FROM generate_series(1, 7) g");   // D251; ten_s8 OFF
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("os_login", "postgres"), "os_login", "x");
         app = new JdbcTemplate(ds);
@@ -68,7 +69,7 @@ class OutpatientSyncTest {
         var idem = new JdbcIdempotencyKeys(app);
         var joined = new CallerTransaction();
         var handlers = OutpatientSyncHandlers.of(new TriageService(joined, repo, dir, events, idem, CLOCK), new EncounterService(joined, repo, dir, events, idem, CLOCK), new FollowUpService(joined, repo, dir, events, CLOCK),
-                JsonMapper.builder().build());
+                JsonMapper.builder().build(), new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, app));
         sync = new SyncService(tx, app, SyncService.DEFAULT_REVIEW_ENTITIES, 100, handlers);
     }
 
@@ -156,5 +157,21 @@ class OutpatientSyncTest {
         var other = ctx("ten_s5", "clinician");
         assertThat(count(other, "select count(*) from outpatient_clinical.preconsult")).isZero();
         assertThat(sync.push(other, List.of(ch("op-t2", "preconsult", "dev-pre-t2", 0, "UPSERT", triageJson(p.id())))).get(0).status()).isEqualTo(Status.REJECTED);   // other tenant's patient is invisible
+    }
+
+    // D251: with api.outpatient_clinical OFF every outpatient sync change is rejected and nothing is written (intentional behaviour change)
+    @Test
+    void flagOffRejectsPreconsultEncounterAndFollowUp() {
+        var c = ctx("ten_s8", "clinician");
+        List<Result> rs = sync.push(c, List.of(
+                ch("op-off1", "preconsult", "dev-off-1", 0, "UPSERT", "{}"),
+                ch("op-off2", "encounter", "dev-off-2", 0, "UPSERT", "{}"),
+                ch("op-off3", "follow_up", "dev-off-3", 0, "UPSERT", "{}"),
+                ch("op-off4", "encounter", "dev-off-4", 0, "DELETE", "{}")));
+        assertThat(rs).allSatisfy(r -> {
+            assertThat(r.status()).isEqualTo(Status.REJECTED);
+            assertThat(r.detail()).contains("not enabled");
+        });
+        assertThat(tx.execute(c, () -> app.queryForObject("select count(*) from platform.sync_records", Integer.class))).isZero();
     }
 }

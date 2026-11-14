@@ -72,18 +72,18 @@ public class OutpatientConfig {
 
     /** Sync handlers run inside the sync batch's transaction: same services, but joined to the caller's transaction (see CallerTransaction). One bean per entity (SyncService collects EntitySyncHandler beans). */
     private java.util.List<com.opeshealth.platform.application.EntitySyncHandler> syncSet(OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
-                                                                                                tools.jackson.databind.json.JsonMapper mapper) {
+                                                                                                tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
         return com.opeshealth.outpatient_clinical.infrastructure.sync.OutpatientSyncHandlers.of(new TriageService(joined, repo, dir, events, idem, clock).withAudit(auditRecorder), new EncounterService(joined, repo, dir, events, idem, clock).withAudit(auditRecorder),
-                new FollowUpService(joined, repo, dir, events, clock), mapper);
+                new FollowUpService(joined, repo, dir, events, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
     }
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler preconsultSyncHandler(OutpatientRepository repo, @org.springframework.beans.factory.annotation.Qualifier("outpatientPatientDirectory") PatientDirectory dir,
-            OutpatientEvents events, IdempotencyKeys idem, Clock clock, tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, mapper).get(0); }
+            OutpatientEvents events, IdempotencyKeys idem, Clock clock, tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) { return syncSet(repo, dir, events, idem, clock, mapper, jdbc).get(0); }
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler encounterSyncHandler(OutpatientRepository repo, @org.springframework.beans.factory.annotation.Qualifier("outpatientPatientDirectory") PatientDirectory dir,
-            OutpatientEvents events, IdempotencyKeys idem, Clock clock, tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, mapper).get(1); }
+            OutpatientEvents events, IdempotencyKeys idem, Clock clock, tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) { return syncSet(repo, dir, events, idem, clock, mapper, jdbc).get(1); }
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler followUpSyncHandler(OutpatientRepository repo, @org.springframework.beans.factory.annotation.Qualifier("outpatientPatientDirectory") PatientDirectory dir,
-            OutpatientEvents events, IdempotencyKeys idem, Clock clock, tools.jackson.databind.json.JsonMapper mapper) { return syncSet(repo, dir, events, idem, clock, mapper).get(2); }
+            OutpatientEvents events, IdempotencyKeys idem, Clock clock, tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) { return syncSet(repo, dir, events, idem, clock, mapper, jdbc).get(2); }
 }
