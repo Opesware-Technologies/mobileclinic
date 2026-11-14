@@ -84,6 +84,11 @@
         "eventType": "outpatient_clinical.follow_up.status_changed",
         "aggregateType": "follow_up",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.migration.completed",
+        "aggregateType": "migration_run",
+        "schemaVersion": 1
       }
     ],
     "orders_medication": [
@@ -130,6 +135,11 @@
       {
         "eventType": "orders_medication.stock.shortfall_resolved",
         "aggregateType": "stock_shortfall",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "orders_medication.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],
@@ -242,6 +252,11 @@
       {
         "eventType": "revenue_cycle.shift.closed",
         "aggregateType": "cashier_shift",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.migration.completed",
+        "aggregateType": "migration_run",
         "schemaVersion": 1
       }
     ],

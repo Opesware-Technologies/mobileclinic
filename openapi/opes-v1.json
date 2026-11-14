@@ -8093,6 +8093,123 @@
         "summary": "cancelResourceBooking"
       }
     },
+    "/api/v1/outpatient-clinical/migrations": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "runOutpatientMigration",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutpatientMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runOutpatientMigration"
+      }
+    },
+    "/api/v1/orders-medication/migrations": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "runStockMigration",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runStockMigration"
+      }
+    },
+    "/api/v1/revenue-cycle/migrations": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "runBillingMigration",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runBillingMigration"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -15461,6 +15578,232 @@
           "reason": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      },
+      "ReconciliationEntityReport": {
+        "type": "object",
+        "required": [
+          "entity",
+          "source",
+          "imported",
+          "skippedExisting",
+          "rejected",
+          "sourceChecksum",
+          "targetChecksum",
+          "checksumMatch"
+        ],
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "source": {
+            "type": "integer"
+          },
+          "imported": {
+            "type": "integer"
+          },
+          "skippedExisting": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer",
+            "description": "source = imported + skippedExisting + rejected: nothing is silently dropped"
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "First 200, each with the reason"
+          },
+          "sourceChecksum": {
+            "type": "string",
+            "description": "Order-independent SHA-256 over the canonical source records"
+          },
+          "targetChecksum": {
+            "type": "string",
+            "description": "Same checksum recomputed from the database (a dry run reconciles the parsed records with themselves)"
+          },
+          "checksumMatch": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReconciliationReport": {
+        "type": "object",
+        "required": [
+          "runId",
+          "module",
+          "dryRun",
+          "facilityId",
+          "entities",
+          "reconciled"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationEntityReport"
+            }
+          },
+          "reconciled": {
+            "type": "boolean",
+            "description": "True when every entity's counts add up and source and target checksums match"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Cross-record findings that are not a per-record rejection, e.g. an invoice whose payments do not add up to the legacy balance; nothing is adjusted"
+          }
+        }
+      },
+      "OutpatientMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state (exportJson()); only preconsults, vitals, encounters and followups are read, other keys are ignored",
+            "additionalProperties": true,
+            "properties": {
+              "preconsults": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "vitals": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "encounters": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "followups": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "StockMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only inventory is read",
+            "additionalProperties": true,
+            "properties": {
+              "inventory": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "BillingMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only invoices and payments are read. Money must be whole XAF",
+            "additionalProperties": true,
+            "properties": {
+              "invoices": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
           }
         }
       },

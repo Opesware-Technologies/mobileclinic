@@ -24,6 +24,15 @@ public class OrdersMedicationConfig {
     @Bean @ConditionalOnMissingBean Clock ordersClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys ordersIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean @ConditionalOnMissingBean(OutboxReader.class) OutboxReader outboxReader(TenantScopedTransactions tx, JdbcTemplate jdbc) { return new JdbcOutboxReader(tx, jdbc); }
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns migrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.orders_medication.application.StockMigrationService stockMigrationService(TenantScopedTransactions tx, StockRepository repo, StockEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.orders_medication.application.StockMigrationService(tx, repo, events, runs, clock);
+    }
+
     @Bean StockRepository stockRepository(JdbcTemplate jdbc) { return new JdbcStockRepository(jdbc); }
     @Bean StockEvents stockEvents(JdbcTemplate jdbc) { return new OutboxStockEvents(jdbc); }
     @Bean DispenseFeed dispenseFeed(OutboxReader outbox, JsonMapper mapper) { return new OutboxDispenseFeed(outbox, mapper); }
