@@ -110,3 +110,4 @@
 | 7F-2 | Tenant flags panel in SaasPlatformAdmin (D273-D274) | frontend | TenantFlagsPanel.test.tsx (3) |
 
 | platform | V1088 user_memberships + events (identity bridge T12, D232) | RLS; unique subject across tenants; append-only history; default claims publisher is a no-op |
+| 7F-3 | Firebase ID-token seam for the typed client (D264-D266) | frontend | idTokenProvider.test.ts (3) |
