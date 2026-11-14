@@ -29,6 +29,20 @@ import {
 } from 'lucide-react';
 import { Language, Patient, PreconsultRecord } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useTriageQueueSource } from '../api/outpatientDataSource';
+import { toProblemInfo } from '../api/apiCommon';
+import type { VitalSigns } from '../types/index.ts';
+
+/** Only values the user typed and that parse as finite numbers (nothing defaulted), D226. */
+function enteredVitals(v: Record<string, string>, ints: string[]): VitalSigns {
+  const out: Record<string, number> = {};
+  for (const [k, raw] of Object.entries(v)) {
+    if (!raw.trim()) continue;
+    const n = ints.includes(k) ? parseInt(raw, 10) : parseFloat(raw);
+    if (Number.isFinite(n)) out[k] = n;
+  }
+  return out as VitalSigns;
+}
 
 interface MobileAppSimulatorProps {
   language: Language;
@@ -60,7 +74,14 @@ export const MobileAppSimulator: React.FC<MobileAppSimulatorProps> = ({
 
   const patients = useMemo(() => offlineDb.getPatients(), []);
   const pendingSyncCount = offlineDb.getPendingSyncCount();
-  const queueRecords = offlineDb.getPreconsultQueue();
+  // D226: api.outpatient_clinical ON => triage goes to the server; the queue count comes from the server queue.
+  const triage = useTriageQueueSource();
+  const queueRecords = triage.queue ?? offlineDb.getPreconsultQueue();
+  const [apiDurationValue, setApiDurationValue] = useState('');
+  const [apiDurationUnit, setApiDurationUnit] = useState<'hours' | 'days' | 'weeks' | 'months'>('days');
+  const [apiPainScore, setApiPainScore] = useState('');
+  const [apiPriorMeds, setApiPriorMeds] = useState(false);
+  const [triageError, setTriageError] = useState<string | null>(null);
 
   const activePatient = useMemo(
     () => patients.find((p) => p.id === selectedPatientId) || patients[0],
@@ -81,6 +102,28 @@ export const MobileAppSimulator: React.FC<MobileAppSimulatorProps> = ({
   const handleQuickTriageSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePatient) return;
+
+    if (triage.mode === 'api') {
+      // No invented values: duration, pain score and prior-medication answer must be entered; vitals only as typed.
+      const durationValue = parseInt(apiDurationValue, 10);
+      const painScore = parseInt(apiPainScore, 10);
+      if (!Number.isInteger(durationValue) || durationValue < 0 || !Number.isInteger(painScore) || painScore < 0 || painScore > 10) {
+        setTriageError('Enter the symptom duration and a pain score from 0 to 10.');
+        return;
+      }
+      setTriageError(null);
+      triage.recordTriage({
+        patientId: activePatient.id, reasonForVisit: chiefComplaint, symptoms: [chiefComplaint], durationValue, durationUnit: apiDurationUnit,
+        tookPriorMedication: apiPriorMeds, painScore,
+        vitals: enteredVitals({ systolicBp: quickBpSys, diastolicBp: quickBpDia, heartRate: quickHr, temperatureC: quickTemp, spO2Percent: quickSpo2 },
+          ['systolicBp', 'diastolicBp', 'heartRate', 'spO2Percent']),
+      }).then(() => {
+        setTriageSaved(true);
+        setTimeout(() => { setTriageSaved(false); setMobileTab('home'); }, 2000);
+        if (onDataMutated) onDataMutated();
+      }, (err) => setTriageError(`Triage was not saved: ${toProblemInfo(err).message}`));
+      return;
+    }
 
     offlineDb.createPreconsult(
       {
@@ -430,6 +473,18 @@ export const MobileAppSimulator: React.FC<MobileAppSimulatorProps> = ({
                   </div>
                 </div>
 
+                {triage.mode === 'api' && (
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <input aria-label="Symptom duration" inputMode="numeric" value={apiDurationValue} onChange={(e) => setApiDurationValue(e.target.value)} placeholder="Duration" className="px-2 py-1.5 rounded border" />
+                    <select aria-label="Duration unit" value={apiDurationUnit} onChange={(e) => setApiDurationUnit(e.target.value as typeof apiDurationUnit)} className="px-2 py-1.5 rounded border">
+                      <option value="hours">hours</option><option value="days">days</option><option value="weeks">weeks</option><option value="months">months</option>
+                    </select>
+                    <input aria-label="Pain score (0-10)" inputMode="numeric" value={apiPainScore} onChange={(e) => setApiPainScore(e.target.value)} placeholder="Pain 0-10" className="px-2 py-1.5 rounded border" />
+                    <label className="flex items-center gap-1"><input type="checkbox" checked={apiPriorMeds} onChange={(e) => setApiPriorMeds(e.target.checked)} />Took medication</label>
+                  </div>
+                )}
+                {triageError && <div role="alert" className="p-2 rounded bg-rose-50 border border-rose-200 text-[11px] text-rose-900">{triageError}</div>}
+                {triage.loadError && <div role="status" className="p-2 rounded bg-amber-50 border border-amber-200 text-[11px]">Server queue unavailable ({triage.loadError}); queue count shows the offline copy.</div>}
                 <button
                   type="submit"
                   className="w-full py-3 bg-teal-800 hover:bg-teal-900 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"

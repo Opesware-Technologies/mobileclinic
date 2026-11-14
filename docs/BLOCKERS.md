@@ -24,6 +24,7 @@ patient_access `PatientService.summary` opens its own transaction; an exception 
 - E2E-4: the OpenAPI document declares 4 research `export-jobs` operations (D49 placeholder) that no controller implements: callers get 404 for every tenant.
 - (7B, D192) `GET /api/v1/platform/api-flags` (ApiFlagsController.MODULES) does not report `platform_admin`, `keys`, `webhooks`; the frontend switches for the control plane, API keys and webhooks therefore always resolve OFF. Needs a backend change (add the three keys). Coordinator informed.
 - (7B) `/api/v1/research-ctms/deid-exports` is not in openapi/opes-v1.json on main: the de-identified export screen (7B item 4) cannot be switched until the endpoint lands.
+- (7C) Sync review queue: the API exposes only `/api/v1/sync/push` and `/api/v1/sync/pull`; there are no review-queue endpoints, so SyncHealthMonitor/SyncQueueDashboard were not switched.
 
 - (6J, D213) Legacy offline-state collections (`src/db/offlineSqlEngine.ts` state) with NO typed Java home, so no importer can be built yet. Each needs an owner-owned module or decision first:
   - `pharmacyRecords` (IngestedPharmacyRecord: raw identified dispensation feed incl. patient demographics for research ingestion). There's no target table, and it is PHI egress territory; needs the research ingestion design and de-identification policy.
@@ -32,4 +33,4 @@ patient_access `PatientService.summary` opens its own transaction; an exception 
   - `gatewayConfigs`, `gatewayLogs`: payment-gateway configuration holds secrets; blocked on the gateway adapters (P1, provider contracts).
   - `fhirDeadLetters`, `zeroPhiClientIsolation`, `studyProtocolSalts`: there's no Java home; salts are secrets and must never be imported from a client export.
   - `syncAuditLogs`, `changelog`: the legacy browser sync queue/log, superseded by `platform.sync_*` (D28); intentionally not imported.
-  - `licensingAgreements`, `scrubbingLogs`, `deidentificationPipelines`: these DO have typed homes (research_ctms, V13100), but they're left to the research workstream to avoid overlap; there's no importer yet.
+  - `licensingAgreements`, `scrubbingLogs`, `deidentificationPipelines`: these DO have typed homes (research_ctms, V13100), importers assigned to Pass 6J (D214-D216) and in progress in a follow-up PR.
