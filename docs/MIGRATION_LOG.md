@@ -104,3 +104,4 @@
 | 7E-2 | Global signed-out / 403 banner via authState (D262) | frontend | ApiAuthBanner.test.tsx (3) |
 | 7D-7 | SaasProgressAuditor: not switched, defects recorded (D229) | docs | - |
 | 7E-1 | Go-live dashboard: tenant flags + generated launch blockers (D260-D261) | frontend | GoLiveDashboard.test.tsx (3), launchBlockersFreshness.test.ts (2) |
+| 7E-3 | Accessibility + French pass on the new admin screens (D263) | frontend | AdminScreensA11yFr.test.tsx (4) |

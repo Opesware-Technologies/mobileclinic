@@ -6,13 +6,15 @@
  * There is NO merge execution: an approval is a recorded decision only, and the screen says so.
  */
 import React, { useState } from 'react';
+import { adminT, type AdminLanguage } from '../i18n/adminScreens';
 import { Users } from 'lucide-react';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { createPatientDuplicatesApi, type DuplicateCandidate } from '../api/patientDuplicatesApi';
 
 export const MERGE_NOT_EXECUTED = 'Approving records the decision only. Merging patient records is not implemented: no data is merged or moved.';
 
-export const PatientDuplicatesPanel: React.FC = () => {
+export const PatientDuplicatesPanel: React.FC<{ language?: AdminLanguage | string }> = ({ language = 'en' }) => {
+  const t = adminT(language);
   const api = useModuleApi('patient_access', createPatientDuplicatesApi);
   const candidates = useApiRead(api, async (a) => (await a.listCandidates({ limit: 200 })).items);
   const requests = useApiRead(api, async (a) => (await a.listMergeRequests({ limit: 200 })).items);
@@ -45,32 +47,32 @@ export const PatientDuplicatesPanel: React.FC = () => {
   };
 
   return (
-    <section data-testid="duplicates-panel" className="mb-4 p-4 rounded-xl border bg-white dark:bg-slate-900 space-y-3 text-xs">
-      <h2 className="text-sm font-bold flex items-center gap-2"><Users className="w-4 h-4 text-teal-700" />Possible duplicate patients</h2>
+    <section lang={language} aria-label={t('Possible duplicate patients')} data-testid="duplicates-panel" className="mb-4 p-4 rounded-xl border bg-white dark:bg-slate-900 space-y-3 text-xs">
+      <h2 className="text-sm font-bold flex items-center gap-2"><Users className="w-4 h-4 text-teal-700" aria-hidden="true" />{t('Possible duplicate patients')}</h2>
       <p className="text-slate-500">{MERGE_NOT_EXECUTED}</p>
-      {(candidates.loadError || requests.loadError) && <div role="status" className="p-2 rounded bg-amber-50 border border-amber-200">Duplicates could not be loaded: {candidates.loadError || requests.loadError}</div>}
-      {error && <div role="alert" className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-900">{error}</div>}
-      {info && <div role="status" className="p-2 rounded bg-emerald-50 border border-emerald-200">{info}</div>}
-      {(candidates.items ?? []).length === 0 && !candidates.loadError && <p>No exact-match duplicates found.</p>}
+      {(candidates.loadError || requests.loadError) && <div role="status" aria-live="polite" className="p-2 rounded bg-amber-50 border border-amber-200">Duplicates could not be loaded: {candidates.loadError || requests.loadError}</div>}
+      {error && <div role="alert" aria-live="assertive" className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-900">{error}</div>}
+      {info && <div role="status" aria-live="polite" className="p-2 rounded bg-emerald-50 border border-emerald-200">{info}</div>}
+      {(candidates.items ?? []).length === 0 && !candidates.loadError && <p>{t('No exact-match duplicates found.')}</p>}
       <ul className="divide-y">
         {(candidates.items ?? []).map((c) => (
           <li key={pairKey(c)} className="py-2 flex flex-wrap items-center gap-2">
             <span><strong>{c.a.fullName}</strong> ({c.a.clinicNumber}) ↔ <strong>{c.b.fullName}</strong> ({c.b.clinicNumber}) · same {c.matchedFields.join(' + ')}</span>
-            <input aria-label={`Reason ${c.a.clinicNumber} ${c.b.clinicNumber}`} value={reasons[pairKey(c)] ?? ''} onChange={(e) => setReasons({ ...reasons, [pairKey(c)]: e.target.value })} placeholder="Reason" className="border rounded px-2 py-1" />
-            <button type="button" className="px-2 py-1 border rounded" onClick={() => request(c)}>Request merge review</button>
+            <input aria-label={`Reason ${c.a.clinicNumber} ${c.b.clinicNumber}`} value={reasons[pairKey(c)] ?? ''} onChange={(e) => setReasons({ ...reasons, [pairKey(c)]: e.target.value })} placeholder={t('Reason')} className="border rounded px-2 py-1" />
+            <button type="button" className="px-2 py-1 border rounded" onClick={() => request(c)}>{t('Request merge review')}</button>
           </li>
         ))}
       </ul>
-      <h3 className="font-bold">Merge requests</h3>
+      <h3 className="font-bold">{t('Merge requests')}</h3>
       <ul className="divide-y">
         {(requests.items ?? []).map((r) => (
           <li key={r.id} className="py-2 flex flex-wrap items-center gap-2">
             <span>{r.a.fullName} ↔ {r.b.fullName} · {r.status} · by {r.requestedBy}{r.decisionNote ? ` · note: ${r.decisionNote}` : ''}</span>
             {r.status === 'pending_review' && (
               <>
-                <input aria-label={`Decision note ${r.id}`} value={notes[r.id] ?? ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} placeholder="Decision note" className="border rounded px-2 py-1" />
-                <button type="button" className="px-2 py-1 border rounded" onClick={() => decide(r.id, 'approved')}>Approve (record only)</button>
-                <button type="button" className="px-2 py-1 border rounded" onClick={() => decide(r.id, 'rejected')}>Reject</button>
+                <input aria-label={`Decision note ${r.id}`} value={notes[r.id] ?? ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} placeholder={t('Decision note')} className="border rounded px-2 py-1" />
+                <button type="button" className="px-2 py-1 border rounded" onClick={() => decide(r.id, 'approved')}>{t('Approve (record only)')}</button>
+                <button type="button" className="px-2 py-1 border rounded" onClick={() => decide(r.id, 'rejected')}>{t('Reject')}</button>
               </>
             )}
           </li>

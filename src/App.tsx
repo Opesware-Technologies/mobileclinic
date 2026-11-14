@@ -443,10 +443,10 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} />}
+            {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'go-live' && <GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'deid-exports' && <DeidExportAdmin key={`deid-exports-${dataVersion}`} />}
-            {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} />}
+            {currentTab === 'deid-exports' && <DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
 
             {currentTab === 'platform-admin' && (
               <SaasPlatformAdmin
