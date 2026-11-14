@@ -24,6 +24,9 @@ import {
 } from 'lucide-react';
 import { Language } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { createSpecialtiesApi } from '../api/specialtiesApi';
+import { collectAll } from '../api/apiCommon';
 
 interface SpecializedClinicsProps {
   language: Language;
@@ -135,11 +138,27 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
   // Enrollment modal state
   const [isEnrollOpen, setIsEnrollOpen] = useState(false);
   const patients = useMemo(() => offlineDb.getPatients(), [refreshTick]);
-  const pregnancies = useMemo(
-    () => offlineDb.getPregnancyRecords(),
-    [refreshTick]
-  );
-  const hivRecords = useMemo(() => offlineDb.getHivRecords(), [refreshTick]);
+  // api.specialties ON => typed client (reads: error banner + offline copy; writes: errors shown, never offline fallback).
+  const api = useModuleApi('specialties', createSpecialtiesApi);
+  const pregRead = useApiRead(api, async (a) =>
+    (await collectAll((cursor) => a.listPregnancyRecords({ cursor, limit: 200 }))).map((r) => ({
+      id: r.id, patientId: r.patientId, expectedDeliveryDate: r.expectedDeliveryDate,
+      gravidity: r.gravidity, parity: r.parity, status: r.status, riskFactors: r.riskFactors ?? [],
+    })));
+  // HIV programme data is sensitive: only fetched while the HIV tab is open (the server restricts by role and audits), values are never logged,
+  // and on a failed read NO offline HIV copy is shown in API mode.
+  const hivRead = useApiRead(api && activeProgram === 'hiv' ? api : null, async (a) =>
+    (await collectAll((cursor) => a.listHivProgramRecords({ cursor, limit: 200 }))).map((r) => ({
+      id: r.id, patientId: r.patientId, enrollmentDate: r.enrollmentDate, artStartDate: r.artStartDate ?? undefined,
+      regimen: r.regimen, latestViralLoad: r.latestViralLoad ?? undefined, latestCD4: r.latestCd4 ?? undefined, status: r.status,
+    })));
+  const idemWrite = useIdempotentWrite();
+  const [writeError, setWriteError] = useState<string | null>(null);
+  const offlinePregnancies = useMemo(() => (api ? [] : offlineDb.getPregnancyRecords()), [refreshTick, api]);
+  const offlineHiv = useMemo(() => (api ? [] : offlineDb.getHivRecords()), [refreshTick, api]);
+  const pregnancies: any[] = api ? (pregRead.items ?? offlineDb.getPregnancyRecords()) : offlinePregnancies;
+  const hivRecords: any[] = api ? (hivRead.items ?? []) : offlineHiv;
+  const readError = pregRead.loadError ?? hivRead.loadError;
 
   const [enrollPatientId, setEnrollPatientId] = useState(patients[0]?.id || 'p-101');
   // ANC fields
@@ -200,10 +219,41 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
     filterHighRiskOnly,
   ]);
 
-  const handleEnrollSubmit = (e: React.FormEvent) => {
+  const handleEnrollSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const pat = patients.find((p) => p.id === enrollPatientId);
     if (!pat) return;
+
+    if (api && activeProgram !== 'tb') {
+      try {
+        setWriteError(null);
+        const today = new Date().toISOString().split('T')[0];
+        if (activeProgram === 'anc') {
+          const input = {
+            patientId: pat.id, expectedDeliveryDate: ancEdd, gravidity: Number(ancGravidity) || 1,
+            parity: Number(ancParity) || 0, status: 'active' as const,
+            riskFactors: ancRiskFactor.trim() ? [ancRiskFactor.trim()] : [],
+          };
+          await idemWrite(input, (key) => api.createPregnancyRecord(input, key));
+          pregRead.reload();
+        } else {
+          const input = {
+            patientId: pat.id, enrollmentDate: today, artStartDate: today, regimen: hivRegimen,
+            latestViralLoad: Number(hivViralLoad) || 20, latestCd4: Number(hivCd4) || 500, status: 'active' as const,
+          };
+          await idemWrite(input, (key) => api.createHivProgramRecord(input, key));
+          hivRead.reload();
+        }
+      } catch (err) {
+        setWriteError(problemMessage(err)); // visible, modal stays open for a same-key retry
+        return;
+      }
+      setIsEnrollOpen(false);
+      onDataMutated?.();
+      setBannerMessage(`Enrolled ${pat.fullName} into ${activeProgram.toUpperCase()} National Registry.`);
+      setTimeout(() => setBannerMessage(null), 4000);
+      return;
+    }
 
     if (activeProgram === 'anc') {
       offlineDb.enrollPregnancy({
@@ -274,6 +324,12 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
           <span>Enroll Patient in {activeProgram.toUpperCase()}</span>
         </button>
       </div>
+
+      {readError && (
+        <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+          Could not load programme records from the server: {readError}
+        </div>
+      )}
 
       {bannerMessage && (
         <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-200">
@@ -621,6 +677,9 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
               </button>
             </div>
 
+            {writeError && (
+              <div role="alert" className="mx-6 mt-4 p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>
+            )}
             <form onSubmit={handleEnrollSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
