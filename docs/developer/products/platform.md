@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 42 operations.
+Product slug: `platform`. 45 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -20,6 +20,9 @@ Product slug: `platform`. 42 operations.
 | GET | `/api/v1/platform/control-plane/tenants` | listCpTenants |
 | POST | `/api/v1/platform/control-plane/tenants` | provisionCpTenant |
 | GET | `/api/v1/platform/control-plane/tenants/{id}` | getCpTenant |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/api-flags` | getCpTenantFlags |
+| PUT | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | setCpTenantFlag |
+| DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
@@ -387,6 +390,74 @@ platform_admin only (placeholder role); MFA step-up needed to impersonate.
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | CpTenant |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/api-flags`
+
+Operation: `getCpTenantFlags`  
+Tag: platform
+
+platform_admin only. Reads the api.<module> switches of ONE tenant (fixed module list).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Flags | CpTenantFlags |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
+
+Operation: `setCpTenantFlag`  
+Tag: platform
+
+platform_admin only. Sets api.<module> on or off for the tenant. Only the fixed module list. Audited in the platform chain (CONFIG_UPDATED: actor, tenant, flag, old and new value) in the same transaction.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CpFlagRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `enabled` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Set | CpFlagResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
+
+Operation: `clearCpTenantFlag`  
+Tag: platform
+
+platform_admin only. Clears the flag (row removed, back to default OFF). Audited like a set.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks) |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Cleared | CpFlagResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |

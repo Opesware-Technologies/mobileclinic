@@ -75,6 +75,6 @@ mapper and the table stay. Option B is worth choosing only if the owner wants a 
 1. A, B or C for the trial; and the target.
 2. The Firebase project id per environment (configuration, not a secret) and confirmation that staff MFA is enforced in Firebase.
 3. Whether a suspended tenant is blocked (R11) and the grantable login roles (placeholder `admin`, `clinician`; blocker I3).
-4. Issuance of `platform_admin` (I6): the platform tenant id, or keep owner SQL.
+4. Issuance of `platform_admin` (I6, D200/D240): name the platform operator's tenant (`opes.security.identity.platform-admin-tenant-id`) so that no other tenant's identity can carry the role; required before the role works in options A/B.
 5. Offline rules O-1..O-4 in `OFFLINE_AUTH_PROTOCOL.md`.
 6. Exit criterion of I1: a staging proof with a synthetic account (never done here: no live system was touched).

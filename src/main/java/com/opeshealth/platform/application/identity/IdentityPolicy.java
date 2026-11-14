@@ -8,14 +8,15 @@ import java.util.Set;
  * Configurable placeholders of the bridge (owner decisions, docs/IDENTITY_BRIDGE_DECISION.md).
  *
  * @param blockedTenantStatuses control-plane statuses whose users are refused (default: deprovisioned only)
- * @param platformAdminTenantId the only tenant whose identities may carry platform_admin; null = nobody (blocker I6)
+ * @param platformAdminTenantId the platform operator's tenant; restricts platform_admin to it (membership: null = nobody; signed claims: null = unrestricted, D200)
  * @param grantableRoles        login roles a tenant admin may hand out through the membership endpoints
  */
 public record IdentityPolicy(Set<String> blockedTenantStatuses, String platformAdminTenantId, Set<String> grantableRoles) {
     public static final String PLATFORM_ADMIN = "platform_admin";
     public static final Set<String> DEFAULT_BLOCKED = Set.of("deprovisioned");
     public static final Set<String> DEFAULT_GRANTABLE = Set.of("admin", "clinician");
-    private static final Set<String> STAFF = Set.of("saas_admin", "research_officer", "admin", "clinician", PLATFORM_ADMIN);
+    /** Same staff set as KeycloakJwtConverter: platform_admin carries no MFA flag until its MFA policy is decided (D200, I6). */
+    private static final Set<String> STAFF = Set.of("saas_admin", "research_officer", "admin", "clinician");
 
     public IdentityPolicy {
         blockedTenantStatuses = blockedTenantStatuses == null || blockedTenantStatuses.isEmpty() ? DEFAULT_BLOCKED : Set.copyOf(blockedTenantStatuses);
@@ -29,10 +30,26 @@ public record IdentityPolicy(Set<String> blockedTenantStatuses, String platformA
 
     public static IdentityPolicy defaults() { return new IdentityPolicy(null, null, null); }
 
-    /** Known login roles only; platform_admin survives only inside the configured platform tenant. Unknown roles are dropped. */
-    public Set<String> effectiveRoles(String tenantId, Iterable<String> claimed) {
+    /**
+     * Roles read from SIGNED claims (Keycloak). Same set as KeycloakJwtConverter.KNOWN_ROLES (D200: platform_admin is a realm role); unknown
+     * roles are dropped. Optional hardening: when a platform tenant is configured, platform_admin survives only inside that tenant.
+     */
+    public Set<String> signedRoles(String tenantId, Iterable<String> claimed) {
         Set<String> out = new LinkedHashSet<>();
         for (String r : claimed) {
+            if (RoleCatalogueDefaults.JWT_ROLES.contains(r)) out.add(r);
+            else if (PLATFORM_ADMIN.equals(r) && (platformAdminTenantId == null || platformAdminTenantId.equals(tenantId))) out.add(r);
+        }
+        return out;
+    }
+
+    /**
+     * Roles read from the MEMBERSHIP table. Stricter: clinic users live in the same table, so platform_admin is honoured only when the owner
+     * has named the platform tenant AND the membership belongs to it; unset = nobody.
+     */
+    public Set<String> membershipRoles(String tenantId, Iterable<String> stored) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String r : stored) {
             if (RoleCatalogueDefaults.JWT_ROLES.contains(r)) out.add(r);
             else if (PLATFORM_ADMIN.equals(r) && platformAdminTenantId != null && platformAdminTenantId.equals(tenantId)) out.add(r);
         }

@@ -455,24 +455,25 @@ class IdentityTokenVerifierTest {
     }
 
     @Test
-    void platformAdminOnlyFromThePlatformTenant() {
+    void platformAdminCanBeRestrictedToThePlatformTenant() {
         Jwt tenantRealm = keycloakJwt(Map.of("tenant_id", "ten_clinic", "realm_access", Map.of("roles", List.of("admin", "platform_admin")), "amr", List.of("otp")));
         Jwt platformRealm = keycloakJwt(Map.of("tenant_id", "ten_platform", "realm_access", Map.of("roles", List.of("platform_admin")), "amr", List.of("otp")));
-        // default: never (I6 stays closed until the owner names the platform tenant)
-        assertThat(KeycloakJwtConverter.toContext(tenantRealm).roles()).containsExactly("admin");
-        assertThat(KeycloakJwtConverter.toContext(platformRealm).roles()).isEmpty();
-        assertThat(KeycloakJwtConverter.roles(platformRealm)).as("KNOWN_ROLES is unchanged").isEmpty();
-        for (String unset : new String[] {null, "", " "}) assertThat(KeycloakJwtConverter.toContext(platformRealm, unset).roles()).isEmpty();
-        // configured: only the platform tenant's tokens keep it; a clinic realm that invents the role gains nothing
-        TenantContext p = KeycloakJwtConverter.toContext(platformRealm, "ten_platform");
-        assertThat(p.roles()).containsExactly("platform_admin");
-        assertThat(p.mfaVerified()).isTrue();
-        assertThat(KeycloakJwtConverter.toContext(tenantRealm, "ten_platform").roles()).containsExactly("admin");
-        // same rule through the pluggable mapper
+        // default (D200, unchanged): the converter keeps the realm role wherever it comes from, without an MFA flag
+        assertThat(KeycloakJwtConverter.toContext(tenantRealm).roles()).containsExactlyInAnyOrder("admin", "platform_admin");
+        assertThat(KeycloakJwtConverter.toContext(platformRealm).mfaVerified()).isFalse();
+        BrokeredJwtMapper unrestricted = new BrokeredJwtMapper(new SignedClaimMapper(IdentityPolicy.defaults()));
+        assertThat(unrestricted.toContext(tenantRealm)).isEqualTo(KeycloakJwtConverter.toContext(tenantRealm));
+        assertThat(unrestricted.toContext(platformRealm)).isEqualTo(KeycloakJwtConverter.toContext(platformRealm));
+        // hardening (owner names the platform tenant): a clinic realm that hands out the role gains nothing
         IdentityPolicy policy = new IdentityPolicy(null, "ten_platform", null);
-        BrokeredJwtMapper mapper = new BrokeredJwtMapper(new SignedClaimMapper(policy));
-        assertThat(mapper.toContext(platformRealm)).isEqualTo(p);
-        assertThat(mapper.toContext(tenantRealm).roles()).containsExactly("admin");
-        assertThat(policy.effectiveRoles("ten_clinic", List.of("platform_admin", "clinician", "made_up"))).containsExactly("clinician");
+        BrokeredJwtMapper restricted = new BrokeredJwtMapper(new SignedClaimMapper(policy));
+        assertThat(restricted.toContext(platformRealm).roles()).containsExactly("platform_admin");
+        assertThat(restricted.toContext(tenantRealm).roles()).containsExactly("admin");
+        assertThat(policy.signedRoles("ten_clinic", List.of("platform_admin", "clinician", "made_up"))).containsExactly("clinician");
+        // membership-sourced roles are stricter: unset = nobody
+        assertThat(IdentityPolicy.defaults().membershipRoles("ten_platform", List.of("platform_admin", "admin"))).containsExactly("admin");
+        assertThat(policy.membershipRoles("ten_platform", List.of("platform_admin", "admin"))).containsExactlyInAnyOrder("admin", "platform_admin");
+        assertThat(policy.membershipRoles("ten_clinic", List.of("platform_admin", "admin"))).containsExactly("admin");
+        assertThat(IdentityPolicy.anyStaff(Set.of("platform_admin"))).as("no MFA flag for platform_admin until its policy is decided (D200)").isFalse();
     }
 }

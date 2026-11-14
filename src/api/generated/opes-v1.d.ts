@@ -2769,6 +2769,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runSpecialtiesMigration
+         * @description Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Pregnancy and HIV/ART enrolments keep their ids; patients resolve through patient_access only and must belong to facilityId. HIV values are never echoed: a rejection reason names the field only. enrolledAt is the import time (the legacy records have none).
+         */
+        post: operations["runSpecialtiesMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-health/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runPublicHealthMigration
+         * @description Admin only; flag api.public_health. Idempotent (existing ids skipped, never overwritten). Alerts keep their ids and publishedDate (publishedAt = that date 00:00 UTC) and are scoped to facilityId.
+         */
+        post: operations["runPublicHealthMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runTariffLedgerMigration
+         * @description Admin only; flag api.revenue_cycle. Idempotent (existing ids skipped, never overwritten). Journal entries are checked and rejected, never fixed: whole positive XAF, distinct debit/credit accounts, tariff-update amounts recomputed as |new - old|. Legacy voucher numbers are kept when valid and unique; the voucher counter is raised past them.
+         */
+        post: operations["runTariffLedgerMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/migrations/form-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runFormSubmissionMigration
+         * @description Admin only; flag api.governance. Idempotent (existing ids skipped, never overwritten). Each submission's seal is re-computed with the server algorithm; a record whose legacy verificationHash differs is rejected ('seal mismatch') and never re-sealed. The locked form version must exist; patients resolve through patient_access only.
+         */
+        post: operations["runFormSubmissionMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/migrations/chat-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runChatMigration
+         * @description Admin only; flag api.patient_engagement. Idempotent. Message bodies may contain PHI and never appear in rejection reasons, logs or events.
+         */
+        post: operations["runChatMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/migrations/staff-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runShiftMigration
+         * @description Admin only; flag api.workforce. Idempotent. endTime must be after startTime; a shift overlapping another non-absent shift of the same person (in the database or earlier in the same file) is rejected.
+         */
+        post: operations["runShiftMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-clients": {
         parameters: {
             query?: never;
@@ -3660,6 +3780,50 @@ export interface paths {
          */
         post: operations["endCpImpersonation"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/api-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpTenantFlags
+         * @description platform_admin only. Reads the api.<module> switches of ONE tenant (fixed module list).
+         */
+        get: operations["getCpTenantFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setCpTenantFlag
+         * @description platform_admin only. Sets api.<module> on or off for the tenant. Only the fixed module list. Audited in the platform chain (CONFIG_UPDATED: actor, tenant, flag, old and new value) in the same transaction.
+         */
+        put: operations["setCpTenantFlag"];
+        post?: never;
+        /**
+         * clearCpTenantFlag
+         * @description platform_admin only. Clears the flag (row removed, back to default OFF). Audited like a set.
+         */
+        delete: operations["clearCpTenantFlag"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6398,6 +6562,98 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        SpecialtiesMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only pregnancyRecords and hivRecords are read, other keys are ignored */
+            data: {
+                pregnancyRecords?: Record<string, never>[];
+                hivRecords?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        PublicHealthMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only alerts are read */
+            data: {
+                alerts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        TariffLedgerMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only tariffPrices and accountingJournal are read. Money must be whole XAF */
+            data: {
+                tariffPrices?: Record<string, never>[];
+                accountingJournal?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        FormSubmissionMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state (exportJson()); only formSubmissions is read, other keys are ignored */
+            data: {
+                formSubmissions?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        ChatMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only chatMessages is read */
+            data: {
+                chatMessages?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        ShiftMigrationRequest: {
+            /** @description Facility the exported browser data belongs to */
+            facilityId: string;
+            /**
+             * @description Validate and report only; writes nothing. Counts equal those of the real run
+             * @default false
+             */
+            dryRun: boolean;
+            /** @description The legacy offline state; only staffShifts is read */
+            data: {
+                staffShifts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
         ApiClientRequest: {
             /** @description Unique among active clients (case-insensitive) */
             name: string;
@@ -6963,6 +7219,28 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             grantedRoles: string[];
+        };
+        CpFlagState: {
+            /** @enum {string} */
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks";
+            enabled: boolean;
+            /** @description false = no row (default OFF) */
+            explicit: boolean;
+        };
+        /** @description Only the fixed module list; no arbitrary flag name is ever returned. */
+        CpTenantFlags: {
+            tenantId: string;
+            flags: components["schemas"]["CpFlagState"][];
+        };
+        CpFlagRequest: {
+            enabled: boolean;
+        };
+        CpFlagResult: {
+            tenantId: string;
+            flag: components["schemas"]["CpFlagState"];
+            /** @description null on an idempotent replay */
+            previous?: components["schemas"]["CpFlagState"] | null;
+            replayed: boolean;
         };
         SyncChange: {
             opId: string;
@@ -12520,6 +12798,162 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    runSpecialtiesMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpecialtiesMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runPublicHealthMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicHealthMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runTariffLedgerMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffLedgerMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runFormSubmissionMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormSubmissionMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runChatMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runShiftMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listApiClients: {
         parameters: {
             query?: {
@@ -13899,6 +14333,95 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpTenantFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Flags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantFlags"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setCpTenantFlag: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpFlagRequest"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpFlagResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    clearCpTenantFlag: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpFlagResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];

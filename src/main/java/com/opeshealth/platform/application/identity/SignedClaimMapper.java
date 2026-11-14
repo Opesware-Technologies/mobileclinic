@@ -24,7 +24,7 @@ public final class SignedClaimMapper implements IdentityClaimMapper {
         if (!(c.get("tenant_id") instanceof String tenant) || tenant.isBlank()) throw new IdentityException(Reason.NO_TENANT_CLAIM);
         Set<String> facilities = strings(c.get("allowed_facility_ids"));
         Object ra = c.get("realm_access");
-        Set<String> roles = policy.effectiveRoles(tenant, ra instanceof Map<?, ?> m ? strings(m.get("roles")) : List.of());
+        Set<String> roles = policy.signedRoles(tenant, ra instanceof Map<?, ?> m ? strings(m.get("roles")) : List.of());
         Set<String> amr = strings(c.get("amr"));
         boolean mfa = (amr.contains("otp") || amr.contains("mfa")) && IdentityPolicy.anyStaff(roles);
         return new TenantContext(tenant, facilities, id.subject(), roles, mfa);

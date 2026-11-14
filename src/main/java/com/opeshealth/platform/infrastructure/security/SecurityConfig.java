@@ -86,8 +86,9 @@ public class SecurityConfig {
             if (dir == null) throw new IllegalStateException("claim-source 'membership' needs the membership store (a JDBC datasource)");
             mapper = new BrokeredJwtMapper(new MembershipClaimMapper(dir, policy))::toContext;
         } else {
+            // Unchanged converter (D200). Optional hardening only: with a configured platform tenant, platform_admin is stripped from any other tenant's token.
             String platformTenant = policy.platformAdminTenantId();
-            mapper = jwt -> KeycloakJwtConverter.toContext(jwt, platformTenant);
+            mapper = platformTenant == null ? KeycloakJwtConverter::toContext : jwt -> restrictPlatformAdmin(KeycloakJwtConverter.toContext(jwt), platformTenant);
         }
         JwtAuthenticationConverter conv = new JwtAuthenticationConverter();
         conv.setJwtGrantedAuthoritiesConverter(KeycloakJwtConverter::authorities);
@@ -101,6 +102,13 @@ public class SecurityConfig {
         // The bearer/JWT chain above is unchanged and runs for everything else.
         if (gateway != null) http.addFilterBefore(new ApiKeyAuthenticationFilter(gateway), BearerTokenAuthenticationFilter.class);
         return http.build();
+    }
+
+    static com.opeshealth.platform.domain.TenantContext restrictPlatformAdmin(com.opeshealth.platform.domain.TenantContext ctx, String platformTenant) {
+        if (!ctx.hasRole(IdentityPolicy.PLATFORM_ADMIN) || platformTenant.equals(ctx.tenantId())) return ctx;
+        java.util.Set<String> roles = new java.util.LinkedHashSet<>(ctx.roles());
+        roles.remove(IdentityPolicy.PLATFORM_ADMIN);
+        return new com.opeshealth.platform.domain.TenantContext(ctx.tenantId(), ctx.allowedFacilityIds(), ctx.actorId(), roles, ctx.mfaVerified());
     }
 
     @Bean

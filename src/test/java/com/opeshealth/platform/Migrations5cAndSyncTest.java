@@ -127,6 +127,9 @@ class Migrations5cAndSyncTest {
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE m5_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_m' || g, 'M' || g FROM generate_series(1, 30) g");
+            // D210: the governance/engagement/specialties sync handlers enforce their module flag; ON for the sync tenants m13..m18, ten_m30 keeps them OFF
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) SELECT 'ten_m' || g, f, true FROM generate_series(13, 18) g, "
+                    + "unnest(ARRAY['api.governance','api.patient_engagement','api.specialties']) f ON CONFLICT DO NOTHING");
             s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) SELECT 'ten_m1', f, true FROM unnest(ARRAY['api.revenue_cycle','api.hospital_operations','api.workforce','api.governance','api.patient_engagement']) f");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("m5_login", "postgres"), "m5_login", "x");
@@ -136,6 +139,7 @@ class Migrations5cAndSyncTest {
         var idem = new JdbcIdempotencyKeys(app);
         var runs = new JdbcMigrationRuns(app);
         var joined = new CallerTransaction();
+        var syncFlags = new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, app);
         var mapper = JsonMapper.builder().build();
         patients = new PatientService(tx, new JdbcPatientRepository(app), new OutboxPatientEvents(app), ClinicNumberFormat.legacy(CLOCK), CLOCK);
 
@@ -172,9 +176,9 @@ class Migrations5cAndSyncTest {
         var sEvents = new OutboxSpecialtiesEvents(app);
 
         List<EntitySyncHandler> handlers = new ArrayList<>();
-        handlers.addAll(GovernanceSyncHandlers.of(new FormService(joined, gRepo, gDir, gEvents, idem, CLOCK), mapper));
-        handlers.addAll(EngagementSyncHandlers.of(new EngagementService(joined, eRepo, eDir, eEvents, idem, CLOCK), mapper));
-        handlers.addAll(SpecialtiesSyncHandlers.of(new com.opeshealth.specialties.application.ProgramsService(joined, sRepo, sDir, sEvents, idem, CLOCK), mapper));
+        handlers.addAll(GovernanceSyncHandlers.of(new FormService(joined, gRepo, gDir, gEvents, idem, CLOCK), mapper, syncFlags));
+        handlers.addAll(EngagementSyncHandlers.of(new EngagementService(joined, eRepo, eDir, eEvents, idem, CLOCK), mapper, syncFlags));
+        handlers.addAll(SpecialtiesSyncHandlers.of(new com.opeshealth.specialties.application.ProgramsService(joined, sRepo, sDir, sEvents, idem, CLOCK), mapper, syncFlags));
         sync = new SyncService(tx, app, SyncService.DEFAULT_REVIEW_ENTITIES, 100, handlers);
 
         mvc = MockMvcBuilders.standaloneSetup(new com.opeshealth.revenue_cycle.api.MigrationController(billing, flags),
@@ -735,5 +739,24 @@ class Migrations5cAndSyncTest {
         assertThat(st(ctx("ten_m18", "clinician"), ch("op-h6", "hiv_program_record", "dev-hiv-6", "UPSERT", hiv))).isEqualTo(Status.REJECTED);
         assertThat(count("ten_m18", "select count(*) from specialties.hiv_program_record")).isZero();
         assertThatThrownBy(() -> tx.execute(c, () -> app.update("delete from specialties.hiv_program_record"))).isInstanceOf(org.springframework.dao.DataAccessException.class);
+    }
+
+    // ---- D210: module flag OFF => the #73 sync handlers reject and write nothing (intentional behaviour change) ----------
+    @Test
+    void syncWithModuleFlagOffIsRejectedForSubmissionsChatAndProgrammes() {
+        String t = "ten_m30";
+        var c = ctx(t, "clinician");
+        List<Result> rs = sync.push(c, List.of(
+                ch("op-off1", "form_submission", "dev-off-1", "UPSERT", "{\"formId\":\"any\",\"patientId\":\"any\",\"values\":{}}"),
+                ch("op-off2", "chat_message", "dev-off-2", "UPSERT", "{\"channelId\":\"general\",\"text\":\"x\",\"senderName\":\"N\"}"),
+                ch("op-off3", "pregnancy_record", "dev-off-3", "UPSERT", "{\"patientId\":\"any\",\"expectedDeliveryDate\":\"2030-01-01\",\"gravidity\":1,\"parity\":0,\"status\":\"active\"}"),
+                ch("op-off4", "hiv_program_record", "dev-off-4", "UPSERT", "{}"),
+                ch("op-off5", "chat_message", "dev-off-5", "DELETE", "{}")));
+        assertThat(rs).allSatisfy(r -> {
+            assertThat(r.status()).isEqualTo(Status.REJECTED);
+            assertThat(r.detail()).contains("not enabled");
+        });
+        assertThat(tx.execute(c, () -> app.queryForObject("select count(*) from platform.sync_records", Integer.class))).isZero();
+        assertThat(tx.execute(c, () -> app.queryForObject("select count(*) from patient_engagement.chat_message", Integer.class))).isZero();
     }
 }

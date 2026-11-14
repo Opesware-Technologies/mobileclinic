@@ -1,18 +1,17 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
-import {
-  createIdentityBridge, parseIdentityBridgeMode, getAuthNotice, clearAuthNotice, publishAuthNotice, TOKEN_EXCHANGE_PATH, NO_ACCESS_DETAIL,
-} from '../api/identityBridge';
+import { render, screen } from '@testing-library/react';
+import { createIdentityBridge, parseIdentityBridgeMode, TOKEN_EXCHANGE_PATH } from '../api/identityBridge';
 import { createOpesApiClient, ApiProblem } from '../api/opesClient';
 import { createIdentityApi } from '../api/identityApi';
-import { IdentityBridgeNotice } from '../components/IdentityBridgeNotice';
+import { getAuthProblem, clearAuthProblem } from '../api/authState';
+import { ApiAuthBanner } from '../components/ApiAuthBanner';
 import { BASE } from './apiHarness';
 
 type Call = { url: string; init: RequestInit };
 type Answer = { status?: number; body?: unknown };
 
-/** Fake fetch with real Response objects (clone() and json() are used by the bridge). No network. */
+/** Fake fetch with real Response objects. No network. */
 function fakeFetch(responder: (c: Call, n: number) => Answer) {
   const calls: Call[] = [];
   const impl = (async (url: string, init: RequestInit) => {
@@ -25,9 +24,9 @@ function fakeFetch(responder: (c: Call, n: number) => Answer) {
 }
 const auth = (c: Call) => (c.init.headers as Record<string, string>).Authorization;
 const UNAUTH = { status: 401, body: { title: 'UNAUTHENTICATED', status: 401, detail: 'invalid or expired token' } };
-const NO_ACCESS = { status: 403, body: { title: 'FORBIDDEN', status: 403, detail: NO_ACCESS_DETAIL } };
+const NO_ACCESS = { status: 403, body: { title: 'FORBIDDEN', status: 403, detail: 'this account has no access' } };
 
-afterEach(() => clearAuthNotice());
+afterEach(() => clearAuthProblem());
 
 describe('identity bridge flag', () => {
   it('is OFF unless explicitly firebase or exchange', () => {
@@ -58,10 +57,10 @@ describe('option A (firebase): attach, refresh once on 401, visible failure', ()
     expect(auth(calls[0])).toBe('Bearer fb-1');
     expect(Object.keys(calls[0].init.headers as object).filter((h) => /tenant|facility|role/i.test(h))).toEqual([]);
     expect(refreshes).toEqual([false]);
-    expect(getAuthNotice()).toBeNull();
+    expect(getAuthProblem()).toBeNull();
   });
 
-  it('401: refreshes the token ONCE and retries the same request (same Idempotency-Key)', async () => {
+  it('401: refreshes the token ONCE and retries the same request (same Idempotency-Key); nothing is shown', async () => {
     const { client, calls, refreshes } = setup((_c, n) => (n === 1 ? UNAUTH : { status: 201, body: { userId: 'x' } }));
     await client.create('/api/v1/patient-access/patients', { a: 1 }, 'key-1');
     expect(calls).toHaveLength(2);
@@ -70,37 +69,32 @@ describe('option A (firebase): attach, refresh once on 401, visible failure', ()
     expect((calls[1].init.headers as Record<string, string>)['Idempotency-Key']).toBe('key-1');
     expect(calls[1].init.body).toBe(calls[0].init.body);
     expect(refreshes).toEqual([false, true]);
-    expect(getAuthNotice()).toBeNull();
+    expect(getAuthProblem()).toBeNull();
   });
 
-  it('401 twice: no loop, the error reaches the caller and a notice is published', async () => {
+  it('401 twice: no loop, the error reaches the caller and the global banner says signed out', async () => {
     const { client, calls } = setup(() => UNAUTH);
     await expect(client.call('GET', '/api/v1/platform/identity/me')).rejects.toBeInstanceOf(ApiProblem);
     expect(calls).toHaveLength(2);
-    expect(getAuthNotice()).toMatchObject({ kind: 'unauthorized', status: 401 });
+    expect(getAuthProblem()).toMatchObject({ status: 401, path: '/api/v1/platform/identity/me' });
+    render(<ApiAuthBanner />);
+    expect(screen.getByRole('alert').textContent).toContain('Signed out');
   });
 
-  it('403 of the bridge (no membership / disabled) is published; an ordinary role 403 is not', async () => {
-    const a = setup(() => ({ status: 403, body: { title: 'FORBIDDEN', status: 403, detail: 'role not permitted' } }));
-    await expect(a.client.call('GET', '/api/v1/platform/identity/users')).rejects.toMatchObject({ status: 403 });
-    expect(a.calls).toHaveLength(1);
-    expect(getAuthNotice()).toBeNull();
-    const b = setup(() => NO_ACCESS);
-    await expect(b.client.call('GET', '/api/v1/platform/identity/me')).rejects.toMatchObject({ status: 403 });
-    expect(b.calls).toHaveLength(1); // a 403 is never retried
-    expect(getAuthNotice()).toMatchObject({ kind: 'forbidden', status: 403 });
+  it('403 (no membership / disabled / role) is never retried and is shown', async () => {
+    const { client, calls } = setup(() => NO_ACCESS);
+    await expect(client.call('GET', '/api/v1/platform/identity/me')).rejects.toMatchObject({ status: 403 });
+    expect(calls).toHaveLength(1);
+    expect(getAuthProblem()).toMatchObject({ status: 403 });
+    render(<ApiAuthBanner />);
+    expect(screen.getByRole('alert').textContent).toContain('403');
   });
 
-  it('a later success clears the notice; no Firebase session means no bearer and no notice', async () => {
-    publishAuthNotice({ kind: 'unauthorized', status: 401, at: 1 });
-    const ok = setup(() => ({ body: {} }));
-    await ok.client.call('GET', '/x');
-    expect(getAuthNotice()).toBeNull();
+  it('no Firebase session: no bearer is sent, no retry storm', async () => {
     const none = setup(() => UNAUTH, [null]);
     await expect(none.client.call('GET', '/x')).rejects.toMatchObject({ status: 401 });
     expect(none.calls).toHaveLength(1);
     expect(auth(none.calls[0])).toBeUndefined();
-    expect(getAuthNotice()).toBeNull();
   });
 
   it('a failing token getter never rejects the request pipeline', async () => {
@@ -144,14 +138,14 @@ describe('option B (exchange)', () => {
     await s.client.call('GET', '/a');
     expect(s.exchangeCalls()).toHaveLength(2);
     expect(s.apiCalls().map(auth)).toEqual(['Bearer at-1', 'Bearer at-2']);
-    expect(getAuthNotice()).toBeNull();
+    expect(getAuthProblem()).toBeNull();
   });
 
-  it('exchange refused with 403: no bearer, visible notice; reset() drops the cached token', async () => {
+  it('exchange refused with 403: no bearer, the refusal is shown; reset() drops the cached token', async () => {
     const s = setup(() => UNAUTH, () => NO_ACCESS);
-    await expect(s.client.call('GET', '/a')).rejects.toMatchObject({ status: 401 });
-    expect(auth(s.apiCalls()[0])).toBeUndefined();
-    expect(getAuthNotice()).toMatchObject({ kind: 'forbidden' });
+    expect(await s.bridge.getToken()).toBeNull();
+    expect(getAuthProblem()).toMatchObject({ status: 403, method: 'POST', path: TOKEN_EXCHANGE_PATH });
+    expect(s.apiCalls()).toHaveLength(0);
     const ok = setup(() => ({ body: {} }));
     await ok.client.call('GET', '/a');
     ok.bridge.reset();
@@ -162,24 +156,5 @@ describe('option B (exchange)', () => {
   it('a malformed exchange answer yields no token', async () => {
     const s = setup(() => UNAUTH, () => ({ body: { accessToken: 'x', expiresIn: -1 } }));
     expect(await s.bridge.getToken()).toBeNull();
-  });
-});
-
-describe('IdentityBridgeNotice', () => {
-  it('renders nothing without a notice, then states 401 and 403 visibly', () => {
-    const signOut = vi.fn();
-    render(<IdentityBridgeNotice onSignOut={signOut} />);
-    expect(screen.queryByRole('alert')).toBeNull();
-    act(() => publishAuthNotice({ kind: 'unauthorized', status: 401, at: 1 }));
-    expect(screen.getByRole('alert').textContent).toContain('HTTP 401');
-    act(() => publishAuthNotice({ kind: 'forbidden', status: 403, at: 2 }));
-    expect(screen.getByRole('alert').textContent).toContain('HTTP 403');
-    expect(screen.getByRole('alert').getAttribute('data-kind')).toBe('forbidden');
-    fireEvent.click(screen.getByText('Sign out'));
-    expect(signOut).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('alert')).toBeNull();
-    act(() => publishAuthNotice({ kind: 'unauthorized', status: 401, at: 3 }));
-    fireEvent.click(screen.getByText('Dismiss'));
-    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

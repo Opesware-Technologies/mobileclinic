@@ -208,7 +208,9 @@ if bl and "deprovisioned" not in [x.strip() for x in bl.split(",")]:
     fail(f"opes.security.identity.blocked-tenant-statuses must include deprovisioned (from {blsrc})")
 pt, _ = get("opes.security.identity.platform-admin-tenant-id")
 if pt:
-    warn("opes.security.identity.platform-admin-tenant-id is set: identities of that tenant may carry platform_admin (control plane, blocker I6); confirm the owner decided this")
+    ok("platform_admin is restricted to the configured platform tenant (D240)")
+elif prov == "keycloak" and (cs or "token") == "token":
+    warn("opes.security.identity.platform-admin-tenant-id is not set: a Keycloak token of ANY tenant may carry the realm role platform_admin (D200); name the platform operator's tenant to restrict it (D240)")
 
 require_set("opes.platform.hmac-master-secret", "export HMAC master secret; the shipped fallback literal must never run in production",
             bad_values=("OPES-SERVER-KMS-SECRET-2026",))

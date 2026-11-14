@@ -6,19 +6,19 @@
  *   firebase (option A): the bearer is the Firebase ID token; a 401 forces ONE token refresh and ONE retry;
  *   exchange (option B): the Firebase ID token is swapped at /api/v1/platform/identity/token-exchange for a short-lived backend
  *                        bearer, kept in memory only and renewed shortly before it expires.
- * In both modes a final 401, or the bridge's own 403 ("this account has no access"), is published as an AuthNotice so the UI can show it
- * (IdentityBridgeNotice). Nothing here decides a tenant, a facility or a role: the server derives them from its membership table.
+ * A 401 that survives the retry and every 403 reach the typed client unchanged, which reports them to the global auth state (D262,
+ * ApiAuthBanner): the user sees "signed out" / "access refused". A refused token exchange is reported the same way.
+ * Nothing here decides a tenant, a facility or a role: the server derives them from its membership table.
  * Tokens are never written to localStorage/sessionStorage and never logged.
  */
 import type { components } from './generated/opes-v1';
+import { reportAuthProblem } from './authState';
 
 export type IdentityBridgeMode = 'off' | 'firebase' | 'exchange';
 export type IdentityMe = components['schemas']['IdentityMe'];
 
 export const TOKEN_EXCHANGE_PATH = '/api/v1/platform/identity/token-exchange';
 export const IDENTITY_ME_PATH = '/api/v1/platform/identity/me';
-/** The fixed detail of the bridge's membership refusal (IdentityBridgeAuthenticationFilter); ordinary role 403s carry other details. */
-export const NO_ACCESS_DETAIL = 'this account has no access';
 
 export function parseIdentityBridgeMode(v: string | undefined | null): IdentityBridgeMode {
   const s = (v ?? '').trim().toLowerCase();
@@ -32,29 +32,6 @@ export function identityBridgeModeFromEnv(): IdentityBridgeMode {
     return 'off';
   }
 }
-
-// ---- visible 401 / 403 -------------------------------------------------------------------------------------------------------------------
-
-export interface AuthNotice {
-  /** unauthorized: the session is not accepted (sign in again). forbidden: signed in, but this account has no access to the clinic. */
-  kind: 'unauthorized' | 'forbidden';
-  status: 401 | 403;
-  at: number;
-}
-
-let notice: AuthNotice | null = null;
-const noticeListeners = new Set<() => void>();
-
-export function getAuthNotice(): AuthNotice | null { return notice; }
-export function subscribeAuthNotice(fn: () => void): () => void {
-  noticeListeners.add(fn);
-  return () => { noticeListeners.delete(fn); };
-}
-export function publishAuthNotice(n: AuthNotice | null): void {
-  notice = n;
-  noticeListeners.forEach((l) => l());
-}
-export function clearAuthNotice(): void { publishAuthNotice(null); }
 
 // ---- token provider ----------------------------------------------------------------------------------------------------------------------
 
@@ -72,7 +49,7 @@ export interface IdentityBridgeOptions {
 export interface IdentityBridgeRuntime {
   /** The bearer for the next request (never rejects; null = send no Authorization header, the server answers 401). */
   getToken: () => Promise<string | null>;
-  /** fetch with one refresh-and-retry on 401 and AuthNotice publication. Pass it to the API client as fetchImpl. */
+  /** fetch with one refresh-and-retry on 401. Pass it to the API client as fetchImpl. */
   fetch: typeof fetch;
   /** Drops any cached backend token (sign-out, user switch). */
   reset: () => void;
@@ -83,15 +60,6 @@ function withBearer(init: RequestInit | undefined, token: string | null): Reques
   delete h.Authorization;
   if (token) h.Authorization = `Bearer ${token}`;
   return { ...init, headers: h };
-}
-
-async function isBridgeRefusal(res: Response): Promise<boolean> {
-  try {
-    const body = (await res.clone().json()) as { detail?: unknown } | null;
-    return body?.detail === NO_ACCESS_DETAIL;
-  } catch {
-    return false;
-  }
 }
 
 export function createIdentityBridge(opts: IdentityBridgeOptions): IdentityBridgeRuntime {
@@ -110,8 +78,8 @@ export function createIdentityBridge(opts: IdentityBridgeOptions): IdentityBridg
       body: JSON.stringify({ subjectToken: upstream }),
     });
     if (!res.ok) {
-      if (res.status === 403) publishAuthNotice({ kind: 'forbidden', status: 403, at: now() });
-      else if (res.status === 401 && forceRefresh) publishAuthNotice({ kind: 'unauthorized', status: 401, at: now() });
+      // 403: verified upstream token but no active membership. 401 after a forced refresh: the upstream session itself is not accepted.
+      if (res.status === 403 || (res.status === 401 && forceRefresh)) reportAuthProblem(res.status, 'POST', TOKEN_EXCHANGE_PATH);
       return null;
     }
     const body = (await res.json()) as components['schemas']['TokenExchangeResponse'];
@@ -133,19 +101,13 @@ export function createIdentityBridge(opts: IdentityBridgeOptions): IdentityBridg
   }
 
   const bridgedFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    let res = await f(input, init);
-    if (res.status === 401) {
-      // The token may simply have expired (or, in exchange mode, the membership changed): refresh once and retry the SAME request.
-      // Safe for creates: the retry carries the same Idempotency-Key header.
-      const hadBearer = Boolean((init?.headers as Record<string, string> | undefined)?.Authorization);
-      const fresh = await token(true);
-      if (fresh) res = await f(input, withBearer(init, fresh));
-      // Only a session that WAS presented and refused is announced; a user without any Firebase session (legacy sign-in) stays on the old path silently, as before.
-      if (res.status === 401 && (hadBearer || fresh)) publishAuthNotice({ kind: 'unauthorized', status: 401, at: now() });
-    }
-    if (res.status === 403 && (await isBridgeRefusal(res))) publishAuthNotice({ kind: 'forbidden', status: 403, at: now() });
-    else if (res.ok && notice) clearAuthNotice();
-    return res;
+    const res = await f(input, init);
+    if (res.status !== 401) return res;
+    // The token may simply have expired (or, in exchange mode, the membership changed): refresh ONCE and retry the SAME request.
+    // Safe for creates: the retry carries the same Idempotency-Key header. Whatever the retry answers goes back to the client,
+    // which reports a remaining 401/403 to the global auth state.
+    const fresh = await token(true);
+    return fresh ? f(input, withBearer(init, fresh)) : res;
   }) as typeof fetch;
 
   return { getToken: () => token(false), fetch: bridgedFetch, reset: () => { cached = null; } };

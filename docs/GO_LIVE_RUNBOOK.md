@@ -7,8 +7,8 @@ Read together with: `docs/LAUNCH_BLOCKERS.md` (what must be closed before real p
 ## 0. How the platform is switched on (read first)
 1. The shipped `application.yml` is a LEGACY/DEMO configuration: in-memory H2, `ddl-auto: update`, H2 console on, permit-all security. The production profile overlay is `config/application-prod.yml` (profile `prod`, copied into the image by the `Dockerfile`).
 2. The React app keeps working on its offline/browser path for every module until that module's per-tenant flag `api.<module>` is ON for the tenant (flag absent = OFF; OFF = the controller answers 404 and the SPA uses `offlineDb`). So "go-live" for a clinic is: backend healthy, tenant and users provisioned, legacy browser data imported, then flags enabled one module at a time (section 7). A clinic can be partly live; every flag is individually reversible.
-3. No flag-admin endpoint exists. `opes_app` has SELECT only on `platform.tenant_feature_flags`; flags are written by the owner role with SQL (section 7). The caller's own flags are readable at `GET /api/v1/platform/api-flags`.
-4. A tenant control plane exists since migration V1070 (checklist module 85: `/api/v1/platform/control-plane/**`, flag `api.platform_admin` on the OPERATOR's own tenant, placeholder role `platform_admin` plus MFA for impersonation), but `platform_admin` is not in `KeycloakJwtConverter.KNOWN_ROLES` nor in the realm export, so no real token can carry it yet (blocker I6). For the 4-clinic trial the supported path is therefore owner-role SQL (section 6); the control plane is the follow-up once I6 is decided. It never switches module flags on: provisioned tenants start with every flag OFF.
+3. Flag-admin endpoint (D200-D204, migration V1072): a `platform_admin` can read, set and clear a tenant's `api.<module>` flag at `GET|PUT|DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags[/{module}]` (fixed module list, `Idempotency-Key`, audited in the platform chain). `opes_app` still has SELECT only on `platform.tenant_feature_flags`; the write goes through SECURITY DEFINER functions. It is usable only once a token can carry `platform_admin` (identity issuance is still open, blocker I6); until then flags are written by the owner role with SQL (section 7). The caller's own flags are readable at `GET /api/v1/platform/api-flags`. See `docs/PLATFORM_FLAG_ADMIN.md`.
+4. A tenant control plane exists since migration V1070 (checklist module 85: `/api/v1/platform/control-plane/**`, flag `api.platform_admin` on the OPERATOR's own tenant, placeholder role `platform_admin` plus MFA for impersonation), `platform_admin` is now in `KeycloakJwtConverter.KNOWN_ROLES` (D200: that role only, no MFA flag), but it is not in the realm export and its issuance is an owner/security decision, so no real token carries it yet (blocker I6). For the 4-clinic trial the supported path is therefore owner-role SQL (section 6); the control plane is the follow-up once I6 is decided. It never switches module flags on: provisioned tenants start with every flag OFF.
 
 ## 1. Environments
 | Environment | Purpose | Data | Notes |
@@ -128,7 +128,7 @@ Default (`opes.security.identity.provider=keycloak`) needs nothing from this sec
 | `OPES_FIREBASE_PROJECT_ID` | required | required | no |
 | `OPES_JWT_ISSUER_URI` | `https://securetoken.google.com/<project id>` | same | no |
 | `OPES_IDENTITY_EXCHANGE_SECRET` | - | required, at least 32 bytes | YES (secret manager) |
-| `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` | optional (I6, owner decision) | optional | no |
+| `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` | optional; required for `platform_admin` to work (D240); also recommended with provider keycloak | same | no |
 | `OPES_SECURITY_IDENTITY_BLOCKED_TENANT_STATUSES` | optional, must contain `deprovisioned` | same | no |
 
 SPA build: `VITE_OPES_API_BASE_URL` plus `VITE_OPES_IDENTITY_BRIDGE=firebase` (or `exchange`); unset = OFF, the SPA behaves as before.
@@ -161,6 +161,7 @@ insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values ('<t
 commit;
 -- rollback of a step: the same statement with false
 ```
+Once a `platform_admin` token exists, the same step is `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` with `{"enabled": true}` and an `Idempotency-Key` (audited; `DELETE` clears it back to OFF); the owner-SQL path stays valid and is not audited.
 Verify as the tenant's user: `GET /api/v1/platform/api-flags` lists the 14 module flags.
 
 Gate for EVERY step: the clinic's legacy browser export for that module has been imported and reconciled (section 7.2) BEFORE the flag is switched, per `docs/FRONTEND_SWITCH_PLAN.md` ("enable a flag only after the browser export was imported"). Smoke-test with one user, then the rest of the clinic.

@@ -37,7 +37,7 @@ public final class MembershipClaimMapper implements IdentityClaimMapper {
     }
 
     private TenantContext toContext(ExternalIdentity id, Membership m) {
-        Set<String> roles = policy.effectiveRoles(m.tenantId(), m.loginRoles());
+        Set<String> roles = policy.membershipRoles(m.tenantId(), m.loginRoles());
         boolean mfa = id.secondFactor() && IdentityPolicy.anyStaff(roles);
         return new TenantContext(m.tenantId(), m.facilityIds(), id.subject(), roles, mfa);
     }

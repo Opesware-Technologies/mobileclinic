@@ -1,12 +1,13 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 6 operations.
+Product slug: `specialty-programs`. 7 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/specialties/hiv-program-records` | listHivProgramRecords |
 | POST | `/api/v1/specialties/hiv-program-records` | createHivProgramRecord |
 | GET | `/api/v1/specialties/hiv-program-records/{id}` | getHivProgramRecord |
+| POST | `/api/v1/specialties/migrations` | runSpecialtiesMigration |
 | GET | `/api/v1/specialties/pregnancy-records` | listPregnancyRecords |
 | POST | `/api/v1/specialties/pregnancy-records` | createPregnancyRecord |
 | GET | `/api/v1/specialties/pregnancy-records/{id}` | getPregnancyRecord |
@@ -74,6 +75,27 @@ Tag: specialties
 |---|---|---|
 | 200 | OK | HivProgramRecord |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/migrations`
+
+Operation: `runSpecialtiesMigration`  
+Tag: specialties
+
+Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Pregnancy and HIV/ART enrolments keep their ids; patients resolve through patient_access only and must belong to facilityId. HIV values are never echoed: a rejection reason names the field only. enrolledAt is the import time (the legacy records have none).
+
+Request body: `SpecialtiesMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/pregnancy-records`

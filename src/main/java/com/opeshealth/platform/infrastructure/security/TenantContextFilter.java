@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class TenantContextFilter extends OncePerRequestFilter {
     private final java.util.function.Function<org.springframework.security.oauth2.jwt.Jwt, com.opeshealth.platform.domain.TenantContext> mapper;
 
-    /** Signed-claim mapping (tenant_id claim), platform_admin never honoured: the behaviour before the identity bridge. */
+    /** Signed-claim mapping (tenant_id claim) by KeycloakJwtConverter: the behaviour before the identity bridge. */
     public TenantContextFilter() { this(KeycloakJwtConverter::toContext); }
 
     /** @param mapper verified JWT to context; IllegalArgumentException and IdentityException both mean "no tenant scope" (403) */

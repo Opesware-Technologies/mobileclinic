@@ -13,8 +13,7 @@ import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { biometricService } from '../services/biometricService.ts';
 import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/firebase.ts';
 import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
-import { createIdentityBridge, identityBridgeModeFromEnv, clearAuthNotice } from '../api/identityBridge';
-import { IdentityBridgeNotice } from '../components/IdentityBridgeNotice';
+import { createIdentityBridge, identityBridgeModeFromEnv } from '../api/identityBridge';
 
 interface AuthContextType {
   currentUser: UserAccount | null;
@@ -176,7 +175,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     offlineDb.logout();
     void firebaseSignOut(auth).catch(() => {});
     bridgeRef.current?.reset();
-    clearAuthNotice();
     setFirebaseIdToken(null);
     setCurrentUser(null);
     setIsAuthenticated(false);
@@ -263,7 +261,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isBiometricAvailable,
       }}
     >
-      {bridgeMode !== 'off' && <IdentityBridgeNotice onSignOut={logout} />}
       {children}
     </AuthContext.Provider>
   );
