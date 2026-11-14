@@ -888,3 +888,6 @@ Existing (system+code) rows are skipped and never overwritten, so repeating a fi
 
 ## D446 Decisions reserved (2026-11-14, Pass 10C)
 D447-D459 unused by this pass.
+
+## D395 Browser e2e: Vite ready-line detection survives coloured CI output (2026-11-14, Pass 6O; CI DEFECT)
+The Chromium suite (`npm run e2e:browser`, 7F) failed every scenario in GitHub Actions only, with "vite did not start within 60 s". Root cause: picocolors enables ANSI colours when `CI` and `GITHUB_ACTIONS` are set, even on a pipe, so Vite prints `http://localhost:\x1b[1m5179\x1b[22m/` and the harness's plain-text match `localhost:<port>` never fires. Fix in `e2e-browser/harness.mjs`: the dev server is started with `NO_COLOR=1`/`FORCE_COLOR=0`, the output is matched with ANSI escape sequences removed, and the timeout error now carries the captured output (last 2,000 chars) so a future start failure is self-explanatory. Reproduced locally with `CI=true GITHUB_ACTIONS=true npm run e2e:browser` (8 failures before, 8/8 pass after; 8/8 without the variables too).
