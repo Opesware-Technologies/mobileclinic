@@ -192,6 +192,8 @@ export const OPERATIONS = {
   runOperationsMigration: { method: "post", path: "/api/v1/hospital-operations/migrations", product: "resource-scheduling", idempotencyRequired: false },
   runOutpatientMigration: { method: "post", path: "/api/v1/outpatient-clinical/migrations", product: "clinical-records", idempotencyRequired: false },
   runPatientAccessMigration: { method: "post", path: "/api/v1/patient-access/migrations", product: "patient-health-id", idempotencyRequired: false },
+  runPublicHealthMigration: { method: "post", path: "/api/v1/public-health/migrations", product: "public-health-surveillance", idempotencyRequired: false },
+  runSpecialtiesMigration: { method: "post", path: "/api/v1/specialties/migrations", product: "specialty-programs", idempotencyRequired: false },
   runStockMigration: { method: "post", path: "/api/v1/orders-medication/migrations", product: "e-prescribing-pharmacy", idempotencyRequired: false },
   runWorkforceMigration: { method: "post", path: "/api/v1/workforce/migrations", product: "hr-payroll", idempotencyRequired: false },
   scheduleStaffShift: { method: "post", path: "/api/v1/workforce/staff-shifts", product: "hr-payroll", idempotencyRequired: true },

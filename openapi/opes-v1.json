@@ -9558,6 +9558,84 @@
         "summary": "runInpatientMigration"
       }
     },
+    "/api/v1/specialties/migrations": {
+      "post": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "runSpecialtiesMigration",
+        "x-opes-product": "specialty-programs",
+        "description": "Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Pregnancy and HIV/ART enrolments keep their ids; patients resolve through patient_access only and must belong to facilityId. HIV values are never echoed: a rejection reason names the field only. enrolledAt is the import time (the legacy records have none).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecialtiesMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runSpecialtiesMigration"
+      }
+    },
+    "/api/v1/public-health/migrations": {
+      "post": {
+        "tags": [
+          "public_health"
+        ],
+        "operationId": "runPublicHealthMigration",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin only; flag api.public_health. Idempotent (existing ids skipped, never overwritten). Alerts keep their ids and publishedDate (publishedAt = that date 00:00 UTC) and are scoped to facilityId.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicHealthMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runPublicHealthMigration"
+      }
+    },
     "/api/v1/platform/api-clients": {
       "get": {
         "tags": [
@@ -20197,6 +20275,77 @@
                 "maxItems": 10000
               },
               "nursingNotes": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "SpecialtiesMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state (exportJson()); only pregnancyRecords and hivRecords are read, other keys are ignored",
+            "additionalProperties": true,
+            "properties": {
+              "pregnancyRecords": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "hivRecords": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "PublicHealthMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state; only alerts are read",
+            "additionalProperties": true,
+            "properties": {
+              "alerts": {
                 "type": "array",
                 "items": {
                   "type": "object"
