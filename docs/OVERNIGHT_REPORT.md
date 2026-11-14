@@ -1,3 +1,4 @@
+7E-2: global signed-out / access-refused banner for API 401/403 (D262).
 7E-1: go-live dashboard with generated launch blockers + freshness test (D260-D261).
 7D-7: SaasProgressAuditor left offline (no count API); its fabricated counters recorded (D229).
 7D-6: intake wizard switched with resumable server steps (D228).

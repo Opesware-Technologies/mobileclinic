@@ -6,6 +6,7 @@
  * Every module switch defaults to OFF.
  */
 import type { components } from './generated/opes-v1';
+import { reportAuthProblem } from './authState';
 
 export type ApiModule =
   | 'patient_access' | 'outpatient_clinical' | 'orders_medication' | 'diagnostics' | 'inpatient_acute'
@@ -48,6 +49,7 @@ export function createOpesApiClient(opts: ApiClientOptions) {
     if (!res.ok) {
       let problem: components['schemas']['ProblemDetail'] = { status: res.status };
       try { problem = await res.json(); } catch { /* non-JSON error body */ }
+      reportAuthProblem(res.status, method, path); // D262: one global signed-out / access-refused state
       throw new ApiProblem(res.status, problem);
     }
     if (res.status === 204) return undefined as T;
