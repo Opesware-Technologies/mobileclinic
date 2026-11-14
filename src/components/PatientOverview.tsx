@@ -33,6 +33,7 @@ import {
   PreconsultRecord,
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import { useOutpatientReads } from '../api/overviewReadSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { PatientVitalsTrend } from './PatientVitalsTrend.tsx';
 import { TelehealthHistory } from './TelehealthHistory.tsx';
@@ -52,16 +53,18 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
 }) => {
   const t = translations[language];
 
-  // Fetch all related data from SQLite engine
-  const encounters = useMemo(() => 
-    offlineDb.getEncounters().filter(e => e.patientId === patient.id).sort((a, b) => 
+  // api.outpatient_clinical ON => server encounters/follow-ups (D151); OFF => SQLite engine exactly as before.
+  const remote = useOutpatientReads(patient.id);
+  const encounters = useMemo(() =>
+    (remote.data?.encounters ?? offlineDb.getEncounters()).filter(e => e.patientId === patient.id).sort((a, b) =>
       new Date(b.date).getTime() - new Date(a.date).getTime()
-    ), [patient.id]);
+    ), [patient.id, remote.data]);
 
-  const followups = useMemo(() => 
-    offlineDb.getFollowUps().filter(f => f.patientId === patient.id), [patient.id]);
+  const followups = useMemo(() =>
+    (remote.data?.followUps ?? offlineDb.getFollowUps()).filter(f => f.patientId === patient.id), [patient.id, remote.data]);
 
-  const triageRecords = useMemo(() => 
+  // Triage history stays offline: the outpatient API exposes only the WAITING queue, not past triage (D151).
+  const triageRecords = useMemo(() =>
     offlineDb.getPreconsultQueue().filter(p => p.patientId === patient.id), [patient.id]);
 
   // Extract unique medications from encounters
@@ -120,6 +123,11 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
 
   return (
     <div className="bg-slate-50 dark:bg-slate-950 min-h-screen">
+      {remote.loadError && (
+        <div role="alert" className="mx-4 my-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Server patient history unavailable ({remote.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
       {/* Patient Header Card */}
       <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 px-4 sm:px-6 py-4 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">

@@ -46,6 +46,7 @@ import { errorMessage } from '../api/dataSourceCommon';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { createWorkforceApi } from '../api/workforceApi';
 import { collectAll } from '../api/apiCommon';
+import { createRoleCatalogueApi, type RolePermissionEvent } from '../api/roleCatalogueApi';
 
 interface FacilityManagementHubProps {
   language: Language;
@@ -118,7 +119,15 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   const [newTariffPrice, setNewTariffPrice] = useState<number>(0);
 
   // RBAC State
-  const [rbacMatrix, setRbacMatrix] = useState(() => offlineDb.getRbacRoleMatrix());
+  const [offlineRbacMatrix, setRbacMatrix] = useState(() => offlineDb.getRbacRoleMatrix());
+  // D190: the role catalogue is kernel (no own flag); it is switched with the hub's api.workforce flag. OFF => offline matrix untouched.
+  const roleApi = useModuleApi('workforce', createRoleCatalogueApi);
+  const remoteRoles = useApiRead(roleApi, async (a) => (await a.listRoles()).items);
+  const remoteRbacHistory = useApiRead(roleApi, async (a) => (await a.listPermissionHistory({ limit: 50 })).items);
+  const [rbacError, setRbacError] = useState<string | null>(null);
+  const [rbacBusy, setRbacBusy] = useState(false);
+  const rbacMatrix = (remoteRoles.items ?? offlineRbacMatrix) as Array<{ roleKey: string; name: string; description: string; permissions: Array<{ code: string; label: string; allowed: boolean }> }>;
+  const rbacHistory: RolePermissionEvent[] = remoteRbacHistory.items ?? [];
 
   // Onboarding Wizard State
   const [onboardingStep, setOnboardingStep] = useState<number>(1);
@@ -168,6 +177,18 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   };
 
   const handleToggleRbac = (roleKey: string, permCode: string) => {
+    if (roleApi) {
+      // Explicit target value; the server refuses escalation (shown as-is). Never falls back to the offline matrix.
+      if (remoteRoles.loadError) { setRbacError('Role catalogue could not be loaded from the server; changes are disabled until it reloads.'); return; }
+      const current = rbacMatrix.find((r) => r.roleKey === roleKey)?.permissions.find((p) => p.code === permCode)?.allowed ?? false;
+      setRbacError(null);
+      setRbacBusy(true);
+      roleApi.setRolePermission(roleKey, permCode, { allowed: !current }).then(
+        () => { remoteRoles.reload(); remoteRbacHistory.reload(); if (onDataMutated) onDataMutated(); },
+        (e) => setRbacError(`Permission not changed: ${problemMessage(e)}`),
+      ).finally(() => setRbacBusy(false));
+      return;
+    }
     offlineDb.toggleRbacPermission(roleKey, permCode);
     setRbacMatrix(offlineDb.getRbacRoleMatrix());
     if (onDataMutated) onDataMutated();
@@ -1331,6 +1352,14 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               Interactive permission matrix across clinical and operational staff tiers. Click any permission cell to toggle active access.
             </p>
           </div>
+          {remoteRoles.loadError && (
+            <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              Server role catalogue unavailable ({remoteRoles.loadError}). Showing the offline copy on this device (read-only).
+            </div>
+          )}
+          {rbacError && (
+            <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{rbacError}</div>
+          )}
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800">
@@ -1368,6 +1397,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                           <button
                             type="button"
                             onClick={() => handleToggleRbac(role.roleKey, perm.code)}
+                            disabled={rbacBusy}
                             className={`w-7 h-7 rounded-md inline-flex items-center justify-center transition-all ${
                               isAllowed
                                 ? 'bg-teal-700 text-white shadow-xs'
@@ -1385,6 +1415,22 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               </tbody>
             </table>
           </div>
+          {roleApi && (
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-3">
+              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 mb-2">Permission change history (server, append-only)</h3>
+              {rbacHistory.length === 0 ? (
+                <p className="text-xs text-slate-500">No permission changes recorded.</p>
+              ) : (
+                <ul className="text-xs space-y-1" data-testid="rbac-history">
+                  {rbacHistory.map((ev) => (
+                    <li key={ev.eventId} className="font-mono text-slate-600 dark:text-slate-300">
+                      {ev.occurredAt} · {ev.roleKey} · {ev.permissionCode} → {ev.allowed ? 'allowed' : 'denied'} · {ev.actorId}{ev.reason ? ` · ${ev.reason}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       )}
 
