@@ -1,7 +1,7 @@
 /* AUTO-GENERATED from docs/LAUNCH_BLOCKERS.md by scripts/generate-launch-blockers.ts. Do not edit by hand. */
 import type { LaunchBlocker } from './launchBlockersParser';
 
-export const LAUNCH_BLOCKERS_SOURCE_HASH = '7f9015d1';
+export const LAUNCH_BLOCKERS_SOURCE_HASH = '4ab10659';
 export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
   {
     "key": "I1",
@@ -602,5 +602,15 @@ export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
     "owner": "Platform owner",
     "why": "Since D160/D210 every offline sync change is rejected when the tenant's module flag is OFF: are the flags of each pilot tenant switched ON for the modules its devices sync?",
     "decision": "Per-tenant flag checklist before enabling sync"
+  },
+  {
+    "key": "M5",
+    "section": "G. Legacy data import (Pass 6E/6J importers)",
+    "priority": "W",
+    "level": "W",
+    "flags": [],
+    "owner": "Security lead + product owner",
+    "why": "Resolutions of the offline-sync review queue are recorded in the append-only platform.sync_review_resolution table, but not in the governance hash chain, whose vocabulary is pinned to the TypeScript AuditAction list (no review action exists): may a Java-only action (e.g. RESOLVE_SYNC_REVIEW) be added to the chain vocabulary?",
+    "decision": "Approve the new action, or accept the resolution table as the audit record"
   }
 ];

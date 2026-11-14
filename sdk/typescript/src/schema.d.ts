@@ -3141,6 +3141,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/sync-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSyncReviewItems
+         * @description Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Oldest first; cursor = last reviewId of the previous page.
+         */
+        get: operations["listSyncReviewItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-review/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getSyncReviewItem
+         * @description Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible).
+         */
+        get: operations["getSyncReviewItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-review/{reviewId}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * resolveSyncReviewItem
+         * @description Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Resolves once and appends a resolution record. accept_server / reject write nothing to business data; reapply_client pushes the parked change again through the normal sync path against the current server version (the module handler validates it). Repeating the same decision returns the existing resolution; a different one is 409.
+         */
+        post: operations["resolveSyncReviewItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/webhooks/event-types": {
         parameters: {
             query?: never;
@@ -6844,6 +6904,47 @@ export interface components {
         };
         RolePermissionEventList: {
             items: components["schemas"]["RolePermissionEvent"][];
+        };
+        SyncReviewResolution: {
+            /** @enum {string} */
+            decision: "accept_server" | "reapply_client" | "reject";
+            resolvedBy: string;
+            note?: string | null;
+            /** @enum {string} */
+            resultStatus: "kept_server" | "applied" | "rejected";
+            /** Format: int64 */
+            resultVersion?: number | null;
+            resultDetail?: string | null;
+            /** Format: date-time */
+            resolvedAt: string;
+        };
+        SyncReviewItem: {
+            /** Format: uuid */
+            reviewId: string;
+            facilityId?: string | null;
+            entity: string;
+            recordId: string;
+            /** Format: int64 */
+            clientVersion: number;
+            /** Format: int64 */
+            serverVersion: number;
+            /** @description The parked client change, verbatim */
+            payloadJson: string;
+            reason: string;
+            /** @enum {string} */
+            status: "pending" | "resolved";
+            /** Format: date-time */
+            createdAt: string;
+            resolution?: components["schemas"]["SyncReviewResolution"] | null;
+        };
+        SyncReviewPage: {
+            items: components["schemas"]["SyncReviewItem"][];
+            nextCursor?: string | null;
+        };
+        SyncReviewResolveRequest: {
+            /** @enum {string} */
+            decision: "accept_server" | "reapply_client" | "reject";
+            note?: string | null;
         };
         WebhookSubscriptionRequest: {
             /**
@@ -13336,6 +13437,90 @@ export interface operations {
                 };
             };
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSyncReviewItems: {
+        parameters: {
+            query?: {
+                status?: "pending" | "resolved";
+                entity?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of review items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncReviewPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSyncReviewItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Review item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncReviewItem"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resolveSyncReviewItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncReviewResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Resolved item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncReviewItem"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
