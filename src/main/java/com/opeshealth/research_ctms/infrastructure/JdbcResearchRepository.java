@@ -1,0 +1,260 @@
+package com.opeshealth.research_ctms.infrastructure;
+
+import com.opeshealth.platform.domain.TenantContext;
+import com.opeshealth.research_ctms.application.ResearchRepository;
+import com.opeshealth.research_ctms.domain.DeidPipelines.*;
+import com.opeshealth.research_ctms.domain.Licensing.*;
+import com.opeshealth.research_ctms.domain.ScrubbingLogs.Category;
+import com.opeshealth.research_ctms.domain.ScrubbingLogs.Entry;
+import com.opeshealth.research_ctms.domain.ScrubbingLogs.Format;
+import com.opeshealth.research_ctms.domain.ScrubbingLogs.Operation;
+import com.opeshealth.research_ctms.domain.ScrubbingLogs.Validation;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+public class JdbcResearchRepository implements ResearchRepository {
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private final JdbcTemplate jdbc;
+
+    public JdbcResearchRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    private static Timestamp ts(Instant i) { return i == null ? null : Timestamp.from(i); }
+    private static Instant inst(Timestamp t) { return t == null ? null : t.toInstant(); }
+
+    private static String json(Object o) {
+        try { return JSON.writeValueAsString(o); } catch (RuntimeException e) { throw new IllegalStateException(e); }
+    }
+
+    private static JsonNode tree(String s) {
+        try { return JSON.readTree(s); } catch (RuntimeException e) { throw new IllegalStateException(e); }
+    }
+
+    private <T> Page<T> page(StringBuilder sql, List<Object> args, String col, String idCol, String cursor, int limit, RowMapper<T> m, Function<T, String> id, Function<T, Instant> at) {
+        if (cursor != null && !cursor.isBlank()) {
+            String[] c = new String(Base64.getUrlDecoder().decode(cursor)).split("\\|", 2);
+            sql.append(" and (").append(col).append(", ").append(idCol).append(") < (?, ?)");
+            args.add(Timestamp.from(Instant.parse(c[0])));
+            args.add(c[1]);
+        }
+        sql.append(" order by ").append(col).append(" desc, ").append(idCol).append(" desc limit ?");
+        args.add(limit + 1);
+        List<T> rows = new ArrayList<>(jdbc.query(sql.toString(), m, args.toArray()));
+        String next = null;
+        if (rows.size() > limit) {
+            rows = new ArrayList<>(rows.subList(0, limit));
+            T last = rows.get(rows.size() - 1);
+            next = Base64.getUrlEncoder().withoutPadding().encodeToString((at.apply(last) + "|" + id.apply(last)).getBytes());
+        }
+        return new Page<>(rows, next);
+    }
+
+    @Override
+    public long nextSequence(String t, String name, String scope, long start) {
+        jdbc.update("insert into research_ctms.sequence_counter (tenant_id, name, scope, next_value) values (?,?,?,?) on conflict (tenant_id, name, scope) do nothing", t, name, scope, start);
+        return jdbc.queryForObject("update research_ctms.sequence_counter set next_value = next_value + 1 where tenant_id = ? and name = ? and scope = ? returning next_value - 1", Long.class, t, name, scope);
+    }
+
+    // ---- agreements -------------------------------------------------------------------------------------------------------
+    private static final String AG = "id, facility_id, facility_name, facility_code, consent_status, license_type, purposes_allowed, compliance_standard, enforce_safe_harbor, prohibit_reidentification, compensation_model, cash_per_hundred_records_xaf, "
+            + "hybrid_cash_percentage, hybrid_in_kind_percentage, preferred_partner_id, preferred_in_kind_category, total_records_contributed, accrual_remainder, accrued_balance_xaf, total_cash_disbursed_xaf, total_in_kind_claimed_xaf, "
+            + "signatory_director_name, signatory_title, signed_at, legal_contract_hash, created_by_actor, created_at, version";
+
+    private static Integer integer(ResultSet rs, String c) throws SQLException {
+        int v = rs.getInt(c);
+        return rs.wasNull() ? null : v;
+    }
+
+    private static Agreement agreement(ResultSet rs, int n) throws SQLException {
+        Set<Purpose> purposes = new TreeSet<>();
+        tree(rs.getString("purposes_allowed")).forEach(x -> purposes.add(Purpose.fromDb(x.asString())));
+        String cat = rs.getString("preferred_in_kind_category");
+        var terms = new Terms(LicenseType.fromDb(rs.getString("license_type")), purposes, Standard.fromDb(rs.getString("compliance_standard")), rs.getBoolean("enforce_safe_harbor"), rs.getBoolean("prohibit_reidentification"));
+        var comp = new Compensating(Compensation.fromDb(rs.getString("compensation_model")), rs.getLong("cash_per_hundred_records_xaf"), integer(rs, "hybrid_cash_percentage"), integer(rs, "hybrid_in_kind_percentage"),
+                rs.getString("preferred_partner_id"), cat == null ? null : InKindCategory.fromDb(cat));
+        return new Agreement(rs.getString("id"), rs.getString("facility_id"), rs.getString("facility_name"), rs.getString("facility_code"), Status.fromDb(rs.getString("consent_status")), terms, comp, rs.getLong("total_records_contributed"),
+                rs.getInt("accrual_remainder"), rs.getLong("accrued_balance_xaf"), rs.getLong("total_cash_disbursed_xaf"), rs.getLong("total_in_kind_claimed_xaf"), rs.getString("signatory_director_name"), rs.getString("signatory_title"),
+                inst(rs.getTimestamp("signed_at")), rs.getString("legal_contract_hash"), rs.getString("created_by_actor"), inst(rs.getTimestamp("created_at")), rs.getLong("version"));
+    }
+
+    private static List<String> purposeNames(Agreement a) { return a.terms().purposesAllowed().stream().map(Purpose::db).sorted().toList(); }
+
+    @Override
+    public void insertAgreement(String t, Agreement a) {
+        var c = a.compensation();
+        jdbc.update("insert into research_ctms.licensing_agreements (tenant_id, id, facility_id, facility_name, facility_code, consent_status, license_type, purposes_allowed, compliance_standard, enforce_safe_harbor, prohibit_reidentification, "
+                        + "compensation_model, cash_per_hundred_records_xaf, hybrid_cash_percentage, hybrid_in_kind_percentage, preferred_partner_id, preferred_in_kind_category, created_by_actor, created_at, updated_at, version) values (?,?,?,?,?,?,?,?::jsonb,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                        + "on conflict (tenant_id, facility_id) do update set id = excluded.id, facility_name = excluded.facility_name, facility_code = excluded.facility_code, consent_status = excluded.consent_status, license_type = excluded.license_type, "
+                        + "purposes_allowed = excluded.purposes_allowed, compliance_standard = excluded.compliance_standard, enforce_safe_harbor = excluded.enforce_safe_harbor, prohibit_reidentification = excluded.prohibit_reidentification, "
+                        + "compensation_model = excluded.compensation_model, cash_per_hundred_records_xaf = excluded.cash_per_hundred_records_xaf, hybrid_cash_percentage = excluded.hybrid_cash_percentage, hybrid_in_kind_percentage = excluded.hybrid_in_kind_percentage, "
+                        + "preferred_partner_id = excluded.preferred_partner_id, preferred_in_kind_category = excluded.preferred_in_kind_category, created_by_actor = excluded.created_by_actor, created_at = excluded.created_at, updated_at = excluded.updated_at, version = 1 "
+                        + "where research_ctms.licensing_agreements.id is null",
+                t, a.id(), a.facilityId(), a.facilityName(), a.facilityCode(), a.status().db(), a.terms().licenseType().db(), json(purposeNames(a)), a.terms().complianceStandard().db(), a.terms().enforceSafeHarbor(),
+                a.terms().prohibitReidentification(), c.model().db(), c.cashPerHundredRecordsXaf(), c.hybridCashPercentage(), c.hybridInKindPercentage(), c.preferredPartnerId(), c.preferredCategory() == null ? null : c.preferredCategory().db(),
+                a.createdByActor(), ts(a.createdAt()), ts(a.createdAt()), a.version());
+    }
+
+    @Override
+    public Optional<Agreement> findAgreement(String t, String facilityId, boolean forUpdate) {
+        return jdbc.query("select " + AG + " from research_ctms.licensing_agreements where tenant_id = ? and facility_id = ? and id is not null" + (forUpdate ? " for update" : ""), JdbcResearchRepository::agreement, t, facilityId).stream().findFirst();
+    }
+
+    @Override
+    public boolean saveAgreement(String t, Agreement before, Agreement a) {
+        var c = a.compensation();
+        return jdbc.update("update research_ctms.licensing_agreements set consent_status = ?, license_type = ?, purposes_allowed = ?::jsonb, compliance_standard = ?, compensation_model = ?, hybrid_cash_percentage = ?, hybrid_in_kind_percentage = ?, "
+                        + "preferred_partner_id = ?, preferred_in_kind_category = ?, total_records_contributed = ?, accrual_remainder = ?, accrued_balance_xaf = ?, total_cash_disbursed_xaf = ?, total_in_kind_claimed_xaf = ?, signatory_director_name = ?, "
+                        + "signatory_title = ?, signed_at = ?, legal_contract_hash = ?, updated_at = now(), version = version + 1 where tenant_id = ? and facility_id = ? and version = ?",
+                a.status().db(), a.terms().licenseType().db(), json(purposeNames(a)), a.terms().complianceStandard().db(), c.model().db(), c.hybridCashPercentage(), c.hybridInKindPercentage(), c.preferredPartnerId(),
+                c.preferredCategory() == null ? null : c.preferredCategory().db(), a.totalRecordsContributed(), a.accrualRemainder(), a.accruedBalanceXaf(), a.totalCashDisbursedXaf(), a.totalInKindClaimedXaf(), a.signatoryName(), a.signatoryTitle(),
+                ts(a.signedAt()), a.contractHash(), t, a.facilityId(), before.version()) > 0;
+    }
+
+    @Override
+    public Page<Agreement> agreements(String t, Set<String> scope, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + AG + " from research_ctms.licensing_agreements where tenant_id = ? and id is not null");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (!scope.contains(TenantContext.ALL_FACILITIES)) {
+            if (scope.isEmpty()) return new Page<>(List.of(), null);
+            sql.append(" and facility_id in (").append(String.join(",", Collections.nCopies(scope.size(), "?"))).append(")");
+            args.addAll(scope);
+        }
+        if (cursor != null && !cursor.isBlank()) { sql.append(" and facility_id > ?"); args.add(new String(Base64.getUrlDecoder().decode(cursor))); }
+        sql.append(" order by facility_id limit ?");
+        args.add(limit + 1);
+        List<Agreement> rows = new ArrayList<>(jdbc.query(sql.toString(), JdbcResearchRepository::agreement, args.toArray()));
+        String next = null;
+        if (rows.size() > limit) {
+            rows = new ArrayList<>(rows.subList(0, limit));
+            next = Base64.getUrlEncoder().withoutPadding().encodeToString(rows.get(rows.size() - 1).facilityId().getBytes());
+        }
+        return new Page<>(rows, next);
+    }
+
+    private static final String LG = "id, facility_id, agreement_id, kind, amount_xaf, records, balance_after_xaf, reference, payout_method, account_hint, product_id, product_name, partner_name, quantity, delivery_status, estimated_arrival, actor, created_at";
+
+    private static LedgerEntry ledger(ResultSet rs, int n) throws SQLException {
+        return new LedgerEntry(rs.getString("id"), rs.getString("facility_id"), rs.getString("agreement_id"), rs.getString("kind"), rs.getLong("amount_xaf"), rs.getLong("records"), rs.getLong("balance_after_xaf"), rs.getString("reference"),
+                rs.getString("payout_method"), rs.getString("account_hint"), rs.getString("product_id"), rs.getString("product_name"), rs.getString("partner_name"), integer(rs, "quantity"), rs.getString("delivery_status"),
+                inst(rs.getTimestamp("estimated_arrival")), rs.getString("actor"), rs.getTimestamp("created_at").toInstant());
+    }
+
+    @Override
+    public void insertLedger(String t, LedgerEntry e) {
+        jdbc.update("insert into research_ctms.licence_ledger (tenant_id, id, facility_id, agreement_id, kind, amount_xaf, records, balance_after_xaf, reference, payout_method, account_hint, product_id, product_name, partner_name, quantity, delivery_status, "
+                        + "estimated_arrival, actor, created_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, e.id(), e.facilityId(), e.agreementId(), e.kind(), e.amountXaf(), e.records(), e.balanceAfterXaf(), e.reference(), e.payoutMethod(), e.accountHint(), e.productId(), e.productName(), e.partnerName(), e.quantity(),
+                e.deliveryStatus(), ts(e.estimatedArrival()), e.actor(), ts(e.createdAt()));
+    }
+
+    @Override
+    public Optional<LedgerEntry> findLedger(String t, String facilityId, String id) {
+        return jdbc.query("select " + LG + " from research_ctms.licence_ledger where tenant_id = ? and facility_id = ? and id = ?", JdbcResearchRepository::ledger, t, facilityId, id).stream().findFirst();
+    }
+
+    @Override
+    public Page<LedgerEntry> ledger(String t, String facilityId, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + LG + " from research_ctms.licence_ledger where tenant_id = ? and facility_id = ?");
+        return page(sql, new ArrayList<>(List.of(t, facilityId)), "created_at", "id", cursor, limit, JdbcResearchRepository::ledger, LedgerEntry::id, LedgerEntry::createdAt);
+    }
+
+    // ---- scrubbing log ---------------------------------------------------------------------------------------------------
+    private static final String SC = "log_id, occurred_at, operation_type, selected_category, category_label, output_format, record_count, pii_fields_scrubbed_count, compliance_standard, rules_applied, schema_validation_status, certificate_digest_short, zero_phi_attested, recorded_by_actor";
+
+    private static Entry scrub(ResultSet rs, int n) throws SQLException {
+        List<String> rules = new ArrayList<>();
+        tree(rs.getString("rules_applied")).forEach(x -> rules.add(x.asString()));
+        return new Entry(rs.getString("log_id"), rs.getTimestamp("occurred_at").toInstant(), Operation.valueOf(rs.getString("operation_type")), Category.fromDb(rs.getString("selected_category")), rs.getString("category_label"),
+                Format.fromDb(rs.getString("output_format")), rs.getLong("record_count"), rs.getLong("pii_fields_scrubbed_count"), rs.getString("compliance_standard"), rules, Validation.valueOf(rs.getString("schema_validation_status")),
+                rs.getString("certificate_digest_short"), rs.getBoolean("zero_phi_attested"), rs.getString("recorded_by_actor"));
+    }
+
+    @Override
+    public void insertScrubbing(String t, Entry e) {
+        jdbc.update("insert into research_ctms.scrubbing_log (tenant_id, log_id, occurred_at, operation_type, selected_category, category_label, output_format, record_count, pii_fields_scrubbed_count, compliance_standard, rules_applied, "
+                        + "schema_validation_status, certificate_digest_short, zero_phi_attested, recorded_by_actor) values (?,?,?,?,?,?,?,?,?,?,?::jsonb,?,?,?,?)",
+                t, e.logId(), ts(e.occurredAt()), e.operation().name(), e.category().db(), e.categoryLabel(), e.format().db(), e.recordCount(), e.piiFieldsScrubbedCount(), e.complianceStandard(), json(e.rulesApplied()),
+                e.validation().name(), e.certificateDigestShort(), e.zeroPhiAttested(), e.recordedByActor());
+    }
+
+    @Override
+    public Page<Entry> scrubbing(String t, Category category, Operation operation, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + SC + " from research_ctms.scrubbing_log where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (category != null) { sql.append(" and selected_category = ?"); args.add(category.db()); }
+        if (operation != null) { sql.append(" and operation_type = ?"); args.add(operation.name()); }
+        return page(sql, args, "occurred_at", "log_id", cursor, limit, JdbcResearchRepository::scrub, Entry::logId, Entry::occurredAt);
+    }
+
+    // ---- pipelines ------------------------------------------------------------------------------------------------------
+    private static final String PL = "id, name, description, preset_origin, pseudonym_salt, pseudonym_prefix, age_strategy, temporal_strategy, geo_strategy, standard_rules, custom_rules, created_by_actor, created_at, updated_at, retired_at, version";
+
+    private static Pipeline pipeline(ResultSet rs, int n) throws SQLException {
+        JsonNode sr = tree(rs.getString("standard_rules"));
+        var standard = new StandardRules(sr.get("scrubNames").asBoolean(), sr.get("scrubPhones").asBoolean(), sr.get("scrubEmails").asBoolean(), sr.get("scrubDates").asBoolean(), sr.get("scrubNationalIds").asBoolean(),
+                sr.get("scrubLocations").asBoolean(), sr.get("clampOver89").asBoolean());
+        List<CustomRule> rules = new ArrayList<>();
+        tree(rs.getString("custom_rules")).forEach(r -> rules.add(new CustomRule(r.get("id").asString(), r.get("name").asString(), r.has("description") && !r.get("description").isNull() ? r.get("description").asString() : null,
+                RuleType.fromDb(r.get("ruleType").asString()), r.get("pattern").asString(), r.get("replacement").asString(), Scope.fromDb(r.get("scope").asString()), r.get("caseSensitive").asBoolean(), r.get("enabled").asBoolean())));
+        return new Pipeline(rs.getString("id"), rs.getString("name"), rs.getString("description"), Origin.fromDb(rs.getString("preset_origin")), rs.getString("pseudonym_salt"), rs.getString("pseudonym_prefix"),
+                Age.fromDb(rs.getString("age_strategy")), Temporal.fromDb(rs.getString("temporal_strategy")), Geo.fromDb(rs.getString("geo_strategy")), standard, rules, rs.getString("created_by_actor"),
+                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant(), inst(rs.getTimestamp("retired_at")), rs.getLong("version"));
+    }
+
+    private static String rulesJson(Pipeline p) {
+        return json(p.customRules().stream().map(r -> {
+            var m = new java.util.LinkedHashMap<String, Object>();
+            m.put("id", r.id()); m.put("name", r.name()); m.put("description", r.description()); m.put("ruleType", r.ruleType().db()); m.put("pattern", r.pattern()); m.put("replacement", r.replacement());
+            m.put("scope", r.scope().db()); m.put("caseSensitive", r.caseSensitive()); m.put("enabled", r.enabled());
+            return m;
+        }).toList());
+    }
+
+    @Override
+    public void insertPipeline(String t, Pipeline p) {
+        jdbc.update("insert into research_ctms.deid_pipeline (tenant_id, id, name, description, preset_origin, pseudonym_salt, pseudonym_prefix, age_strategy, temporal_strategy, geo_strategy, standard_rules, custom_rules, created_by_actor, created_at, "
+                        + "updated_at, retired_at, version) values (?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb,?,?,?,?,?)",
+                t, p.id(), p.name(), p.description(), p.origin().db(), p.pseudonymSalt(), p.pseudonymPrefix(), p.age().db(), p.temporal().db(), p.geo().db(), json(p.standardRules()), rulesJson(p), p.createdByActor(), ts(p.createdAt()),
+                ts(p.updatedAt()), ts(p.retiredAt()), p.version());
+    }
+
+    @Override
+    public Optional<Pipeline> findPipeline(String t, String id, boolean forUpdate) {
+        return jdbc.query("select " + PL + " from research_ctms.deid_pipeline where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), JdbcResearchRepository::pipeline, t, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean savePipeline(String t, Pipeline before, Pipeline a) {
+        return jdbc.update("update research_ctms.deid_pipeline set name = ?, description = ?, pseudonym_salt = ?, pseudonym_prefix = ?, age_strategy = ?, temporal_strategy = ?, geo_strategy = ?, standard_rules = ?::jsonb, custom_rules = ?::jsonb, "
+                        + "updated_at = ?, retired_at = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
+                a.name(), a.description(), a.pseudonymSalt(), a.pseudonymPrefix(), a.age().db(), a.temporal().db(), a.geo().db(), json(a.standardRules()), rulesJson(a), ts(a.updatedAt()), ts(a.retiredAt()), t, a.id(), before.version()) > 0;
+    }
+
+    @Override
+    public boolean liveNameTaken(String t, String name, String exceptId) {
+        Integer n = jdbc.queryForObject("select count(*) from research_ctms.deid_pipeline where tenant_id = ? and lower(name) = lower(?) and retired_at is null and (?::text is null or id <> ?)", Integer.class, t, name, exceptId, exceptId);
+        return n != null && n > 0;
+    }
+
+    @Override
+    public Page<Pipeline> pipelines(String t, Origin origin, boolean includeRetired, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + PL + " from research_ctms.deid_pipeline where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (origin != null) { sql.append(" and preset_origin = ?"); args.add(origin.db()); }
+        if (!includeRetired) sql.append(" and retired_at is null");
+        return page(sql, args, "created_at", "id", cursor, limit, JdbcResearchRepository::pipeline, Pipeline::id, Pipeline::createdAt);
+    }
+}

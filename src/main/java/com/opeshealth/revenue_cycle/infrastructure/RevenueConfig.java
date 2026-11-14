@@ -22,12 +22,28 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class RevenueConfig {
     @Bean @ConditionalOnMissingBean Clock revenueClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys revenueIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns migrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.BillingMigrationService billingMigrationService(TenantScopedTransactions tx, RevenueRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir,
+            RevenueEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.BillingMigrationService(tx, repo, dir, events, runs, clock);
+    }
+
     @Bean RevenueRepository revenueRepository(JdbcTemplate jdbc) { return new JdbcRevenueRepository(jdbc); }
     @Bean RevenueEvents revenueEvents(JdbcTemplate jdbc) { return new OutboxRevenueEvents(jdbc); }
     @Bean(name = "revenuePatientDirectory") PatientDirectory revenuePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
     /** Invoice/payment numbering starts are configurable placeholders (TypeScript seeded 81 / 101); see D37. */
     @Bean com.opeshealth.revenue_cycle.application.CashRepository cashRepository(JdbcTemplate jdbc) { return new JdbcCashRepository(jdbc); }
+
+    @Bean com.opeshealth.revenue_cycle.application.TariffRepository tariffRepository(JdbcTemplate jdbc) { return new JdbcTariffRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.TariffLedgerService tariffLedgerService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.TariffRepository repo, RevenueEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.TariffLedgerService(tx, repo, events, idem, clock);
+    }
 
     @Bean
     BillingService billingService(TenantScopedTransactions tx, RevenueRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,

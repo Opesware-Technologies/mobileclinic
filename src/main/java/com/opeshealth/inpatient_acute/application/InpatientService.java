@@ -130,13 +130,26 @@ public class InpatientService {
     }
 
     // ---- nursing notes ----------------------------------------------------------------------------------------------------
-    public NursingNote addNote(TenantContext ctx, NoteInput in) {
+    public NursingNote addNote(TenantContext ctx, NoteInput in) { return addNote(ctx, in, null); }
+
+    /** Notes are append-only. With an idempotency key (offline sync passes the sync record id) a retry returns the original note instead of appending a second one. */
+    public NursingNote addNote(TenantContext ctx, NoteInput in, String idempotencyKey) {
         requireRole(ctx, WORK_ROLES);
         return tx.execute(ctx, () -> {
+            String hash = null;
+            if (idempotencyKey != null && idempotency != null) {
+                hash = IdempotencyKeys.sha256("nursing-note|" + in);
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) throw new InpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    return repo.findNote(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                }
+            }
             Admission a = loadAdmission(ctx, in.admissionId(), false);
             NursingNote n = valid(() -> new NursingNote(UUID.randomUUID().toString(), a.facilityId(), a.id(), blank(in.nurseName()) ? ctx.actorId() : in.nurseName(), ctx.actorId(), in.vitalsJson(),
                     in.observation(), in.interventions(), now()));
             repo.insertNote(ctx.tenantId(), n);
+            if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, n.id());
             return n;
         });
     }

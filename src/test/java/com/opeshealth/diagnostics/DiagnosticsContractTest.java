@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 class DiagnosticsContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {LabOrdersController.class, RadiologyStudiesController.class}) {
+        for (Class<?> c : new Class<?>[] {LabOrdersController.class, RadiologyStudiesController.class, com.opeshealth.diagnostics.api.MigrationController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -44,7 +44,7 @@ class DiagnosticsContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(10);   // lab 6 + radiology 4
+        assertThat(declared).hasSize(11);   // lab 6 + radiology 4 + migration 1
         for (String create : new String[] {"/api/v1/diagnostics/lab-orders", "/api/v1/diagnostics/radiology-studies"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

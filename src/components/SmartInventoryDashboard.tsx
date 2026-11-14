@@ -26,16 +26,20 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 interface SmartInventoryDashboardProps {
   inventory: InventoryItem[];
   onInventoryUpdated?: () => void;
+  /** API mode: replaces the offline restock (the screen sends the receive request to the server). */
+  onQuickRestock?: (item: InventoryItem, quantity: number) => void;
 }
 
 export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = ({
   inventory,
   onInventoryUpdated,
+  onQuickRestock,
 }) => {
   // Critical items (at or below threshold)
   const criticalItems = inventory.filter((item) => item.stockQuantity <= item.minThreshold);
 
   const handleQuickRestock = (item: InventoryItem) => {
+    if (onQuickRestock) { onQuickRestock(item, Math.max(100, item.minThreshold * 2)); return; }
     offlineDb.restockInventory({
       name: item.name,
       genericName: item.genericName,

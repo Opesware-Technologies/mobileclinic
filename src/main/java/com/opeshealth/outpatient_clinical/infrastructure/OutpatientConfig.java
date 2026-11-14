@@ -1,7 +1,9 @@
 package com.opeshealth.outpatient_clinical.infrastructure;
 
 import com.opeshealth.outpatient_clinical.application.EncounterService;
+import com.opeshealth.outpatient_clinical.application.ConsultRepository;
 import com.opeshealth.outpatient_clinical.application.FollowUpService;
+import com.opeshealth.outpatient_clinical.application.RemoteConsultService;
 import com.opeshealth.outpatient_clinical.application.OutpatientEvents;
 import com.opeshealth.outpatient_clinical.application.OutpatientRepository;
 import com.opeshealth.outpatient_clinical.application.PatientDirectory;
@@ -22,6 +24,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class OutpatientConfig {
     @Bean @ConditionalOnMissingBean Clock outpatientClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys idempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
+    com.opeshealth.platform.application.migration.MigrationRuns migrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
+
+    @Bean
+    com.opeshealth.outpatient_clinical.application.OutpatientMigrationService outpatientMigrationService(TenantScopedTransactions tx, OutpatientRepository repo,
+            @org.springframework.beans.factory.annotation.Qualifier("outpatientPatientDirectory") PatientDirectory dir, OutpatientEvents events,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.outpatient_clinical.application.OutpatientMigrationService(tx, repo, dir, events, runs, clock);
+    }
+
     @Bean OutpatientRepository outpatientRepository(JdbcTemplate jdbc) { return new JdbcOutpatientRepository(jdbc); }
     @Bean OutpatientEvents outpatientEvents(JdbcTemplate jdbc) { return new OutboxOutpatientEvents(jdbc); }
     @Bean(name = "outpatientPatientDirectory") PatientDirectory patientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
@@ -34,6 +46,13 @@ public class OutpatientConfig {
     @Bean
     EncounterService encounterService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock) {
         return new EncounterService(tx, repo, dir, events, idem, clock);
+    }
+
+    @Bean ConsultRepository consultRepository(JdbcTemplate jdbc) { return new JdbcConsultRepository(jdbc); }
+
+    @Bean
+    RemoteConsultService remoteConsultService(TenantScopedTransactions tx, ConsultRepository consults, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock) {
+        return new RemoteConsultService(tx, consults, repo, dir, events, idem, clock);
     }
 
     @Bean
