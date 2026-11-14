@@ -4008,6 +4008,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/control-plane/plans/{id}/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setCpPlanEntitlements
+         * @description platform_admin only. Sets a plan's limits (beds, active staff users, facilities) and included api.<module> flags; audited (CONFIG_UPDATED). Limits are enforced only when set; modules are applied at provisioning.
+         */
+        put: operations["setCpPlanEntitlements"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/pricing-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpPricingSettings
+         * @description platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).
+         */
+        get: operations["getCpPricingSettings"];
+        /**
+         * setCpPricingSettings
+         * @description platform_admin only. Changes the band, discounts or trial length; audited (CONFIG_UPDATED).
+         */
+        put: operations["setCpPricingSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/invoice-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * previewCpInvoice
+         * @description platform_admin only. Read-only preview of one billing period for the tenant's current fee; optional what-if cycle. Nothing is stored or invoiced.
+         */
+        get: operations["previewCpInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/user-memberships": {
         parameters: {
             query?: never;
@@ -7633,7 +7697,7 @@ export interface components {
              */
             monthlyFeeXaf?: number | null;
             /** @enum {string|null} */
-            billingCycle?: "monthly" | "annual" | null;
+            billingCycle?: "monthly" | "quarterly" | "annual" | null;
             legalEntity?: string | null;
             minsanteCode?: string | null;
             category?: string | null;
@@ -7681,7 +7745,7 @@ export interface components {
              */
             monthlyFeeXaf?: number | null;
             /** @enum {string|null} */
-            billingCycle?: "monthly" | "annual" | null;
+            billingCycle?: "monthly" | "quarterly" | "annual" | null;
         };
         /** @description At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept). */
         CpSubscriptionRequest: {
@@ -7691,7 +7755,7 @@ export interface components {
             /** Format: int64 */
             monthlyFeeXaf?: number | null;
             /** @enum {string|null} */
-            billingCycle?: "monthly" | "annual" | null;
+            billingCycle?: "monthly" | "quarterly" | "annual" | null;
             reason?: string | null;
         };
         CpPlan: {
@@ -7702,6 +7766,13 @@ export interface components {
              * @description null = not configured (owner decision); no price is shipped
              */
             monthlyFeeXaf?: number | null;
+            /** @description null = unlimited (no limit configured) */
+            maxBeds?: number | null;
+            /** @description null = unlimited */
+            maxActiveStaffUsers?: number | null;
+            /** @description null = unlimited */
+            maxFacilities?: number | null;
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -7803,6 +7874,79 @@ export interface components {
             /** Format: int64 */
             outboxOldestUnpublishedAgeSeconds?: number | null;
             auditChains: components["schemas"]["CpChainCheck"][];
+            planId?: string | null;
+            status?: string | null;
+            trial?: components["schemas"]["CpTrialHealth"];
+        };
+        /** @description Full replace. A null limit means unlimited; empty apiModules means none. */
+        CpPlanEntitlementRequest: {
+            maxBeds?: number | null;
+            maxActiveStaffUsers?: number | null;
+            maxFacilities?: number | null;
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks")[];
+        };
+        CpPricingSettings: {
+            /** Format: int64 */
+            minMonthlyFeeXaf: number;
+            /** Format: int64 */
+            maxMonthlyFeeXaf: number;
+            quarterlyDiscountPct: number;
+            annualDiscountPct: number;
+            trialMonths: number;
+        };
+        CpPricingView: {
+            settings: components["schemas"]["CpPricingSettings"];
+            /** Format: date-time */
+            updatedAt?: string | null;
+            updatedBy?: string | null;
+        };
+        /** @description Null/absent fields keep the current value. Existing subscription fees are not re-validated; the band applies to every later set-fee, provisioning and subscription change. */
+        CpPricingRequest: {
+            /** Format: int64 */
+            minMonthlyFeeXaf?: number | null;
+            /** Format: int64 */
+            maxMonthlyFeeXaf?: number | null;
+            quarterlyDiscountPct?: number | null;
+            annualDiscountPct?: number | null;
+            trialMonths?: number | null;
+        };
+        /** @description One billing period, whole XAF integer math: gross = monthly fee x months; discount = floor(gross x pct / 100); no tax. */
+        CpInvoice: {
+            /** @enum {string} */
+            billingCycle: "monthly" | "quarterly" | "annual";
+            periodMonths: number;
+            /** Format: int64 */
+            monthlyFeeXaf: number;
+            /** Format: int64 */
+            grossXaf: number;
+            discountPct: number;
+            /** Format: int64 */
+            discountXaf: number;
+            /** Format: int64 */
+            amountDueXaf: number;
+            /** @enum {string} */
+            currency: "XAF";
+        };
+        /** @description EXPIRED = status still 'trial' past the end date; nothing is suspended automatically (owner decision). */
+        CpTrialHealth: {
+            /** @enum {string} */
+            state: "NONE" | "ACTIVE" | "EXPIRED" | "CONVERTED";
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+            /** Format: int64 */
+            daysRemaining?: number | null;
+            /** Format: int64 */
+            daysOverdue?: number | null;
+        };
+        CpInvoicePreview: {
+            tenantId: string;
+            planId?: string | null;
+            status?: string | null;
+            invoice: components["schemas"]["CpInvoice"];
+            trial: components["schemas"]["CpTrialHealth"];
+            note?: string;
         };
         UserMembership: {
             /** @description External identity (Firebase uid); belongs to exactly one tenant */
@@ -14993,6 +15137,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -15050,6 +15195,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -15104,6 +15250,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -15325,6 +15472,113 @@ export interface operations {
                     "application/json": components["schemas"]["CpTenantHealth"];
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setCpPlanEntitlements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPlanEntitlementRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlan"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpPricingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPricingView"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setCpPricingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPricingRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPricingView"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewCpInvoice: {
+        parameters: {
+            query?: {
+                cycle?: "monthly" | "quarterly" | "annual";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpInvoicePreview"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];

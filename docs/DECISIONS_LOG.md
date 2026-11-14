@@ -791,6 +791,36 @@ Tags are fixed enums (kind, status, reason, outcome), sync entity types and job 
 ## D273 Actuator exposure unchanged in production (2026-11-14, Pass 6M)
 Production keeps `management.endpoints.web.exposure.include=health,info`, details `never`, probes on; `/actuator/metrics` and `/actuator/prometheus` are NOT exposed in prod (only the default/dev profile exposes them, as before). Metrics are collected in-process; exporting them from prod (private management port scrape or an OTLP/Cloud Monitoring registry) is a later operator decision. Only `/actuator/health/**` is unauthenticated.
 
+## D360 Price band is a platform setting, validated server-side (2026-11-14, Pass 9G)
+`platform.cp_pricing_settings` (V1791, one row) holds the allowed monthly price band; DEFAULT 5000..55000 XAF (the owner's stated range), changeable through `PUT /api/v1/platform/control-plane/pricing-settings`. No price or band is hardcoded in Java (the defaults live only in the migration). The band is checked on set plan fee, on provisioning (explicit OR plan-configured fee) and on any subscription fee change; outside the band is REJECTED, never clamped, with an RFC 9457 problem (422, title PRICE_BAND). Changing the band does not re-validate existing fees. Reverse: widen the band through the API.
+
+## D361 Per-plan entitlements, empty by default (2026-11-14, Pass 9G)
+`platform.cp_plan_entitlements` (V1791): max beds, max active staff users, max facilities (NULL = unlimited) and the set of `api.<module>` flags a plan includes. The five existing plans are seeded with NULL limits and no modules: NO plan content is invented. Written only by SECURITY DEFINER `cp_set_plan_entitlements` (platform_admin, audited CONFIG_UPDATED); modules are validated against the fixed flag list in Java and in the database. `docs/PRICING_CONFIG_EXAMPLE.json` is illustrative and never applied.
+
+## D362 Provisioning applies the plan's flags (2026-11-14, Pass 9G)
+After the tenant rows are created (same transaction) the plan's modules are switched ON for the new tenant through the existing `cp_set_tenant_flag`; an empty plan leaves every flag OFF (previous behaviour). Only provisioning applies them: a later plan change does not (owner decision R3). Nothing is ever switched off by this path.
+
+## D363 Limits are enforced only when set, at creation (2026-11-14, Pass 9G)
+Port `platform.application.EntitlementLimits` (JDBC adapter over `platform.tenant_entitlements()`, SECURITY DEFINER, returns only the calling tenant's own limits). `InpatientService.addBed` and `UserMembershipService.create/reactivate` refuse creation beyond a configured limit with a 409 problem (ENTITLEMENT_LIMIT_EXCEEDED: resource, limit, current). Unset limit, tenant without subscription, or services built without the port (tests) = no enforcement. Active staff users = active `platform.user_memberships`. Facilities: the only creation path is provisioning (one facility), refused when a plan sets max facilities 0. Not enforced: bulk migration importers and offline sync of beds; the count-then-insert is not serialised (a concurrent burst can overshoot by the number of concurrent requests).
+
+## D364 Billing cycles and invoice preview (2026-11-14, Pass 9G)
+Cycles monthly/quarterly/annual (V1791 widens the check and column); quarterly and annual discount percentages are settings (default 0). Preview (read-only, `GET .../tenants/{id}/invoice-preview?cycle=`): gross = monthly fee x months (1/3/12), discount = floor(gross x pct / 100), amount due = gross - discount; whole XAF, long arithmetic, no float, NO tax.
+
+## D365 Trial dates on the subscription (2026-11-14, Pass 9G)
+`trial_started_at/trial_ends_at` on `cp_subscriptions`, set ONCE (never reset) when a subscription is provisioned or moved to status `trial`; length = `trial_months` setting (default 3 calendar months, UTC).
+
+## D366 Trial expiry is reported, never enforced (2026-11-14, Pass 9G)
+`GET .../tenants/{id}/health` (the D351 operational health view, extended with `planId`, `status` and `trial`) returns trial state NONE / ACTIVE (daysRemaining) / EXPIRED (daysOverdue; status still `trial` past the end) / CONVERTED. No automatic suspension (owner decision, LAUNCH_BLOCKERS R2).
+
+## D367 Existing control-plane tests adapted for the band (2026-11-14, Pass 9G)
+`ControlPlaneServiceTest` provisions with arbitrary synthetic fees (100, 450000, ...). Its @BeforeAll now opens the band wide (one SQL update); no assertion was changed. The shipped 5000..55000 default is covered by `PricingConfigTest`. `src/__tests__/openapiContract.test.ts` ("lists are cursor-paginated") gained an exemption for the new single-object reads (pricing-settings, invoice preview), the same way metrics/plans are exempt; no assertion was loosened for any list.
+
+## D368 API contract (2026-11-14, Pass 9G)
+New routes: `PUT /plans/{id}/entitlements`, `GET|PUT /pricing-settings`, `GET /tenants/{id}/invoice-preview` (all platform_admin, flag api.platform_admin, no API-key product). The D351 `GET /tenants/{id}/health` response gains `planId`, `status`, `trial` (no duplicate route). `GET /plans` additionally returns the entitlements; `billingCycle` accepts `quarterly`; 422 added to set-price, provision and subscription. Additive only.
+
+## D369 Reserved (2026-11-14, Pass 9G)
+Unused.
+
 ## D370 Care workflow = role worklists driven by the outbox, hosted in hospital_operations (2026-11-14, Pass 9I)
 The owner's real flow (register -> triage -> doctor -> pharmacy / lab / imaging / admission, bill at the cashier) is implemented as seven worklists (`triage, doctor, pharmacy, lab, imaging, admission, cashier`) in `hospital_operations` (flag `api.hospital_operations`, default OFF; a new module would have needed a platform flag-list migration and clashed with parallel work). `WorkflowConsumer` reads other modules' outbox events ONLY through the platform `OutboxReader`; per event it runs one transaction (processed-event insert, then item/stay/charge). Per event-type offsets with a lookback window (`opes.workflow.outbox-lookback-seconds`, default 600) because outbox rows are ordered by transaction start time, so a later commit can carry an earlier timestamp; the processed table makes the re-read safe. A failing event rolls back as a whole and is retried (same behaviour as the dispense consumer). Items are FIFO, never deleted, never reopened by a replay. Map and per-handoff audit: `docs/WORKFLOW_AUTOMATION_MAP.md`.
 

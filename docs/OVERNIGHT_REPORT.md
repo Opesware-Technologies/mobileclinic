@@ -1,3 +1,4 @@
+9G: configurable SaaS pricing on the control plane: owner price band (5000..55000 XAF default, configurable), per-plan entitlements (empty by default), trial support, invoice preview (D360-D368).
 9A: authorization matrix sweep over all 266 operations + generated docs/AUTHORIZATION_MATRIX.md; found and fixed missing role checks on generic document-store routes and /sync, and unique violations answering 500 (D290-D292).
 9I: clinic workflow automation without paper: 7 role worklists, auto pharmacy/lab/imaging/admission handoffs, dispense deducts stock, administered/performed services and nightly bed-days charged at the clinic tariff (unpriced if none), clinic catalogues + CSV/JSON import (D370-D379).
 9C: security hardening for launch: generic 500, CORS allow-list, auth-failure throttle, security headers, size/JSON bounds, preflight section 5 (D310-D319).

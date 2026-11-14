@@ -45,11 +45,16 @@ public class PlatformPersistenceConfig {
     @org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(com.opeshealth.platform.application.ClaimsPublisher.class)
     com.opeshealth.platform.application.ClaimsPublisher claimsPublisher() { return new LoggingClaimsPublisher(); }
 
+    /** Plan limits of the calling tenant (D360-D369). */
+    @Bean
+    com.opeshealth.platform.application.EntitlementLimits entitlementLimits(JdbcTemplate jdbcTemplate) { return new JdbcEntitlementLimits(jdbcTemplate); }
+
     @Bean
     com.opeshealth.platform.application.UserMembershipService userMembershipService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
-            com.opeshealth.platform.application.ClaimsPublisher publisher, org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {
+            com.opeshealth.platform.application.ClaimsPublisher publisher, org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock,
+            com.opeshealth.platform.application.EntitlementLimits entitlementLimits) {
         return new com.opeshealth.platform.application.UserMembershipService(tx, new JdbcUserMembershipRepository(jdbcTemplate), new JdbcRoleRepository(jdbcTemplate), publisher,
-                clock.getIfAvailable(java.time.Clock::systemUTC));
+                clock.getIfAvailable(java.time.Clock::systemUTC)).withEntitlements(entitlementLimits);
     }
 
     @Bean

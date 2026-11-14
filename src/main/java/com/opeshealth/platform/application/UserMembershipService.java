@@ -27,6 +27,14 @@ public class UserMembershipService {
     private final ClaimsPublisher publisher;
     private final Clock clock;
 
+    /** Plan limits (D360-D369); NONE unless wired. Only a configured max-active-staff-users is enforced (create and reactivate). */
+    private EntitlementLimits entitlements = EntitlementLimits.NONE;
+
+    public UserMembershipService withEntitlements(EntitlementLimits entitlements) {
+        this.entitlements = java.util.Objects.requireNonNull(entitlements, "entitlements");
+        return this;
+    }
+
     public UserMembershipService(TenantScopedTransactions tx, UserMembershipRepository repo, RoleRepository roles, ClaimsPublisher publisher, Clock clock) {
         this.tx = tx;
         this.repo = repo;
@@ -41,6 +49,7 @@ public class UserMembershipService {
         List<String> facilities = facilities(ctx, facilityIds);
         return tx.execute(ctx, () -> {
             requireExisting(facilities);
+            requireStaffRoom();
             Instant now = now();
             Membership m = new Membership(subject, blank(displayName), "active", facilities, 1, now, ctx.actorId(), now, ctx.actorId());
             if (!repo.insert(ctx.tenantId(), m)) throw new UserMembershipException(Kind.CONFLICT, "this identity is already provisioned");
@@ -87,6 +96,7 @@ public class UserMembershipService {
         return tx.execute(ctx, () -> {
             Membership m = repo.find(subject, true).orElseThrow(this::notFound);
             if (m.subjectId().equals(ctx.actorId())) throw new UserMembershipException(Kind.FORBIDDEN, "you cannot change your own membership status");
+            if (status.equals("active") && !m.status().equals("active")) requireStaffRoom();
             for (String f : m.facilityIds()) if (!ctx.canAccessFacility(f)) throw new UserMembershipException(Kind.FORBIDDEN, "the user has a facility you cannot access");
             return apply(ctx, m, version, m.displayName(), status, m.facilityIds(), action, status, reason);
         });
@@ -150,6 +160,12 @@ public class UserMembershipService {
     private void requireExisting(List<String> facilities) {
         List<String> real = facilities.stream().filter(f -> !f.equals(TenantContext.ALL_FACILITIES)).toList();
         if (!repo.existingFacilities(real).containsAll(real)) throw new UserMembershipException(Kind.INVALID, "unknown facility id");
+    }
+
+    /** A configured plan limit on active staff users: creating or reactivating one more must not exceed it. Runs inside the tenant-bound transaction. */
+    private void requireStaffRoom() {
+        Long max = entitlements.current().maxActiveStaffUsers();
+        if (max != null) EntitlementLimits.requireRoomForOne("active staff users", max, repo.countActive());
     }
 
     private static String subject(String s) {

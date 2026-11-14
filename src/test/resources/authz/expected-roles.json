@@ -342,6 +342,9 @@
  "GET /api/v1/platform/control-plane/plans": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/pricing-settings": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/tenants": [
   "platform_admin"
  ],
@@ -352,6 +355,9 @@
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/health": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/invoice-preview": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/usage": [
@@ -1069,7 +1075,13 @@
  "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
   "admin"
  ],
+ "PUT /api/v1/platform/control-plane/plans/{id}/entitlements": [
+  "platform_admin"
+ ],
  "PUT /api/v1/platform/control-plane/plans/{id}/price": [
+  "platform_admin"
+ ],
+ "PUT /api/v1/platform/control-plane/pricing-settings": [
   "platform_admin"
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [

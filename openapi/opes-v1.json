@@ -12444,6 +12444,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
           }
         },
         "summary": "provisionCpTenant"
@@ -12557,6 +12560,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
           }
         },
         "summary": "changeCpSubscription"
@@ -12659,6 +12665,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
             "$ref": "#/components/responses/Problem"
           }
         },
@@ -13144,6 +13153,208 @@
           }
         },
         "summary": "getCpTenantHealth"
+      }
+    },
+    "/api/v1/platform/control-plane/plans/{id}/entitlements": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setCpPlanEntitlements",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Sets a plan's limits (beds, active staff users, facilities) and included api.<module> flags; audited (CONFIG_UPDATED). Limits are enforced only when set; modules are applied at provisioning.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpPlanEntitlementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setCpPlanEntitlements"
+      }
+    },
+    "/api/v1/platform/control-plane/pricing-settings": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpPricingSettings",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).",
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPricingView"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpPricingSettings"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setCpPricingSettings",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Changes the band, discounts or trial length; audited (CONFIG_UPDATED).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpPricingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPricingView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setCpPricingSettings"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/invoice-preview": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "previewCpInvoice",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Read-only preview of one billing period for the tenant's current fee; optional what-if cycle. Nothing is stored or invoiced.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cycle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "monthly",
+                "quarterly",
+                "annual"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpInvoicePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "previewCpInvoice"
       }
     },
     "/api/v1/platform/user-memberships": {
@@ -25909,6 +26120,7 @@
             ],
             "enum": [
               "monthly",
+              "quarterly",
               "annual",
               null
             ]
@@ -26128,6 +26340,7 @@
             ],
             "enum": [
               "monthly",
+              "quarterly",
               "annual",
               null
             ]
@@ -26174,6 +26387,7 @@
             ],
             "enum": [
               "monthly",
+              "quarterly",
               "annual",
               null
             ]
@@ -26207,6 +26421,55 @@
             ],
             "format": "int64",
             "description": "null = not configured (owner decision); no price is shipped"
+          },
+          "maxBeds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "null = unlimited (no limit configured)"
+          },
+          "maxActiveStaffUsers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "null = unlimited"
+          },
+          "maxFacilities": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "null = unlimited"
+          },
+          "apiModules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "patient_access",
+                "outpatient_clinical",
+                "orders_medication",
+                "diagnostics",
+                "inpatient_acute",
+                "specialties",
+                "public_health",
+                "patient_engagement",
+                "revenue_cycle",
+                "hospital_operations",
+                "workforce",
+                "governance",
+                "research_ctms",
+                "analytics_ai",
+                "platform_admin",
+                "keys",
+                "webhooks"
+              ]
+            }
           }
         }
       },
@@ -26568,6 +26831,312 @@
             "items": {
               "$ref": "#/components/schemas/CpChainCheck"
             }
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trial": {
+            "$ref": "#/components/schemas/CpTrialHealth"
+          }
+        }
+      },
+      "CpPlanEntitlementRequest": {
+        "type": "object",
+        "description": "Full replace. A null limit means unlimited; empty apiModules means none.",
+        "properties": {
+          "maxBeds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "maxActiveStaffUsers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "maxFacilities": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "apiModules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "patient_access",
+                "outpatient_clinical",
+                "orders_medication",
+                "diagnostics",
+                "inpatient_acute",
+                "specialties",
+                "public_health",
+                "patient_engagement",
+                "revenue_cycle",
+                "hospital_operations",
+                "workforce",
+                "governance",
+                "research_ctms",
+                "analytics_ai",
+                "platform_admin",
+                "keys",
+                "webhooks"
+              ]
+            }
+          }
+        }
+      },
+      "CpPricingSettings": {
+        "type": "object",
+        "required": [
+          "minMonthlyFeeXaf",
+          "maxMonthlyFeeXaf",
+          "quarterlyDiscountPct",
+          "annualDiscountPct",
+          "trialMonths"
+        ],
+        "properties": {
+          "minMonthlyFeeXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "maxMonthlyFeeXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "quarterlyDiscountPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "annualDiscountPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "trialMonths": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 24
+          }
+        }
+      },
+      "CpPricingView": {
+        "type": "object",
+        "required": [
+          "settings"
+        ],
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/CpPricingSettings"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CpPricingRequest": {
+        "type": "object",
+        "description": "Null/absent fields keep the current value. Existing subscription fees are not re-validated; the band applies to every later set-fee, provisioning and subscription change.",
+        "properties": {
+          "minMonthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "maxMonthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "quarterlyDiscountPct": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "annualDiscountPct": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "trialMonths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 24
+          }
+        }
+      },
+      "CpInvoice": {
+        "type": "object",
+        "required": [
+          "billingCycle",
+          "periodMonths",
+          "monthlyFeeXaf",
+          "grossXaf",
+          "discountPct",
+          "discountXaf",
+          "amountDueXaf",
+          "currency"
+        ],
+        "description": "One billing period, whole XAF integer math: gross = monthly fee x months; discount = floor(gross x pct / 100); no tax.",
+        "properties": {
+          "billingCycle": {
+            "type": "string",
+            "enum": [
+              "monthly",
+              "quarterly",
+              "annual"
+            ]
+          },
+          "periodMonths": {
+            "type": "integer"
+          },
+          "monthlyFeeXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "grossXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "discountPct": {
+            "type": "integer"
+          },
+          "discountXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amountDueXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "XAF"
+            ]
+          }
+        }
+      },
+      "CpTrialHealth": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "description": "EXPIRED = status still 'trial' past the end date; nothing is suspended automatically (owner decision).",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "ACTIVE",
+              "EXPIRED",
+              "CONVERTED"
+            ]
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "daysRemaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "daysOverdue": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "CpInvoicePreview": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "invoice",
+          "trial"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/CpInvoice"
+          },
+          "trial": {
+            "$ref": "#/components/schemas/CpTrialHealth"
+          },
+          "note": {
+            "type": "string"
           }
         }
       },
