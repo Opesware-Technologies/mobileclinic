@@ -86,7 +86,9 @@ class ClinicalFlowE2eTest extends E2eBase {
         List<String> events = OWNER.queryForList("select event_type from platform.outbox_events where tenant_id = 'ten_a'", String.class);
         assertThat(events).contains("outpatient_clinical.encounter.recorded", "outpatient_clinical.follow_up.created");
         assertThat(events).anyMatch(e -> e.startsWith("patient_access.")).anyMatch(e -> e.startsWith("diagnostics.")).anyMatch(e -> e.startsWith("revenue_cycle."));
-        assertThat(events).filteredOn("outpatient_clinical.encounter.recorded"::equals).hasSize(1);   // the idempotent replay published nothing
+        // the idempotent replay published nothing: counted for THIS flow's encounter only, because other e2e classes share the tenant and database (D394)
+        assertThat(OWNER.queryForList("select event_type from platform.outbox_events where tenant_id = 'ten_a' and event_type = 'outpatient_clinical.encounter.recorded' and aggregate_id = ?",
+                String.class, rec.at("/encounter/id").asString())).hasSize(1);
 
         // stock deduction path: encounter outbox event -> DispenseConsumer -> ledger (24 of 40 strips)
         TenantContext system = new TenantContext(A, Set.of("*"), "system:dispense", Set.of(DispenseConsumer.SYSTEM_ROLE), false);
