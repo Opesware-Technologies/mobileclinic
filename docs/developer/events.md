@@ -34,6 +34,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `hospital_operations.administration.recorded` | administration | 1 |
 | `hospital_operations.booking.cancelled` | booking | 1 |
 | `hospital_operations.booking.confirmed` | booking | 1 |
 | `hospital_operations.inventory-item.created` | inventory-item | 1 |
@@ -41,6 +42,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `hospital_operations.migration.completed` | migration_run | 1 |
 | `hospital_operations.resource.created` | resource | 1 |
 | `hospital_operations.resource.updated` | resource | 1 |
+| `hospital_operations.worklist.completed` | worklist_item | 1 |
+| `hospital_operations.worklist.dispensed` | worklist_item | 1 |
 
 ## inpatient_acute
 
@@ -137,6 +140,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `revenue_cycle.cash_migration.completed` | migration_run | 1 |
+| `revenue_cycle.charge.posted` | invoice | 1 |
 | `revenue_cycle.convention.registered` | payer_convention | 1 |
 | `revenue_cycle.invoice.issued` | invoice | 1 |
 | `revenue_cycle.journal.recorded` | journal_entry | 1 |

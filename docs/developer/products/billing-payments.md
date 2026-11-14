@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 28 operations.
+Product slug: `billing-payments`. 33 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -8,6 +8,11 @@ Product slug: `billing-payments`. 28 operations.
 | POST | `/api/v1/revenue-cycle/cashier-shifts` | openCashierShift |
 | GET | `/api/v1/revenue-cycle/cashier-shifts/{id}` | getCashierShift |
 | POST | `/api/v1/revenue-cycle/cashier-shifts/{id}/close` | closeCashierShift |
+| GET | `/api/v1/revenue-cycle/catalogue-items` | listCatalogueItems |
+| POST | `/api/v1/revenue-cycle/catalogue-items` | createCatalogueItem |
+| POST | `/api/v1/revenue-cycle/catalogue-items/import` | importCatalogueItems |
+| GET | `/api/v1/revenue-cycle/catalogue-items/{id}` | getCatalogueItem |
+| PUT | `/api/v1/revenue-cycle/catalogue-items/{id}` | updateCatalogueItem |
 | GET | `/api/v1/revenue-cycle/invoices` | listInvoices |
 | POST | `/api/v1/revenue-cycle/invoices` | createInvoice |
 | GET | `/api/v1/revenue-cycle/invoices/{id}` | getInvoice |
@@ -117,6 +122,122 @@ Request body: `CloseCashierShiftRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Closed | CashierShift |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/catalogue-items`
+
+Operation: `listCatalogueItems`  
+Tag: revenue_cycle
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (medication, lab_test, imaging, service, bed) |
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CatalogueItemPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/catalogue-items`
+
+Operation: `createCatalogueItem`  
+Tag: revenue_cycle
+
+Admin only (placeholder). The clinic's own medication / lab test / imaging / service / bed catalogue; nothing is seeded.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CatalogueItemRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `kind` | string (medication, lab_test, imaging, service, bed) | yes |
+| `name` | string | yes |
+| `tariffCode` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CatalogueItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/catalogue-items/import`
+
+Operation: `importCatalogueItems`  
+Tag: revenue_cycle
+
+Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing.
+
+Request body: `CatalogueImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `csv` | string or null | no |
+| `items` | array of CatalogueImportRow | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Imported | CatalogueImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/catalogue-items/{id}`
+
+Operation: `getCatalogueItem`  
+Tag: revenue_cycle
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CatalogueItem |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/revenue-cycle/catalogue-items/{id}`
+
+Operation: `updateCatalogueItem`  
+Tag: revenue_cycle
+
+Admin only. Items are deactivated, never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CatalogueItemUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `name` | string or null | no |
+| `tariffCode` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CatalogueItem |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

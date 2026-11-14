@@ -55,6 +55,11 @@ public class JdbcStockRepository implements StockRepository {
         return balance;
     }
 
+    @Override
+    public boolean dispensed(String t, String lotId, String reference) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from orders_medication.stock_movement where tenant_id = ? and lot_id = ? and reference = ? and kind = 'dispense')", Boolean.class, t, lotId, reference));
+    }
+
     private static void scope(StringBuilder sql, List<Object> args, Set<String> scope) {
         if (scope.contains(TenantContext.ALL_FACILITIES)) return;
         if (scope.isEmpty()) { sql.append(" and facility_id is null"); return; }

@@ -7302,6 +7302,640 @@
         "summary": "cancelResourceBooking"
       }
     },
+    "/api/v1/hospital-operations/queues/{queue}": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "listWorkQueue",
+        "x-opes-product": "clinical-records",
+        "description": "Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events.",
+        "parameters": [
+          {
+            "name": "queue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "triage",
+                "doctor",
+                "pharmacy",
+                "lab",
+                "imaging",
+                "admission",
+                "cashier"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "done",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listWorkQueue"
+      }
+    },
+    "/api/v1/hospital-operations/worklist-items/{id}": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "getWorkItem",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getWorkItem"
+      }
+    },
+    "/api/v1/hospital-operations/worklist-items/{id}/complete": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "completeWorkItem",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Pharmacy items are completed by dispensing.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "completeWorkItem"
+      }
+    },
+    "/api/v1/hospital-operations/worklist-items/{id}/dispense": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "dispenseWorkItem",
+        "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dispensed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispenseResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dispenseWorkItem"
+      }
+    },
+    "/api/v1/hospital-operations/check-ins": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "checkInPatient",
+        "x-opes-product": "clinical-records",
+        "description": "A returning patient joins the triage queue (first registration does it automatically).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "checkInPatient"
+      }
+    },
+    "/api/v1/hospital-operations/admission-requests": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "requestAdmission",
+        "x-opes-product": "clinical-records",
+        "description": "The doctor's admission order: appears in the admission queue until the patient is admitted.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionRequestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestAdmission"
+      }
+    },
+    "/api/v1/hospital-operations/administrations": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "recordAdministration",
+        "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK (billing). A treatment/procedure/service/medication given is charged automatically on the open invoice at the clinic tariff (no tariff => flagged unpriced line). Idempotent on the key.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdministrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Administration"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordAdministration"
+      }
+    },
+    "/api/v1/revenue-cycle/catalogue-items": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listCatalogueItems",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "medication",
+                "lab_test",
+                "imaging",
+                "service",
+                "bed"
+              ]
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueItemPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCatalogueItems"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "createCatalogueItem",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only (placeholder). The clinic's own medication / lab test / imaging / service / bed catalogue; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCatalogueItem"
+      }
+    },
+    "/api/v1/revenue-cycle/catalogue-items/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getCatalogueItem",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCatalogueItem"
+      },
+      "put": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "updateCatalogueItem",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. Items are deactivated, never deleted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueItemUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateCatalogueItem"
+      }
+    },
+    "/api/v1/revenue-cycle/catalogue-items/import": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "importCatalogueItems",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importCatalogueItems"
+      }
+    },
     "/api/v1/governance/audit-log-entries": {
       "get": {
         "tags": [
@@ -16982,6 +17616,17 @@
               "bed",
               "procedure"
             ]
+          },
+          "unpriced": {
+            "type": "boolean",
+            "description": "Automatic charge with no clinic tariff configured: unit price 0, the cashier must price it"
+          },
+          "tariffCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tariff that priced an automatic charge line"
           }
         }
       },
@@ -20687,6 +21332,480 @@
           "reason": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      },
+      "WorkItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "queue",
+          "patientId",
+          "title",
+          "priority",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "queue": {
+            "type": "string",
+            "enum": [
+              "triage",
+              "doctor",
+              "pharmacy",
+              "lab",
+              "imaging",
+              "admission",
+              "cashier"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "refType": {
+            "type": "string"
+          },
+          "refId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "routine",
+              "urgent",
+              "stat"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Pharmacy items: quantity to dispense"
+          },
+          "detail": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done",
+              "cancelled"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "WorkItemPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CheckInRequest": {
+        "type": "object",
+        "required": [
+          "patientId"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          }
+        }
+      },
+      "AdmissionRequestRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "provisionalDiagnosis"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "provisionalDiagnosis": {
+            "type": "string",
+            "minLength": 1
+          },
+          "wardCategory": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DispenseResult": {
+        "type": "object",
+        "required": [
+          "item",
+          "requested",
+          "deducted",
+          "missing",
+          "unpriced",
+          "replay"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/WorkItem"
+          },
+          "requested": {
+            "type": "integer"
+          },
+          "deducted": {
+            "type": "integer",
+            "description": "min(on hand, requested): stock never goes below zero"
+          },
+          "missing": {
+            "type": "integer",
+            "description": "Recorded as an open stock shortfall"
+          },
+          "unpriced": {
+            "type": "boolean",
+            "description": "No clinic tariff for the drug: the charge line is flagged for the cashier"
+          },
+          "replay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdministrationRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "kind",
+          "itemRef",
+          "quantity"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "treatment",
+              "procedure",
+              "service",
+              "medication"
+            ]
+          },
+          "itemRef": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Catalogue code or name of the service; priced from the clinic tariff"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Administration": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "kind",
+          "itemRef",
+          "quantity",
+          "unpriced",
+          "replay"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "itemRef": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "invoiceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unpriced": {
+            "type": "boolean"
+          },
+          "replay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CatalogueItemRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "code",
+          "name"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "medication",
+              "lab_test",
+              "imaging",
+              "service",
+              "bed"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Unique per kind (case-insensitive)"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tariffCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The clinic tariff (minsanteTariffCode) that prices this item; none => charges are flagged unpriced"
+          }
+        }
+      },
+      "CatalogueItemUpdateRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tariffCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "CatalogueItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "name",
+          "active",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "medication",
+              "lab_test",
+              "imaging",
+              "service",
+              "bed"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tariffCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CatalogueItemPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CatalogueImportRow": {
+        "type": "object",
+        "required": [
+          "kind",
+          "code",
+          "name"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "medication",
+              "lab_test",
+              "imaging",
+              "service",
+              "bed"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tariffCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "CatalogueImportRequest": {
+        "type": "object",
+        "description": "Either items (JSON) or csv (header kind,code,name,tariffCode[,active]); at most 2000 rows.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueImportRow"
+            }
+          },
+          "csv": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CatalogueImportResult": {
+        "type": "object",
+        "required": [
+          "created",
+          "updated",
+          "unchanged"
+        ],
+        "properties": {
+          "created": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
           }
         }
       },

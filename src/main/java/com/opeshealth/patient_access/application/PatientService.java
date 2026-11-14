@@ -32,6 +32,8 @@ public class PatientService {
 
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
+    /** Cross-module summary: the read roles plus the internal {@code system} identity of the workflow consumers (a JWT can never carry it: unknown roles are dropped). */
+    public static final Set<String> SUMMARY_ROLES = Set.of("admin", "clinician", "saas_admin", "system");
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
     static final String COUNTER = "clinic_number";
 
@@ -208,7 +210,7 @@ public class PatientService {
      * (outpatient_clinical records snapshot name and clinic number from it). Role and facility are enforced like every other read.
      */
     public java.util.Optional<PatientSummary> summary(TenantContext ctx, String patientId) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, SUMMARY_ROLES);
         return tx.execute(ctx, () -> repo.find(ctx.tenantId(), patientId, false).map(p -> {
             requireFacility(ctx, p.facilityId());
             return new PatientSummary(p.id(), p.facilityId(), p.clinicNumber(), p.fullName(), p.ageYears(), p.gender().db(), p.phone(), p.preferredLanguage() == null ? null : p.preferredLanguage().db());
@@ -221,7 +223,7 @@ public class PatientService {
      * transaction (offline sync batches, where a refused change must not abort the other changes). Role and facility are still enforced.
      */
     public java.util.Optional<PatientSummary> summaryJoined(TenantContext ctx, String patientId) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, SUMMARY_ROLES);
         return repo.find(ctx.tenantId(), patientId, false).map(p -> {
             requireFacility(ctx, p.facilityId());
             return new PatientSummary(p.id(), p.facilityId(), p.clinicNumber(), p.fullName(), p.ageYears(), p.gender().db(), p.phone(), p.preferredLanguage() == null ? null : p.preferredLanguage().db());
