@@ -16,3 +16,6 @@
 
 ## Hardening: patient lookup inside sync batches (2026-11-13) - RESOLVED in Pass 6 (D67, `summaryJoined` + regression test)
 patient_access `PatientService.summary` opens its own transaction; an exception from it inside a sync batch would mark the batch rollback-only. Fix: expose a non-transactional `summaryJoined` on patient_access's application API and use it from the joined sync services. Low risk (requires a facility mismatch between change and patient), not a release blocker while api flags stay OFF.
+
+- (7B, D192) `GET /api/v1/platform/api-flags` (ApiFlagsController.MODULES) does not report `platform_admin`, `keys`, `webhooks`; the frontend switches for the control plane, API keys and webhooks therefore always resolve OFF. Needs a backend change (add the three keys). Coordinator informed.
+- (7B) `/api/v1/research-ctms/deid-exports` is not in openapi/opes-v1.json on main: the de-identified export screen (7B item 4) cannot be switched until the endpoint lands.
