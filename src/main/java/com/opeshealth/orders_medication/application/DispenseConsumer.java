@@ -26,6 +26,14 @@ import java.util.UUID;
  * <p>Nothing schedules {@link #drain} yet: it needs the tenant enumeration source that the outbox relay also lacks (docs/BLOCKERS.md).
  */
 public class DispenseConsumer {
+    /** Tenant audit trail (D252): DISPENSE_INVENTORY per deduction, recorded with the consumer's own (system) actor; the prescribing clinician is audited by CREATE_ENCOUNTER. */
+    private com.opeshealth.platform.application.AuditRecorder audit = com.opeshealth.platform.application.AuditRecorder.NONE;
+
+    public DispenseConsumer withAudit(com.opeshealth.platform.application.AuditRecorder audit) {
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
     public static final String CONSUMER = "dispense";
     /** Authenticated identity the stock consumer acts as; callers build the TenantContext with this role. */
     public static final String SYSTEM_ROLE = "system";
@@ -79,6 +87,7 @@ public class DispenseConsumer {
             Dispensing.Plan plan = Dispensing.plan(lot.onHand(), requested);
             if (plan.deduct() > 0) {
                 repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.DISPENSE, -plan.deduct(), e.encounterId(), "encounter " + e.encounterId(), lot.isExpiredOn(day), ctx.actorId(), at);
+                audit.record(ctx, lot.facilityId(), "DISPENSE_INVENTORY", lot.id(), "Dispensed " + plan.deduct() + " " + lot.unit() + " from lot " + lot.id() + " for encounter " + e.encounterId());
                 counts[0]++;
             }
             if (plan.missing() > 0) { shortfall(ctx, e, lot, ref, requested, plan.deduct(), "insufficient stock (" + lot.onHand() + " on hand)"); counts[1]++; }
