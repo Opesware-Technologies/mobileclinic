@@ -73,8 +73,8 @@ class FlagOffSweepE2eTest extends E2eBase {
         }
     }
 
-    /** Operations the spec declares but no controller implements (research export-jobs stay a placeholder, D49): they must stay plain 404s for everyone. */
-    private static boolean specOnly(String path) { return path.startsWith("/api/v1/research-ctms/export-jobs"); }
+    /** Operations the spec declares but no controller implements: they must stay plain 404s for everyone. None today (the research export-jobs placeholder was removed from the spec, D235). */
+    private static boolean specOnly(String path) { return false; }
 
     @Test
     void everyFlagGatedOperationIs404ForATenantWithTheFlagOff() throws Exception {
