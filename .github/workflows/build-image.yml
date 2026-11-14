@@ -1,0 +1,40 @@
+name: Build image (manual container smoke test)
+
+# MANUAL ONLY. Builds the Docker image from the existing Dockerfile and smoke-tests it with docker-compose.local.yml.
+# Uses NO secret and NO cloud credential; synthetic local data only; the image is never pushed anywhere.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate the compose file
+        run: docker compose -f docker-compose.local.yml config --quiet
+
+      - name: Build the image (no push)
+        run: docker build -t opes-api:ci .
+
+      - name: Start the local stack (db, migrate as owner, roles, app)
+        run: docker compose -f docker-compose.local.yml up -d --build --wait --wait-timeout 600
+
+      - name: Smoke test (read-only, synthetic)
+        run: |
+          set -e
+          curl -fsS http://127.0.0.1:8080/actuator/health/liveness | grep -q '"UP"'
+          curl -fsS http://127.0.0.1:8080/actuator/health/readiness | grep -q '"UP"'
+          # the local stack runs permit-all without Keycloak and has no tenant, so tenant-scoped endpoints are not exercised here
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: docker compose -f docker-compose.local.yml logs --no-color --tail=200
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f docker-compose.local.yml down -v
