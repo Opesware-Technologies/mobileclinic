@@ -118,7 +118,13 @@ public class UserMembershipService {
 
     private ClaimsPublisher.ClaimSet claims(TenantContext ctx, Membership m) {
         boolean active = m.status().equals("active");
-        List<String> roleList = active ? new ArrayList<>(new LinkedHashSet<>(roles.activeRolesOf(m.subjectId()))) : List.of();
+        // The token carries LOGIN roles (what the module checks and FirebaseJwtConverter understand), not catalogue roles (D236, finding F1): map each
+        // assigned catalogue role to its login role; catalogue-only roles have no login role yet and are left out (owner decision).
+        List<String> roleList = new ArrayList<>();
+        if (active) for (String catalogueRole : new LinkedHashSet<>(roles.activeRolesOf(m.subjectId()))) {
+            String login = com.opeshealth.platform.domain.RoleCatalogueDefaults.JWT_ROLE_OF_MATRIX_ROLE.get(catalogueRole);
+            if (login != null && !roleList.contains(login)) roleList.add(login);
+        }
         return new ClaimsPublisher.ClaimSet(m.subjectId(), ctx.tenantId(), active ? m.facilityIds() : List.of(), roleList, active);
     }
 

@@ -14,6 +14,13 @@ public class PlatformPersistenceConfig {
         return new RlsTenantScopedTransactions(tm, jdbcTemplate);
     }
 
+    /** Human review queue of the offline sync (D260); its append-only resolution table is the audit record. */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.sync.enabled", havingValue = "true")
+    com.opeshealth.platform.application.SyncReviewService syncReviewService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate, com.opeshealth.platform.application.SyncService sync) {
+        return new com.opeshealth.platform.application.SyncReviewService(tx, jdbcTemplate, sync);
+    }
+
     @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.sync.enabled", havingValue = "true")
     com.opeshealth.platform.application.SyncService syncService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,

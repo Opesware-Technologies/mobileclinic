@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 46 operations.
+Product slug: `platform`. 49 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -32,6 +32,9 @@ Product slug: `platform`. 46 operations.
 | POST | `/api/v1/platform/roles/assignments/revoke` | revokeRole |
 | GET | `/api/v1/platform/roles/permission-history` | listRolePermissionHistory |
 | PUT | `/api/v1/platform/roles/{roleKey}/permissions/{code}` | setRolePermission |
+| GET | `/api/v1/platform/sync-review` | listSyncReviewItems |
+| GET | `/api/v1/platform/sync-review/{reviewId}` | getSyncReviewItem |
+| POST | `/api/v1/platform/sync-review/{reviewId}/resolution` | resolveSyncReviewItem |
 | GET | `/api/v1/platform/user-memberships` | listUserMemberships |
 | POST | `/api/v1/platform/user-memberships` | createUserMembership |
 | GET | `/api/v1/platform/user-memberships/{subjectId}` | getUserMembership |
@@ -660,6 +663,72 @@ Request body: `RolePermissionChange`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sync-review`
+
+Operation: `listSyncReviewItems`  
+Tag: platform
+
+Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Oldest first; cursor = last reviewId of the previous page.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (pending, resolved) |
+| `entity` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page of review items | SyncReviewPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sync-review/{reviewId}`
+
+Operation: `getSyncReviewItem`  
+Tag: platform
+
+Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `reviewId` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Review item | SyncReviewItem |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/sync-review/{reviewId}/resolution`
+
+Operation: `resolveSyncReviewItem`  
+Tag: platform
+
+Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Resolves once and appends a resolution record. accept_server / reject write nothing to business data; reapply_client pushes the parked change again through the normal sync path against the current server version (the module handler validates it). Repeating the same decision returns the existing resolution; a different one is 409.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `reviewId` | path | yes | string (uuid) |
+
+Request body: `SyncReviewResolveRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `decision` | string (accept_server, reapply_client, reject) | yes |
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Resolved item | SyncReviewItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/user-memberships`
