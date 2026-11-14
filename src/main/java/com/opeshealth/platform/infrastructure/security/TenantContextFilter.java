@@ -13,6 +13,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Builds TenantContext from the verified JWT only (never headers). Always cleared in finally. */
 public class TenantContextFilter extends OncePerRequestFilter {
+    private final java.util.function.Function<org.springframework.security.oauth2.jwt.Jwt, com.opeshealth.platform.domain.TenantContext> toContext;
+
+    public TenantContextFilter() { this(KeycloakJwtConverter::toContext); }
+
+    public TenantContextFilter(java.util.function.Function<org.springframework.security.oauth2.jwt.Jwt, com.opeshealth.platform.domain.TenantContext> toContext) { this.toContext = toContext; }
+
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
@@ -20,7 +26,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
             Authentication a = SecurityContextHolder.getContext().getAuthentication();
             if (a instanceof JwtAuthenticationToken t) {
                 try {
-                    TenantContextHolder.set(KeycloakJwtConverter.toContext(t.getToken()));
+                    TenantContextHolder.set(toContext.apply(t.getToken()));
                 } catch (IllegalArgumentException e) {
                     res.sendError(HttpServletResponse.SC_FORBIDDEN, "Token has no tenant scope");
                     return;

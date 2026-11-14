@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** RFC 9457 mapping for the control plane only (never leaks SQL or stack traces). */
-@RestControllerAdvice(assignableTypes = ControlPlaneController.class)
+@RestControllerAdvice(assignableTypes = {ControlPlaneController.class, TenantFlagAdminController.class})
 public class ControlPlaneProblemAdvice {
     @ExceptionHandler(ControlPlaneException.class)
     ProblemDetail handle(ControlPlaneException e) {

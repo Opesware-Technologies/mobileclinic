@@ -106,3 +106,4 @@
 | 7E-1 | Go-live dashboard: tenant flags + generated launch blockers (D260-D261) | frontend | GoLiveDashboard.test.tsx (3), launchBlockersFreshness.test.ts (2) |
 | 7E-3 | Accessibility + French pass on the new admin screens (D263) | frontend | AdminScreensA11yFr.test.tsx (4) |
 | 7F | Browser smoke suite (8 Chromium scenarios) + sidebar placement fix (D270-D272) | e2e | e2e-browser/smoke.spec.mjs (8) |
+| 6I platform_admin role mapping + tenant flag admin (control plane, typed, audited) | agent/6i-platform-flag-admin | draft PR | V1072 (cp_set_tenant_flag / cp_get_tenant_flags SECURITY DEFINER, platform-role policy on tenant_feature_flags; opes_app still SELECT only) |

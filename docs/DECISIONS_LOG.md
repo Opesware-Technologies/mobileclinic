@@ -642,3 +642,19 @@ Every collection of the TypeScript offline state was compared with the importers
 - **D270** (7F) Browser smoke suite uses node:test + the pre-installed playwright library (no new dependency, no browser download) and Playwright request routing as the in-process mock of the typed API; synthetic data only, all other external requests aborted; kept out of vitest.
 - **D271** (7F) Fix found by the browser suite: admin-only screens (api-access, go-live, deid-exports, data-import) moved from the clinician sidebar to the admin and SaaS-admin sidebars; tab rendering itself is unchanged.
 - **D272** (7F) Mock responses must be contract-valid: e.g. GET /patient-access/numbering/{id} returns a Numbering object; an invalid mock reply (list page) crashed ClinicNumberSettings, which is correct per contract (prefix required) and recorded here rather than weakened.
+## D200 platform_admin realm role added to the Keycloak mapping (2026-11-14, Pass 6I)
+`platform_admin` is in `KeycloakJwtConverter.KNOWN_ROLES`; it maps to `ROLE_platform_admin` only, other roles and the unknown-role drop are unchanged (tested). It is NOT in the converter's staff set, so it never carries `mfaVerified` and impersonation stays unreachable until the MFA policy is decided (I6). Issuance (separate realm/client, never a tenant claim) is an open owner/security decision.
+## D201 Tenant flag set/clear/read through the control plane (2026-11-14, Pass 6I)
+Migration V1072: SECURITY DEFINER `cp_set_tenant_flag` / `cp_get_tenant_flags` owned by opes_platform_admin, fail closed via `cp_guard()`, flags table gets a platform-role-only policy; opes_app keeps SELECT only. Fixed module list (`ApiModules.ALL`, also enforced in SQL). Clear = row removed (absent = OFF).
+## D202 Audit and idempotency of flag changes (2026-11-14, Pass 6I)
+Same transaction writes the platform audit chain (`CONFIG_UPDATED`: actor, tenant, flag, old and new value). `Idempotency-Key` required; replay = no second write or audit row; different request with the same key = 409. The control-plane tenant cannot switch `platform_admin` off for itself (new safety guard, not an owner rule).
+## D203 OpenAPI for flag administration (2026-11-14, Pass 6I)
+`typed_tenant_flag_admin`: GET `/api/v1/platform/control-plane/tenants/{id}/api-flags`, PUT/DELETE `.../{module}`; `x-opes-product: platform` (no API key reaches it); ApiKeyDomainTest parity unchanged. Flag `api.platform_admin` stays default OFF.
+## D204 Docs (2026-11-14, Pass 6I)
+PR #82 had merged: docs/LAUNCH_BLOCKERS.md (I6, O8) and docs/GO_LIVE_RUNBOOK.md (items 3-4, section 7) updated; docs/PLATFORM_FLAG_ADMIN.md is the short reference. Rollback: leave `api.platform_admin` OFF (no token carries the role anyway); V1072 drops cleanly in a contract PR (drop functions, policy and grants).
+
+### D230 - Firebase ID tokens verified by the backend (identity bridge option A)
+`opes.security.mode=firebase` verifies Firebase Auth ID tokens: RS256 only, Google JWKS, issuer and audience pinned to `opes.security.firebase-project-id`, exp/nbf/iat/auth_time with a 2 minute skew cap, non-empty sub of at most 128 characters. Default stays OFF; production must not run permit-all. Options B and C are documented in docs/IDENTITY_BRIDGE_DECISION.md; the owner still chooses. Tests: FirebaseTokenTest with synthetic RSA keys (no network), mutation-checked (audience check removed makes a test fail).
+
+### D231 - Claim mapping for Firebase tokens
+`FirebaseJwtConverter` builds the TenantContext only from the server-set custom claims `tenant_id`, `allowed_facility_ids` and `roles`; no `tenant_id` means no context (403); unknown roles dropped; `realm_access` ignored; MFA only with `firebase.sign_in_second_factor` and a staff role. Provisioning of the claims (Admin SDK) is NOT implemented (needs live credentials): launch blocker I1 stays open until the owner decides and provisions. Threat model: docs/IDENTITY_THREAT_MODEL.md.
