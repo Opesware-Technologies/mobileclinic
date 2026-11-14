@@ -80,3 +80,4 @@
 | 7A-2 | PatientOverview, OutreachReports, FacilityOverview ward board read switches (D151-D153) | frontend | OverviewReadsSwitch.test.tsx (9) |
 | 7A-3 | DoctorConsultation lab order + stock read, RemoteConsult (D154-D156) | frontend | ConsultSwitch.test.tsx (6) |
 | 7A-4 | MinistryExportHub reads; gateway refusal (PaymentGatewayManager, PatientPortal pay); createInvoice audit (D157-D159) | frontend | MinistryExportSwitch.test.tsx (3), GatewayRefusal.test.tsx (2) |
+| 7B-1 | FacilityManagementHub RBAC -> role catalogue (D190) | frontend | RbacRolesSwitch.test.tsx (3) |
