@@ -24,4 +24,19 @@ class DocumentStoreDuplicateIdE2eTest extends E2eBase {
         assertThat(second.getContentAsString()).doesNotContain("appointments_pkey").doesNotContain("SQL");
         assertThat(owned("select count(*) from patient_access.appointments where tenant_id = 'ten_a' and id = 'dup-id-1'")).isEqualTo(1);
     }
+
+    /** D291 too: any other unique-constraint violation (here a bed label twice in a ward) is a 409 problem with no SQL, not a 500. */
+    @Test
+    void aSecondBedWithTheSameLabelIs409NotA500() throws Exception {
+        String ward = json(post("/api/v1/inpatient-acute/wards", login(A, "admin"), "{\"facilityId\":\"fac_a\",\"name\":\"Dup Ward\",\"category\":\"general\",\"capacity\":2}", null)).get("id").asString();
+        post("/api/v1/inpatient-acute/wards/" + ward + "/beds", login(A, "admin"), "{\"label\":\"DUP-1\"}", null);
+        MockHttpServletResponse second;
+        try {
+            second = post("/api/v1/inpatient-acute/wards/" + ward + "/beds", login(A, "admin"), "{\"label\":\"DUP-1\"}", null).andReturn().getResponse();
+        } catch (Exception e) {
+            throw new AssertionError("duplicate bed label escaped as an exception (HTTP 500): " + e.getMessage(), e);
+        }
+        assertThat(second.getStatus()).isEqualTo(409);
+        assertThat(second.getContentAsString()).doesNotContain("bed_label_uq").doesNotContain("SQL");
+    }
 }
