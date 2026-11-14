@@ -105,3 +105,4 @@
 | 7D-7 | SaasProgressAuditor: not switched, defects recorded (D229) | docs | - |
 | 7E-1 | Go-live dashboard: tenant flags + generated launch blockers (D260-D261) | frontend | GoLiveDashboard.test.tsx (3), launchBlockersFreshness.test.ts (2) |
 | 7E-3 | Accessibility + French pass on the new admin screens (D263) | frontend | AdminScreensA11yFr.test.tsx (4) |
+| 7F | Browser smoke suite (8 Chromium scenarios) + sidebar placement fix (D270-D272) | e2e | e2e-browser/smoke.spec.mjs (8) |

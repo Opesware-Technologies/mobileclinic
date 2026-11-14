@@ -8,3 +8,6 @@ target/
 *.log
 .env*
 !.env.example
+
+# browser smoke-test failure screenshots
+e2e-browser/artifacts/

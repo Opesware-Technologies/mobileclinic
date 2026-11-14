@@ -638,3 +638,7 @@ Every collection of the TypeScript offline state was compared with the importers
 
 - **D260** (7E) Launch blockers are compiled into the SPA from docs/LAUNCH_BLOCKERS.md by a script with a shared parser; a vitest freshness test compares hash and parsed rows, so the dashboard can never silently show a stale list. Flags per blocker are only those literally written as `api.<module>` in its priority cell.
 - **D261** (7E) The go-live dashboard is read-only: it never toggles a flag or marks a blocker done (decisions stay with the named owners). Blockers of a module that is ON are highlighted; a failed flag read shows all OFF, matching the resolver's default-off rule.
+
+- **D270** (7F) Browser smoke suite uses node:test + the pre-installed playwright library (no new dependency, no browser download) and Playwright request routing as the in-process mock of the typed API; synthetic data only, all other external requests aborted; kept out of vitest.
+- **D271** (7F) Fix found by the browser suite: admin-only screens (api-access, go-live, deid-exports, data-import) moved from the clinician sidebar to the admin and SaaS-admin sidebars; tab rendering itself is unchanged.
+- **D272** (7F) Mock responses must be contract-valid: e.g. GET /patient-access/numbering/{id} returns a Numbering object; an invalid mock reply (list page) crashed ClinicNumberSettings, which is correct per contract (prefix required) and recorded here rather than weakened.
