@@ -37,6 +37,7 @@ import {
   MobileMoneyProvider,
   PaymentScope,
 } from '../types/index.ts';
+import { useServerLedger, GATEWAY_REFUSED } from '../api/gatewayRefusal';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface PaymentGatewayManagerProps {
@@ -59,6 +60,10 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
   const [activeGatewayId, setActiveGatewayId] = useState<string>(
     gateways[0]?.id || 'gw-mtn-cm'
   );
+  const serverLedger = useServerLedger();
+  const [gatewayRefused, setGatewayRefused] = useState(false);
+  /** D158: true (and a visible refusal) when the action has no server API while the ledger is server-side. */
+  const refuseInApiMode = () => { if (serverLedger) { setGatewayRefused(true); return true; } return false; };
   const [isPinging, setIsPinging] = useState<Record<string, boolean>>({});
   const [pingResult, setPingResult] = useState<Record<string, { status: string; latency: number }>>({});
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
@@ -110,6 +115,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
   };
 
   const handleToggleActive = (id: string, current: boolean) => {
+    if (refuseInApiMode()) return;
     offlineDb.updatePaymentGateway(id, { isActive: !current });
     const updated = offlineDb.getPaymentGateways();
     setGateways(updated);
@@ -117,6 +123,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
   };
 
   const handleToggleScope = (id: string, scopeItem: PaymentScope) => {
+    if (refuseInApiMode()) return;
     const target = gateways.find((g) => g.id === id);
     if (!target) return;
     const exists = target.scope.includes(scopeItem);
@@ -132,6 +139,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
   const handleSaveConfig = (e: React.FormEvent) => {
     e.preventDefault();
+    if (refuseInApiMode()) return;
     offlineDb.updatePaymentGateway(activeGateway.id, {
       apiEndpoint: editEndpoint,
       merchantCode: editMerchantCode,
@@ -160,6 +168,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
   const handleExecuteTestSimulation = (e: React.FormEvent) => {
     e.preventDefault();
+    if (refuseInApiMode()) return;
     setTestSimulating(true);
 
     setTimeout(() => {
@@ -208,6 +217,9 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
   return (
     <div className="space-y-6">
+      {gatewayRefused && (
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{GATEWAY_REFUSED}</div>
+      )}
       {/* Top Banner explaining dual-channel MoMo Integration */}
       <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

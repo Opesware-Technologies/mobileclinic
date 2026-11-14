@@ -42,10 +42,23 @@ import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
+import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
+import { createDiagnosticsApi } from '../api/diagnosticsApi';
+import { usePharmacyStockSource } from '../api/pharmacyStockSource';
 import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PrescriptionHelper } from './PrescriptionHelper.tsx';
 import { TrendingUp } from 'lucide-react';
+
+/** Offline LIS dispatch map, moved verbatim so the API path uses the same values. */
+const LIS_CATEGORY_MAP: Record<string, { cat: 'hematology' | 'parasitology' | 'biochemistry' | 'serology' | 'urinalysis'; spec: 'blood' | 'serum' | 'urine' }> = {
+  'Malaria RDT (Ag/Pf)': { cat: 'parasitology', spec: 'blood' },
+  'Blood Glucose (Strip)': { cat: 'biochemistry', spec: 'serum' },
+  'Rapid HIV 1/2 Test': { cat: 'serology', spec: 'serum' },
+  'Urine Dipstick (Prot/Gluc)': { cat: 'urinalysis', spec: 'urine' },
+  'Hemoglobin (Hb)': { cat: 'hematology', spec: 'blood' },
+  'COVID-19 Rapid Ag': { cat: 'serology', spec: 'serum' },
+};
 
 interface DoctorConsultationProps {
   language: Language;
@@ -70,7 +83,15 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const [apiWriteError, setApiWriteError] = useState<string | null>(null);
   // Flag OFF (or API read failed): the offline queue, exactly as before.
   const preconsultQueue = queueSource.queue ?? offlineDb.getPreconsultQueue();
-  const inventory = offlineDb.getInventory();
+  // D155: server stock lots only when BOTH the encounter goes to the server (outpatient) AND stock is server-side (orders_medication):
+  // the server then deducts on the dispensing event. Otherwise the offline encounter deducts offline stock, so the offline list stays.
+  const stockSource = usePharmacyStockSource();
+  const serverStock = encounterSink.mode === 'api' && stockSource.mode === 'api';
+  const inventory = (serverStock ? stockSource.items : null) ?? offlineDb.getInventory();
+  const stockLoadError = serverStock ? stockSource.loadError : null;
+  // D154: lab orders go to the diagnostics module when api.diagnostics is ON.
+  const diagnosticsApi = useModuleApi('diagnostics', createDiagnosticsApi);
+  const labWrite = useIdempotentWrite();
 
   // Selected Patient Details
   const activePatient = patients.find((p) => p.id === selectedPatientId);
@@ -169,18 +190,34 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
   const handleDispatchToCentralLis = () => {
     if (!activePatient) return;
+    if (diagnosticsApi) {
+      // Same category/specimen map and urgency rule as the offline path below (ported, not new). No offline fallback on failure.
+      const meta = LIS_CATEGORY_MAP[newTestName] || { cat: 'hematology', spec: 'blood' };
+      const input = {
+        patientId: activePatient.id,
+        testCategory: meta.cat,
+        testName: newTestName,
+        specimenType: meta.spec,
+        urgency: (activePreconsult?.triageAcuity === 'emergency' ? 'stat_emergency' : 'urgent') as 'stat_emergency' | 'urgent',
+        clinicalIndication: primaryDiagnosis || activePreconsult?.reasonForVisit || 'Ordered from Doctor Consultation',
+        requestedBy: clinicianName,
+      };
+      setApiWriteError(null);
+      labWrite(input, (key) => diagnosticsApi.orderLabTest(input, key)).then(
+        (created) => {
+          onDataMutated();
+          setNotification(`Dispatched ${created.testName} (${created.accessionNumber}) to Central LIS Phlebotomy Queue.`);
+          setTimeout(() => setNotification(null), 4000);
+        },
+        (e) => setApiWriteError(`Lab order not created: ${toProblemInfo(e).message}`),
+      );
+      return;
+    }
     if (encounterSink.mode === 'api') {
       setApiWriteError('Dispatching to the central LIS is not yet connected to the server API (diagnostics module); no lab order was created.');
       return;
     }
-    const categoryMap: Record<string, { cat: 'hematology' | 'parasitology' | 'biochemistry' | 'serology' | 'urinalysis'; spec: 'blood' | 'serum' | 'urine' }> = {
-      'Malaria RDT (Ag/Pf)': { cat: 'parasitology', spec: 'blood' },
-      'Blood Glucose (Strip)': { cat: 'biochemistry', spec: 'serum' },
-      'Rapid HIV 1/2 Test': { cat: 'serology', spec: 'serum' },
-      'Urine Dipstick (Prot/Gluc)': { cat: 'urinalysis', spec: 'urine' },
-      'Hemoglobin (Hb)': { cat: 'hematology', spec: 'blood' },
-      'COVID-19 Rapid Ag': { cat: 'serology', spec: 'serum' },
-    };
+    const categoryMap = LIS_CATEGORY_MAP;
     const meta = categoryMap[newTestName] || { cat: 'hematology', spec: 'blood' };
     const created = offlineDb.createLabOrder({
       patientId: activePatient.id,
@@ -528,6 +565,11 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
         )}
       </div>
 
+      {stockLoadError && (
+        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Server stock unavailable ({stockLoadError}). Showing the offline formulary on this device.
+        </div>
+      )}
       {apiWriteError && (
         <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
           <span>{apiWriteError}</span>
