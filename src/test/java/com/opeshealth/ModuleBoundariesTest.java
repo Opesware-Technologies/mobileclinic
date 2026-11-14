@@ -63,11 +63,43 @@ class ModuleBoundariesTest {
         for (String module : MODULES) {
             String base = "com.opeshealth." + module;
             noClasses().that().resideInAPackage(base + ".domain..")
-                    .should().dependOnClassesThat().resideInAnyPackage(base + ".application..", base + ".infrastructure..", base + ".api..", "org.springframework..")
-                    .because("the domain is pure").allowEmptyShould(true).check(CLASSES);
+                    .should().dependOnClassesThat().resideInAnyPackage(base + ".application..", base + ".infrastructure..", base + ".api..", "org.springframework..", "java.sql..", "javax.sql..", "jakarta.persistence..", "org.flywaydb..")
+                    .because("the domain is pure (no Spring, JDBC or persistence imports)").allowEmptyShould(true).check(CLASSES);
             noClasses().that().resideInAPackage(base + ".application..")
                     .should().dependOnClassesThat().resideInAnyPackage(base + ".infrastructure..", base + ".api..")
                     .because("application code depends on ports, never on adapters or controllers").allowEmptyShould(true).check(CLASSES);
+        }
+    }
+
+    @Test
+    void everyModuleIsActuallyScannedByTheRules() {
+        for (String module : MODULES) {
+            org.assertj.core.api.Assertions.assertThat(CLASSES.stream().filter(c -> c.getPackageName().startsWith("com.opeshealth." + module + ".")).count())
+                    .as("module %s has classes in the scan", module).isGreaterThan(0);
+        }
+    }
+
+    @Test
+    void noModuleReachesAnotherModulesInfrastructureOrTheKernelAdaptersFromItsCoreLayers() {
+        for (String module : MODULES) {
+            String base = "com.opeshealth." + module;
+            noClasses().that().resideInAnyPackage(base + ".domain..", base + ".application..", base + ".api..")
+                    .should().dependOnClassesThat().resideInAPackage("com.opeshealth.platform.infrastructure..")
+                    .because("only a module's own infrastructure (wiring) may use the platform adapters; domain/application/api use platform ports")
+                    .allowEmptyShould(true).check(CLASSES);
+        }
+    }
+
+    @Test
+    void infrastructureIsNeverReferencedFromOutsideItsOwnModule() {
+        for (String module : MODULES) {
+            if (module.equals("platform")) continue;   // platform adapters are shared wiring; their use is limited to infrastructure layers by the rule above
+            String base = "com.opeshealth." + module;
+            noClasses().that().resideOutsideOfPackages(base + "..")
+                    .and().resideOutsideOfPackages("com.opeshealth.mobileclinic..", "com.opeshealth")
+                    .should().dependOnClassesThat().resideInAPackage(base + ".infrastructure..")
+                    .because(module + ".infrastructure holds adapters and wiring; nothing outside the module may reference it")
+                    .allowEmptyShould(true).check(CLASSES);
         }
     }
 }
