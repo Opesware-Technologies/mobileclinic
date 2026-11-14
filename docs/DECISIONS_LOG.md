@@ -638,3 +638,14 @@ Every collection of the TypeScript offline state was compared with the importers
 
 - **D260** (7E) Launch blockers are compiled into the SPA from docs/LAUNCH_BLOCKERS.md by a script with a shared parser; a vitest freshness test compares hash and parsed rows, so the dashboard can never silently show a stale list. Flags per blocker are only those literally written as `api.<module>` in its priority cell.
 - **D261** (7E) The go-live dashboard is read-only: it never toggles a flag or marks a blocker done (decisions stay with the named owners). Blockers of a module that is ON are highlighted; a failed flag read shows all OFF, matching the resolver's default-off rule.
+
+## D200 platform_admin realm role added to the Keycloak mapping (2026-11-14, Pass 6I)
+`platform_admin` is in `KeycloakJwtConverter.KNOWN_ROLES`; it maps to `ROLE_platform_admin` only, other roles and the unknown-role drop are unchanged (tested). It is NOT in the converter's staff set, so it never carries `mfaVerified` and impersonation stays unreachable until the MFA policy is decided (I6). Issuance (separate realm/client, never a tenant claim) is an open owner/security decision.
+## D201 Tenant flag set/clear/read through the control plane (2026-11-14, Pass 6I)
+Migration V1072: SECURITY DEFINER `cp_set_tenant_flag` / `cp_get_tenant_flags` owned by opes_platform_admin, fail closed via `cp_guard()`, flags table gets a platform-role-only policy; opes_app keeps SELECT only. Fixed module list (`ApiModules.ALL`, also enforced in SQL). Clear = row removed (absent = OFF).
+## D202 Audit and idempotency of flag changes (2026-11-14, Pass 6I)
+Same transaction writes the platform audit chain (`CONFIG_UPDATED`: actor, tenant, flag, old and new value). `Idempotency-Key` required; replay = no second write or audit row; different request with the same key = 409. The control-plane tenant cannot switch `platform_admin` off for itself (new safety guard, not an owner rule).
+## D203 OpenAPI for flag administration (2026-11-14, Pass 6I)
+`typed_tenant_flag_admin`: GET `/api/v1/platform/control-plane/tenants/{id}/api-flags`, PUT/DELETE `.../{module}`; `x-opes-product: platform` (no API key reaches it); ApiKeyDomainTest parity unchanged. Flag `api.platform_admin` stays default OFF.
+## D204 Docs (2026-11-14, Pass 6I)
+PR #82 had merged: docs/LAUNCH_BLOCKERS.md (I6, O8) and docs/GO_LIVE_RUNBOOK.md (items 3-4, section 7) updated; docs/PLATFORM_FLAG_ADMIN.md is the short reference. Rollback: leave `api.platform_admin` OFF (no token carries the role anyway); V1072 drops cleanly in a contract PR (drop functions, policy and grants).

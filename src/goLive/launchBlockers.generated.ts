@@ -1,7 +1,7 @@
 /* AUTO-GENERATED from docs/LAUNCH_BLOCKERS.md by scripts/generate-launch-blockers.ts. Do not edit by hand. */
 import type { LaunchBlocker } from './launchBlockersParser';
 
-export const LAUNCH_BLOCKERS_SOURCE_HASH = '3213e1e5';
+export const LAUNCH_BLOCKERS_SOURCE_HASH = '7f9015d1';
 export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
   {
     "key": "I1",
@@ -50,8 +50,8 @@ export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
     "level": "W",
     "flags": [],
     "owner": "Platform owner + security lead",
-    "why": "The control plane (V1070) requires the placeholder role platform_admin, which KeycloakJwtConverter drops (not in KNOWN_ROLES, not in the realm export), so no real token reaches it; whether it replaces or sits beside saas_admin, its MFA policy and that it must never be a tenant-issued claim are undecided",
-    "decision": "Decide issuance of platform_admin (separate realm/client), then add it to the converter in its own reviewed PR. For the trial keep owner-SQL provisioning"
+    "why": "The control plane (V1070) requires the placeholder role platform_admin. PARTLY DONE (D200): it is now in KeycloakJwtConverter.KNOWN_ROLES (maps to that role only, no MFA flag), but it is not in the realm export so no real token carries it yet; whether it replaces or sits beside saas_admin, its MFA policy and that it must never be a tenant-issued claim are undecided",
+    "decision": "Decide issuance of platform_admin (separate realm/client, never a tenant claim) and its MFA policy; the converter part is done. For the trial keep owner-SQL provisioning"
   },
   {
     "key": "I5",
@@ -520,7 +520,7 @@ export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
     "level": "LC",
     "flags": [],
     "owner": "Platform owner",
-    "why": "Flags are always owner SQL (no flag endpoint); tenants/facilities are owner SQL until I6 lets the control plane (V1070, D130-D134) be used",
+    "why": "Flags are owner SQL until I6 issuance exists (flag endpoint built, D201: PUT/DELETE .../tenants/{id}/api-flags/{module}, audited); tenants/facilities are owner SQL until I6 lets the control plane (V1070, D130-D134) be used",
     "decision": "Accept manual provisioning and flag changes for 4 clinics; assign who runs them, two-person review, and where the ticket is kept"
   },
   {
