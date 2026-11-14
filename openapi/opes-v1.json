@@ -9931,6 +9931,45 @@
         "summary": "runShiftMigration"
       }
     },
+    "/api/v1/research-ctms/migrations": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "runResearchMigration",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin only; flag api.research_ctms. Idempotent (existing ids skipped, never overwritten). Licensing: whole XAF only (fractional or negative rejected, never rounded); a signed agreement's seal is re-computed with the server algorithm and a mismatch is rejected ('seal mismatch'), never re-sealed; deliveries become insert-only ledger rows. Scrubbing log: insert-only; reasons name fields, never free text. Pipelines: a pipeline without a storable salt is rejected, no salt is generated; salts never appear in reasons, events or the report.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runResearchMigration"
+      }
+    },
     "/api/v1/platform/api-clients": {
       "get": {
         "tags": [
@@ -22387,6 +22426,52 @@
             "additionalProperties": true,
             "properties": {
               "staffShifts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "ResearchMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "Facility the exported browser data belongs to"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing. Counts equal those of the real run"
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy offline state (exportJson()); only licensingAgreements, scrubbingLogs and deidentificationPipelines are read, other keys are ignored. Money must be whole XAF",
+            "additionalProperties": true,
+            "properties": {
+              "licensingAgreements": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "scrubbingLogs": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              },
+              "deidentificationPipelines": {
                 "type": "array",
                 "items": {
                   "type": "object"

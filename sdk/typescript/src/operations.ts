@@ -220,6 +220,7 @@ export const OPERATIONS = {
   runPatientAccessMigration: { method: "post", path: "/api/v1/patient-access/migrations", product: "patient-health-id", idempotencyRequired: false },
   runPublicHealthMigration: { method: "post", path: "/api/v1/public-health/migrations", product: "public-health-surveillance", idempotencyRequired: false },
   runRemoteConsultMigration: { method: "post", path: "/api/v1/outpatient-clinical/migrations/remote-consults", product: "clinical-records", idempotencyRequired: false },
+  runResearchMigration: { method: "post", path: "/api/v1/research-ctms/migrations", product: "de-identified-research-data", idempotencyRequired: false },
   runShiftMigration: { method: "post", path: "/api/v1/workforce/migrations/staff-shifts", product: "hr-payroll", idempotencyRequired: false },
   runSpecialtiesMigration: { method: "post", path: "/api/v1/specialties/migrations", product: "specialty-programs", idempotencyRequired: false },
   runStockMigration: { method: "post", path: "/api/v1/orders-medication/migrations", product: "e-prescribing-pharmacy", idempotencyRequired: false },
