@@ -24,3 +24,6 @@ Scope: `src/main/java/com/opeshealth/**` (excluding the legacy `mobileclinic` pa
 2. Production profile: disable H2 console, set `ddl-auto: none`, `include-message: never`, `show-details: when-authorized` (2, 3, 4, 11).
 3. Add the generic 500 problem advice once the frontend dependency on error messages is confirmed (4).
 4. Enable `opes.jobs.enabled=true` per environment only after a Pub/Sub publisher bean is configured (relay) and stock lots are loaded (dispense).
+
+## Addendum: audit-chain legacy import (D212, reviewed in D234)
+Result: canonicalisation unambiguous; `appendLegacy` is package-private and uses the locked live append path; the importing admin was not in the chain, now is (live `IMPORT_DATA` / `SCHEMA_MIGRATION` marker per real run). Residual: historical timestamps are not monotonic with seq; legacy content authenticity is unverifiable. Severity: low after the fix.

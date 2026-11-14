@@ -143,11 +143,17 @@ class AuditTrailMigrationTest {
         assertThat(entity(r, "globalAuditLogs").rejections().get(0).reason()).isEqualTo(AuditMigrationService.NO_TENANT_HOME);
 
         var page = audit.list(a, Chain.TENANT, null, null, null, null, null, 50).items();
-        assertThat(page).hasSize(4);
+        assertThat(page).hasSize(5);   // the live entry, 3 imported legacy entries and the live IMPORT_DATA marker written by the importing admin (security review of D212)
         List<Entry> asc = new ArrayList<>(page);
         asc.sort(java.util.Comparator.comparingLong(Entry::seq));
         assertThat(asc.get(0)).isEqualTo(live);
         assertThat(asc.subList(1, 4)).extracting(Entry::legacyId).containsExactly("audit-1", "audit-2", "audit-3");
+        Entry marker = asc.get(4);
+        assertThat(marker.legacy()).isFalse();
+        assertThat(marker.action()).isEqualTo("IMPORT_DATA");
+        assertThat(marker.actorId()).isEqualTo(a.actorId());   // the REAL authenticated actor, not legacy:<id>
+        assertThat(marker.entityId()).isEqualTo(r.runId());
+        assertThat(marker.details()).isEqualTo("chain=tenant imported=3 skipped=0 rejected=0");
         Entry first = asc.get(1);
         assertThat(first.occurredAt()).isEqualTo(Instant.parse("2024-01-01T08:00:00Z"));
         assertThat(first.actorId()).isEqualTo("legacy:usr-7");
@@ -161,16 +167,16 @@ class AuditTrailMigrationTest {
         assertThat(first.legacy()).isTrue();
 
         assertThat(audit.verify(a, Chain.TENANT).intact()).isTrue();
-        assertThat(audit.verify(a, Chain.TENANT).entries()).isEqualTo(4);
+        assertThat(audit.verify(a, Chain.TENANT).entries()).isEqualTo(5);
         var pv = audit.verify(a, Chain.PLATFORM);
         assertThat(pv.intact()).isTrue();
-        assertThat(pv.entries()).isEqualTo(1);
+        assertThat(pv.entries()).isEqualTo(2);   // the imported platform entry + the live SCHEMA_MIGRATION marker of the importing admin
 
         Entry after = audit.record(a, null, "LOGOUT", null, "live entry after the import", null);
-        assertThat(after.seq()).isEqualTo(5);
+        assertThat(after.seq()).isEqualTo(6);
         assertThat(after.legacyId()).isNull();
         assertThat(audit.verify(a, Chain.TENANT).intact()).isTrue();
-        assertThat(audit.verify(a, Chain.TENANT).entries()).isEqualTo(5);
+        assertThat(audit.verify(a, Chain.TENANT).entries()).isEqualTo(6);
     }
 
     @Test
@@ -180,14 +186,14 @@ class AuditTrailMigrationTest {
         assertThat(audit.verify(a, Chain.TENANT).intact()).isTrue();
         owner.execute("alter table governance.audit_entry disable trigger audit_entry_no_update_delete");
         try {
-            owner.update("update governance.audit_entry set legacy_id = null, legacy_actor_name = null where tenant_id = 'ten_m2'");
+            owner.update("update governance.audit_entry set legacy_id = null, legacy_actor_name = null where tenant_id = 'ten_m2' and actor_id like 'legacy:%'");
             assertThat(audit.verify(a, Chain.TENANT).intact()).isFalse();
-            owner.update("update governance.audit_entry set legacy_id = 'audit-1', legacy_actor_name = 'Synthetic Clerk' where tenant_id = 'ten_m2'");
+            owner.update("update governance.audit_entry set legacy_id = 'audit-1', legacy_actor_name = 'Synthetic Clerk' where tenant_id = 'ten_m2' and actor_id like 'legacy:%'");
             assertThat(audit.verify(a, Chain.TENANT).intact()).isTrue();
-            owner.update("update governance.audit_entry set legacy_actor_name = 'Someone Else' where tenant_id = 'ten_m2'");
+            owner.update("update governance.audit_entry set legacy_actor_name = 'Someone Else' where tenant_id = 'ten_m2' and actor_id like 'legacy:%'");
             assertThat(audit.verify(a, Chain.TENANT).intact()).isFalse();
         } finally {
-            owner.update("update governance.audit_entry set legacy_actor_name = 'Synthetic Clerk' where tenant_id = 'ten_m2'");
+            owner.update("update governance.audit_entry set legacy_actor_name = 'Synthetic Clerk' where tenant_id = 'ten_m2' and actor_id like 'legacy:%'");
             owner.execute("alter table governance.audit_entry enable trigger audit_entry_no_update_delete");
         }
     }
@@ -301,7 +307,7 @@ class AuditTrailMigrationTest {
         importer.run(a, "fac-1", new LegacyExport(List.of(log("audit-1", "2024-01-01T00:00:00Z", "LOGIN", "Signed in")), null), false);
         // READ isolation
         assertThat(count("ten_m9", "select count(*) from governance.audit_entry")).isZero();
-        assertThat(count("ten_m8", "select count(*) from governance.audit_entry")).isEqualTo(1);
+        assertThat(count("ten_m8", "select count(*) from governance.audit_entry where legacy_id is not null")).isEqualTo(1);
         // the same legacy id in another tenant is a different record (imported, not skipped)
         var rb = importer.run(b, "fac-1", new LegacyExport(List.of(log("audit-1", "2024-01-01T00:00:00Z", "LOGIN", "Signed in")), null), false);
         assertThat(entity(rb, "auditLogs").imported()).isEqualTo(1);

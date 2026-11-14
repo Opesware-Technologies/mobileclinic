@@ -97,6 +97,12 @@ public class AuditMigrationService {
             var report = new Reconciliation.Report(runId, MODULE, dryRun, facilityId, all, Reconciliation.reconciled(all));
             runs.save(ctx.tenantId(), runId, MODULE, facilityId, ctx.actorId(), dryRun, report);
             if (!dryRun) {
+                // Security review of D212: imported entries are attributed to legacy:<id> actors, so WHO injected them into the tamper-evident chain would otherwise
+                // live only in the non-chained migration_run table. One LIVE chained entry per chain (the real authenticated actor, ids and counts only) closes that.
+                if (all.get(0).imported() > 0)
+                    audit.record(ctx, facilityId, "IMPORT_DATA", runId, "chain=tenant imported=" + all.get(0).imported() + " skipped=" + all.get(0).skippedExisting() + " rejected=" + all.get(0).rejected(), Status.SUCCESS);
+                if (all.get(1).imported() > 0)
+                    audit.recordPlatform(ctx, "SCHEMA_MIGRATION", facilityId, null, "run=" + runId + " chain=platform imported=" + all.get(1).imported() + " skipped=" + all.get(1).skippedExisting() + " rejected=" + all.get(1).rejected());
                 events.publish(ctx, facilityId, runId, "migration_run", "governance.migration.completed",
                         "{\"runId\":\"" + runId + "\",\"auditEntries\":" + all.get(0).imported() + ",\"platformAuditEntries\":" + all.get(1).imported() + "}");
             }
