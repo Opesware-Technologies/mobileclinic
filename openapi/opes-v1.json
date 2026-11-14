@@ -12774,6 +12774,69 @@
         "summary": "startCpImpersonation"
       }
     },
+    "/api/v1/platform/control-plane/tenants/{id}/first-admin": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "createCpFirstAdmin",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates the FIRST administrator membership (login role admin) of a tenant, audited (CONFIG_UPDATED); 409 when the tenant already has an active admin or the identity is already provisioned. Role is checked before the body (D330). Facilities default to '*' (the whole tenant).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpFirstAdminRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpFirstAdmin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCpFirstAdmin"
+      }
+    },
     "/api/v1/platform/control-plane/impersonations/{id}/end": {
       "post": {
         "tags": [
@@ -26575,6 +26638,74 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CpFirstAdminRequest": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "reason"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The identity provider's subject (uid) of the first administrator; no credential is ever accepted"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 160
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "CpFirstAdmin": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "subjectId",
+          "loginRoles",
+          "facilityIds",
+          "status"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "loginRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active"
+            ]
           }
         }
       },

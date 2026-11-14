@@ -67,6 +67,13 @@ abstract class E2eBase {
 
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry r) {
+        commonProps(r);
+        r.add("opes.security.mode", () -> "keycloak");
+        r.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> "http://127.0.0.1:1/jwks");
+    }
+
+    /** Everything except the security mode: a class that runs the application in another mode (OnboardingRehearsalE2eTest) reuses it. */
+    static void commonProps(DynamicPropertyRegistry r) {
         r.add("spring.datasource.url", () -> PG.getJdbcUrl("e2e_login", "postgres"));
         r.add("spring.datasource.username", () -> "e2e_login");
         r.add("spring.datasource.password", () -> "x");
@@ -74,9 +81,7 @@ abstract class E2eBase {
         r.add("spring.jpa.hibernate.ddl-auto", () -> "none");
         r.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
         r.add("spring.flyway.enabled", () -> "false");
-        r.add("opes.security.mode", () -> "keycloak");
         r.add("opes.security.environment", () -> "test");
-        r.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> "http://127.0.0.1:1/jwks");
         r.add("opes.api.v1.enabled", () -> "true");
         r.add("opes.sync.enabled", () -> "true");
         r.add("opes.api-keys.enabled", () -> "true");

@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 59 operations.
+Product slug: `platform`. 60 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -26,6 +26,7 @@ Product slug: `platform`. 59 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/api-flags` | getCpTenantFlags |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | setCpTenantFlag |
 | DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/first-admin` | createCpFirstAdmin |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/health` | getCpTenantHealth |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/invoice-preview` | previewCpInvoice |
@@ -538,6 +539,35 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Cleared | CpFlagResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/first-admin`
+
+Operation: `createCpFirstAdmin`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates the FIRST administrator membership (login role admin) of a tenant, audited (CONFIG_UPDATED); 409 when the tenant already has an active admin or the identity is already provisioned. Role is checked before the body (D330). Facilities default to '*' (the whole tenant).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpFirstAdminRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `displayName` | string or null | no |
+| `facilityIds` | array of string | no |
+| `reason` | string | yes |
+| `subjectId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CpFirstAdmin |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

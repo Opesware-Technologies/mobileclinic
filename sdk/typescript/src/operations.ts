@@ -24,6 +24,7 @@ export const OPERATIONS = {
   createApiClient: { method: "post", path: "/api/v1/platform/api-clients", product: "platform", idempotencyRequired: false },
   createAppointment: { method: "post", path: "/api/v1/patient-access/appointments", product: null, idempotencyRequired: false },
   createCatalogueItem: { method: "post", path: "/api/v1/revenue-cycle/catalogue-items", product: "billing-payments", idempotencyRequired: true },
+  createCpFirstAdmin: { method: "post", path: "/api/v1/platform/control-plane/tenants/{id}/first-admin", product: "platform", idempotencyRequired: false },
   createDeidExport: { method: "post", path: "/api/v1/research-ctms/deid-exports", product: "de-identified-research-data", idempotencyRequired: true },
   createDeidPipeline: { method: "post", path: "/api/v1/research-ctms/pipelines", product: "de-identified-research-data", idempotencyRequired: true },
   createDispensation: { method: "post", path: "/api/v1/orders-medication/dispensations", product: null, idempotencyRequired: true },
