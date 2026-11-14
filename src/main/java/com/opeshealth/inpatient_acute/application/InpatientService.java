@@ -5,6 +5,7 @@ import com.opeshealth.inpatient_acute.application.InpatientException.Kind;
 import com.opeshealth.inpatient_acute.application.InpatientRepository.Page;
 import com.opeshealth.inpatient_acute.domain.Inpatient.*;
 import com.opeshealth.patient_access.application.PatientSummary;
+import com.opeshealth.platform.application.EntitlementLimits;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
@@ -22,6 +23,15 @@ public class InpatientService {
     /** Wires the audit trail (D250). Returns this service. */
     public InpatientService withAudit(AuditRecorder audit) {
         this.audit = java.util.Objects.requireNonNull(audit, "audit");
+        return this;
+    }
+
+    /** Plan limits (D360-D369); {@link EntitlementLimits#NONE} unless wired by the module configuration. */
+    private EntitlementLimits entitlements = EntitlementLimits.NONE;
+
+    /** Wires the plan limits (only a configured max-beds is enforced). Returns this service. */
+    public InpatientService withEntitlements(EntitlementLimits entitlements) {
+        this.entitlements = java.util.Objects.requireNonNull(entitlements, "entitlements");
         return this;
     }
 
@@ -60,6 +70,8 @@ public class InpatientService {
             Ward w = repo.findWard(ctx.tenantId(), wardId).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "ward not found"));
             requireFacility(ctx, w.facilityId());
             Bed b = valid(() -> new Bed(UUID.randomUUID().toString(), w.facilityId(), w.id(), label, BedStatus.AVAILABLE, null, 1));
+            Long maxBeds = entitlements.current().maxBeds();
+            if (maxBeds != null) EntitlementLimits.requireRoomForOne("beds", maxBeds, repo.countBeds(ctx.tenantId()));
             repo.insertBed(ctx.tenantId(), b);
             return b;
         });
@@ -98,11 +110,16 @@ public class InpatientService {
                     in.provisionalDiagnosis(), AdmissionStatus.ADMITTED, null, null, null, 1));
             repo.insertAdmission(ctx.tenantId(), a);
             if (!repo.saveBed(ctx.tenantId(), bed, taken)) throw new InpatientException(Kind.VERSION_CONFLICT, "bed changed concurrently");
-            events.publish(ctx, a.facilityId(), id, "admission", "inpatient_acute.admission.admitted", "{\"admissionId\":\"" + id + "\",\"patientId\":\"" + pt.id() + "\",\"bedId\":\"" + bed.id() + "\"}");
+            events.publish(ctx, a.facilityId(), id, "admission", "inpatient_acute.admission.admitted", "{\"admissionId\":\"" + id + "\",\"patientId\":\"" + pt.id() + "\",\"bedId\":\"" + bed.id() + "\",\"wardId\":\"" + bed.wardId() + "\",\"wardCategory\":\"" + wardCategory(ctx, bed.wardId()) + "\",\"admittedAt\":\"" + a.admittedAt() + "\"}");
             audit.record(ctx, a.facilityId(), "CREATE_ENCOUNTER", id, "Admitted inpatient, admission " + id);
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, id);
             return a;
         });
+    }
+
+    /** Ward category of the bed's ward for the admitted event (the bed-day charge uses it to choose the clinic's bed catalogue item); empty when the ward is unknown. */
+    private String wardCategory(TenantContext ctx, String wardId) {
+        return repo.findWard(ctx.tenantId(), wardId).map(w -> w.category().db()).orElse("");
     }
 
     public Admission discharge(TenantContext ctx, String admissionId, String summary) {
@@ -114,7 +131,7 @@ public class InpatientService {
             repo.findBed(ctx.tenantId(), before.bedId(), true).ifPresent(b -> {
                 if (admissionId.equals(b.currentAdmissionId())) repo.saveBed(ctx.tenantId(), b, b.released());
             });
-            events.publish(ctx, after.facilityId(), admissionId, "admission", "inpatient_acute.admission.discharged", "{\"admissionId\":\"" + admissionId + "\",\"patientId\":\"" + after.patientId() + "\"}");
+            events.publish(ctx, after.facilityId(), admissionId, "admission", "inpatient_acute.admission.discharged", "{\"admissionId\":\"" + admissionId + "\",\"patientId\":\"" + after.patientId() + "\",\"admittedAt\":\"" + after.admittedAt() + "\",\"dischargedAt\":\"" + after.dischargedAt() + "\"}");
             audit.record(ctx, after.facilityId(), "UPDATE_PATIENT", admissionId, "Discharged inpatient, admission " + admissionId);
             return loadAdmission(ctx, admissionId, false);
         });

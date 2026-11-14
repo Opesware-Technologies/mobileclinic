@@ -68,8 +68,8 @@ public class JdbcRevenueRepository implements RevenueRepository {
 
     private Invoice invoice(ResultSet rs, String t) throws SQLException {
         String id = rs.getString("id");
-        List<Line> lines = jdbc.query("select description, quantity, unit_price, category from revenue_cycle.invoice_line where tenant_id = ? and invoice_id = ? order by position",
-                (r, i) -> new Line(r.getString(1), r.getInt(2), r.getLong(3), Category.fromDb(r.getString(4))), t, id);
+        List<Line> lines = jdbc.query("select description, quantity, unit_price, category, unpriced, tariff_code, source_key from revenue_cycle.invoice_line where tenant_id = ? and invoice_id = ? order by position",
+                (r, i) -> new Line(r.getString(1), r.getInt(2), r.getLong(3), Category.fromDb(r.getString(4)), r.getBoolean(5), r.getString(6), r.getString(7)), t, id);
         return new Invoice(id, rs.getString("facility_id"), rs.getString("invoice_number"), rs.getString("patient_id"), rs.getString("patient_name"), rs.getTimestamp("issued_at").toInstant(),
                 rs.getDate("due_date").toLocalDate(), Status.fromDb(rs.getString("status")), lines, rs.getLong("subtotal"), rs.getLong("tax"), rs.getLong("discount"), rs.getLong("total_amount"),
                 rs.getLong("balance_due"), rs.getString("insurance_policy_id"), rs.getString("created_by_actor"), rs.getLong("version"));
@@ -82,9 +82,38 @@ public class JdbcRevenueRepository implements RevenueRepository {
                 i.discount(), i.totalAmount(), i.balanceDue(), i.insurancePolicyId(), i.createdByActor(), i.version());
         for (int p = 0; p < i.lines().size(); p++) {
             Line l = i.lines().get(p);
-            jdbc.update("insert into revenue_cycle.invoice_line (tenant_id, invoice_id, position, facility_id, description, quantity, unit_price, total, category) values (?,?,?,?,?,?,?,?,?)",
-                    t, i.id(), p, i.facilityId(), l.description(), l.quantity(), l.unitPrice(), l.total(), l.category().db());
+            insertLine(t, i, p, l);
         }
+    }
+
+    private void insertLine(String t, Invoice i, int position, Line l) {
+        jdbc.update("insert into revenue_cycle.invoice_line (tenant_id, invoice_id, position, facility_id, description, quantity, unit_price, total, category, unpriced, tariff_code, source_key) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, i.id(), position, i.facilityId(), l.description(), l.quantity(), l.unitPrice(), l.total(), l.category().db(), l.unpriced(), l.tariffCode(), l.sourceKey());
+    }
+
+    @Override
+    public Optional<Invoice> findOpenInvoice(String t, String patientId, String facilityId, boolean forUpdate) {
+        return jdbc.query("select " + INV + " from revenue_cycle.invoice where tenant_id = ? and patient_id = ? and coalesce(facility_id, '') = ? and status in ('draft', 'unpaid', 'partial') order by issued_at desc, id desc limit 1"
+                + (forUpdate ? " for update" : ""), (rs, n) -> invoice(rs, t), t, patientId, facilityId == null ? "" : facilityId).stream().findFirst();
+    }
+
+    @Override
+    public boolean appendLine(String t, Invoice before, Invoice after) {
+        if (jdbc.update("update revenue_cycle.invoice set subtotal = ?, total_amount = ?, balance_due = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
+                after.subtotal(), after.totalAmount(), after.balanceDue(), t, after.id(), before.version()) == 0) return false;
+        insertLine(t, after, before.lines().size(), after.lines().get(after.lines().size() - 1));
+        return true;
+    }
+
+    @Override
+    public boolean chargePosted(String t, String sourceKey) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.charge_posting where tenant_id = ? and source_key = ?)", Boolean.class, t, sourceKey));
+    }
+
+    @Override
+    public void insertChargePosting(String t, String sourceKey, String facilityId, String patientId, String invoiceId, int position, String kind, boolean unpriced, java.time.Instant at) {
+        jdbc.update("insert into revenue_cycle.charge_posting (tenant_id, source_key, facility_id, patient_id, invoice_id, line_position, kind, unpriced, posted_at) values (?,?,?,?,?,?,?,?,?)",
+                t, sourceKey, facilityId, patientId, invoiceId, position, kind, unpriced, ts(at));
     }
 
     @Override

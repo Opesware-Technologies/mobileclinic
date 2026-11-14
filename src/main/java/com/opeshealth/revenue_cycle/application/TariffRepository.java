@@ -17,6 +17,8 @@ public interface TariffRepository {
 
     boolean tariffCodeExists(String tenantId, String tariffCode);
     void insertTariff(String tenantId, TariffPrice t);
+    /** The tariff whose tariff code equals {@code ref}, else whose name equals it (case-insensitive); empty when the clinic configured none. */
+    Optional<TariffPrice> findTariffByCodeOrName(String tenantId, String ref);
     Optional<TariffPrice> findTariff(String tenantId, String id, boolean forUpdate);
     /** Optimistic save: false when the stored version is not {@code before.version()}. */
     boolean saveTariff(String tenantId, TariffPrice before, TariffPrice after);

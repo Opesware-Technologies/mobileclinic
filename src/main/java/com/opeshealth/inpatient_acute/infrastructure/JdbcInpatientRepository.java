@@ -104,6 +104,12 @@ public class JdbcInpatientRepository implements InpatientRepository {
     }
 
     @Override
+    public long countBeds(String t) {
+        Long n = jdbc.queryForObject("select count(*) from inpatient_acute.bed where tenant_id = ?", Long.class, t);
+        return n == null ? 0 : n;
+    }
+
+    @Override
     public Optional<Bed> findBed(String t, String id, boolean forUpdate) {
         return jdbc.query("select " + BED + " from inpatient_acute.bed where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), BED_MAP, t, id).stream().findFirst();
     }

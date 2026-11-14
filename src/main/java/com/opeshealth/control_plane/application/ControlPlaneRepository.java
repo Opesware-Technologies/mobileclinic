@@ -2,6 +2,7 @@ package com.opeshealth.control_plane.application;
 
 import com.opeshealth.control_plane.domain.ControlPlane.Metrics;
 import com.opeshealth.control_plane.domain.ControlPlane.Session;
+import com.opeshealth.control_plane.domain.Pricing;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +22,31 @@ public interface ControlPlaneRepository {
                      String category, String region, String district, String address, String directorName, String directorEmail, String directorPhone, String adminEmail,
                      String adminName, int bedCapacity, List<String> activeModules, String planId, String status, long monthlyFeeXaf, String billingCycle, Instant now) {}
 
+    /** Plan with its configurable entitlements (D360-D369); null limit = unlimited. */
+    record PlanDetail(String planId, String displayName, Long monthlyFeeXaf, Integer maxBeds, Integer maxActiveStaffUsers, Integer maxFacilities, List<String> apiModules) {}
+
+    record PricingRow(Pricing.Settings settings, Instant updatedAt, String updatedBy) {}
+
+    record TrialRow(String status, Instant startedAt, Instant endsAt) {}
+
     void bindActor(String actorId);
+
+    PricingRow pricing();
+
+    void setPricing(Pricing.Settings s);
+
+    List<PlanDetail> planDetails();
+
+    /** @return false when the plan does not exist. */
+    boolean setEntitlements(String planId, Pricing.Entitlements e);
+
+    /** Sets trial dates once (never reset); false when already set or no subscription. */
+    boolean setTrial(String tenantId, Instant start, Instant end);
+
+    Optional<TrialRow> trial(String tenantId);
+
+    /** Switches api.&lt;module&gt; ON for the tenant (never switches anything off). */
+    void enableFlags(String tenantId, List<String> modules);
 
     List<Plan> plans();
 

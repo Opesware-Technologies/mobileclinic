@@ -1,0 +1,22 @@
+{
+  "_ILLUSTRATIVE_ONLY": "EXAMPLE SHAPE, NOT APPLIED BY DEFAULT and NOT a price list. Every number and module below is a made-up placeholder to show the request formats. Nothing reads this file; the owner configures real values through the platform-admin API (docs/PRICING.md). Never copy these values into production without an owner decision.",
+  "pricingSettings": {
+    "_request": "PUT /api/v1/platform/control-plane/pricing-settings",
+    "minMonthlyFeeXaf": 5000,
+    "maxMonthlyFeeXaf": 55000,
+    "quarterlyDiscountPct": 0,
+    "annualDiscountPct": 0,
+    "trialMonths": 3
+  },
+  "planPrice": {
+    "_request": "PUT /api/v1/platform/control-plane/plans/standard-clinic-tier/price",
+    "monthlyFeeXaf": 10000
+  },
+  "planEntitlements": {
+    "_request": "PUT /api/v1/platform/control-plane/plans/standard-clinic-tier/entitlements",
+    "maxBeds": 20,
+    "maxActiveStaffUsers": 10,
+    "maxFacilities": 1,
+    "apiModules": ["patient_access", "outpatient_clinical"]
+  }
+}

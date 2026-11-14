@@ -11,6 +11,7 @@ import com.opeshealth.platform.domain.TenantContext;
  */
 public class DispenseJob implements TenantJob {
     public static final String FLAG = "api.orders_medication";
+    public static final String WORKFLOW_FLAG = "api.hospital_operations";
     private final DispenseConsumer consumer;
     private final TenantFeatureFlags flags;
     private final int batchSize;
@@ -24,6 +25,8 @@ public class DispenseJob implements TenantJob {
     @Override
     public int run(TenantContext ctx) {
         if (!flags.isEnabled(ctx, FLAG)) return 0;
-        return consumer.drain(ctx, batchSize).events();
+        // real-workflow tenants deduct at dispense time (D373): the encounter events are consumed without deducting so nothing is applied twice or later
+        boolean workflow = flags.isEnabled(ctx, WORKFLOW_FLAG);
+        return consumer.drain(ctx, batchSize, !workflow).events();
     }
 }

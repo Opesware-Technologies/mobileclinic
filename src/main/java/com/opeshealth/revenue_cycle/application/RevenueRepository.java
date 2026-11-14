@@ -23,6 +23,13 @@ public interface RevenueRepository {
     boolean saveInvoice(String tenantId, Invoice before, Invoice after);
     Page<Invoice> invoices(String tenantId, String patientId, Status status, Set<String> facilityScope, String cursor, int limit);
 
+    /** The latest invoice of the patient at the facility that can still take lines (draft, unpaid or partial). */
+    Optional<Invoice> findOpenInvoice(String tenantId, String patientId, String facilityId, boolean forUpdate);
+    /** Persists the new totals and inserts the one new line (the last of {@code after}); false = version mismatch. */
+    boolean appendLine(String tenantId, Invoice before, Invoice after);
+    boolean chargePosted(String tenantId, String sourceKey);
+    void insertChargePosting(String tenantId, String sourceKey, String facilityId, String patientId, String invoiceId, int position, String kind, boolean unpriced, java.time.Instant at);
+
     void insertPayment(String tenantId, Payment p);
     Optional<Payment> findPayment(String tenantId, String id);
     Page<Payment> payments(String tenantId, String invoiceId, Set<String> facilityScope, String cursor, int limit);
