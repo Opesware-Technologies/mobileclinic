@@ -208,3 +208,14 @@ Reverse: flag OFF; the switch code paths are not executed.
 - **Token**: the client sends the Firebase ID token as bearer. The Java resource server validates Keycloak tokens (D-security items); the owner must decide the identity bridge (Keycloak login in the SPA, or token exchange) before any flag is switched ON. Until then the flag path can only be exercised against a dev profile.
 - **Facility id**: registration sends `facilityId: null` (organisation-wide) because the SPA has no mapping from its facility to server facility ids. A user restricted to specific facilities will be refused by the server (visible error). Needs a facility selector.
 - **Role gate**: the settings panel uses the offline session role (`admin`) only to decide whether to SHOW the panel; the server remains the authority (403 is surfaced).
+
+## D85 Outpatient DataSource switch (2026-11-14, Pass 5E)
+Hooks in `src/api/outpatientDataSource.ts` (`useTriageQueueSource`, `useEncounterSink`, `useFollowUpSource`, `useOutpatientApi`) mirror D61. Flag `api.outpatient_clinical` OFF (or runtime missing, or flag read failing) = the offline code path untouched. ON = typed client; a failed write shows a role=alert message and never touches offlineDb; failed reads show a banner plus the offline copy. Triage and encounter creates reuse one Idempotency-Key while the same payload is retried.
+## D86 Server-owned values and removed client fabrication in API mode
+Triage acuity/score come back from the server (the offline live preview stays an advisory preview and is not sent). Encounters send `vitals: null` when none were recorded at triage (the offline path invents 120/80/72/37.0: TypeScript defect, kept only on the OFF path). The hard-coded recorded-by 'Nurse Beatrice' is not sent (the server uses the authenticated user).
+## D87 Actions refused visibly in API mode
+Encounter auto-invoice (hard-coded prices, revenue_cycle slice), LIS lab dispatch (diagnostics), follow-up SMS reminder (patient_engagement) and tele-consult escalation (remote consults have no typed contract): each shows an alert and writes nothing. Medicine stock deduction is not done by the client in API mode.
+## D88 Bulk follow-up campaigns
+`PatientDirectory` bulk assignment uses `bulkAssignFollowUps` when the outpatient flag is ON (it previously refused in API mode, D61). The typed bulk endpoint takes no Idempotency-Key: after an error the user must check the follow-up list before submitting again.
+## D89 Open owner decisions (outpatient switch)
+Patient picking in TriageStation/DoctorConsultation and the inventory list still come from the offline store, so with the flag ON the patient ids must be server ids (switch patient_access first, or import the browser export). Pre-consult queue rows carry no patient village in API mode (village search in the queue matches nothing). Prescription medicationId comes from offline inventory until the pharmacy stock slice.

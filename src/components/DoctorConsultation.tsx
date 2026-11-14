@@ -40,6 +40,8 @@ import {
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
+import { toProblemInfo } from '../api/apiCommon';
 import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PrescriptionHelper } from './PrescriptionHelper.tsx';
@@ -63,7 +65,11 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const t = translations[language];
 
   const patients = offlineDb.getPatients();
-  const preconsultQueue = offlineDb.getPreconsultQueue();
+  const queueSource = useTriageQueueSource();
+  const encounterSink = useEncounterSink();
+  const [apiWriteError, setApiWriteError] = useState<string | null>(null);
+  // Flag OFF (or API read failed): the offline queue, exactly as before.
+  const preconsultQueue = queueSource.queue ?? offlineDb.getPreconsultQueue();
   const inventory = offlineDb.getInventory();
 
   // Selected Patient Details
@@ -163,6 +169,10 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
   const handleDispatchToCentralLis = () => {
     if (!activePatient) return;
+    if (encounterSink.mode === 'api') {
+      setApiWriteError('Dispatching to the central LIS is not yet connected to the server API (diagnostics module); no lab order was created.');
+      return;
+    }
     const categoryMap: Record<string, { cat: 'hematology' | 'parasitology' | 'biochemistry' | 'serology' | 'urinalysis'; spec: 'blood' | 'serum' | 'urine' }> = {
       'Malaria RDT (Ag/Pf)': { cat: 'parasitology', spec: 'blood' },
       'Blood Glucose (Strip)': { cat: 'biochemistry', spec: 'serum' },
@@ -214,9 +224,42 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
     setPrescriptions(prescriptions.filter((_, idx) => idx !== index));
   };
 
-  const handleSaveEncounter = (e: React.FormEvent) => {
+  const handleSaveEncounter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePatient || !primaryDiagnosis.trim()) return;
+    setApiWriteError(null);
+
+    if (encounterSink.mode === 'api') {
+      // API mode: one request carries encounter, lab tests, prescriptions and follow-up. A failure is shown and nothing is written offline.
+      // No vitals are invented when none were recorded at triage; auto-billing stays offline-only (revenue_cycle is a separate slice) and is refused.
+      try {
+        const r = await encounterSink.recordEncounter({
+          patientId: activePatient.id,
+          preconsultId: activePreconsult?.id ?? null,
+          clinicianName,
+          clinicianRole,
+          chiefComplaint: activePreconsult?.reasonForVisit || 'Medical consultation',
+          examinationNotes: examNotes || 'Patient examined, findings consistent with clinical diagnosis.',
+          primaryDiagnosis: primaryDiagnosis.trim(),
+          secondaryDiagnosis: secondaryDiagnosis.trim() || null,
+          vitals: toApiVitals(activePreconsult?.vitals),
+          labTests: labTests.map((lt) => ({ testName: lt.testName, result: lt.result, conductedAt: lt.conductedAt, notes: lt.notes ?? null })),
+          prescriptions,
+          followUpRequired,
+          followUpDate: followUpRequired ? followUpDate : null,
+          followUpReason: followUpRequired ? followUpReason : null,
+        });
+        queueSource.reload();
+        onDataMutated();
+        setNotification(`${t.encounterSaved}${autoGenerateInvoice ? ' · Auto-billing is not connected in API mode; no invoice was created.' : ''}`);
+        onOpenEncounterSlip(r.encounter);
+        setExamNotes(''); setPrimaryDiagnosis(''); setSecondaryDiagnosis(''); setLabTests([]); setPrescriptions([]);
+        setTimeout(() => setNotification(null), 4500);
+      } catch (err) {
+        setApiWriteError(`Encounter was not saved: ${toProblemInfo(err).message}`);
+      }
+      return;
+    }
 
     const vitalsToRecord: VitalSigns = activePreconsult?.vitals || {
       systolicBp: 120,
@@ -485,6 +528,17 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
         )}
       </div>
 
+      {apiWriteError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
+          <span>{apiWriteError}</span>
+          <button type="button" onClick={() => setApiWriteError(null)} className="font-semibold underline">Dismiss</button>
+        </div>
+      )}
+      {queueSource.mode === 'api' && queueSource.loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+          Could not load the pre-consult queue from the server ({queueSource.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
       {notification && (
         <div className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 flex items-center gap-3 text-sm">
           <CheckCircle className="w-5 h-5 text-teal-600 shrink-0" />

@@ -89,3 +89,5 @@ All module resources currently store free-form JSON (data). Required before enab
 ## Pass 3E-2 staff and payslips (PERSONAL DATA + FINANCE/LEGAL-RISK; NOT validated)
 - Payslip arithmetic is the D39 rule: exact parity with TypeScript, NOT validated against current Cameroon statute (see the Pass 3E-1 entry); a payroll/tax specialist must confirm it before this flag is enabled.
 - Owner decisions: who may view/maintain personnel files and run payroll (currently any admin; a dedicated HR/payroll role and a separate approver are needed), retention and access logging for personnel data (licence numbers, phones, emergency contacts, salaries), the real CNPS matricule and DIPE declaration process, how a payslip becomes a payment (no bank/mobile-money file is produced), and whether offboarded staff keep read access to their own payslips.
+## Pass 5E outpatient frontend switch
+- API mode stops fabricating default vitals (the offline path still inserts 120/80/72/37.0 when none were recorded: clinical review should decide whether to remove that default). The offline triage preview and the server score can differ until the rules are confirmed identical.

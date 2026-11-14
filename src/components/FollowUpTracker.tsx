@@ -23,6 +23,8 @@ import {
 import { Language, FollowUpRecord, FollowUpStatus } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useFollowUpSource } from '../api/outpatientDataSource';
+import { toProblemInfo } from '../api/apiCommon';
 
 interface FollowUpTrackerProps {
   language: Language;
@@ -39,21 +41,39 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
   const [newNote, setNewNote] = useState<{ [id: string]: string }>({});
   const [outreachNotice, setOutreachNotice] = useState<string | null>(null);
 
-  const followups = offlineDb.getFollowUps();
+  const source = useFollowUpSource();
+  const [apiWriteError, setApiWriteError] = useState<string | null>(null);
+  // Flag OFF (or API read failed): the offline list, exactly as before.
+  const followups = source.followUps ?? offlineDb.getFollowUps();
 
   const filteredFollowUps = followups.filter((f) => {
     if (statusFilter === 'all') return true;
     return f.status === statusFilter;
   });
 
-  const handleStatusChange = (id: string, status: FollowUpStatus) => {
+  const handleStatusChange = async (id: string, status: FollowUpStatus) => {
     const note = newNote[id]?.trim();
+    if (source.mode === 'api') {
+      setApiWriteError(null);
+      try {
+        await source.updateStatus(id, status, note || undefined);
+        setNewNote({ ...newNote, [id]: '' });
+        onDataMutated();
+      } catch (err) {
+        setApiWriteError(`Follow-up status was not saved: ${toProblemInfo(err).message}`);
+      }
+      return;
+    }
     offlineDb.updateFollowUpStatus(id, status, note);
     setNewNote({ ...newNote, [id]: '' });
     onDataMutated();
   };
 
   const handleDispatchSmsReminder = (record: FollowUpRecord) => {
+    if (source.mode === 'api') {
+      setApiWriteError('SMS reminders are not yet connected to the server API (patient engagement module); nothing was sent or saved.');
+      return;
+    }
     const msg =
       language === 'fr'
         ? `Bonjour ${record.patientName}, rappel Clinique Mobile Opes Health: suivi prévu le ${record.dueDate} (${record.reason}).`
@@ -77,6 +97,10 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
   };
 
   const handleEscalateTeleConsult = (record: FollowUpRecord) => {
+    if (source.mode === 'api') {
+      setApiWriteError('Tele-consultation requests are not yet connected to the server API; nothing was created.');
+      return;
+    }
     const pat = offlineDb.getPatients().find((p) => p.id === record.patientId);
     offlineDb.createRemoteConsultRequest({
       patientId: record.patientId,
@@ -148,6 +172,17 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
         </div>
       </div>
 
+      {apiWriteError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
+          <span>{apiWriteError}</span>
+          <button type="button" onClick={() => setApiWriteError(null)} className="font-semibold underline">Dismiss</button>
+        </div>
+      )}
+      {source.mode === 'api' && source.loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+          Could not load follow-ups from the server ({source.loadError}). Showing the offline copy on this device.
+        </div>
+      )}
       {outreachNotice && (
         <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-bold flex items-center justify-between">
           <div className="flex items-center gap-2">
