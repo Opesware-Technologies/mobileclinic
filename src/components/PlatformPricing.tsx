@@ -54,7 +54,7 @@ export const PlatformPricing: React.FC<{ role: AppRole; language?: string }> = (
   const savePlan = async (p: CpPlan) => {
     setError(null); setNote(null);
     if (!whole(fees[p.id] ?? '')) return setError(`${p.name}: ${t('Monthly fee (XAF)')} - whole XAF only.`);
-    try { await api!.setPlanPrice(p.id, { monthlyFeeXaf: Number(fees[p.id]) }); setNote(t('Saved.')); await load(); } catch (e) { setError(toProblemInfo(e).message); }
+    try { await api!.setPlanPrice(p.id, { monthlyFeeXaf: Number(fees[p.id]) }); setNote(t('Proposed. A second platform admin must approve it before it is used.')); await load(); } catch (e) { setError(toProblemInfo(e).message); }
   };
   const saveSettings = async () => {
     if (!settings) return; setError(null); setNote(null);

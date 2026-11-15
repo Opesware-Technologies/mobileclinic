@@ -99,6 +99,7 @@ class PricingConfigTest {
         tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
         audit = new AuditService(tx, new JdbcAuditRepository(app), CLOCK);
         svc = new ControlPlaneService(tx, new JdbcControlPlaneRepository(app), audit, CLOCK, ImpersonationPolicy.PLACEHOLDER);
+        approvals = new com.opeshealth.control_plane.application.PlatformApprovalService(tx, new JdbcControlPlaneRepository(app), new com.opeshealth.control_plane.infrastructure.JdbcPlatformPricingRepository(app), audit);
         mvc = MockMvcBuilders.standaloneSetup(new ControlPlaneController(svc, new JdbcTenantFeatureFlags(tx, app))).setControllerAdvice(new ControlPlaneProblemAdvice()).build();
     }
 
@@ -117,6 +118,16 @@ class PricingConfigTest {
 
     @AfterEach
     void clear() { TenantContextHolder.clear(); }
+
+    private static com.opeshealth.control_plane.application.PlatformApprovalService approvals;
+    private static TenantContext checker() { return new TenantContext("ten_cp", Set.of("*"), "u-checker", Set.of("platform_admin"), true); }
+
+    /** D1100: a plan fee is PROPOSED, then approved by a DIFFERENT platform admin; returns the fee now stored. */
+    private static Long setFee(String plan, long fee) {
+        var c = svc.setPlanFee(platform(), plan, fee);
+        approvals.approve(checker(), c.id(), null);
+        return owner.queryForObject("select monthly_fee_xaf from platform.cp_plans where plan_id = ?", Long.class, plan);
+    }
 
     private static TenantContext platform() { return new TenantContext("ten_cp", Set.of("*"), "u-platform", Set.of("platform_admin"), true); }
     private static TenantContext other(String role) { return new TenantContext("ten_cp", Set.of("*"), "u-" + role, Set.of(role), true); }
@@ -172,8 +183,8 @@ class PricingConfigTest {
             assertThat(fail(() -> svc.setPlanFee(platform(), "standard-clinic-tier", bad)).kind()).as("fee " + bad).isEqualTo(Kind.PRICE_BAND);
         }
         assertThat(owner.queryForObject("select monthly_fee_xaf from platform.cp_plans where plan_id = 'standard-clinic-tier'", Long.class)).isNull();
-        assertThat(svc.setPlanFee(platform(), "standard-clinic-tier", 5_000L).monthlyFeeXaf()).isEqualTo(5_000L);
-        assertThat(svc.setPlanFee(platform(), "standard-clinic-tier", 55_000L).monthlyFeeXaf()).isEqualTo(55_000L);
+        assertThat(setFee("standard-clinic-tier", 5_000L)).isEqualTo(5_000L);
+        assertThat(setFee("standard-clinic-tier", 55_000L)).isEqualTo(55_000L);
         owner.update("update platform.cp_plans set monthly_fee_xaf = null");
     }
 
@@ -186,7 +197,7 @@ class PricingConfigTest {
         assertThat(fail(() -> svc.changeSubscription(platform(), "ten_b1", new SubscriptionChange(null, null, 55_001L, null, null))).kind()).isEqualTo(Kind.PRICE_BAND);
         assertThat(svc.changeSubscription(platform(), "ten_b1", new SubscriptionChange(null, null, 30_000L, "annual", null)).monthlyFeeXaf()).isEqualTo(30_000L);
         // a configured plan price that later falls outside a narrowed band is rejected at provisioning too (no silent use of a stale price)
-        svc.setPlanFee(platform(), "regional-network-tier", 40_000L);
+        setFee("regional-network-tier", 40_000L);
         svc.setPricingSettings(platform(), new PricingInput(null, 35_000L, null, null, null));
         assertThat(fail(() -> provision("ten_b2", "regional-network-tier", null, null)).kind()).isEqualTo(Kind.PRICE_BAND);
         owner.update("update platform.cp_plans set monthly_fee_xaf = null");
@@ -196,7 +207,7 @@ class PricingConfigTest {
     void ownersChangeTheBandAndItIsAuditedAndValidated() {
         PricingView v = svc.setPricingSettings(platform(), new PricingInput(1_000L, 200_000L, 5, 10, 2));
         assertThat(v.settings()).isEqualTo(new Pricing.Settings(1_000, 200_000, 5, 10, 2));
-        assertThat(svc.setPlanFee(platform(), "standard-clinic-tier", 150_000L).monthlyFeeXaf()).isEqualTo(150_000L);
+        assertThat(setFee("standard-clinic-tier", 150_000L)).isEqualTo(150_000L);
         assertThat(fail(() -> svc.setPricingSettings(platform(), new PricingInput(9L, 5L, null, null, null))).kind()).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.setPricingSettings(platform(), new PricingInput(null, null, 101, null, null))).kind()).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.setPricingSettings(platform(), new PricingInput(-1L, null, null, null, null))).kind()).isEqualTo(Kind.INVALID);
@@ -477,11 +488,13 @@ class PricingConfigTest {
         var res = mvc.perform(put(base + "/plans/standard-clinic-tier/price").contentType(MediaType.APPLICATION_JSON).content("{\"monthlyFeeXaf\":56000}"))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.title").value("PRICE_BAND")).andExpect(content().string(org.hamcrest.Matchers.containsString("55000"))).andReturn().getResponse().getContentAsString();
         assertThat(res).doesNotContain("SQL").doesNotContain("Exception");
-        mvc.perform(put(base + "/plans/standard-clinic-tier/price").contentType(MediaType.APPLICATION_JSON).content("{\"monthlyFeeXaf\":25000}")).andExpect(status().isOk()).andExpect(jsonPath("$.monthlyFeeXaf").value(25000));
+        mvc.perform(put(base + "/plans/standard-clinic-tier/price").contentType(MediaType.APPLICATION_JSON).content("{\"monthlyFeeXaf\":25000}")).andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("draft"));   // D1100: a proposal
+        assertThat(owner.queryForObject("select monthly_fee_xaf from platform.cp_plans where plan_id = 'standard-clinic-tier'", Long.class)).isNull();   // nothing applied yet
+        approvals.approve(checker(), owner.queryForObject("select max(id) from platform.cp_change", Long.class), null);
         mvc.perform(put(base + "/plans/standard-clinic-tier/entitlements").contentType(MediaType.APPLICATION_JSON).content("{\"maxBeds\":10,\"maxActiveStaffUsers\":5,\"apiModules\":[\"workforce\"]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.maxBeds").value(10)).andExpect(jsonPath("$.maxFacilities").doesNotExist()).andExpect(jsonPath("$.apiModules[0]").value("workforce"));
         mvc.perform(put(base + "/plans/standard-clinic-tier/entitlements").contentType(MediaType.APPLICATION_JSON).content("{\"apiModules\":[\"nope\"]}")).andExpect(status().isBadRequest());
-        mvc.perform(get(base + "/plans")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id=='standard-clinic-tier')].maxBeds").value(10));
+        mvc.perform(get(base + "/plans")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id=='standard-clinic-tier')].maxBeds").value(10)).andExpect(jsonPath("$[?(@.id=='standard-clinic-tier')].monthlyFeeXaf").value(25000));
         mvc.perform(put(base + "/pricing-settings").contentType(MediaType.APPLICATION_JSON).content("{\"minMonthlyFeeXaf\":9,\"maxMonthlyFeeXaf\":5}")).andExpect(status().isBadRequest());
         provision("ten_h1", "district-hospital-tier", "trial", 10_000L);
         mvc.perform(get(base + "/tenants/ten_h1/health")).andExpect(status().isOk()).andExpect(jsonPath("$.trial.state").value("ACTIVE"));

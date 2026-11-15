@@ -540,6 +540,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/clinical-gates` | platform | - | saas_admin, admin, clinician, platform_admin | never |  |
 | `PUT /api/v1/platform/clinical-gates` | platform | - | admin, platform_admin | never |  |
 | `GET /api/v1/platform/clinical-gates/history` | platform | - | admin, platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/changes` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/changes/{id}` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/changes/{id}/approve` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/changes/{id}/reject` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/impersonations/{id}/end` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/metrics` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/plans` | platform | api.platform_admin | platform_admin | never |  |
@@ -561,6 +565,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/api-flags` | platform | api.platform_admin | platform_admin | never |  |
 | `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/tenants/{id}/contract-terms` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/tenants/{id}/contract-terms` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/tenants/{id}/first-admin` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/tenants/{id}/health` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/tenants/{id}/impersonations` | platform | api.platform_admin | platform_admin | never | also gated by a tenant/MFA precondition |
@@ -571,6 +577,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/control-plane/tenants/{id}/price-overrides` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/tenants/{id}/subscription` | platform | api.platform_admin | platform_admin | never | body validated before the role (BLOCKERS AUTHZ-2) |
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
 | `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
 | `GET /api/v1/platform/roles` | platform | - | admin | never |  |
@@ -829,16 +837,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 287 of 811
-- research_officer: 17 of 811
-- admin: 715 of 811
-- clinician: 542 of 811
-- patient: 6 of 811
-- fhir_partner: 4 of 811
-- platform_admin: 38 of 811
-- triage_nurse: 9 of 811
-- pharmacist: 26 of 811
-- cashier: 14 of 811
-- lab_technician: 12 of 811
-- radiographer: 11 of 811
-- hr_payroll: 20 of 811
+- saas_admin: 287 of 819
+- research_officer: 17 of 819
+- admin: 715 of 819
+- clinician: 542 of 819
+- patient: 6 of 819
+- fhir_partner: 4 of 819
+- platform_admin: 46 of 819
+- triage_nurse: 9 of 819
+- pharmacist: 26 of 819
+- cashier: 14 of 819
+- lab_technician: 12 of 819
+- radiographer: 11 of 819
+- hr_payroll: 20 of 819

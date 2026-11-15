@@ -96,12 +96,13 @@ public class ControlPlaneController {
     @GetMapping("/plans")
     public List<PlanView> plans() { return service.planDetails(gate()).stream().map(ControlPlaneController::view).toList(); }
 
+    /** PROPOSES a plan fee (maker-checker, D1100): a DIFFERENT platform_admin approves it at /changes/{id}/approve; the plan keeps its current fee (or stays UNCONFIGURED) until then. */
     @PutMapping("/plans/{id}/price")
-    public PlanView setPrice(@PathVariable String id, @RequestBody PlanPriceRequest r) {
+    @ResponseStatus(org.springframework.http.HttpStatus.ACCEPTED)
+    public com.opeshealth.control_plane.application.PlatformApprovalService.ChangeView setPrice(@PathVariable String id, @RequestBody PlanPriceRequest r) {
         var ctx = gate();
         body(r);
-        service.setPlanFee(ctx, id, r.monthlyFeeXaf());
-        return service.planDetails(ctx).stream().filter(p -> p.planId().equals(id)).findFirst().map(ControlPlaneController::view).orElseThrow();
+        return service.setPlanFee(ctx, id, r.monthlyFeeXaf());
     }
 
     @PutMapping("/plans/{id}/entitlements")

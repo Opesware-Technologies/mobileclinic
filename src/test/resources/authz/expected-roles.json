@@ -1299,6 +1299,18 @@
  "GET /api/v1/platform/control-plane/metrics": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/changes": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/changes/{id}": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/contract-terms": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/trial-campaigns": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/plans": [
   "platform_admin"
  ],
@@ -2759,6 +2771,18 @@
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/price-catalogue/import": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/changes/{id}/approve": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/changes/{id}/reject": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/contract-terms": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/price-catalogue/items": [

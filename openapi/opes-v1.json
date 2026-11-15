@@ -14963,7 +14963,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.",
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. PROPOSES the plan price (whole XAF) as a draft (maker-checker, D1100): a DIFFERENT platform_admin approves it at /changes/{id}/approve; the plan stays UNCONFIGURED (or keeps its fee) until then. Band is checked at proposal and again at approval; audited as CONFIG_UPDATED.",
         "parameters": [
           {
             "name": "id",
@@ -14985,12 +14985,12 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Updated",
+          "202": {
+            "description": "Proposed as a draft",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CpPlan"
+                  "$ref": "#/components/schemas/CpChange"
                 }
               }
             }
@@ -17201,7 +17201,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.",
+        "description": "platform_admin only; role checked before the body. PROPOSES ONE new price version (maker-checker, D1100: a different platform_admin approves it; insert-only, a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.",
         "requestBody": {
           "required": true,
           "content": {
@@ -17213,12 +17213,12 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Added",
+          "202": {
+            "description": "Proposed as a draft",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CpPriceVersion"
+                  "$ref": "#/components/schemas/CpChange"
                 }
               }
             }
@@ -17417,7 +17417,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.",
+        "description": "platform_admin only; role checked before the body. PROPOSES a custom price for ONE tenant (maker-checker, D1100); once a different platform_admin approves it, it beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.",
         "parameters": [
           {
             "name": "id",
@@ -17439,12 +17439,12 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Added",
+          "202": {
+            "description": "Proposed as a draft",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CpPriceVersion"
+                  "$ref": "#/components/schemas/CpChange"
                 }
               }
             }
@@ -17580,6 +17580,437 @@
           }
         },
         "summary": "addCpTenantItem"
+      }
+    },
+    "/api/v1/platform/control-plane/changes": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpChanges",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. The maker-checker inbox: proposed, approved and rejected commercial changes (catalogue prices, overrides, plan fees, trial campaigns, contract terms), newest first.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpChange"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpChanges"
+      }
+    },
+    "/api/v1/platform/control-plane/changes/{id}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpChange",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpChange"
+      }
+    },
+    "/api/v1/platform/control-plane/changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "approveCpChange",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. A DIFFERENT platform_admin than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change in the same transaction (the cp_apply_* functions refuse to write without such a draft); a plan fee is band-checked again (422). 409 when already decided or the version exists. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved and applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveCpChange"
+      }
+    },
+    "/api/v1/platform/control-plane/changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "rejectCpChange",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectCpChange"
+      }
+    },
+    "/api/v1/platform/control-plane/trial-campaigns": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTrialCampaigns",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Approved trial-campaign versions (free-trial eligibility, dates, duration, credit, conversion terms). Empty until configured: nothing is seeded.",
+        "responses": {
+          "200": {
+            "description": "Campaigns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpTrialCampaign"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTrialCampaigns"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "proposeCpTrialCampaign",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. PROPOSES one campaign version (insert-only; a later effectiveFrom changes it, active=false retires it); a different platform_admin approves. Nothing is defaulted.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpTrialCampaignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Proposed as a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeCpTrialCampaign"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/contract-terms": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpContractTerms",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Approved contract-term versions of ONE tenant (billing cycle, grace period, what follows it). Empty = UNCONFIGURED.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Terms",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpContractTerms"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpContractTerms"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "proposeCpContractTerms",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. PROPOSES one version of a clinic's contract terms (insert-only); a different platform_admin approves. Emergency care is never blocked by any value.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpContractTermsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Proposed as a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeCpContractTerms"
       }
     },
     "/api/v1/platform/user-memberships": {
@@ -57581,6 +58012,381 @@
               "string",
               "null"
             ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "subjectKey",
+          "proposed",
+          "status",
+          "proposedBy",
+          "proposedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "catalogue_item",
+              "tenant_override",
+              "plan_fee",
+              "trial_campaign",
+              "contract_terms"
+            ]
+          },
+          "subjectKey": {
+            "type": "string"
+          },
+          "proposed": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The proposed values"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "appliedRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What approval created (a row id, or the plan id)"
+          }
+        }
+      },
+      "CpDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Required to reject"
+          }
+        }
+      },
+      "CpTrialCampaignRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "effectiveFrom"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null = open to any clinic that meets the eligibility text"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "default true; false retires the campaign from that date"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "endsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "durationDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "creditXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "eligibility": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "conversionTerms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "CpTrialCampaign": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "effectiveFrom",
+          "active",
+          "approvalId"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "endsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "durationDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "creditXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "eligibility": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conversionTerms": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approvalId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpContractTermsRequest": {
+        "type": "object",
+        "required": [
+          "effectiveFrom"
+        ],
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "default true; false withdraws the terms from that date"
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "quarterly",
+              "annual"
+            ]
+          },
+          "gracePeriodDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "postGraceAction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "notify_only",
+              "restrict_new_registrations",
+              "suspend_non_emergency"
+            ],
+            "description": "What follows the grace period. Emergency care and access to existing records are never blocked: that safety rule is in code, not a term."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "CpContractTerms": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "effectiveFrom",
+          "active",
+          "approvalId"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gracePeriodDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "postGraceAction": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approvalId": {
+            "type": "integer",
+            "format": "int64"
           },
           "createdAt": {
             "type": "string",

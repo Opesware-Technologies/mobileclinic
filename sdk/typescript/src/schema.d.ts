@@ -4580,7 +4580,7 @@ export interface paths {
         get?: never;
         /**
          * setCpPlanPrice
-         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. PROPOSES the plan price (whole XAF) as a draft (maker-checker, D1100): a DIFFERENT platform_admin approves it at /changes/{id}/approve; the plan stays UNCONFIGURED (or keeps its fee) until then. Band is checked at proposal and again at approval; audited as CONFIG_UPDATED.
          */
         put: operations["setCpPlanPrice"];
         post?: never;
@@ -5325,7 +5325,7 @@ export interface paths {
         put?: never;
         /**
          * addCpPrice
-         * @description platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
+         * @description platform_admin only; role checked before the body. PROPOSES ONE new price version (maker-checker, D1100: a different platform_admin approves it; insert-only, a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
          */
         post: operations["addCpPrice"];
         delete?: never;
@@ -5409,7 +5409,7 @@ export interface paths {
         put?: never;
         /**
          * addCpTenantPriceOverride
-         * @description platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
+         * @description platform_admin only; role checked before the body. PROPOSES a custom price for ONE tenant (maker-checker, D1100); once a different platform_admin approves it, it beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
          */
         post: operations["addCpTenantPriceOverride"];
         delete?: never;
@@ -5436,6 +5436,134 @@ export interface paths {
          * @description platform_admin only; role checked before the body. Assigns an item to a tenant from a date (insert-only; quantity 0 ends it). Audited.
          */
         post: operations["addCpTenantItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpChanges
+         * @description platform_admin only; role checked before the body. The maker-checker inbox: proposed, approved and rejected commercial changes (catalogue prices, overrides, plan fees, trial campaigns, contract terms), newest first.
+         */
+        get: operations["listCpChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/changes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpChange
+         * @description platform_admin only; role checked before the body.
+         */
+        get: operations["getCpChange"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/changes/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approveCpChange
+         * @description platform_admin only; role checked before the body. A DIFFERENT platform_admin than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change in the same transaction (the cp_apply_* functions refuse to write without such a draft); a plan fee is band-checked again (422). 409 when already decided or the version exists. Audited.
+         */
+        post: operations["approveCpChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/changes/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectCpChange
+         * @description platform_admin only; role checked before the body. Not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.
+         */
+        post: operations["rejectCpChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/trial-campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpTrialCampaigns
+         * @description platform_admin only; role checked before the body. Approved trial-campaign versions (free-trial eligibility, dates, duration, credit, conversion terms). Empty until configured: nothing is seeded.
+         */
+        get: operations["listCpTrialCampaigns"];
+        put?: never;
+        /**
+         * proposeCpTrialCampaign
+         * @description platform_admin only; role checked before the body. PROPOSES one campaign version (insert-only; a later effectiveFrom changes it, active=false retires it); a different platform_admin approves. Nothing is defaulted.
+         */
+        post: operations["proposeCpTrialCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/contract-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpContractTerms
+         * @description platform_admin only; role checked before the body. Approved contract-term versions of ONE tenant (billing cycle, grace period, what follows it). Empty = UNCONFIGURED.
+         */
+        get: operations["listCpContractTerms"];
+        put?: never;
+        /**
+         * proposeCpContractTerms
+         * @description platform_admin only; role checked before the body. PROPOSES one version of a clinic's contract terms (insert-only); a different platform_admin approves. Emergency care is never blocked by any value.
+         */
+        post: operations["proposeCpContractTerms"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16442,6 +16570,109 @@ export interface components {
             effectiveFrom: string;
             active: boolean;
             note?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+        };
+        CpChange: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "catalogue_item" | "tenant_override" | "plan_fee" | "trial_campaign" | "contract_terms";
+            subjectKey: string;
+            /** @description The proposed values */
+            proposed: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "draft" | "approved" | "rejected";
+            proposedBy: string;
+            /** Format: date-time */
+            proposedAt: string;
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decisionNote?: string | null;
+            /** @description What approval created (a row id, or the plan id) */
+            appliedRef?: string | null;
+        };
+        CpDecisionRequest: {
+            /** @description Required to reject */
+            note?: string;
+        };
+        CpTrialCampaignRequest: {
+            code: string;
+            /** @description null = open to any clinic that meets the eligibility text */
+            tenantId?: string | null;
+            /** Format: date */
+            effectiveFrom: string;
+            /** @description default true; false retires the campaign from that date */
+            active?: boolean;
+            label?: string | null;
+            /** Format: date */
+            startsOn?: string | null;
+            /** Format: date */
+            endsOn?: string | null;
+            durationDays?: number | null;
+            /** Format: int64 */
+            creditXaf?: number | null;
+            eligibility?: string | null;
+            conversionTerms?: string | null;
+            note?: string | null;
+        };
+        CpTrialCampaign: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            tenantId?: string | null;
+            /** Format: date */
+            effectiveFrom: string;
+            active: boolean;
+            label?: string | null;
+            /** Format: date */
+            startsOn?: string | null;
+            /** Format: date */
+            endsOn?: string | null;
+            durationDays?: number | null;
+            /** Format: int64 */
+            creditXaf?: number | null;
+            eligibility?: string | null;
+            conversionTerms?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            approvalId: number;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+        };
+        CpContractTermsRequest: {
+            /** Format: date */
+            effectiveFrom: string;
+            /** @description default true; false withdraws the terms from that date */
+            active?: boolean;
+            /** @enum {string|null} */
+            billingCycle?: "monthly" | "quarterly" | "annual" | null;
+            gracePeriodDays?: number | null;
+            /**
+             * @description What follows the grace period. Emergency care and access to existing records are never blocked: that safety rule is in code, not a term.
+             * @enum {string|null}
+             */
+            postGraceAction?: "notify_only" | "restrict_new_registrations" | "suspend_non_emergency" | null;
+            note?: string | null;
+        };
+        CpContractTerms: {
+            /** Format: int64 */
+            id: number;
+            tenantId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            active: boolean;
+            billingCycle?: string | null;
+            gracePeriodDays?: number | null;
+            postGraceAction?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            approvalId: number;
             /** Format: date-time */
             createdAt?: string;
             createdBy?: string;
@@ -29081,13 +29312,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated */
-            200: {
+            /** @description Proposed as a draft */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CpPlan"];
+                    "application/json": components["schemas"]["CpChange"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -30235,13 +30466,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Added */
-            201: {
+            /** @description Proposed as a draft */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CpPriceVersion"];
+                    "application/json": components["schemas"]["CpChange"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -30362,13 +30593,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Added */
-            201: {
+            /** @description Proposed as a draft */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CpPriceVersion"];
+                    "application/json": components["schemas"]["CpChange"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -30432,6 +30663,225 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpChanges: {
+        parameters: {
+            query?: {
+                status?: "draft" | "approved" | "rejected";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Changes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpChange"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpChange"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approveCpChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CpDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Approved and applied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpChange"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectCpChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpChange"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpTrialCampaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Campaigns */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTrialCampaign"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    proposeCpTrialCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpTrialCampaignRequest"];
+            };
+        };
+        responses: {
+            /** @description Proposed as a draft */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpChange"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpContractTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Terms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpContractTerms"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    proposeCpContractTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpContractTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description Proposed as a draft */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpChange"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

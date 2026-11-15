@@ -71,6 +71,7 @@ class OnboardingRehearsalE2eTest {
     static final String FAC_B = "fac_9e_b";
     static final String PLAN = "district-hospital-tier";
     static final String OPERATOR = "uid-9e-operator";
+    static final String OPERATOR2 = "uid-9e-operator-2";   // the second platform admin who approves commercial changes (maker-checker, D1100)
     static final String OPS_ADMIN = "uid-9e-ops-admin";
     static final String ADMIN_A = "uid-9e-admin-a";
     static final String ADMIN_A2 = "uid-9e-admin-a2";   // the second admin who approves tariff proposals (maker-checker, D1080)
@@ -87,7 +88,7 @@ class OnboardingRehearsalE2eTest {
         // The platform OPERATOR's own tenant and people are the one thing that cannot come from the control plane (it IS the control plane): owner setup, as in the runbook.
         OWNER.update("insert into platform.tenants (tenant_id, display_name) values (?, 'Rehearsal operator') on conflict do nothing", OPS);
         OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values (?, 'api.platform_admin', true) on conflict (tenant_id, flag) do update set enabled = true", OPS);
-        for (String[] m : new String[][] {{OPERATOR, "platform_admin"}, {OPS_ADMIN, "admin"}})
+        for (String[] m : new String[][] {{OPERATOR, "platform_admin"}, {OPERATOR2, "platform_admin"}, {OPS_ADMIN, "admin"}})
             OWNER.update("insert into platform.user_memberships (tenant_id, subject_id, status, facility_ids, login_roles, created_at, created_by, updated_at, updated_by) "
                     + "values (?, ?, 'active', '{*}', ?::text[], now(), 'owner-setup', now(), 'owner-setup') on conflict do nothing", OPS, m[0], "{" + m[1] + "}");
     }
@@ -190,7 +191,9 @@ class OnboardingRehearsalE2eTest {
         // E2e classes share one database and other classes (e.g. the authorization-matrix harvest) may have changed the pricing settings: reset them to the
         // shipped V1791 defaults first so this rehearsal does not depend on class order (D522)
         put(CP + "/pricing-settings", operator, "{\"minMonthlyFeeXaf\":5000,\"maxMonthlyFeeXaf\":55000,\"quarterlyDiscountPct\":0,\"annualDiscountPct\":0,\"trialMonths\":3}", null).andExpect(status().isOk());
-        put(CP + "/plans/" + PLAN + "/price", operator, "{\"monthlyFeeXaf\":10000}", null).andExpect(status().isOk());
+        JsonNode fee = json(put(CP + "/plans/" + PLAN + "/price", operator, "{\"monthlyFeeXaf\":10000}", null).andExpect(status().isAccepted()));   // D1100: a proposal
+        post(CP + "/changes/" + fee.get("id").asString() + "/approve", operator, "{}", null).andExpect(status().isConflict());                          // the proposer cannot approve it
+        post(CP + "/changes/" + fee.get("id").asString() + "/approve", as(OPERATOR2), "{}", null).andExpect(status().isOk());
         put(CP + "/plans/" + PLAN + "/entitlements", operator, "{\"maxBeds\":20,\"maxActiveStaffUsers\":25,\"maxFacilities\":1,\"apiModules\":[\"patient_access\"]}", null).andExpect(status().isOk());
 
         JsonNode a = json(post(CP + "/tenants", operator, provisionBody(CA, FAC_A, "MIN-9E-A"), null).andExpect(status().isCreated()));

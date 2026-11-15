@@ -180,15 +180,18 @@ public class ControlPlaneService {
 
     public Metrics metrics(TenantContext ctx) { return run(ctx, repo::metrics); }
 
-    /** Owner configures a plan price (whole XAF). Audited as CONFIG_UPDATED. */
-    public Plan setPlanFee(TenantContext ctx, String planId, Long feeXaf) {
+    /** PROPOSES a plan price (whole XAF) as a draft (maker-checker, D1100): a different platform_admin approves it, which applies it in the same transaction. Audited as CONFIG_UPDATED. */
+    public PlatformApprovalService.ChangeView setPlanFee(TenantContext ctx, String planId, Long feeXaf) {
         String plan = valid(() -> ControlPlane.planId(planId));
         long fee = valid(() -> ControlPlane.fee(feeXaf, "monthlyFeeXaf"));
         return run(ctx, () -> {
             bandChecked(fee);
-            if (!repo.setPlanFee(plan, fee)) throw new ControlPlaneException(Kind.NOT_FOUND, "plan not found");
-            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Plan " + plan + " monthly fee set to " + fee + " XAF");
-            return repo.plans().stream().filter(p -> p.planId().equals(plan)).findFirst().orElseThrow();
+            if (repo.plans().stream().noneMatch(p -> p.planId().equals(plan))) throw new ControlPlaneException(Kind.NOT_FOUND, "plan not found");
+            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("planId", plan); m.put("monthlyFeeXaf", fee);
+            var c = PlatformApprovalService.propose(repo, PlatformApprovalService.PLAN_FEE, plan, m);
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Proposed plan " + plan + " monthly fee " + fee + " XAF (draft, needs a second platform admin)");
+            return new PlatformApprovalService.ChangeView(c.id(), c.kind(), c.subjectKey(), c.payload(), c.status(), c.maker(), c.madeAt(), c.checker(), c.decidedAt(), c.decisionNote(), c.appliedRef());
         });
     }
 
