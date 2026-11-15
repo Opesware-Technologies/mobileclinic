@@ -13,7 +13,8 @@ public final class WorkforceDtos {
                                String hireDate, String phone, String email, String status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule, long version) {}
     public record EmployeePage(List<EmployeeView> items, String nextCursor) {}
 
-    public record PayslipRequest(String employeeId, String periodMonth, Long baseSalaryXaf, Long onCallAllowanceXaf, Long clinicalRiskAllowanceXaf, Long transportHousingAllowanceXaf, String paymentMethod) {}
+    /** WHO and WHICH month only (D834): the salary figures come from the employee's pay configuration; any figure sent here is ignored. */
+    public record PayslipRequest(String employeeId, String periodMonth, String paymentMethod) {}
     public record PayslipView(String id, String payslipNumber, String employeeId, String employeeNumber, String employeeName, String role, String department, String contractType, String cnpsMatricule, String periodMonth,
                               long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, long grossSalaryXaf, long cnpsPvidEmployeeXaf, long irppTaxXaf, long cacSurtaxXaf,
                               long creditFoncierEmployeeXaf, long ravTaxXaf, long tdlTaxXaf, long totalEmployeeDeductionsXaf, long cnpsFamilyAllowanceEmployerXaf, long cnpsPvidEmployerXaf, long cnpsWorkInjuryEmployerXaf,
