@@ -61,6 +61,9 @@ import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
 import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
 import { DataImportAdmin } from './components/DataImportAdmin.tsx';
 import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
+import { DeskQueue } from './components/DeskQueue.tsx';
+import { CatalogueManager } from './components/CatalogueManager.tsx';
+import { DESKS } from './api/workflowApi';
 import { useAuth } from './context/AuthContext.tsx';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 
@@ -443,6 +446,8 @@ export default function App() {
               />
             )}
 
+            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} language={language === 'fr' ? 'fr' : 'en'} />)}
+            {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'go-live' && <GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'deid-exports' && <DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}

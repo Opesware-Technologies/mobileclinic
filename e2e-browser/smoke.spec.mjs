@@ -206,3 +206,29 @@ test('outpatient_clinical ON: triage recorded on the server, then the encounter'
     assert.match(e.headers()['idempotency-key'] ?? '', /\S{8,}/);
   });
 });
+
+test('hospital_operations + revenue_cycle ON: pharmacy desk dispense shows the shortfall honestly, cashier desk flags the unpriced line', async () => {
+  const HO = '/api/v1/hospital-operations';
+  const rx = { id: 'wi-rx-1', queue: 'pharmacy', patientId: 'p-syn-1', patientName: 'Synthetic Desk Patient', title: 'Synthetic amoxicillin', priority: 'routine', status: 'open', quantity: 10, version: 1, createdAt: '2026-11-14T08:00:00Z' };
+  let dispensed = false;
+  const api = mockApi({ hospital_operations: true, revenue_cycle: true }, {
+    [`GET ${HO}/queues/pharmacy`]: () => ({ status: 200, body: { items: dispensed ? [] : [rx], nextCursor: null } }),
+    [`GET ${HO}/queues/cashier`]: () => ({ status: 200, body: { items: [{ ...rx, id: 'wi-cash-1', queue: 'cashier', title: 'Open invoice' }], nextCursor: null } }),
+    [`POST ${HO}/worklist-items/wi-rx-1/dispense`]: () => { dispensed = true; return { status: 200, body: { item: { ...rx, status: 'done' }, requested: 10, deducted: 4, missing: 6, unpriced: true, replay: false } }; },
+    'GET /api/v1/revenue-cycle/invoices': () => ({ status: 200, body: { items: [{ id: 'inv-1', invoiceNumber: 'INV-2026-900', patientId: 'p-syn-1', status: 'unpaid', subtotal: 0, tax: 0, discount: 0, totalAmount: 0, balanceDue: 0, version: 1,
+      lines: [{ description: 'Dispensed: Synthetic amoxicillin', quantity: 4, unitPrice: 0, total: 0, category: 'pharmacy', unpriced: true }] }], nextCursor: null } }),
+  });
+  await scenario('desk_pharmacy_cashier', api, 'clinician', async (page) => {
+    await nav(page, 'Pharmacy desk');
+    await page.getByText('Synthetic Desk Patient').first().waitFor();
+    const sent = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/worklist-items/wi-rx-1/dispense'));
+    await page.getByRole('button', { name: /^Dispense/ }).click();
+    await sent;
+    await page.getByText(/Stock shortfall: dispensed 4 of 10/).first().waitFor();
+    assert.equal(api.requests.filter((r) => r.method === 'POST' && r.path.endsWith('/dispense')).length, 1);
+
+    await nav(page, 'Cashier desk');
+    await page.getByTestId('cashier-invoice').waitFor();
+    await page.getByText(/1 line\(s\) are UNPRICED/).waitFor();
+  });
+});
