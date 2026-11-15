@@ -28,16 +28,7 @@ READ_ONLY = {"audit-log-entries", "ai-decisions"}
 TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions"), ("research_ctms", "licensing-agreements"), ("research_ctms", "pipelines"), ("research_ctms", "scrubbing-logs"), ("workforce", "staff-shifts")}
 
 
-# MODC-BEGIN
-MODULES_C = [
-    ("linen_laundry", 63, "linen-laundry", "resource-scheduling", [("linen_count_sheet", ["collected", "counted", "washed", "returned", "stock_updated"])]),
-    ("housekeeping", 61, "housekeeping", "resource-scheduling", [("cleaning_request", ["requested", "assigned", "cleaned", "inspected", "available"]), ("terminal_cleaning_signoff", None)]),
-    ("cssd", 60, "cssd", "resource-scheduling", [("sterilisation_cycle_log", None), ("tray_count_defect_tag", None)]),
-    ("budgeting_treasury_assets", 56, "budgeting-treasury-assets", "platform-governance", [("generic", None)]),
-]
-# MODC-END
 
-MODC_KEYS = [m[0] for m in MODULES_C]
 # Register modules (D650): (flag/tag key, blueprint number, path, product, [(formKey, flow-or-None)])
 REGISTER_MODULES = [
     ("data_master", 83, "data-master", "platform-governance", [("generic", None)]),
@@ -2058,7 +2049,6 @@ def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + MODC_KEYS + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care'] + MODC_KEYS
             "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS
     schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
         "explicit": s_("boolean", description="false = no row (default OFF)")}}
@@ -2092,7 +2082,6 @@ def typed_pricing(paths, schemas):
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + MODC_KEYS + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care'] + MODC_KEYS
             "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS
     cycles = ["monthly", "quarterly", "annual"]
     # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
@@ -2474,8 +2463,6 @@ def build():
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     typed_modules_c(paths, schemas)
-    for _m in MODULES_C:
-        tags.append({"name": _m[0]})
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
@@ -2609,11 +2596,6 @@ def build():
     events["modules"]["outpatient_clinical"] += [{"eventType": "outpatient_clinical.remote_consult_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": "research_ctms.migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.cash_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
-    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.gateway.created", "payment_gateway"), ("revenue_cycle.gateway.updated", "payment_gateway"), ("revenue_cycle.gateway.pinged", "payment_gateway"), ("revenue_cycle.gateway_log.recorded", "gateway_log")]]
-    for _m in REGISTER_MODULES:
-        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
-    for _m in MODULES_C:
-        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
     for _m in REGISTER_MODULES:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.gateway.created", "payment_gateway"), ("revenue_cycle.gateway.updated", "payment_gateway"), ("revenue_cycle.gateway.pinged", "payment_gateway"), ("revenue_cycle.gateway_log.recorded", "gateway_log")]]
@@ -2625,6 +2607,8 @@ def build():
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
     for _m in REGISTER_MODULES:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
+    for _m in MODULES_C:
+        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
