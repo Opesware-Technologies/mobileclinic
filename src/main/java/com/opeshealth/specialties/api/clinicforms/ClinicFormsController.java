@@ -63,6 +63,7 @@ public abstract class ClinicFormsController {
     @GetMapping("/reports/record-counts")
     public FormCounts counts(@RequestParam String from, @RequestParam String to) {
         var ctx = gate();
+        if (ctx.roles().stream().noneMatch(service.spec().readRoles()::contains)) throw new SpecialtiesException(Kind.FORBIDDEN, "role not permitted");   // role before validation
         Instant f, t;
         try { f = Instant.parse(from); t = Instant.parse(to); } catch (java.time.format.DateTimeParseException e) { throw new SpecialtiesException(Kind.INVALID, "from/to must be ISO-8601 instants"); }
         var counts = service.countsByType(ctx, f, t);

@@ -62,6 +62,21 @@
       "name": "analytics_ai"
     },
     {
+      "name": "rehabilitation"
+    },
+    {
+      "name": "neurology"
+    },
+    {
+      "name": "cardiology"
+    },
+    {
+      "name": "nephrology"
+    },
+    {
+      "name": "behavioural_health"
+    },
+    {
       "name": "platform"
     }
   ],
@@ -12909,7 +12924,12 @@
                 "analytics_ai",
                 "platform_admin",
                 "keys",
-                "webhooks"
+                "webhooks",
+                "rehabilitation",
+                "neurology",
+                "cardiology",
+                "nephrology",
+                "behavioural_health"
               ]
             }
           },
@@ -13000,7 +13020,12 @@
                 "analytics_ai",
                 "platform_admin",
                 "keys",
-                "webhooks"
+                "webhooks",
+                "rehabilitation",
+                "neurology",
+                "cardiology",
+                "nephrology",
+                "behavioural_health"
               ]
             }
           },
@@ -14032,6 +14057,1399 @@
           }
         },
         "summary": "exchangeIdentityToken"
+      }
+    },
+    "/api/v1/specialties/rehabilitation/records": {
+      "get": {
+        "tags": [
+          "rehabilitation"
+        ],
+        "operationId": "listRehabilitationForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 33 rehabilitation and physiotherapy (blueprint 2.25; nutrition forms are module 34). No ROM, strength or FIM score is computed. admin|clinician.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rom_muscle_strength_chart",
+                "functional_independence_measure",
+                "rehabilitation_progress",
+                "limb_measurement_casting",
+                "prosthetic_fitting_delivery_signoff",
+                "speech_language_assessment",
+                "occupational_therapy_assessment"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehabilitationFormPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRehabilitationForms"
+      },
+      "post": {
+        "tags": [
+          "rehabilitation"
+        ],
+        "operationId": "createRehabilitationForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 33 rehabilitation and physiotherapy (blueprint 2.25; nutrition forms are module 34). No ROM, strength or FIM score is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RehabilitationFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehabilitationForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createRehabilitationForm"
+      }
+    },
+    "/api/v1/specialties/rehabilitation/records/{id}": {
+      "get": {
+        "tags": [
+          "rehabilitation"
+        ],
+        "operationId": "getRehabilitationForm",
+        "x-opes-product": "specialty-programs",
+        "description": "admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehabilitationForm"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRehabilitationForm"
+      },
+      "put": {
+        "tags": [
+          "rehabilitation"
+        ],
+        "operationId": "updateRehabilitationForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Clinician only (placeholder). Optimistic: If-Match = current version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RehabilitationFormUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehabilitationForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateRehabilitationForm"
+      }
+    },
+    "/api/v1/specialties/rehabilitation/reports/record-counts": {
+      "get": {
+        "tags": [
+          "rehabilitation"
+        ],
+        "operationId": "countRehabilitationForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehabilitationFormCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "countRehabilitationForms"
+      }
+    },
+    "/api/v1/specialties/neurology/records": {
+      "get": {
+        "tags": [
+          "neurology"
+        ],
+        "operationId": "listNeurologyForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 31 neurology, sleep medicine and genetics (blueprint 2.20). No scale total (Epworth, ISI, NIHSS) is computed. admin|clinician.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "eeg_interpretation",
+                "emg_nerve_conduction",
+                "polysomnography_cpap_titration",
+                "epworth_sleepiness_scale",
+                "insomnia_severity_index",
+                "nihss",
+                "seizure_chart",
+                "family_pedigree_chart",
+                "genetic_counselling_wgs_consent"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeurologyFormPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNeurologyForms"
+      },
+      "post": {
+        "tags": [
+          "neurology"
+        ],
+        "operationId": "createNeurologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 31 neurology, sleep medicine and genetics (blueprint 2.20). No scale total (Epworth, ISI, NIHSS) is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NeurologyFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeurologyForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createNeurologyForm"
+      }
+    },
+    "/api/v1/specialties/neurology/records/{id}": {
+      "get": {
+        "tags": [
+          "neurology"
+        ],
+        "operationId": "getNeurologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeurologyForm"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNeurologyForm"
+      },
+      "put": {
+        "tags": [
+          "neurology"
+        ],
+        "operationId": "updateNeurologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Clinician only (placeholder). Optimistic: If-Match = current version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NeurologyFormUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeurologyForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateNeurologyForm"
+      }
+    },
+    "/api/v1/specialties/neurology/reports/record-counts": {
+      "get": {
+        "tags": [
+          "neurology"
+        ],
+        "operationId": "countNeurologyForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeurologyFormCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "countNeurologyForms"
+      }
+    },
+    "/api/v1/specialties/cardiology/records": {
+      "get": {
+        "tags": [
+          "cardiology"
+        ],
+        "operationId": "listCardiologyForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 30 cardiology and pulmonology clinic follow-up (blueprint 2.16). Procedures and functional tests (ECG, echo, spirometry, catheterisation) belong to module 15. No INR range or dose rule. admin|clinician.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "anticoagulation_inr_monitoring",
+                "cardiac_rehabilitation_session"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardiologyFormPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCardiologyForms"
+      },
+      "post": {
+        "tags": [
+          "cardiology"
+        ],
+        "operationId": "createCardiologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 30 cardiology and pulmonology clinic follow-up (blueprint 2.16). Procedures and functional tests (ECG, echo, spirometry, catheterisation) belong to module 15. No INR range or dose rule. Clinician only (placeholder). Audited CREATE_ENCOUNTER.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardiologyFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardiologyForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCardiologyForm"
+      }
+    },
+    "/api/v1/specialties/cardiology/records/{id}": {
+      "get": {
+        "tags": [
+          "cardiology"
+        ],
+        "operationId": "getCardiologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardiologyForm"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCardiologyForm"
+      },
+      "put": {
+        "tags": [
+          "cardiology"
+        ],
+        "operationId": "updateCardiologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Clinician only (placeholder). Optimistic: If-Match = current version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardiologyFormUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardiologyForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateCardiologyForm"
+      }
+    },
+    "/api/v1/specialties/cardiology/reports/record-counts": {
+      "get": {
+        "tags": [
+          "cardiology"
+        ],
+        "operationId": "countCardiologyForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardiologyFormCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "countCardiologyForms"
+      }
+    },
+    "/api/v1/specialties/nephrology/records": {
+      "get": {
+        "tags": [
+          "nephrology"
+        ],
+        "operationId": "listNephrologyForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 29 nephrology, urology and dialysis (blueprint 2.18; transplant forms as plain records). dialysis_water_quality_log is facility-level: facilityId, no patientId. admin|clinician.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dialysis_session_flow_sheet",
+                "vascular_access_log",
+                "dialysis_water_quality_log",
+                "uroflowmetry_post_void_residual",
+                "urinary_catheter_cauti_bundle",
+                "kidney_transplant_compatibility_checklist",
+                "post_transplant_follow_up"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NephrologyFormPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNephrologyForms"
+      },
+      "post": {
+        "tags": [
+          "nephrology"
+        ],
+        "operationId": "createNephrologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 29 nephrology, urology and dialysis (blueprint 2.18; transplant forms as plain records). dialysis_water_quality_log is facility-level: facilityId, no patientId. Clinician only (placeholder). Audited CREATE_ENCOUNTER.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NephrologyFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NephrologyForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createNephrologyForm"
+      }
+    },
+    "/api/v1/specialties/nephrology/records/{id}": {
+      "get": {
+        "tags": [
+          "nephrology"
+        ],
+        "operationId": "getNephrologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NephrologyForm"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNephrologyForm"
+      },
+      "put": {
+        "tags": [
+          "nephrology"
+        ],
+        "operationId": "updateNephrologyForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Clinician only (placeholder). Optimistic: If-Match = current version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NephrologyFormUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NephrologyForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateNephrologyForm"
+      }
+    },
+    "/api/v1/specialties/nephrology/reports/record-counts": {
+      "get": {
+        "tags": [
+          "nephrology"
+        ],
+        "operationId": "countNephrologyForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NephrologyFormCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "countNephrologyForms"
+      }
+    },
+    "/api/v1/specialties/behavioural-health/records": {
+      "get": {
+        "tags": [
+          "behavioural_health"
+        ],
+        "operationId": "listBehaviouralHealthForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 32 behavioural health and psychiatry (blueprint 2.21). CONFIDENTIAL: platform staff never read; segregated_psychotherapy_note is clinician-only and omitted from other roles' lists. No rating-scale total or risk level is computed. Restricted reads: segregated_psychotherapy_note = clinician. admin|clinician.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "psychiatric_intake_evaluation",
+                "standardised_rating_scale",
+                "suicide_risk_assessment",
+                "group_therapy_attendance_note",
+                "segregated_psychotherapy_note",
+                "involuntary_admission_detention",
+                "mental_state_examination",
+                "safety_plan"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviouralHealthFormPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listBehaviouralHealthForms"
+      },
+      "post": {
+        "tags": [
+          "behavioural_health"
+        ],
+        "operationId": "createBehaviouralHealthForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 32 behavioural health and psychiatry (blueprint 2.21). CONFIDENTIAL: platform staff never read; segregated_psychotherapy_note is clinician-only and omitted from other roles' lists. No rating-scale total or risk level is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BehaviouralHealthFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviouralHealthForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createBehaviouralHealthForm"
+      }
+    },
+    "/api/v1/specialties/behavioural-health/records/{id}": {
+      "get": {
+        "tags": [
+          "behavioural_health"
+        ],
+        "operationId": "getBehaviouralHealthForm",
+        "x-opes-product": "specialty-programs",
+        "description": "admin|clinician. Restricted reads: segregated_psychotherapy_note = clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviouralHealthForm"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getBehaviouralHealthForm"
+      },
+      "put": {
+        "tags": [
+          "behavioural_health"
+        ],
+        "operationId": "updateBehaviouralHealthForm",
+        "x-opes-product": "specialty-programs",
+        "description": "Clinician only (placeholder). Optimistic: If-Match = current version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BehaviouralHealthFormUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviouralHealthForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateBehaviouralHealthForm"
+      }
+    },
+    "/api/v1/specialties/behavioural-health/reports/record-counts": {
+      "get": {
+        "tags": [
+          "behavioural_health"
+        ],
+        "operationId": "countBehaviouralHealthForms",
+        "x-opes-product": "specialty-programs",
+        "description": "Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviouralHealthFormCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "countBehaviouralHealthForms"
       }
     },
     "/api/v1/sync/push": {
@@ -26467,7 +27885,12 @@
                 "analytics_ai",
                 "platform_admin",
                 "keys",
-                "webhooks"
+                "webhooks",
+                "rehabilitation",
+                "neurology",
+                "cardiology",
+                "nephrology",
+                "behavioural_health"
               ]
             }
           }
@@ -26605,7 +28028,12 @@
               "analytics_ai",
               "platform_admin",
               "keys",
-              "webhooks"
+              "webhooks",
+              "rehabilitation",
+              "neurology",
+              "cardiology",
+              "nephrology",
+              "behavioural_health"
             ]
           },
           "enabled": {
@@ -26895,7 +28323,12 @@
                 "analytics_ai",
                 "platform_admin",
                 "keys",
-                "webhooks"
+                "webhooks",
+                "rehabilitation",
+                "neurology",
+                "cardiology",
+                "nephrology",
+                "behavioural_health"
               ]
             }
           }
@@ -27533,6 +28966,1005 @@
           "expiresIn": {
             "type": "integer",
             "description": "Seconds"
+          }
+        }
+      },
+      "RehabilitationFormRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "formType": {
+            "type": "string",
+            "enum": [
+              "rom_muscle_strength_chart",
+              "functional_independence_measure",
+              "rehabilitation_progress",
+              "limb_measurement_casting",
+              "prosthetic_fitting_delivery_signoff",
+              "speech_language_assessment",
+              "occupational_therapy_assessment"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required, except for facility-level forms (none)"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for facility-level forms; otherwise the patient's facility is used"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        }
+      },
+      "RehabilitationFormUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        },
+        "description": "Replaces notes and answers; form type, patient and facility never change."
+      },
+      "RehabilitationForm": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "createdBy",
+          "createdAt",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "rom_muscle_strength_chart",
+              "functional_independence_measure",
+              "rehabilitation_progress",
+              "limb_measurement_casting",
+              "prosthetic_fitting_delivery_signoff",
+              "speech_language_assessment",
+              "occupational_therapy_assessment"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RehabilitationFormPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabilitationForm"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RehabilitationFormCounts": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "items"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string",
+                  "enum": [
+                    "rom_muscle_strength_chart",
+                    "functional_independence_measure",
+                    "rehabilitation_progress",
+                    "limb_measurement_casting",
+                    "prosthetic_fitting_delivery_signoff",
+                    "speech_language_assessment",
+                    "occupational_therapy_assessment"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NeurologyFormRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "formType": {
+            "type": "string",
+            "enum": [
+              "eeg_interpretation",
+              "emg_nerve_conduction",
+              "polysomnography_cpap_titration",
+              "epworth_sleepiness_scale",
+              "insomnia_severity_index",
+              "nihss",
+              "seizure_chart",
+              "family_pedigree_chart",
+              "genetic_counselling_wgs_consent"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required, except for facility-level forms (none)"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for facility-level forms; otherwise the patient's facility is used"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        }
+      },
+      "NeurologyFormUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        },
+        "description": "Replaces notes and answers; form type, patient and facility never change."
+      },
+      "NeurologyForm": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "createdBy",
+          "createdAt",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "eeg_interpretation",
+              "emg_nerve_conduction",
+              "polysomnography_cpap_titration",
+              "epworth_sleepiness_scale",
+              "insomnia_severity_index",
+              "nihss",
+              "seizure_chart",
+              "family_pedigree_chart",
+              "genetic_counselling_wgs_consent"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NeurologyFormPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NeurologyForm"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "NeurologyFormCounts": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "items"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string",
+                  "enum": [
+                    "eeg_interpretation",
+                    "emg_nerve_conduction",
+                    "polysomnography_cpap_titration",
+                    "epworth_sleepiness_scale",
+                    "insomnia_severity_index",
+                    "nihss",
+                    "seizure_chart",
+                    "family_pedigree_chart",
+                    "genetic_counselling_wgs_consent"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CardiologyFormRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "formType": {
+            "type": "string",
+            "enum": [
+              "anticoagulation_inr_monitoring",
+              "cardiac_rehabilitation_session"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required, except for facility-level forms (none)"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for facility-level forms; otherwise the patient's facility is used"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        }
+      },
+      "CardiologyFormUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        },
+        "description": "Replaces notes and answers; form type, patient and facility never change."
+      },
+      "CardiologyForm": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "createdBy",
+          "createdAt",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "anticoagulation_inr_monitoring",
+              "cardiac_rehabilitation_session"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CardiologyFormPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardiologyForm"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CardiologyFormCounts": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "items"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string",
+                  "enum": [
+                    "anticoagulation_inr_monitoring",
+                    "cardiac_rehabilitation_session"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NephrologyFormRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "formType": {
+            "type": "string",
+            "enum": [
+              "dialysis_session_flow_sheet",
+              "vascular_access_log",
+              "dialysis_water_quality_log",
+              "uroflowmetry_post_void_residual",
+              "urinary_catheter_cauti_bundle",
+              "kidney_transplant_compatibility_checklist",
+              "post_transplant_follow_up"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required, except for facility-level forms (dialysis_water_quality_log)"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for facility-level forms; otherwise the patient's facility is used"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        }
+      },
+      "NephrologyFormUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        },
+        "description": "Replaces notes and answers; form type, patient and facility never change."
+      },
+      "NephrologyForm": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "createdBy",
+          "createdAt",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "dialysis_session_flow_sheet",
+              "vascular_access_log",
+              "dialysis_water_quality_log",
+              "uroflowmetry_post_void_residual",
+              "urinary_catheter_cauti_bundle",
+              "kidney_transplant_compatibility_checklist",
+              "post_transplant_follow_up"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NephrologyFormPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NephrologyForm"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "NephrologyFormCounts": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "items"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string",
+                  "enum": [
+                    "dialysis_session_flow_sheet",
+                    "vascular_access_log",
+                    "dialysis_water_quality_log",
+                    "uroflowmetry_post_void_residual",
+                    "urinary_catheter_cauti_bundle",
+                    "kidney_transplant_compatibility_checklist",
+                    "post_transplant_follow_up"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BehaviouralHealthFormRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "formType": {
+            "type": "string",
+            "enum": [
+              "psychiatric_intake_evaluation",
+              "standardised_rating_scale",
+              "suicide_risk_assessment",
+              "group_therapy_attendance_note",
+              "segregated_psychotherapy_note",
+              "involuntary_admission_detention",
+              "mental_state_examination",
+              "safety_plan"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required, except for facility-level forms (none)"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for facility-level forms; otherwise the patient's facility is used"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        }
+      },
+      "BehaviouralHealthFormUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 10000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          }
+        },
+        "description": "Replaces notes and answers; form type, patient and facility never change."
+      },
+      "BehaviouralHealthForm": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "createdBy",
+          "createdAt",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "psychiatric_intake_evaluation",
+              "standardised_rating_scale",
+              "suicide_risk_assessment",
+              "group_therapy_attendance_note",
+              "segregated_psychotherapy_note",
+              "involuntary_admission_detention",
+              "mental_state_examination",
+              "safety_plan"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BehaviouralHealthFormPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BehaviouralHealthForm"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "BehaviouralHealthFormCounts": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "items"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string",
+                  "enum": [
+                    "psychiatric_intake_evaluation",
+                    "standardised_rating_scale",
+                    "suicide_risk_assessment",
+                    "group_therapy_attendance_note",
+                    "segregated_psychotherapy_note",
+                    "involuntary_admission_detention",
+                    "mental_state_examination",
+                    "safety_plan"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
           }
         }
       },

@@ -220,3 +220,13 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+
+## 11a group D: specialty clinic forms, modules 29-33 (D536-D541)
+Nothing clinical is computed; every item below is an owner question, no placeholder value is shipped.
+- **Form fields**: the blueprint lists form names only. Each form is stored as notes + a free `answers` object. Owner to supply the field lists (per form) before any typed field, validation or report beyond counts is added.
+- **Scores not computed**: Epworth Sleepiness Scale, Insomnia Severity Index, NIHSS (module 31), FIM and ROM/strength grades (33), PHQ-9, GAD-7, MMSE (32). Totals, bands and alerts need the licensed instrument and owner-approved scoring.
+- **Thresholds not applied**: INR target ranges and dosing (30), dialysis water quality limits, dry weight, machine settings, transplant compatibility criteria (29), suicide-risk levels and escalation (32).
+- **Workflow states**: the blueprint 13 flows for modules 29 and 32 (session booked -> ... -> next session; intake -> ... -> discharge) state no record states; no status machine was built.
+- **Confidentiality (32)**: segregated psychotherapy notes are clinician-only; decide whether author/treating-team only, and who may read involuntary admission records.
+- **Scope**: swallowing/dysphagia evaluation left to module 34 (nutrition); confirm. Cardiology procedures/functional tests are module 15.
+- **Roles**: placeholders (write clinician; read admin|clinician); specialist roles (physiotherapist, dialysis nurse, psychologist) wait for RBAC.
