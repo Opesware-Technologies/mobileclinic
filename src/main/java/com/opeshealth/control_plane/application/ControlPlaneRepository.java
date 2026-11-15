@@ -60,6 +60,9 @@ public interface ControlPlaneRepository {
     /** Returns the previous status, or empty when the tenant has no subscription. @throws DeprovisionedException when the tenant is deprovisioned. */
     Optional<String> updateSubscription(String tenantId, String planId, String status, Long fee, String cycle, Instant now);
 
+    /** D330: one active 'admin' membership for a tenant that has none. Returns created | tenant_not_found | has_admin | subject_taken | unknown_facility. */
+    String createFirstAdmin(String tenantId, String subjectId, String displayName, List<String> facilityIds, String reason, Instant now);
+
     Metrics metrics();
 
     boolean startImpersonation(String sessionId, String tenantId, String reason, Instant started, Instant expires);

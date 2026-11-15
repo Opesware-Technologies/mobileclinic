@@ -45,13 +45,14 @@ abstract class E2eBase {
     static final JsonMapper JSON = JsonMapper.builder().build();
     static final String A = "ten_a";
     static final String B = "ten_b";
-    static final List<String> MODULE_FLAGS = List.of("api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle", "api.orders_medication",
-            "api.inpatient_acute", "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
-            "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks",
-            "api.anatomic_pathology", "api.procedure_diagnostics", "api.consent", "api.clinician_inbox",
-            "api.ent", "api.oncology", "api.dental", "api.ophthalmology",
-            "api.rehabilitation", "api.neurology", "api.cardiology", "api.nephrology", "api.behavioural_health",
-            "api.blood_bank", "api.neonatal", "api.theatre", "api.emergency");   // Pass 11a group B (D512)
+    static final List<String> MODULE_FLAGS = List.of(
+            "api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle", "api.orders_medication", "api.inpatient_acute",
+            "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
+            "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks", "api.anatomic_pathology", "api.procedure_diagnostics",
+            "api.consent", "api.clinician_inbox", "api.ent", "api.oncology", "api.dental", "api.ophthalmology",
+            "api.rehabilitation", "api.neurology", "api.cardiology", "api.nephrology", "api.behavioural_health", "api.blood_bank",
+            "api.neonatal", "api.theatre", "api.emergency", "api.data_master", "api.clinical_media", "api.health_information_mgmt",
+            "api.long_term_care");
 
     static {
         try {
@@ -71,6 +72,13 @@ abstract class E2eBase {
 
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry r) {
+        commonProps(r);
+        r.add("opes.security.mode", () -> "keycloak");
+        r.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> "http://127.0.0.1:1/jwks");
+    }
+
+    /** Everything except the security mode: a class that runs the application in another mode (OnboardingRehearsalE2eTest) reuses it. */
+    static void commonProps(DynamicPropertyRegistry r) {
         r.add("spring.datasource.url", () -> PG.getJdbcUrl("e2e_login", "postgres"));
         r.add("spring.datasource.username", () -> "e2e_login");
         r.add("spring.datasource.password", () -> "x");
@@ -78,9 +86,7 @@ abstract class E2eBase {
         r.add("spring.jpa.hibernate.ddl-auto", () -> "none");
         r.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
         r.add("spring.flyway.enabled", () -> "false");
-        r.add("opes.security.mode", () -> "keycloak");
         r.add("opes.security.environment", () -> "test");
-        r.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> "http://127.0.0.1:1/jwks");
         r.add("opes.api.v1.enabled", () -> "true");
         r.add("opes.sync.enabled", () -> "true");
         r.add("opes.api-keys.enabled", () -> "true");
