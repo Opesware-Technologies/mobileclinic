@@ -35,7 +35,11 @@ export type ApiModule =
   | 'home_health_palliative'
   | 'dietary_food_services'
   | 'medical_waste' | 'facility_preparedness' | 'staff_learning' | 'medical_education'
-  | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security';
+  | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security'
+  /*CLINICAL*/
+  | 'consent' | 'clinician_inbox' | 'anatomic_pathology' | 'procedure_diagnostics' | 'blood_bank' | 'emergency' | 'theatre' | 'neonatal'
+  | 'dental' | 'ophthalmology' | 'ent' | 'oncology' | 'nephrology' | 'cardiology' | 'neurology' | 'behavioural_health' | 'rehabilitation';
+  /*CLINICAL-END*/
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */
 export type ModuleFlags = Partial<Record<ApiModule, boolean>>;

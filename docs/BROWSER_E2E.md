@@ -45,3 +45,8 @@ The facility selector (build flag `VITE_OPES_FACILITY_SELECTOR=on`) and the sync
 | # | Flags | Proves |
 |---|---|---|
 | 12 | medical_waste ON, mortuary OFF (admin) | "More modules" lists only the ON module; create a record with a typed field (Idempotency-Key), move to the next flow state, read the history; no request to the OFF module |
+
+## Added in 12d (D800-D819)
+| # | Flags | Proves |
+|---|---|---|
+| 13 | theatre ON, emergency OFF, patient_access ON (clinician) | "Clinical modules" lists only the ON module; patient search with the typed patient client; create a theatre case (Idempotency-Key, patientId, answers); move to the next step with If-Match; no request to the OFF module |

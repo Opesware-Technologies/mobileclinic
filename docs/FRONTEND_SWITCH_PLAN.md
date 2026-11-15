@@ -183,3 +183,8 @@ Truth pass 7G (D280-D281): the audit table above is now generated between AUDIT-
 | Screen | File | Client / flags |
 |---|---|---|
 | Records, counts, history, catalogue of 39 configurable modules (sidebar "More modules") | `RegisterModuleScreen.tsx`, `RegisterCatalogue.tsx` | `registerApi` / each module's own `api.<module>` flag (registry generated from the OpenAPI spec). No offline path exists for these modules, so nothing is replaced. |
+
+## Switched (12d, D800-D819): patient-bound clinical forms screen
+| Screen | File | Client / flags |
+|---|---|---|
+| Patient + facility bound records, status steps, counts, blood-unit register, oncology regimens of 17 clinical modules (4 consent, 6 clinician inbox, 13 anatomic pathology, 15 procedure diagnostics, 17 blood bank, 20 emergency, 22 theatre, 24 neonatal, 25 dental, 26 ophthalmology, 27 ENT, 28 oncology, 29 nephrology, 30 cardiology, 31 neurology, 32 behavioural health, 33 rehabilitation; sidebar "Clinical modules") | `ClinicalFormsScreen.tsx`, `ClinicalRecordForm.tsx`, `ClinicalReports.tsx`, `ClinicalPatientPicker.tsx` | `clinicalApi` + the existing `patientAccessApi` / each module's own `api.<module>` flag (registry generated from the OpenAPI spec). No offline path exists for these modules, so nothing is replaced. |
