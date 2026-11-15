@@ -1517,8 +1517,7 @@
  "GET /api/v1/revenue-cycle/invoices/by-patient/{patientId}": [
   "saas_admin",
   "admin",
-  "clinician",
-  "cashier"
+  "clinician"
  ],
  "GET /api/v1/revenue-cycle/invoices/{id}": [
   "saas_admin",
