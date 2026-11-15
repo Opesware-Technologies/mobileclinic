@@ -177,6 +177,9 @@ Port of `getFacilityAccount`/`updateFacilityAccount`: tenant singleton GET/PUT, 
 ### Slice 14: parity, manual stock decrement (D590)
 Port of `decrementInventory`: `POST stock-lots/{id}/decrements`, clamp at zero, ledger + DISPENSE_INVENTORY audit, idempotent, facility re-checked on replay.
 
+### Slice 14: parity, generated documents (D593)
+Save/list/get of generated clinical documents; the TS hard delete is a retained void. Hard tenant delete recorded as an owner/legal decision, not built.
+
 ## 4. Items Needing Clinical, Financial & Security Review
 Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/CLINICAL_REVIEW_TODO.md):
 - **CRITICAL DEPLOY ORDER (PR 5b)**: Do **NOT** deploy the updated `firestore.rules` until the `saas_admin` custom claim has been set on the administrative account via Firebase Admin SDK.

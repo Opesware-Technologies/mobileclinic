@@ -511,6 +511,16 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/governance/generated-documents": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/generated-documents/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/governance/platform-audit-entries": [
   "saas_admin"
  ],
@@ -2109,6 +2119,14 @@
  ],
  "POST /api/v1/governance/forms/{id}/versions": [
   "admin"
+ ],
+ "POST /api/v1/governance/generated-documents": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/governance/generated-documents/{id}/void": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/governance/migrations": [
   "admin"
