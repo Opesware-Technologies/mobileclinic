@@ -168,7 +168,7 @@ class OnboardingRehearsalE2eTest {
         return "{\"tenantId\":\"" + tenant + "\",\"displayName\":\"Rehearsal clinic " + tenant + "\",\"demo\":false,\"facilityId\":\"" + facility + "\",\"facilityName\":\"Main site\","
                 + "\"facilityLevel\":\"District Hospital\",\"legalEntity\":\"Synthetic Health SARL\",\"minsanteCode\":\"" + code + "\",\"category\":\"Integrated Health Centre (CSI)\","
                 + "\"region\":\"Centre\",\"district\":\"Mfoundi\",\"address\":\"1 Synthetic Road\",\"adminEmail\":\"admin@example.invalid\",\"adminName\":\"Synthetic Admin\","
-                + "\"bedCapacity\":10,\"activeModules\":[],\"planId\":\"" + PLAN + "\",\"status\":\"trial\"}";
+                + "\"bedCapacity\":10,\"activeModules\":[],\"planId\":\"" + PLAN + "\",\"status\":\"trial\",\"billingCycle\":\"monthly\"}";
     }
 
     private JsonNode items(String url, RequestPostProcessor who) throws Exception { return json(get(url, who).andExpect(status().isOk())).get("items"); }

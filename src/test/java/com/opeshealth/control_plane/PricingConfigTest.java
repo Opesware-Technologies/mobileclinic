@@ -129,19 +129,16 @@ class PricingConfigTest {
 
     private static ProvisionInput in(String tenant, String plan, String status, Long fee, String cycle) {
         return new ProvisionInput(tenant, "Hospital " + tenant, true, "main", null, "District Hospital", null, "MIN-" + tenant + (seq++), "District Hospital", "Centre", "Mfoundi", "Rue 1",
-                "Dr Synthetic", "director@example.invalid", "+237600000000", "admin@example.invalid", "Synthetic Admin", 40, List.of(), plan, status, fee, cycle);
+                "Dr Synthetic", "director@example.invalid", "+237600000000", "admin@example.invalid", "Synthetic Admin", 40, List.of(), plan, status, fee, cycle == null ? "monthly" : cycle);
     }
 
     private static TenantView provision(String tenant, String plan, String status, Long fee) { return svc.provision(platform(), in(tenant, plan, status, fee, null)); }
 
     // ---- defaults: configured, never invented ---------------------------------------------------------------------------------
     @Test
-    void shippedDefaultsAreTheOwnersBandWithNoPlanPricesLimitsOrModules() {
-        assertThat(shipped.get("min_monthly_fee_xaf")).isEqualTo(5000L);
-        assertThat(shipped.get("max_monthly_fee_xaf")).isEqualTo(55000L);
-        assertThat(shipped.get("quarterly_discount_pct")).isEqualTo(0);
-        assertThat(shipped.get("annual_discount_pct")).isEqualTo(0);
-        assertThat(shipped.get("trial_months")).isEqualTo(3);
+    void shippedSettingsAreUnconfiguredAndPlansHaveNoPricesLimitsOrModules() {
+        // W5 (D1075): V36600 cleared the old seeded band/trial; nothing is a default, everything reads UNCONFIGURED (null)
+        for (String k : List.of("min_monthly_fee_xaf", "max_monthly_fee_xaf", "quarterly_discount_pct", "annual_discount_pct", "trial_months")) assertThat(shipped.get(k)).as(k).isNull();
         assertThat(shippedEntitlements).extracting(m -> m.get("plan_id")).containsExactlyInAnyOrder("enterprise-health-system", "regional-network-tier", "district-hospital-tier", "standard-clinic-tier", "mobile-outreach-free");
         for (var m : shippedEntitlements) {
             assertThat(m.get("max_beds")).isNull();
@@ -152,6 +149,20 @@ class PricingConfigTest {
         assertThat(owner.queryForList("select 1 from platform.cp_plans where monthly_fee_xaf is not null")).isEmpty();
         assertThat(owner.queryForObject("select count(*) from platform.cp_pricing_settings", Integer.class)).isEqualTo(1);
         assertThatThrownBy(() -> owner.update("insert into platform.cp_pricing_settings (singleton) values (false)")).isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void unconfiguredSettingsEnforceNoBandApplyNoDiscountAndInventNoTrialEnd() {
+        owner.update("update platform.cp_pricing_settings set min_monthly_fee_xaf = null, max_monthly_fee_xaf = null, quarterly_discount_pct = null, annual_discount_pct = null, trial_months = null");
+        var v = svc.pricingSettings(platform());
+        assertThat(v.unconfigured()).containsExactlyInAnyOrder("priceBand", "quarterlyDiscountPct", "annualDiscountPct", "trialMonths");
+        provision("ten_w5a", "district-hospital-tier", "trial", 12_345L);
+        assertThat(owner.queryForObject("select trial_ends_at from platform.cp_subscriptions where tenant_id = 'ten_w5a'", java.sql.Timestamp.class)).isNull();
+        var prev = svc.invoicePreview(platform(), "ten_w5a", "annual");
+        assertThat(prev.invoice().discountPct()).isZero();
+        assertThat(prev.unconfigured()).contains("annualDiscountPct");
+        assertThat(prev.note()).contains("UNCONFIGURED");
+        assertThat(fail(() -> svc.provision(platform(), new ProvisionInput("ten_w5b", "H", true, "main", null, "D", null, "MIN-W5B", "D", "C", "M", "R", "Dr", "d@example.invalid", "+237600000000", "a@example.invalid", "A", 4, List.of(), "district-hospital-tier", "active", 1L, null))).kind()).isEqualTo(Kind.INVALID);   // billing cycle is a contract term, not a default
     }
 
     // ---- band validation -------------------------------------------------------------------------------------------------------
@@ -374,7 +385,7 @@ class PricingConfigTest {
     @Test
     void activeStaffUsersAreRejectedBeyondTheLimitOnlyWhenOneIsSet() {
         provision("ten_u1", "district-hospital-tier", null, 10_000L);
-        provision("ten_u2", "standard-clinic-tier", null, 10_000L);
+        provision("ten_w5b", "standard-clinic-tier", null, 10_000L);
         var members = new UserMembershipService(tx, new JdbcUserMembershipRepository(app), new JdbcRoleRepository(app), new LoggingClaimsPublisher(), CLOCK).withEntitlements(new JdbcEntitlementLimits(app));
         members.create(admin("ten_u1"), "uid-u1-a", "A", List.of("main"), null);
         members.create(admin("ten_u1"), "uid-u1-b", "B", List.of("main"), null);
@@ -390,7 +401,7 @@ class PricingConfigTest {
         var b2 = members.get(admin("ten_u1"), "uid-u1-b");
         assertThatThrownBy(() -> members.reactivate(admin("ten_u1"), "uid-u1-b", b2.version(), "back")).isInstanceOf(EntitlementExceededException.class);
         // the other tenant (plan without a limit) is not affected by ten_u1's count
-        for (int i = 0; i < 5; i++) members.create(admin("ten_u2"), "uid-u2-" + i, "U" + i, List.of("main"), null);
+        for (int i = 0; i < 5; i++) members.create(admin("ten_w5b"), "uid-u2-" + i, "U" + i, List.of("main"), null);
         setLimits("district-hospital-tier", null, null);
     }
 

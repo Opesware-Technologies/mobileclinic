@@ -1,0 +1,808 @@
+{
+  "document_id": "OPES-STD-SIGNOFF-2026-11-15-v1.0",
+  "date": "2026-11-15",
+  "decision": "CONDITIONAL_ENGINEERING_DESIGN_BASELINE_ACCEPTED_NO_GO_LIVE",
+  "clinical_or_legal_signature_provided": false,
+  "review_evidence": "uploaded_checklist_and_public_standards_only; no repository/deployment/test evidence inspected",
+  "default_feature_gate": "OFF",
+  "implementation_standards": {
+    "R1": {
+      "title": "WHO SMART Guidelines and Digital Adaptation Kits",
+      "url": "https://www.who.int/teams/digital-health-and-innovation/smart-guidelines"
+    },
+    "R2": {
+      "title": "WHO DAK implementation facilitation guide (Nov 2026)",
+      "url": "https://www.who.int/publications/i/item/9789240120280"
+    },
+    "R3": {
+      "title": "Royal College of Physicians NEWS2 (2017)",
+      "url": "https://www.rcplondon.ac.uk/media/a4ibkkbf/news2-final-report_0_0.pdf"
+    },
+    "R4": {
+      "title": "WHO Medication Without Harm",
+      "url": "https://www.who.int/initiatives/medication-without-harm/"
+    },
+    "R5": {
+      "title": "ISO 15189:2022 medical laboratories",
+      "url": "https://www.iso.org/standard/15189"
+    },
+    "R6": {
+      "title": "DICOM Standards for medical imaging",
+      "url": "https://www.dicomstandard.org/current"
+    },
+    "R7": {
+      "title": "HL7 FHIR R4 resources and workflows",
+      "url": "https://hl7.org/fhir/R4/"
+    },
+    "R8": {
+      "title": "WHO HIV Digital Adaptation Kit (2024)",
+      "url": "https://www.who.int/publications/i/item/9789240085138"
+    },
+    "R9": {
+      "title": "WHO Antenatal Care Digital Adaptation Kit",
+      "url": "https://www.who.int/publications/i/item/9789240020306"
+    },
+    "R10": {
+      "title": "Cameroon Law 2024/017 (Presidency publication)",
+      "url": "https://prc.cm/en/news/the-acts/laws/7602-law-no-2024-017-of-23-december-2024-to-authorize-the-president-of-the-republic-to-ratify-the-beijing-treaty-on-audio-visual-performances-adopted-in-beijing-china-on-24-june-2019"
+    },
+    "R11": {
+      "title": "OHADA SYSCOHADA accounting uniform act",
+      "url": "https://www.ohada.org/en/publication-of-a-new-uniform-act-on-accounting-law-and-financial-reporting-uaafr/"
+    },
+    "R12": {
+      "title": "ISO/IEC 27001:2022 information security",
+      "url": "https://www.iso.org/standard/27001"
+    },
+    "R13": {
+      "title": "ISO/IEC 27701:2025 privacy management",
+      "url": "https://www.iso.org/standard/27701"
+    },
+    "R14": {
+      "title": "OWASP ASVS 5.0.0",
+      "url": "https://asvs.owasp.org/"
+    },
+    "R15": {
+      "title": "NIST SP 800-63-4 digital identity",
+      "url": "https://www.nist.gov/publications/nist-sp-800-63-4-digital-identity-guidelines"
+    },
+    "R16": {
+      "title": "IEC 81001-5-1:2021 health software secure lifecycle",
+      "url": "https://www.iso.org/standard/76097.html"
+    },
+    "R17": {
+      "title": "W3C WCAG 2.2 accessibility",
+      "url": "https://www.w3.org/TR/wcag/"
+    },
+    "R18": {
+      "title": "ISO 14971:2019 medical device risk management (where applicable)",
+      "url": "https://www.iso.org/standard/72704.html"
+    }
+  },
+  "requirements": [
+    {
+      "id": 1,
+      "title": "Triage score (BR-001)",
+      "required_signers": [
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Use a locally selected, validated age-appropriate triage methodology; record raw observations and the chosen protocol/version. Do not silently translate old-app weights into a clinically certified score.",
+      "activation_evidence": "Approved protocol and eligibility rules; adult/paediatric test vectors, boundary and missing-data tests; manual override reason; facility triage SOP and training evidence.",
+      "reference_ids": [
+        "R1",
+        "R2"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 2,
+      "title": "Decision-support alerts (BR-002)",
+      "required_signers": [
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Use WHO/national guideline-linked, versioned, clinician-reviewed logic; warnings support, never replace, clinical judgement. Do not activate legacy sepsis, glucose, BP or hypoxia thresholds by inheritance.",
+      "activation_evidence": "Signed per-condition logic tables and source editions; units; false-positive/false-negative simulations; override audit; alert routing, acknowledgment and escalation drills.",
+      "reference_ids": [
+        "R1",
+        "R2"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 3,
+      "title": "NEWS2 early-warning score (BR-003)",
+      "required_signers": [
+        "CL",
+        "NUR"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Use authentic RCP NEWS2 for eligible patients aged 16+; exclude children and pregnancy; competent clinician selects SpO2 scale 2 for appropriate patients and documents why. Single 3-score prompts urgent review but is distinct from aggregate 5+ escalation.",
+      "activation_evidence": "Golden-score test cases for both SpO2 scales; age/pregnancy blocks; oxygen/new-confusion handling; documented local responder, time-to-response and monitoring frequency; escalation drill.",
+      "reference_ids": [
+        "R3"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 4,
+      "title": "Dosing suggestions (BR-008)",
+      "required_signers": [
+        "PH",
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Default no autogenerated dose. When enabled, only approved formulary-linked, versioned regimens with age/weight/renal/hepatic context, units, max limits and dated clinical sources.",
+      "activation_evidence": "Two-person approved drug-regimen catalog; source provenance; unit/weight-edge test vectors; clinician confirmation; test of contraindications and unavailable data.",
+      "reference_ids": [
+        "R4",
+        "R1"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 5,
+      "title": "Paediatric auto-dose (BR-009)",
+      "required_signers": [
+        "PH",
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "DISABLE paediatric automatic dosing until medication-specific age/weight minima, max individual/daily dose, unit conventions and independent check are validated. Never infer a safe dose from missing data.",
+      "activation_evidence": "Approved rules per drug/formulation/route; infant and paediatric boundary tests; hard stops on invalid or missing weight, age, concentration; pharmacist approval.",
+      "reference_ids": [
+        "R4",
+        "R1"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 6,
+      "title": "Prescribing safety checks",
+      "required_signers": [
+        "PH",
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Provide allergy, contraindication, interaction, duplicate-treatment and maximum-dose checks backed by curated terminology; failure must not imply safe. Critical overrides need role, justification and audit.",
+      "activation_evidence": "Validated knowledge-base provenance; sensitivity and regression suite; documented fail-safe/manual review; high-risk medicines review; alert fatigue review.",
+      "reference_ids": [
+        "R4"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 7,
+      "title": "Prescription lifecycle",
+      "required_signers": [
+        "PH",
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Separate prescribed, verified, dispensed, administered, stopped and cancelled states; immutable signature/version, controlled amendments and licensed-role checks. FHIR MedicationRequest/Dispense/Admin mapping.",
+      "activation_evidence": "Role/state-machine tests; no dispense before required verification; duplicate-dispense prevention; controlled-medicine workflow; reconciliation; audit signatures.",
+      "reference_ids": [
+        "R7",
+        "R4"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 8,
+      "title": "Stock rules",
+      "required_signers": [
+        "PH",
+        "OWN"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Default FEFO for eligible goods with lot/expiry traceability; quarantine expired/recalled stock; no negative stock without controlled discrepancy workflow. Reorder thresholds configured per facility.",
+      "activation_evidence": "Two-person signed opening inventory, batch tests, recall drills, stock adjustment approvals, count/reconciliation evidence.",
+      "reference_ids": [
+        "R4"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 9,
+      "title": "Laboratory",
+      "required_signers": [
+        "LAB",
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Use ISO 15189:2022-informed accession/order, specimen traceability, analyser validation, reference intervals by test/method/population, reviewer release and append-only correction. Critical values require verified direct call-back.",
+      "activation_evidence": "Approved assay-specific ranges and critical limits; read-back policy; timestamps and acknowledgments; QC/test result flags; corrected report versioning and drills.",
+      "reference_ids": [
+        "R5",
+        "R7"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 10,
+      "title": "Radiology",
+      "required_signers": [
+        "RAD"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Use DICOM identifiers and report provenance; separate preliminary from finalized, with named qualified final signatory. Unknown imported study times remain unknown with provenance, not invented.",
+      "activation_evidence": "PACS import tests; patient/study match; preliminary/final permissions; amendment audit; unknown-timestamp and report-delivery tests.",
+      "reference_ids": [
+        "R6",
+        "R7"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 11,
+      "title": "Inpatient",
+      "required_signers": [
+        "NUR",
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Permit historical readmissions; constrain overlapping ACTIVE admissions by facility policy and overlapping occupied bed allocations, not lifetime one-admission-per-patient. Record transfer chain and discharge checklist.",
+      "activation_evidence": "Signed bed/ward census; concurrent occupancy and race tests; admission/discharge/transfer trace; emergency overflow and downtime plan.",
+      "reference_ids": [
+        "R7"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 12,
+      "title": "Consultation notes",
+      "required_signers": [
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Author, authenticate and lock clinical note versions; amendments are signed addenda, not silent replacement. Distinguish triage, assessment, diagnosis and orders by professional privilege.",
+      "activation_evidence": "Versioned notes and provenance; immutable signed document test; attribution and addendum test; correction policy; clinical chart review.",
+      "reference_ids": [
+        "R7"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 13,
+      "title": "Pregnancy programme",
+      "required_signers": [
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Localize WHO antenatal-care DAK and national clinical guidance; gestational age and EDD need documented input, provenance, uncertainty and clinician review; NEWS2 not used for pregnancy.",
+      "activation_evidence": "Approved visit schedule, exception/risk criteria, date-calculation examples, bilingual informed-consent fields and programme review.",
+      "reference_ids": [
+        "R9",
+        "R3"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 14,
+      "title": "HIV programme",
+      "required_signers": [
+        "CL",
+        "LEG"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Use WHO HIV DAK with heightened purpose-scoped access; confidential encounter segmentation, sensitive-read audit and no offline synchronization by default. Treatment protocols require specialist approval.",
+      "activation_evidence": "Approved lawful basis, roles, consent policy, offline decision, access-break-glass tests, audit review, regimen and laboratory validations.",
+      "reference_ids": [
+        "R8",
+        "R10"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 15,
+      "title": "Malaria, NCD registers; surveillance",
+      "required_signers": [
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Specify national/WHO surveillance definitions, datasets, inclusion/exclusion and aggregation rules; use DHIS2-compatible mappings where relevant, not invented forms or indicators.",
+      "activation_evidence": "Signed data dictionary, reporting authority, definitions/denominators and test cases; sample report reconciliation with clinical source.",
+      "reference_ids": [
+        "R1",
+        "R2"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 16,
+      "title": "Public-health alerts",
+      "required_signers": [
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Two-person medically authorized approval before broad publication; source/coverage/valid-until, scope and retraction capability. Avoid identifiers or personal health data.",
+      "activation_evidence": "Publisher and reviewer separation, immutable approvals, translation check, incident withdrawal drill and distribution audit.",
+      "reference_ids": [
+        "R1"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 17,
+      "title": "Clinical forms and terminology",
+      "required_signers": [
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Version every form and concept; map clinically appropriate ICD/LOINC/SNOMED CT where licensing and jurisdiction permit; bilingual EN/FR validation and retired-concept handling.",
+      "activation_evidence": "Catalog signed by CL with semantic version; terminology licenses/availability; field-level validation; clinical acceptance and bilingual tests.",
+      "reference_ids": [
+        "R1",
+        "R7"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 18,
+      "title": "Patient messages (SMS, WhatsApp, reminders)",
+      "required_signers": [
+        "CL",
+        "LEG"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Use purpose-specific consent, opt-out and delivery-log controls; default messages minimal with no diagnosis/HIV/pregnancy exposure on lock screens. External processors need privacy review.",
+      "activation_evidence": "34 templates reviewed in EN/FR; consent and opt-out tests; invalid destination handling; suppression/sensitive-content tests and processor agreement.",
+      "reference_ids": [
+        "R10"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 19,
+      "title": "Remote consultations",
+      "required_signers": [
+        "CL"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Use identity/credential checks, documented triage/escalation, location and emergency alternatives, scope of practice, consent and audit. Digital triage cannot substitute emergency care.",
+      "activation_evidence": "Approved pathway and availability rules; failed-call, escalation and re-routing tests; jurisdictional practitioner checks and continuity records.",
+      "reference_ids": [
+        "R7"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 20,
+      "title": "Shifts and staffing",
+      "required_signers": [
+        "NUR",
+        "OWN"
+      ],
+      "domain": "Clinical",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Configurable roster, minimum staffing, qualification-to-role matching, escalation of unsafe coverage, rest and local labour-law checks. No invented statutory hour defaults.",
+      "activation_evidence": "Facility staffing matrix, holiday/rest rules reviewed by HR/LEGAL, shortage alerts, shift/leave approval and emergency coverage drill.",
+      "reference_ids": [
+        "R1"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 21,
+      "title": "AI features",
+      "required_signers": [
+        "OWN"
+      ],
+      "domain": "Clinical",
+      "review_status": "LOCKED_OFF",
+      "feature_gate": "OFF",
+      "proposed_policy": "KEEP OFF. No model integrated, no patient inference, no undisclosed transfer to third-party models; separate later clinical safety, privacy and regulatory programme.",
+      "activation_evidence": "Kill switch tested; no model credentials or inference calls; no AI-driven clinical decisions. Separate risk assessment before future change.",
+      "reference_ids": [
+        "R18",
+        "R10"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 22,
+      "title": "Payroll statutory values",
+      "required_signers": [
+        "PAY"
+      ],
+      "domain": "Finance",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "All Cameroon CNPS, income tax, salary ceilings and deductions externalized as dated jurisdiction-specific rule tables, with source, effective period and accountant approvals. Never hard-code estimates.",
+      "activation_evidence": "Professional reconciles samples against current CNPS/DGI/DIPE rules and official forms; rounding/period-overlap/backpay test cases.",
+      "reference_ids": [
+        "R11"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 23,
+      "title": "Payslip lifecycle",
+      "required_signers": [
+        "PAY",
+        "FIN"
+      ],
+      "domain": "Finance",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Draft -> reviewed -> approved -> paid with payment proof and separate correction/reversal workflows; payroll accounting under applicable SYSCOHADA and Cameroonian filings.",
+      "activation_evidence": "Maker-checker controls, payslip numbering uniqueness, employer/employee deductions and DIPE reconciliation, audit of overtime/bonuses.",
+      "reference_ids": [
+        "R11"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 24,
+      "title": "Billing rules",
+      "required_signers": [
+        "FIN"
+      ],
+      "domain": "Finance",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Ledger-backed invoice, payment, unapplied credit, refund and credit note lifecycles; no destructive edits. Negative payments and overpayment require defined treatment and maker-checker approval.",
+      "activation_evidence": "Signed tax/discount/refund and account-mapping policy; duplicate-payment idempotency, roundoff, cross-day reconciliation and audit tests.",
+      "reference_ids": [
+        "R11"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 25,
+      "title": "Insurance",
+      "required_signers": [
+        "FIN"
+      ],
+      "domain": "Finance",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Eligibility is checked as-of service date; claim/coverage/co-pay/guarantee decisions are plan- and contract-specific, not presumed from a stale cache.",
+      "activation_evidence": "Insurer contract and payer data approvals; policy validity scenarios, guarantee expiry, adjustments, denied claim trace and reimbursement reconciliation.",
+      "reference_ids": [
+        "R7"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 26,
+      "title": "Tariffs and price lists",
+      "required_signers": [
+        "FIN"
+      ],
+      "domain": "Finance",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Tenant/facility-specific effective-dated tariffs with currency and tax treatment; separate catalog and approved price override; account/journal mapping consistent with SYSCOHADA.",
+      "activation_evidence": "Approved price schedule per clinic; backdated/overlap validation, posting and audit, no hard-coded prices and reprice permissions.",
+      "reference_ids": [
+        "R11"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 27,
+      "title": "Cashier shifts",
+      "required_signers": [
+        "FIN"
+      ],
+      "domain": "Finance",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "One open shift per assigned cashier/till according to facility policy; blind count, variance classification, supervisor sign-off, float movement and immutable closing report.",
+      "activation_evidence": "Approved variance tolerances (no default numeric values), dual count where required, reconciliation and shift concurrency tests.",
+      "reference_ids": [
+        "R11"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 28,
+      "title": "Mobile Money (MTN, Orange)",
+      "required_signers": [
+        "FIN"
+      ],
+      "domain": "Finance",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Manual recorded references remain UNVERIFIED until reconciled to authoritative merchant statement; protect against duplicate references, reversal and tampering. No false payment success.",
+      "activation_evidence": "Approved settlement/reconciliation procedure, reference uniqueness per provider/account, duplicate/refund/chargeback tests and exception queue.",
+      "reference_ids": [
+        "R11"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 29,
+      "title": "Currency and conversion",
+      "required_signers": [
+        "OWN",
+        "FIN"
+      ],
+      "domain": "Finance",
+      "review_status": "XAF_ONLY_APPROVED_FOR_DESIGN",
+      "feature_gate": "OFF",
+      "proposed_policy": "Keep XAF as current operational currency. Multi-currency feature remains OFF until exchange-rate source, timestamp, accounting currency, settlement, rounding and FX policy are signed.",
+      "activation_evidence": "XAF-only ledger and invoice tests; no implicit conversion; FX enablement requires separate configuration, financial/legal review and accounting tests.",
+      "reference_ids": [
+        "R11"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 30,
+      "title": "Platform pricing",
+      "required_signers": [
+        "OWN"
+      ],
+      "domain": "Finance",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "License, subscription, facility tiers, data packages, trial, grace period and suspension policy are tenant/contract-specific, versioned configuration only; never hard-code amounts or assume data fees.",
+      "activation_evidence": "Approved price-book owner signature with effective dates, preview/notice, tax, proration, backfill, grace/renewal and nonpayment continuity policy.",
+      "reference_ids": [
+        "R11"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 31,
+      "title": "Research data licensing",
+      "required_signers": [
+        "FIN",
+        "LEG"
+      ],
+      "domain": "Finance",
+      "review_status": "LOCKED_OFF",
+      "feature_gate": "OFF",
+      "proposed_policy": "Separate data-licensing operations from treatment. No disclosure based only on de-identification labels; require controller authorization, lawful basis, reidentification-risk assessment, purpose limits, contracts, controls and tax treatment.",
+      "activation_evidence": "DPIA, independent legal review, documented de-identification testing, data governance board, payout/maker-checker and license contract before any release.",
+      "reference_ids": [
+        "R10",
+        "R13"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 32,
+      "title": "Lawful basis and consent",
+      "required_signers": [
+        "LEG"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Document each processing purpose, controlling entity and lawful basis, clinical care vs research vs communication; evaluate Law 2024/017 including authorization, sensitive data and minors; consent is not universal substitute for legal authorization.",
+      "activation_evidence": "Legal opinion, processing register, data-subject notices EN/FR, DPIA, legal approval/authority status and withdrawal/objection test.",
+      "reference_ids": [
+        "R10",
+        "R13"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 33,
+      "title": "Data retention and legal hold",
+      "required_signers": [
+        "LEG",
+        "OWN"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Configure retention by record category, jurisdiction and controller; support defensible preservation, legal hold and deletion/tombstone where lawful. Audit and records may have different retention periods.",
+      "activation_evidence": "Signed schedule, legal-hold procedures, backup expiry, archival retrieval, access logging and lawful delete/rectify test.",
+      "reference_ids": [
+        "R10",
+        "R13"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 34,
+      "title": "Data residency",
+      "required_signers": [
+        "LEG",
+        "OWN"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Enumerate every production, backup, log, support and disaster-recovery location. Cross-border processing requires explicit Cameroon legal and contractual assessment; France hosting is not inherently approved.",
+      "activation_evidence": "Approved inventory of countries/vendors/subprocessors, transfer assessment/authorization as required by law, encryption-key custody, data-flow diagrams and contractual terms.",
+      "reference_ids": [
+        "R10",
+        "R12"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 35,
+      "title": "Who may read what",
+      "required_signers": [
+        "LEG",
+        "CL"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Least-privilege RBAC plus relationship/purpose-aware ABAC; enforce server-side tenant/facility/patient checks and sensitive-read AuditEvent; temporary break-glass is time-limited and reviewed.",
+      "activation_evidence": "Matrix signed by CL/LEG; IDOR and cross-tenant tests, HIV and HR segmentation, break-glass drill, audit report and independent review.",
+      "reference_ids": [
+        "R10",
+        "R14"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 36,
+      "title": "Partner API access",
+      "required_signers": [
+        "LEG",
+        "OWN"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "LOCKED_OFF",
+      "feature_gate": "OFF",
+      "proposed_policy": "No partner clinical API in patient pilot by default; later OAuth2/OIDC scopes, consent/contract/purpose checks and minimization enforced server-side per request, not UI-only.",
+      "activation_evidence": "Signed data-sharing agreement, privacy impact/rate limits, audit/withdrawal and endpoint tests, developer onboarding and incident responsibilities.",
+      "reference_ids": [
+        "R10",
+        "R7",
+        "R14"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 37,
+      "title": "Outbound webhooks",
+      "required_signers": [
+        "SEC",
+        "LEG"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Treat outbound events as egress of potentially identifiable information: approved event schemas, payload minimization, signed delivery, replay defense, endpoint allowlist and secret rotation.",
+      "activation_evidence": "Schema- and field-level privacy review; interception/retry/replay tests; no PHI in URL, event type, error logs or notifications; partner audit.",
+      "reference_ids": [
+        "R10",
+        "R14"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 38,
+      "title": "Identity",
+      "required_signers": [
+        "SEC"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "KEYCLOAK_DESIGN_CHOICE_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Recommend self-managed Keycloak OIDC/OAuth2 as primary identity broker for this implementation, subject to final architecture validation. Require MFA for privileged/clinical-sensitive roles, service accounts, session/revocation control and multi-tenant isolation.",
+      "activation_evidence": "Staging evidence: authn/authz/refresh/revocation, MFA, permission changes, cross-tenant IDOR, lockout/recovery, secure secret/key lifecycle, admin event audit.",
+      "reference_ids": [
+        "R15",
+        "R14"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 39,
+      "title": "Backups",
+      "required_signers": [
+        "SEC"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Encrypted daily backups plus PostgreSQL PITR as applicable; 30-day operational default is a starting proposal, NOT approved legal retention or guaranteed resilience. Set signed RPO/RTO; independent off-site/immutable copies and regular restore tests.",
+      "activation_evidence": "At least one successful prelaunch recovery rehearsal, evidence for RPO/RTO and PITR, checksum/integrity, backup access tests, disaster drill, legal approved location and schedule.",
+      "reference_ids": [
+        "R12",
+        "R10"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    },
+    {
+      "id": 40,
+      "title": "Incident contacts",
+      "required_signers": [
+        "OWN"
+      ],
+      "domain": "PrivacySecurity",
+      "review_status": "DESIGN_APPROVED_LIVE_BLOCKED",
+      "feature_gate": "OFF",
+      "proposed_policy": "Name accountable clinical, security, privacy, IT operations, communications and executive responders per facility; 24/7 escalation paths, emergency care continuity and breach notification procedure under local law.",
+      "activation_evidence": "Verified contacts and alternates; incident severity matrix; actual call-tree exercise and tabletop; customer notification templates and escalation logs.",
+      "reference_ids": [
+        "R12",
+        "R10"
+      ],
+      "actual_signatures": [],
+      "activation_approved": false
+    }
+  ],
+  "institution_data_required": true,
+  "ready_for_real_patient_use": false
+}

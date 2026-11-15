@@ -199,28 +199,32 @@ class PharmacyStockTest {
         assertThat(replay.movements()).isZero();
         assertThat(stock.get(c, para.id()).onHand()).isEqualTo(91);
         assertThat(stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items()).hasSize(2);
-        // a pharmacist settles a shortfall with a mandatory note, once
-        assertThatThrownBy(() -> stock.resolveShortfall(c, insufficient.id(), " ")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
-        var resolved = stock.resolveShortfall(c, insufficient.id(), "recount found 4 units already dispensed on paper");
+        // W2: a note alone resolves nothing (refused with a problem); only the pharmacist resolves, with a typed resolution that creates stock here
+        assertThatThrownBy(() -> stock.resolveShortfall(c, insufficient.id(), "recount found 4 units already dispensed on paper")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.RESOLUTION_REFUSED));
+        TenantContext ph = ctx("ten_s3", "pharmacist", "*");
+        var typed = new StockService.ResolutionInput(Shortfall.ResolutionType.VERIFIED_RECEIPT, "supplier delivery checked", "GRN-1", 4, act.id(), null);
+        assertThatThrownBy(() -> stock.resolveShortfallTyped(c, insufficient.id(), typed, "sf-1")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        var resolved = stock.resolveShortfallTyped(ph, insufficient.id(), typed, "sf-1");
         assertThat(resolved.status()).isEqualTo(Shortfall.Status.RESOLVED);
-        assertThat(resolved.resolvedBy()).isEqualTo("u-clinician");
-        assertThatThrownBy(() -> stock.resolveShortfall(c, insufficient.id(), "again")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThat(resolved.resolvedBy()).isEqualTo("u-pharmacist");
+        assertThat(resolved.resolutionType()).isEqualTo(Shortfall.ResolutionType.VERIFIED_RECEIPT);
+        assertThat(stock.get(c, act.id()).onHand()).isEqualTo(4);
+        assertThatThrownBy(() -> stock.resolveShortfallTyped(ph, insufficient.id(), typed, "sf-2")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.VERSION_CONFLICT));
         assertThat(stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items()).hasSize(1);
     }
 
     @Test
-    void expiredLotsAreFlaggedNotBlockedAndOtherFacilityLotsBecomeShortfalls() {
+    void expiredLotsAreBlockedAndOtherFacilityLotsBecomeShortfalls() {
         TenantContext c = ctx("ten_s4", "clinician", "*");
         StockLot expired = stock.receive(c, rec("fac_x", "Old Stock", "O-1", LocalDate.now().minusDays(10), 20, 5), "x1");
         StockLot other = stock.receive(c, rec("fac_y", "Other Site", "Y-1", LocalDate.now().plusYears(1), 20, 5), "x2");
         encounterWith(c, "fac_x", List.of(item(expired.id(), 5), item(other.id(), 5)), "enc-x");
         consumer.drain(system("ten_s4"), 50);
-        assertThat(stock.get(c, expired.id()).onHand()).isEqualTo(15);                       // dispensed (it physically happened)
-        assertThat(stock.movements(c, expired.id(), null, 5).items().get(0).expiredLot()).isTrue();   // ...and flagged
+        assertThat(stock.get(c, expired.id()).onHand()).isEqualTo(20);                       // W2 (Q-C8): an expired lot is never deducted
         assertThat(stock.get(c, other.id()).onHand()).isEqualTo(20);                         // another facility's lot is untouched
         var open = stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items();
-        assertThat(open).hasSize(1);
-        assertThat(open.get(0).reason()).contains("another facility");
+        assertThat(open).hasSize(2);
+        assertThat(open).extracting(Shortfall::reason).anyMatch(r -> r.contains("another facility")).anyMatch(r -> r.contains("expired"));
     }
 
     @Test
