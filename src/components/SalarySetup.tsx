@@ -9,6 +9,9 @@ import React, { useMemo, useState } from 'react';
 import { Banknote } from 'lucide-react';
 import type { AppRole, SalaryProfile } from '../types/index.ts';
 import { exportSalariesCsv, previewSalariesCsv, type SalaryPreview } from '../salary/salaryCsv.ts';
+import { useModuleApi } from '../api/dataSourceCommon';
+import { createPayApi } from '../api/payPricingApi';
+import { PayScalesPanel } from './PayScalesPanel.tsx';
 import { loadSalaryData, saveSalaryProfile } from '../salary/salaryStore.ts';
 
 export const canEditSalaries = (role: AppRole) => role === 'admin';
@@ -32,6 +35,7 @@ const input = 'border rounded px-2 py-1 w-full text-xs';
 
 export const SalarySetup: React.FC<{ role: AppRole; language?: string }> = ({ role, language = 'en' }) => {
   const t = tr(language); const mayEdit = canEditSalaries(role);
+  const payApi = useModuleApi('workforce', createPayApi);
   const [tick, setTick] = useState(0);
   const { staff, profiles } = useMemo(() => loadSalaryData(), [tick]);
   const [rows, setRows] = useState<Record<string, Row>>(() => {
@@ -114,6 +118,7 @@ export const SalarySetup: React.FC<{ role: AppRole; language?: string }> = ({ ro
           </div>
         )}
       </div>
+      {payApi && <PayScalesPanel api={payApi} mayEdit={mayEdit} language={language} />}
     </section>
   );
 };

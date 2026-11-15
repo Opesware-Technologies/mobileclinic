@@ -72,6 +72,7 @@ import { ClinicalFormsScreen } from './components/ClinicalFormsScreen.tsx';
 import { getClinicalModule } from './api/clinicalApi';
 import { PricesAndSetup } from './components/PricesAndSetup.tsx';
 import { PlatformPricing } from './components/PlatformPricing.tsx';
+import { Approvals } from './components/Approvals.tsx';
 import { SalarySetup } from './components/SalarySetup.tsx';
 import { SET_PRICE_EVENT } from './pricing/setPriceNavigation.ts';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
@@ -473,6 +474,7 @@ export default function App() {
             )}
             {currentTab === 'prices-setup' && (role === 'admin' || role === 'clinician') && <PricesAndSetup key="prices-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} onNavigateTab={setCurrentTab} />}
             {currentTab === 'platform-pricing' && role === 'saas_admin' && <PlatformPricing key="platform-pricing" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'approvals' && (role === 'admin' || role === 'saas_admin') && <Approvals key="approvals" language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'salaries-setup' && role === 'admin' && <SalarySetup key="salaries-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
