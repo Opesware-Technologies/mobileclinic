@@ -76,6 +76,16 @@ public class ControlPlaneController {
                 r.bedCapacity(), r.activeModules(), r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle()));
     }
 
+    public record FirstAdminRequest(String subjectId, String displayName, List<String> facilityIds, String reason) {}
+
+    /** D330: the first administrator membership of a tenant (refused when it already has an active admin). Role is checked before the body. */
+    @PostMapping("/tenants/{id}/first-admin")
+    @ResponseStatus(HttpStatus.CREATED)
+    public FirstAdminView createFirstAdmin(@PathVariable String id, @RequestBody(required = false) FirstAdminRequest r) {
+        var ctx = gate();
+        return service.createFirstAdmin(ctx, id, r == null ? null : new FirstAdminInput(r.subjectId(), r.displayName(), r.facilityIds(), r.reason()));
+    }
+
     @PutMapping("/tenants/{id}/subscription")
     public TenantView changeSubscription(@PathVariable String id, @RequestBody SubscriptionRequest r) {
         var ctx = gate();

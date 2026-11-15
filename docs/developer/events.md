@@ -40,6 +40,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `clinical_coding_cdi.record.status_changed` | modc_record | 1 |
 | `clinical_coding_cdi.record.updated` | modc_record | 1 |
 
+## clinical_media
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `clinical_media.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `clinical_media.record.created` | register_record | 1 |
+| `clinical_media.record.status_changed` | register_record | 1 |
+| `clinical_media.record.updated` | register_record | 1 |
+
 ## contact_centre
 
 | Event type | Aggregate | Schema version |
@@ -57,6 +66,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `cssd.record.created` | modc_record | 1 |
 | `cssd.record.status_changed` | modc_record | 1 |
 | `cssd.record.updated` | modc_record | 1 |
+
+## data_master
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `data_master.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `data_master.record.created` | register_record | 1 |
+| `data_master.record.status_changed` | register_record | 1 |
+| `data_master.record.updated` | register_record | 1 |
 
 ## diagnostics
 
@@ -85,6 +103,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.rule.toggled` | workflow_rule | 1 |
 | `governance.terminology.imported` | terminology_import | 1 |
 
+## health_information_mgmt
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `health_information_mgmt.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `health_information_mgmt.record.created` | register_record | 1 |
+| `health_information_mgmt.record.status_changed` | register_record | 1 |
+| `health_information_mgmt.record.updated` | register_record | 1 |
+
 ## hospital_operations
 
 | Event type | Aggregate | Schema version |
@@ -92,6 +119,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `hospital_operations.administration.recorded` | administration | 1 |
 | `hospital_operations.booking.cancelled` | booking | 1 |
 | `hospital_operations.booking.confirmed` | booking | 1 |
+| `hospital_operations.emergency_broadcast.acknowledged` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.checklist_toggled` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.resolved` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.triggered` | emergency_broadcast | 1 |
 | `hospital_operations.inventory-item.created` | inventory-item | 1 |
 | `hospital_operations.inventory-item.updated` | inventory-item | 1 |
 | `hospital_operations.migration.completed` | migration_run | 1 |
@@ -126,6 +157,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `linen_laundry.record.created` | modc_record | 1 |
 | `linen_laundry.record.status_changed` | modc_record | 1 |
 | `linen_laundry.record.updated` | modc_record | 1 |
+
+## long_term_care
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `long_term_care.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `long_term_care.record.created` | register_record | 1 |
+| `long_term_care.record.status_changed` | register_record | 1 |
+| `long_term_care.record.updated` | register_record | 1 |
 
 ## orders_medication
 
@@ -242,6 +282,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `specialties.hiv_program.enrolled` | hiv_program_record | 1 |
 | `specialties.migration.completed` | migration_run | 1 |
 | `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
+| `specialties.tb_dots.enrolled` | tb_dots_record | 1 |
 
 ## workforce
 
