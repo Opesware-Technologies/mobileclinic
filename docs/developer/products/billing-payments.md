@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 33 operations.
+Product slug: `billing-payments`. 40 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,6 +13,8 @@ Product slug: `billing-payments`. 33 operations.
 | POST | `/api/v1/revenue-cycle/catalogue-items/import` | importCatalogueItems |
 | GET | `/api/v1/revenue-cycle/catalogue-items/{id}` | getCatalogueItem |
 | PUT | `/api/v1/revenue-cycle/catalogue-items/{id}` | updateCatalogueItem |
+| GET | `/api/v1/revenue-cycle/gateway-logs` | listGatewayLogs |
+| POST | `/api/v1/revenue-cycle/gateway-logs` | recordGatewayLog |
 | GET | `/api/v1/revenue-cycle/invoices` | listInvoices |
 | POST | `/api/v1/revenue-cycle/invoices` | createInvoice |
 | GET | `/api/v1/revenue-cycle/invoices/{id}` | getInvoice |
@@ -30,6 +32,11 @@ Product slug: `billing-payments`. 33 operations.
 | GET | `/api/v1/revenue-cycle/payer-conventions` | listPayerConventions |
 | POST | `/api/v1/revenue-cycle/payer-conventions` | registerPayerConvention |
 | GET | `/api/v1/revenue-cycle/payer-conventions/{id}` | getPayerConvention |
+| GET | `/api/v1/revenue-cycle/payment-gateways` | listPaymentGateways |
+| POST | `/api/v1/revenue-cycle/payment-gateways` | createPaymentGateway |
+| GET | `/api/v1/revenue-cycle/payment-gateways/{id}` | getPaymentGateway |
+| PUT | `/api/v1/revenue-cycle/payment-gateways/{id}` | updatePaymentGateway |
+| POST | `/api/v1/revenue-cycle/payment-gateways/{id}/ping` | pingPaymentGateway |
 | GET | `/api/v1/revenue-cycle/payments` | listPayments |
 | GET | `/api/v1/revenue-cycle/payments/{id}` | getPayment |
 | POST | `/api/v1/revenue-cycle/tariff-migrations` | runTariffLedgerMigration |
@@ -241,6 +248,60 @@ Request body: `CatalogueItemUpdateRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/gateway-logs`
+
+Operation: `listGatewayLogs`  
+Tag: revenue_cycle
+
+Admin or saas_admin. Newest first, cursor paginated (the TypeScript kept only the newest 50).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `provider` | query | no | string (MTN MoMo, Orange Money) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | GatewayLogPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/gateway-logs`
+
+Operation: `recordGatewayLog`  
+Tag: revenue_cycle
+
+Admin or system. Append-only; the phone number is stored masked.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `GatewayLogRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `amount` | integer (int64) | yes |
+| `endpoint` | string | yes |
+| `httpStatus` | integer | yes |
+| `phone` | string | yes |
+| `provider` | string (MTN MoMo, Orange Money) | yes |
+| `rawResponseSnippet` | string or null | no |
+| `reference` | string | yes |
+| `scope` | string (hospital_collection, platform_subscription) | yes |
+| `transactionStatus` | string (SUCCESSFUL, PENDING, FAILED) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | GatewayLog |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
@@ -629,6 +690,130 @@ Tag: revenue_cycle
 |---|---|---|
 | 200 | OK | PayerConvention |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/payment-gateways`
+
+Operation: `listPaymentGateways`  
+Tag: revenue_cycle
+
+Admin or saas_admin (placeholder roles). One record per provider and environment; nothing is seeded.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PaymentGatewayPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/payment-gateways`
+
+Operation: `createPaymentGateway`  
+Tag: revenue_cycle
+
+FINANCE-RISK. Admin only. Stores configuration and secret REFERENCES only; starts inactive. No provider is contacted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PaymentGatewayRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `apiEndpoint` | string | yes |
+| `callbackWebhookUrl` | string | yes |
+| `disbursementEnabled` | boolean or null | no |
+| `environment` | string (sandbox, production) | yes |
+| `merchantCode` | string | yes |
+| `primaryKeyRef` | string or null | no |
+| `provider` | string (MTN MoMo, Orange Money) | yes |
+| `scopes` | array of string (hospital_collection, platform_subscription) | yes |
+| `secondaryKeyRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | PaymentGateway |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/payment-gateways/{id}`
+
+Operation: `getPaymentGateway`  
+Tag: revenue_cycle
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaymentGateway |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/revenue-cycle/payment-gateways/{id}`
+
+Operation: `updatePaymentGateway`  
+Tag: revenue_cycle
+
+Admin only. Partial update (optimistic version); gateways are deactivated, never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `PaymentGatewayUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `apiEndpoint` | string or null | no |
+| `callbackWebhookUrl` | string or null | no |
+| `disbursementEnabled` | boolean or null | no |
+| `environment` | string or null (sandbox, production) | no |
+| `isActive` | boolean or null | no |
+| `merchantCode` | string or null | no |
+| `primaryKeyRef` | string or null | no |
+| `scopes` | array of string (hospital_collection, platform_subscription) | no |
+| `secondaryKeyRef` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | PaymentGateway |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/payment-gateways/{id}/ping`
+
+Operation: `pingPaymentGateway`  
+Tag: revenue_cycle
+
+Admin only. FAILS CLOSED: reports offline and records lastPing*; no provider is contacted (no adapter exists). The TypeScript random latency is not ported.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Ping result | PaymentGatewayPing |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/revenue-cycle/payments`

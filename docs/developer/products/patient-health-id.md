@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 14 operations.
+Product slug: `patient-health-id`. 19 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,11 @@ Product slug: `patient-health-id`. 14 operations.
 | PUT | `/api/v1/patient-access/patients/{id}` | updatePatient |
 | POST | `/api/v1/patient-access/patients/{id}/archive` | archivePatient |
 | PUT | `/api/v1/patient-access/patients/{id}/clinic-number` | changePatientClinicNumber |
+| GET | `/api/v1/patient-access/portal-links` | listPortalLinks |
+| POST | `/api/v1/patient-access/portal-links` | linkPortalAccount |
+| POST | `/api/v1/patient-access/portal-links/{id}/revoke` | revokePortalLink |
+| GET | `/api/v1/patient-access/portal/patients` | listMyPortalPatients |
+| GET | `/api/v1/patient-access/portal/patients/{id}` | getMyPortalPatient |
 
 ### `GET /api/v1/patient-access/duplicate-candidates`
 
@@ -327,4 +332,102 @@ Request body: `ClinicNumberRequest`
 | 200 | Updated | Patient |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/portal-links`
+
+Operation: `listPortalLinks`  
+Tag: patient_access
+
+Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `accountId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PortalLinkPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/portal-links`
+
+Operation: `linkPortalAccount`  
+Tag: patient_access
+
+Admin only. Links a portal account (the subject of a patient token) to a patient; idempotent (an active link is returned unchanged). Without a link a patient token reads nothing.
+
+Request body: `PortalLinkRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `accountId` | string | yes |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Linked | PortalLink |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/portal-links/{id}/revoke`
+
+Operation: `revokePortalLink`  
+Tag: patient_access
+
+Admin only. The link stays as history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | PortalLink |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/portal/patients`
+
+Operation: `listMyPortalPatients`  
+Tag: patient_access
+
+Role patient only: the patients linked to the caller's account.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalPatientList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/portal/patients/{id}`
+
+Operation: `getMyPortalPatient`  
+Tag: patient_access
+
+Role patient only. A patient that is not linked to the caller answers 404, the same as one that does not exist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalPatient |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

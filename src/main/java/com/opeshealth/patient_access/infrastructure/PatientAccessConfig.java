@@ -70,4 +70,11 @@ public class PatientAccessConfig {
                                       PatientService.Events events, Clock clock, IdempotencyStore idem) {
         return new InsuranceService(tx, repo, patients, port, events, clock, idem).withAudit(auditRecorder);
     }
+
+    @Bean com.opeshealth.patient_access.application.PortalRepository portalRepository(JdbcTemplate jdbc) { return new JdbcPortalRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.patient_access.application.PortalService portalService(TenantScopedTransactions tx, com.opeshealth.patient_access.application.PortalRepository repo, PatientRepository patients, PatientService.Events events, Clock clock) {
+        return new com.opeshealth.patient_access.application.PortalService(tx, repo, patients, events, clock).withAudit(auditRecorder);
+    }
 }
