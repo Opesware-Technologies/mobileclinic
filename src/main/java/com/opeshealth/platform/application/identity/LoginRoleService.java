@@ -25,7 +25,11 @@ public class LoginRoleService {
 
     public record View(String subjectId, List<String> roles, long version) {}
 
-    public record Me(String tenantId, String actorId, List<String> roles, List<String> facilityIds, boolean mfaVerified, List<String> permissions) {}
+    /** Warning shown to staff of a clinic whose subscription is suspended: they keep working, nothing is deleted (owner decision, D242 amended). */
+    public static final String WARNING_TENANT_SUSPENDED = "tenant_suspended";
+
+    public record Me(String tenantId, String actorId, List<String> roles, List<String> facilityIds, boolean mfaVerified, List<String> permissions, String tenantStatus,
+            List<String> warnings) {}
 
     private final TenantScopedTransactions tx;
     private final LoginRoleRepository repo;
@@ -43,7 +47,10 @@ public class LoginRoleService {
 
     /** Who the server says the caller is: the SPA's source for its tenant, server facility ids (blocker I2) and permissions. Any authenticated caller. */
     public Me me(TenantContext ctx) {
-        return new Me(ctx.tenantId(), ctx.actorId(), sorted(ctx.roles()), sorted(ctx.allowedFacilityIds()), ctx.mfaVerified(), sorted(permissions.effectivePermissions(ctx)));
+        String tenantStatus = tx.execute(ctx, repo::tenantStatus);
+        List<String> warnings = "suspended".equals(tenantStatus) ? List.of(WARNING_TENANT_SUSPENDED) : List.of();
+        return new Me(ctx.tenantId(), ctx.actorId(), sorted(ctx.roles()), sorted(ctx.allowedFacilityIds()), ctx.mfaVerified(), sorted(permissions.effectivePermissions(ctx)), tenantStatus,
+                warnings);
     }
 
     public View get(TenantContext ctx, String subjectId) {

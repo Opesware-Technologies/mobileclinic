@@ -24,15 +24,17 @@ wipe flag, per-device revocation) may be added later as an ADDITIONAL check, nev
    must sign in again; the queue is kept.
 2. Pull first, then push in batches (`SYNC_PROTOCOL.md`), each request with a currently valid token. Token validity is judged by the SERVER clock (M30).
 3. A 401 during a batch: refresh once and retry the same batch with the SAME `opId`s (idempotent). A second 401: stop and show "sign in again".
-4. A 403 during a batch: stop. Nothing of that batch was applied. The UI states that the account has no access (suspended user, removed facility,
+4. A push answered with the header `X-Opes-Account-Status: suspended`: the batch WAS applied (owner decision O-1); tell the user the account is suspended, keep pushing the rest of the queue, do not pull.
+5. A 403 during a batch: stop. Nothing of that batch was applied. The UI states that the account has no access (suspended user, removed facility,
    deprovisioned tenant) and keeps the queue (O-1).
 
 ## 4. Revocation
 | Event | Effect online | Effect on an offline device |
 |---|---|---|
-| Admin suspends the membership | next request is 403 (membership-enforced modes); at token expiry in claim mode | local work continues until reconnect; then pull and push are 403 and the queue is retained, not applied |
+| Admin suspends the membership | next request is 403 (membership-enforced modes; at token expiry in claim mode), except sync push | local work continues until reconnect; then the queue is pushed and ACCEPTED with a warning (O-1), pull and everything else are 403 |
 | Facility removed from the membership | changes for that facility are `REJECTED` by sync rule 4 | same, at push time |
-| Tenant deprovisioned | 403 | 403 at reconnect |
+| Tenant deprovisioned | 403 | 403 at reconnect, including sync push |
+| Tenant subscription suspended | staff keep working, `identity/me` carries the warning `tenant_suspended` (owner decision) | same; sync continues |
 | Device lost | owner suspends the membership AND revokes the Firebase sessions of that user (runbook) | data already on the device is protected only by the device (O-3) |
 
 The server never trusts a device to enforce revocation; the device only learns about it when it reconnects.
@@ -43,8 +45,7 @@ subject (the client enforces it; a mismatch is a client defect and such operatio
 and is deferred to the approval of `SYNC_PROTOCOL.md`.
 
 ## 6. Owner decisions (nothing below is implemented or assumed)
-- **O-1** What happens to operations queued by a user who was suspended before reconnecting: discard, or supervisor review and re-submission under the
-  supervisor's identity (default here: retained on the device, never applied automatically).
+- **O-1 DECIDED by the owner (2026-11-14, D247 amended):** the offline work of a user who was suspended before reconnecting IS synchronised to the server; the user is warned and the account is kept, never deleted. Implementation in the membership-enforced modes: a suspended user is accepted on `POST /api/v1/sync/push` only (response header `X-Opes-Account-Status: suspended`; the device must show the warning), every other route stays 403, so the device can deliver its queue but cannot pull or read. All queued work is accepted (the server cannot verify when a record was created). Switch: `opes.security.identity.suspended-user-offline-sync=refuse` restores the refusal.
 - **O-2** Shared tablets: may a supervisor push another user's retained queue, and how is that recorded.
 - **O-3** Local data protection on devices (device encryption, screen lock, maximum offline period before the app locks, local wipe on sign-out).
 - **O-4** Maximum time a device may work offline before it must re-authenticate (no limit is enforced today).

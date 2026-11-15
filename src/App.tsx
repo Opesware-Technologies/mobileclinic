@@ -60,6 +60,10 @@ import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
 import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
 import { DataImportAdmin } from './components/DataImportAdmin.tsx';
+import { TenantOnboardingWizard } from './components/TenantOnboardingWizard.tsx';
+import { UserMembershipsAdmin } from './components/UserMembershipsAdmin.tsx';
+import { SyncReviewQueue } from './components/SyncReviewQueue.tsx';
+import { FacilitySelector } from './components/FacilitySelector.tsx';
 import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
 import { DeskQueue } from './components/DeskQueue.tsx';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
@@ -205,6 +209,7 @@ export default function App() {
         ) : (
           <>
             <ApiAuthBanner language={language === 'fr' ? 'fr' : 'en'} />
+            <FacilitySelector language={language === 'fr' ? 'fr' : 'en'} />
             {currentTab === 'facility' && (
               <FacilityOverview
                 key={`facility-${dataVersion}-${language}`}
@@ -452,6 +457,9 @@ export default function App() {
             {currentTab === 'go-live' && <GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'deid-exports' && <DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'tenant-onboarding' && role === 'saas_admin' && <TenantOnboardingWizard key={`tenant-onboarding-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'user-memberships' && (role === 'admin' || role === 'saas_admin') && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'sync-review' && (role === 'admin' || role === 'saas_admin') && <SyncReviewQueue key={`sync-review-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
 
             {currentTab === 'platform-admin' && (
               <SaasPlatformAdmin
