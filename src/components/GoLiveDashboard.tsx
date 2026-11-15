@@ -15,7 +15,7 @@ export const GO_LIVE_MODULES: ApiModule[] = [
   'patient_access', 'outpatient_clinical', 'orders_medication', 'diagnostics', 'inpatient_acute', 'specialties', 'public_health',
   'patient_engagement', 'revenue_cycle', 'hospital_operations', 'workforce', 'governance', 'research_ctms', 'analytics_ai',
   'platform_admin', 'keys', 'webhooks',/*MODC*/
-  'linen_laundry', 'housekeeping', 'cssd', 'budgeting_treasury_assets',
+  'linen_laundry', 'housekeeping', 'cssd', 'budgeting_treasury_assets', 'charity_donor_grants', 'clinical_coding_cdi', 'contact_centre', 'chw_mobile',
   /*MODC-END*/
 ];
 

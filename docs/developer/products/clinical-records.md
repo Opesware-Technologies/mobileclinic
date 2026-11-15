@@ -1,9 +1,16 @@
 # Clinical records
 
-Product slug: `clinical-records`. 24 operations.
+Product slug: `clinical-records`. 31 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/contact-centre/catalogue-entries` | listContactCentreCatalogueEntries |
+| POST | `/api/v1/contact-centre/catalogue-entries` | createContactCentreCatalogueEntry |
+| GET | `/api/v1/contact-centre/records` | listContactCentreRecords |
+| POST | `/api/v1/contact-centre/records` | createContactCentreRecord |
+| GET | `/api/v1/contact-centre/records/{id}` | getContactCentreRecord |
+| PATCH | `/api/v1/contact-centre/records/{id}` | updateContactCentreRecord |
+| GET | `/api/v1/contact-centre/reports/counts` | getContactCentreCounts |
 | POST | `/api/v1/hospital-operations/administrations` | recordAdministration |
 | POST | `/api/v1/hospital-operations/admission-requests` | requestAdmission |
 | POST | `/api/v1/hospital-operations/check-ins` | checkInPatient |
@@ -28,6 +35,158 @@ Product slug: `clinical-records`. 24 operations.
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
 | POST | `/api/v1/outpatient-clinical/remote-consults/{id}/status` | updateRemoteConsultStatus |
+
+### `GET /api/v1/contact-centre/catalogue-entries`
+
+Operation: `listContactCentreCatalogueEntries`  
+Tag: contact_centre
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ContactCentreCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/contact-centre/catalogue-entries`
+
+Operation: `createContactCentreCatalogueEntry`  
+Tag: contact_centre
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ContactCentreCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ContactCentreCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/records`
+
+Operation: `listContactCentreRecords`  
+Tag: contact_centre
+
+Blueprint module 49. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (generic) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ContactCentreRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/contact-centre/records`
+
+Operation: `createContactCentreRecord`  
+Tag: contact_centre
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ContactCentreRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (generic) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ContactCentreRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/records/{id}`
+
+Operation: `getContactCentreRecord`  
+Tag: contact_centre
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ContactCentreRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/contact-centre/records/{id}`
+
+Operation: `updateContactCentreRecord`  
+Tag: contact_centre
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ContactCentreRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ContactCentreRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/reports/counts`
+
+Operation: `getContactCentreCounts`  
+Tag: contact_centre
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ContactCentreCounts |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/hospital-operations/administrations`
 

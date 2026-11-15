@@ -28,6 +28,86 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/charity-donor-grants/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/charity-donor-grants/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/charity-donor-grants/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/charity-donor-grants/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/chw-mobile/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/chw-mobile/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/chw-mobile/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/chw-mobile/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-coding-cdi/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-coding-cdi/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-coding-cdi/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-coding-cdi/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/contact-centre/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/contact-centre/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/contact-centre/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/contact-centre/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/cssd/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -722,6 +802,22 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/charity-donor-grants/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/chw-mobile/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/clinical-coding-cdi/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/contact-centre/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/cssd/records/{id}": [
   "admin",
   "clinician"
@@ -742,6 +838,34 @@
   "admin"
  ],
  "POST /api/v1/budgeting-treasury-assets/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/charity-donor-grants/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/charity-donor-grants/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/chw-mobile/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/chw-mobile/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-coding-cdi/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/clinical-coding-cdi/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/contact-centre/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/contact-centre/records": [
   "admin",
   "clinician"
  ],

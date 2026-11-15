@@ -672,6 +672,94 @@
         "schemaVersion": 1
       }
     ],
+    "charity_donor_grants": [
+      {
+        "eventType": "charity_donor_grants.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "charity_donor_grants.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "charity_donor_grants.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "charity_donor_grants.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "clinical_coding_cdi": [
+      {
+        "eventType": "clinical_coding_cdi.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_coding_cdi.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_coding_cdi.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_coding_cdi.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "contact_centre": [
+      {
+        "eventType": "contact_centre.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "contact_centre.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "contact_centre.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "contact_centre.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "chw_mobile": [
+      {
+        "eventType": "chw_mobile.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "chw_mobile.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "chw_mobile.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "chw_mobile.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

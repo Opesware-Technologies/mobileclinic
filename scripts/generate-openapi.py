@@ -34,6 +34,10 @@ MODULES_C = [
     ("housekeeping", 61, "housekeeping", "resource-scheduling", [("cleaning_request", ["requested", "assigned", "cleaned", "inspected", "available"]), ("terminal_cleaning_signoff", None)]),
     ("cssd", 60, "cssd", "resource-scheduling", [("sterilisation_cycle_log", None), ("tray_count_defect_tag", None)]),
     ("budgeting_treasury_assets", 56, "budgeting-treasury-assets", "platform-governance", [("generic", None)]),
+    ("charity_donor_grants", 57, "charity-donor-grants", "platform-governance", [("generic", None)]),
+    ("clinical_coding_cdi", 54, "clinical-coding-cdi", "platform-governance", [("generic", None)]),
+    ("contact_centre", 49, "contact-centre", "clinical-records", [("generic", None)]),
+    ("chw_mobile", 44, "chw-mobile", "public-health-surveillance", [("chw_field_form", None), ("household_registration", None), ("verbal_autopsy", None)]),
 ]
 # MODC-END
 

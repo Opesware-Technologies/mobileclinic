@@ -13,6 +13,42 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `budgeting_treasury_assets.record.status_changed` | modc_record | 1 |
 | `budgeting_treasury_assets.record.updated` | modc_record | 1 |
 
+## charity_donor_grants
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `charity_donor_grants.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `charity_donor_grants.record.created` | modc_record | 1 |
+| `charity_donor_grants.record.status_changed` | modc_record | 1 |
+| `charity_donor_grants.record.updated` | modc_record | 1 |
+
+## chw_mobile
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `chw_mobile.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `chw_mobile.record.created` | modc_record | 1 |
+| `chw_mobile.record.status_changed` | modc_record | 1 |
+| `chw_mobile.record.updated` | modc_record | 1 |
+
+## clinical_coding_cdi
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `clinical_coding_cdi.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `clinical_coding_cdi.record.created` | modc_record | 1 |
+| `clinical_coding_cdi.record.status_changed` | modc_record | 1 |
+| `clinical_coding_cdi.record.updated` | modc_record | 1 |
+
+## contact_centre
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `contact_centre.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `contact_centre.record.created` | modc_record | 1 |
+| `contact_centre.record.status_changed` | modc_record | 1 |
+| `contact_centre.record.updated` | modc_record | 1 |
+
 ## cssd
 
 | Event type | Aggregate | Schema version |

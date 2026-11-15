@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 36 operations.
+Product slug: `platform-governance`. 50 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -11,6 +11,20 @@ Product slug: `platform-governance`. 36 operations.
 | GET | `/api/v1/budgeting-treasury-assets/records/{id}` | getBudgetingTreasuryAssetsRecord |
 | PATCH | `/api/v1/budgeting-treasury-assets/records/{id}` | updateBudgetingTreasuryAssetsRecord |
 | GET | `/api/v1/budgeting-treasury-assets/reports/counts` | getBudgetingTreasuryAssetsCounts |
+| GET | `/api/v1/charity-donor-grants/catalogue-entries` | listCharityDonorGrantsCatalogueEntries |
+| POST | `/api/v1/charity-donor-grants/catalogue-entries` | createCharityDonorGrantsCatalogueEntry |
+| GET | `/api/v1/charity-donor-grants/records` | listCharityDonorGrantsRecords |
+| POST | `/api/v1/charity-donor-grants/records` | createCharityDonorGrantsRecord |
+| GET | `/api/v1/charity-donor-grants/records/{id}` | getCharityDonorGrantsRecord |
+| PATCH | `/api/v1/charity-donor-grants/records/{id}` | updateCharityDonorGrantsRecord |
+| GET | `/api/v1/charity-donor-grants/reports/counts` | getCharityDonorGrantsCounts |
+| GET | `/api/v1/clinical-coding-cdi/catalogue-entries` | listClinicalCodingCdiCatalogueEntries |
+| POST | `/api/v1/clinical-coding-cdi/catalogue-entries` | createClinicalCodingCdiCatalogueEntry |
+| GET | `/api/v1/clinical-coding-cdi/records` | listClinicalCodingCdiRecords |
+| POST | `/api/v1/clinical-coding-cdi/records` | createClinicalCodingCdiRecord |
+| GET | `/api/v1/clinical-coding-cdi/records/{id}` | getClinicalCodingCdiRecord |
+| PATCH | `/api/v1/clinical-coding-cdi/records/{id}` | updateClinicalCodingCdiRecord |
+| GET | `/api/v1/clinical-coding-cdi/reports/counts` | getClinicalCodingCdiCounts |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
@@ -191,6 +205,310 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | BudgetingTreasuryAssetsCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/charity-donor-grants/catalogue-entries`
+
+Operation: `listCharityDonorGrantsCatalogueEntries`  
+Tag: charity_donor_grants
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CharityDonorGrantsCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/charity-donor-grants/catalogue-entries`
+
+Operation: `createCharityDonorGrantsCatalogueEntry`  
+Tag: charity_donor_grants
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CharityDonorGrantsCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CharityDonorGrantsCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/charity-donor-grants/records`
+
+Operation: `listCharityDonorGrantsRecords`  
+Tag: charity_donor_grants
+
+Blueprint module 57. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (generic) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CharityDonorGrantsRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/charity-donor-grants/records`
+
+Operation: `createCharityDonorGrantsRecord`  
+Tag: charity_donor_grants
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CharityDonorGrantsRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (generic) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CharityDonorGrantsRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/charity-donor-grants/records/{id}`
+
+Operation: `getCharityDonorGrantsRecord`  
+Tag: charity_donor_grants
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CharityDonorGrantsRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/charity-donor-grants/records/{id}`
+
+Operation: `updateCharityDonorGrantsRecord`  
+Tag: charity_donor_grants
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CharityDonorGrantsRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CharityDonorGrantsRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/charity-donor-grants/reports/counts`
+
+Operation: `getCharityDonorGrantsCounts`  
+Tag: charity_donor_grants
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | CharityDonorGrantsCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-coding-cdi/catalogue-entries`
+
+Operation: `listClinicalCodingCdiCatalogueEntries`  
+Tag: clinical_coding_cdi
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalCodingCdiCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-coding-cdi/catalogue-entries`
+
+Operation: `createClinicalCodingCdiCatalogueEntry`  
+Tag: clinical_coding_cdi
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalCodingCdiCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalCodingCdiCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-coding-cdi/records`
+
+Operation: `listClinicalCodingCdiRecords`  
+Tag: clinical_coding_cdi
+
+Blueprint module 54. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (generic) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalCodingCdiRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-coding-cdi/records`
+
+Operation: `createClinicalCodingCdiRecord`  
+Tag: clinical_coding_cdi
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalCodingCdiRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (generic) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalCodingCdiRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-coding-cdi/records/{id}`
+
+Operation: `getClinicalCodingCdiRecord`  
+Tag: clinical_coding_cdi
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalCodingCdiRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/clinical-coding-cdi/records/{id}`
+
+Operation: `updateClinicalCodingCdiRecord`  
+Tag: clinical_coding_cdi
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ClinicalCodingCdiRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalCodingCdiRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-coding-cdi/reports/counts`
+
+Operation: `getClinicalCodingCdiCounts`  
+Tag: clinical_coding_cdi
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ClinicalCodingCdiCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/audit-log-entries`

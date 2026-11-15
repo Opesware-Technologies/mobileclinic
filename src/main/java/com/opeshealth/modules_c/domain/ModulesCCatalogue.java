@@ -26,7 +26,17 @@ public final class ModulesCCatalogue {
                     plain("sterilisation_cycle_log", "Autoclave Sterilisation Cycle & Biological Spore Test Log"),
                     plain("tray_count_defect_tag", "Surgical Instrument Tray Count & Defect Tag"))),
             new ModuleC("budgeting_treasury_assets", 56, "Budgeting, Treasury & Fixed Assets", "platform-governance", List.of(
-                    plain("generic", "Budget, treasury or fixed-asset record"))));
+                    plain("generic", "Budget, treasury or fixed-asset record"))),
+            new ModuleC("charity_donor_grants", 57, "Charity, Donor & Grant Management", "platform-governance", List.of(
+                    plain("generic", "Charity, donor or grant record"))),
+            new ModuleC("clinical_coding_cdi", 54, "Clinical Coding & Documentation Improvement", "platform-governance", List.of(
+                    plain("generic", "Coding or documentation-improvement record"))),
+            new ModuleC("contact_centre", 49, "Contact Centre & Tele-Triage", "clinical-records", List.of(
+                    plain("generic", "Call, triage or callback record"))),
+            new ModuleC("chw_mobile", 44, "Community Health Worker (CHW) Mobile", "public-health-surveillance", List.of(
+                    plain("chw_field_form", "Community Health Worker (CHW) Field Form"),
+                    plain("household_registration", "Household Registration Form"),
+                    plain("verbal_autopsy", "Verbal Autopsy Form"))));
 
     public static Optional<ModuleC> byKey(String key) { return ALL.stream().filter(m -> m.key().equals(key)).findFirst(); }
 

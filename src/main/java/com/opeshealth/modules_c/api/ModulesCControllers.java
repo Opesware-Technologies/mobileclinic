@@ -21,4 +21,16 @@ public final class ModulesCControllers {
 
     @RestController @RequestMapping("/api/v1/budgeting-treasury-assets") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
     public static class BudgetingTreasuryAssets extends ModulesCController { public BudgetingTreasuryAssets(ModulesCService s, TenantFeatureFlags f) { super("budgeting_treasury_assets", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/charity-donor-grants") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class CharityDonorGrants extends ModulesCController { public CharityDonorGrants(ModulesCService s, TenantFeatureFlags f) { super("charity_donor_grants", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/clinical-coding-cdi") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class ClinicalCodingCdi extends ModulesCController { public ClinicalCodingCdi(ModulesCService s, TenantFeatureFlags f) { super("clinical_coding_cdi", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/contact-centre") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class ContactCentre extends ModulesCController { public ContactCentre(ModulesCService s, TenantFeatureFlags f) { super("contact_centre", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/chw-mobile") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class ChwMobile extends ModulesCController { public ChwMobile(ModulesCService s, TenantFeatureFlags f) { super("chw_mobile", s, f); } }
 }

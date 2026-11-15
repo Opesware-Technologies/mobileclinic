@@ -17,6 +17,10 @@ export type ApiModule =
   | 'housekeeping'
   | 'cssd'
   | 'budgeting_treasury_assets'
+  | 'charity_donor_grants'
+  | 'clinical_coding_cdi'
+  | 'contact_centre'
+  | 'chw_mobile'
   /*MODC-END*/;
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */
