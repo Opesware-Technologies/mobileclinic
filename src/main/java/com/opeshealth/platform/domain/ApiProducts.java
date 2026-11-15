@@ -49,6 +49,13 @@ public final class ApiProducts {
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        /*MODC*/
+        // configurable blueprint modules 34-63 (D552): one product per module, whole module prefix
+        PREFIXES.put(api + "linen-laundry", "resource-scheduling");
+        PREFIXES.put(api + "housekeeping", "resource-scheduling");
+        PREFIXES.put(api + "cssd", "resource-scheduling");
+        PREFIXES.put(api + "budgeting-treasury-assets", "platform-governance");
+        /*MODC-END*/
     }
 
     private ApiProducts() {}
