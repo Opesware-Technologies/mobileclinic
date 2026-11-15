@@ -509,6 +509,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/plans` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/plans/{id}/entitlements` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/plans/{id}/price` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/price-catalogue` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/price-catalogue/export` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/price-catalogue/history` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/price-catalogue/import` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/price-catalogue/items` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/price-readiness` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/pricing-settings` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/pricing-settings` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/statutory-parameters` | platform | api.platform_admin | platform_admin | never |  |
@@ -523,6 +529,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/health` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/tenants/{id}/impersonations` | platform | api.platform_admin | platform_admin | never | also gated by a tenant/MFA precondition |
 | `GET /api/v1/platform/control-plane/tenants/{id}/invoice-preview` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/tenants/{id}/items` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/tenants/{id}/items` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/tenants/{id}/price-overrides` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/tenants/{id}/price-overrides` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/tenants/{id}/subscription` | platform | api.platform_admin | platform_admin | never | body validated before the role (BLOCKERS AUTHZ-2) |
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
@@ -761,15 +771,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 279 of 743
-- research_officer: 17 of 743
-- admin: 671 of 743
-- clinician: 524 of 743
-- patient: 6 of 743
-- fhir_partner: 4 of 743
-- platform_admin: 25 of 743
-- triage_nurse: 8 of 743
-- pharmacist: 7 of 743
-- cashier: 13 of 743
-- lab_technician: 11 of 743
-- radiographer: 10 of 743
+- saas_admin: 279 of 753
+- research_officer: 17 of 753
+- admin: 671 of 753
+- clinician: 524 of 753
+- patient: 6 of 753
+- fhir_partner: 4 of 753
+- platform_admin: 35 of 753
+- triage_nurse: 8 of 753
+- pharmacist: 7 of 753
+- cashier: 13 of 753
+- lab_technician: 11 of 753
+- radiographer: 10 of 753

@@ -10,6 +10,7 @@ import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -45,7 +46,8 @@ public class ControlPlaneService {
 
     public record PricingView(Pricing.Settings settings, Instant updatedAt, String updatedBy) {}
 
-    public record InvoicePreview(String tenantId, String planId, String status, Pricing.Invoice invoice, Pricing.TrialHealth trial, String note) {}
+    /** {@code charges} = everything beyond the plan fee priced from the platform price catalogue (D850), with unpriced items flagged; null only when no catalogue is wired. */
+    public record InvoicePreview(String tenantId, String planId, String status, Pricing.Invoice invoice, Pricing.TrialHealth trial, String note, com.opeshealth.control_plane.domain.PlatformPricing.Charges charges) {}
 
     public record Grant(String sessionId, String tenantId, Instant startedAt, Instant expiresAt, Set<String> grantedRoles) {}
 
@@ -55,8 +57,14 @@ public class ControlPlaneService {
     private final Clock clock;
     private final ImpersonationPolicy policy;
 
+    private final PlatformChargeEngine engine;
+
     public ControlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy) {
-        this.tx = tx; this.repo = repo; this.audit = audit; this.clock = clock; this.policy = policy;
+        this(tx, repo, audit, clock, policy, null);
+    }
+
+    public ControlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy, PlatformChargeEngine engine) {
+        this.tx = tx; this.repo = repo; this.audit = audit; this.clock = clock; this.policy = policy; this.engine = engine;
     }
 
     // ---- plumbing -------------------------------------------------------------------------------------------------------------
@@ -274,11 +282,17 @@ public class ControlPlaneService {
             TenantRow row = repo.tenants(t, null, 1).stream().findFirst().orElseThrow(() -> new ControlPlaneException(Kind.NOT_FOUND, "tenant not found"));
             if (row.status() == null || row.monthlyFeeXaf() == null) throw new ControlPlaneException(Kind.NOT_FOUND, "tenant has no subscription");
             BillingCycle c = override != null ? override : BillingCycle.fromDb(row.billingCycle());
-            Pricing.Invoice inv = valid(() -> Pricing.preview(row.monthlyFeeXaf(), c, repo.pricing().settings()));
+            Pricing.Settings settings = repo.pricing().settings();
+            PlatformChargeEngine.Snapshot snap = engine == null ? null : engine.snapshot(t);
+            LocalDate today = engine == null ? null : engine.today();
+            long fee = engine == null ? row.monthlyFeeXaf() : engine.planFee(snap, row, today);
+            Pricing.Invoice inv = valid(() -> Pricing.preview(fee, c, settings));
             Pricing.TrialHealth trial = trialOf(t);
+            var charges = engine == null ? null : engine.charges(snap, row, inv, settings, today);
             String note = trial.state() == Pricing.TrialState.ACTIVE ? "tenant is on a trial; whether a trial period is invoiced is an owner decision, amounts shown are the list amounts"
-                    : "no tax is applied (owner decision)";
-            return new InvoicePreview(t, row.planId(), row.status(), inv, trial, note);
+                    : charges == null ? "no tax is applied (owner decision)" : charges.taxConfigured() ? "platform tax applied from the price catalogue" : "no platform tax is configured in the price catalogue";
+            if (charges != null && !charges.complete()) note += "; INCOMPLETE: " + charges.unpriced().size() + " item(s) have no usable price and are left out (see charges.unpriced)";
+            return new InvoicePreview(t, row.planId(), row.status(), inv, trial, note, charges);
         });
     }
 

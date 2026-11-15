@@ -47,8 +47,22 @@ public class ControlPlaneConfig {
         return new com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys(jdbc);
     }
 
+    @Bean com.opeshealth.control_plane.application.PlatformPricingRepository platformPricingRepository(JdbcTemplate jdbc) { return new JdbcPlatformPricingRepository(jdbc); }
+
     @Bean
-    ControlPlaneService controlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy) {
-        return new ControlPlaneService(tx, repo, audit, clock, policy);
+    com.opeshealth.control_plane.application.PlatformChargeEngine platformChargeEngine(ControlPlaneRepository repo, com.opeshealth.control_plane.application.PlatformPricingRepository prices, Clock clock) {
+        return new com.opeshealth.control_plane.application.PlatformChargeEngine(repo, prices, clock);
+    }
+
+    @Bean
+    com.opeshealth.control_plane.application.PlatformPricingService platformPricingService(TenantScopedTransactions tx, ControlPlaneRepository repo,
+            com.opeshealth.control_plane.application.PlatformPricingRepository prices, com.opeshealth.control_plane.application.PlatformChargeEngine engine, AuditTrail audit) {
+        return new com.opeshealth.control_plane.application.PlatformPricingService(tx, repo, prices, engine, audit);
+    }
+
+    @Bean
+    ControlPlaneService controlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy,
+            com.opeshealth.control_plane.application.PlatformChargeEngine engine) {
+        return new ControlPlaneService(tx, repo, audit, clock, policy, engine);
     }
 }

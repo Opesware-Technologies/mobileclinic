@@ -15751,6 +15751,538 @@
         "summary": "addCpStatutoryParameterSet"
       }
     },
+    "/api/v1/platform/control-plane/price-catalogue": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpPriceCatalogue",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. The platform price catalogue as it stands on asOf (default today), one entry per item. Empty until the owner enters prices; nothing is defaulted.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "plan",
+                "module",
+                "addon",
+                "storage",
+                "data",
+                "api_metering",
+                "support",
+                "licence",
+                "research_licence",
+                "messaging",
+                "discount",
+                "tax"
+              ]
+            }
+          },
+          {
+            "name": "asOf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Catalogue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpCatalogue"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpPriceCatalogue"
+      }
+    },
+    "/api/v1/platform/control-plane/price-catalogue/history": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpPriceHistory",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Every stored version of one catalogue item, oldest first.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "plan",
+                "module",
+                "addon",
+                "storage",
+                "data",
+                "api_metering",
+                "support",
+                "licence",
+                "research_licence",
+                "messaging",
+                "discount",
+                "tax"
+              ]
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpPriceVersion"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpPriceHistory"
+      }
+    },
+    "/api/v1/platform/control-plane/price-catalogue/items": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "addCpPrice",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpPriceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPriceVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addCpPrice"
+      }
+    },
+    "/api/v1/platform/control-plane/price-catalogue/export": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "exportCpPriceList",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Every catalogue version and per-tenant override as CSV in the import format. Audited.",
+        "responses": {
+          "200": {
+            "description": "CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "exportCpPriceList"
+      }
+    },
+    "/api/v1/platform/control-plane/price-catalogue/import": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "importCpPriceList",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Dry run (dryRun=true: per-row reasons, nothing written) or apply (all or nothing, idempotent, every created version audited).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpPriceCsvRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPriceImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importCpPriceList"
+      }
+    },
+    "/api/v1/platform/control-plane/price-readiness": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpPriceReadiness",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Platform items used or metered by a live tenant that have no usable price (UNPRICED).",
+        "responses": {
+          "200": {
+            "description": "Readiness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPriceReadiness"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpPriceReadiness"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/price-overrides": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTenantPriceOverrides",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Every override version of ONE tenant.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overrides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpPriceVersion"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTenantPriceOverrides"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "addCpTenantPriceOverride",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpPriceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpPriceVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addCpTenantPriceOverride"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/items": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTenantItems",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Items assigned to ONE tenant (add-ons, support tier, storage, messaging, discounts ...), every version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpItemUse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTenantItems"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "addCpTenantItem",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Assigns an item to a tenant from a date (insert-only; quantity 0 ends it). Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpItemUse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addCpTenantItem"
+      }
+    },
     "/api/v1/platform/user-memberships": {
       "get": {
         "tags": [
@@ -52231,6 +52763,16 @@
           },
           "note": {
             "type": "string"
+          },
+          "charges": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CpPlatformCharges"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -52676,6 +53218,673 @@
             "minLength": 1,
             "maxLength": 500,
             "description": "The legal source"
+          }
+        }
+      },
+      "CpPriceRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "code",
+          "unit",
+          "amount",
+          "currency",
+          "effectiveFrom"
+        ],
+        "description": "One new price version. Nothing is defaulted: amount and currency are required. Insert-only: a change is a later effectiveFrom; active=false withdraws the item from that date. Discount and tax use unit percent_bp (basis points, 100 = 1 %). A per-tenant override also needs a note (the reason).",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "module",
+              "addon",
+              "storage",
+              "data",
+              "api_metering",
+              "support",
+              "licence",
+              "research_licence",
+              "messaging",
+              "discount",
+              "tax"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,59}$",
+            "description": "Item code (for kind plan: the plan id; for api_metering: api_calls.<module> or domain_events.<module>; for tax: platform_tax)"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "per_month",
+              "per_year",
+              "once",
+              "per_unit",
+              "per_1000",
+              "percent_bp"
+            ],
+            "description": "per_month (x quantity x months), per_year (x quantity x months / 12), once (when the use starts in the period), per_unit (x quantity), per_1000 (x quantity / 1000), percent_bp"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole units of the currency; basis points for percent_bp (0-10000)"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "default true; false withdraws the item from effectiveFrom"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "CpPriceVersion": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "unit",
+          "amount",
+          "currency",
+          "effectiveFrom",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null = catalogue; set = per-tenant override"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "module",
+              "addon",
+              "storage",
+              "data",
+              "api_metering",
+              "support",
+              "licence",
+              "research_licence",
+              "messaging",
+              "discount",
+              "tax"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "per_month",
+              "per_year",
+              "once",
+              "per_unit",
+              "per_1000",
+              "percent_bp"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpCatalogueItem": {
+        "type": "object",
+        "required": [
+          "kind",
+          "code",
+          "state"
+        ],
+        "description": "The item as it stands on asOf. scheduled = no version has started yet (amount fields null).",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "module",
+              "addon",
+              "storage",
+              "data",
+              "api_metering",
+              "support",
+              "licence",
+              "research_licence",
+              "messaging",
+              "discount",
+              "tax"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "per_month",
+              "per_year",
+              "once",
+              "per_unit",
+              "per_1000",
+              "percent_bp",
+              null
+            ]
+          },
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectiveFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "in_force",
+              "withdrawn",
+              "scheduled"
+            ]
+          },
+          "nextChangeFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "effective date of the next later version"
+          }
+        }
+      },
+      "CpCatalogue": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "items"
+        ],
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpCatalogueItem"
+            }
+          }
+        }
+      },
+      "CpItemRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "code",
+          "quantity",
+          "effectiveFrom"
+        ],
+        "description": "Assign an item to a tenant from a date (insert-only). quantity is a count of units (GB, messages ...) or 1 for a flat item; 0 ends the use.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "module",
+              "addon",
+              "storage",
+              "data",
+              "support",
+              "licence",
+              "research_licence",
+              "messaging",
+              "discount"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,59}$"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "CpItemUse": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "kind",
+          "code",
+          "quantity",
+          "effectiveFrom"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "module",
+              "addon",
+              "storage",
+              "data",
+              "support",
+              "licence",
+              "research_licence",
+              "messaging",
+              "discount"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpPriceGap": {
+        "type": "object",
+        "required": [
+          "kind",
+          "code",
+          "reason",
+          "tenantsAffected",
+          "tenantIds",
+          "tenantIdsTruncated"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "module",
+              "addon",
+              "storage",
+              "data",
+              "api_metering",
+              "support",
+              "licence",
+              "research_licence",
+              "messaging",
+              "discount",
+              "tax"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "NO_PRICE",
+              "WITHDRAWN",
+              "CURRENCY_MISMATCH"
+            ]
+          },
+          "tenantsAffected": {
+            "type": "integer"
+          },
+          "tenantIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenantIdsTruncated": {
+            "type": "boolean",
+            "description": "true when more than 20 tenants are affected"
+          }
+        }
+      },
+      "CpPriceReadiness": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "ready",
+          "taxConfigured",
+          "tenantsChecked",
+          "gaps"
+        ],
+        "description": "Platform items used or metered by a live tenant with no usable price. ready = no gaps.",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "taxConfigured": {
+            "type": "boolean",
+            "description": "true when a platform_tax price is in force"
+          },
+          "tenantsChecked": {
+            "type": "integer"
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpPriceGap"
+            }
+          }
+        }
+      },
+      "CpPriceCsvRequest": {
+        "type": "object",
+        "required": [
+          "csv"
+        ],
+        "properties": {
+          "csv": {
+            "type": "string",
+            "description": "Header tenantId,kind,code,unit,amount,currency,effectiveFrom,active,note; one row per price version; blank tenantId = catalogue row, filled = per-tenant override (note = reason). At most 2000 rows."
+          },
+          "dryRun": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "true = validate and count only: nothing written, no audit entry"
+          }
+        }
+      },
+      "CpPriceImportResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "applied",
+          "created",
+          "unchanged",
+          "rejected",
+          "rejects",
+          "rejectsTruncated"
+        ],
+        "description": "All or nothing: if any row is rejected nothing is written and applied is false. Re-importing the same file creates nothing (created 0, unchanged N).",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "integer",
+            "description": "new versions (would be created, on a dry run)"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "rejects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "row",
+                "reason"
+              ],
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "description": "1-based data row"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "rejectsTruncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CpPlatformCharges": {
+        "type": "object",
+        "description": "Charges beyond the plan fee for one billing period, priced ONLY from the price catalogue and the tenant's overrides. Unpriced items are flagged and left out; complete=false then.",
+        "required": [
+          "currency",
+          "lines",
+          "chargesXaf",
+          "totalDueXaf",
+          "unpriced",
+          "complete",
+          "taxConfigured"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "code",
+                "quantity",
+                "unpriced"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "unitAmount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64"
+                },
+                "currency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "override",
+                    "catalogue",
+                    "none"
+                  ]
+                },
+                "amount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64",
+                  "description": "negative for a discount line; null when unpriced"
+                },
+                "unpriced": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "NO_PRICE | WITHDRAWN | CURRENCY_MISMATCH when unpriced"
+                }
+              }
+            }
+          },
+          "chargesXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cycleDiscountXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "extraDiscountXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "taxableXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "taxBp": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "taxConfigured": {
+            "type": "boolean"
+          },
+          "taxXaf": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalDueXaf": {
+            "type": "integer",
+            "format": "int64",
+            "description": "plan amount due + charges - discounts + tax"
+          },
+          "unpriced": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "kind/code"
+            }
+          },
+          "complete": {
+            "type": "boolean"
           }
         }
       },
