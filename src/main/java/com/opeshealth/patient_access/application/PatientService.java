@@ -230,6 +230,16 @@ public class PatientService {
         });
     }
 
+    /** D592: the demographics a FHIR Patient resource needs; same roles and facility rule as {@link #summaryJoined}; joins the caller's transaction. */
+    public java.util.Optional<PatientDemographics> demographicsJoined(TenantContext ctx, String patientId) {
+        requireRole(ctx, SUMMARY_ROLES);
+        return repo.find(ctx.tenantId(), patientId, false).map(p -> {
+            requireFacility(ctx, p.facilityId());
+            return new PatientDemographics(p.id(), p.facilityId(), p.clinicNumber(), p.nationalHealthId(), p.fullName(), p.ageYears(), p.gender().db(), p.phone(), p.village(),
+                    p.region(), p.healthDistrict());
+        });
+    }
+
     /** Roles that may read the cohort feed of the de-identified research export (additive: the patient read roles plus the research officer). */
     public static final Set<String> COHORT_ROLES = Set.of("admin", "clinician", "saas_admin", "research_officer");
 

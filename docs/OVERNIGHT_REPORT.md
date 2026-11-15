@@ -175,6 +175,9 @@ Full details logged in [`docs/BLOCKERS.md`](file:///home/antigravity/exerateanal
 ### Slice 14: parity, manual stock decrement (D590)
 Port of `decrementInventory`: `POST stock-lots/{id}/decrements`, clamp at zero, ledger + DISPENSE_INVENTORY audit, idempotent, facility re-checked on replay.
 
+### Slice 14: parity, FHIR R4 bundle export (D592)
+Exact port of `generateFhirBundle`, golden vectors generated from the TypeScript itself; read-only, facility-scoped; demo fallbacks not ported; CLINICAL-RISK constants listed for the owner.
+
 ## 4. Items Needing Clinical, Financial & Security Review
 Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/CLINICAL_REVIEW_TODO.md):
 - **CRITICAL DEPLOY ORDER (PR 5b)**: Do **NOT** deploy the updated `firestore.rules` until the `saas_admin` custom claim has been set on the administrative account via Firebase Admin SDK.
