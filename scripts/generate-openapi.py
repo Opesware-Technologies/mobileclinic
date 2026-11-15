@@ -28,16 +28,7 @@ READ_ONLY = {"audit-log-entries", "ai-decisions"}
 TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions"), ("research_ctms", "licensing-agreements"), ("research_ctms", "pipelines"), ("research_ctms", "scrubbing-logs"), ("workforce", "staff-shifts")}
 
 
-# MODC-BEGIN
-MODULES_C = [
-    ("linen_laundry", 63, "linen-laundry", "resource-scheduling", [("linen_count_sheet", ["collected", "counted", "washed", "returned", "stock_updated"])]),
-    ("housekeeping", 61, "housekeeping", "resource-scheduling", [("cleaning_request", ["requested", "assigned", "cleaned", "inspected", "available"]), ("terminal_cleaning_signoff", None)]),
-    ("cssd", 60, "cssd", "resource-scheduling", [("sterilisation_cycle_log", None), ("tray_count_defect_tag", None)]),
-    ("budgeting_treasury_assets", 56, "budgeting-treasury-assets", "platform-governance", [("generic", None)]),
-]
-# MODC-END
 
-MODC_KEYS = [m[0] for m in MODULES_C]
 # Register modules (D650): (flag/tag key, blueprint number, path, product, [(formKey, flow-or-None)])
 REGISTER_MODULES = [
     ("data_master", 83, "data-master", "platform-governance", [("generic", None)]),
@@ -54,6 +45,32 @@ REGISTER_MODULES = [
     ('vigilance', 99, 'vigilance', 'clinical-records', [('adr_report', ['reported', 'assessed', 'causality_assessed', 'submitted']), ('adr_authority_notification', None), ('device_incident_report', None), ('product_recall_quarantine', None)]),
     ('analytics_bi', 82, 'analytics-bi', 'analytics-ai', [('generic', None)]),
 ]
+
+
+# MODC-BEGIN
+MODULES_C = [
+    ("linen_laundry", 63, "linen-laundry", "resource-scheduling", [("linen_count_sheet", ["collected", "counted", "washed", "returned", "stock_updated"])]),
+    ("housekeeping", 61, "housekeeping", "resource-scheduling", [("cleaning_request", ["requested", "assigned", "cleaned", "inspected", "available"]), ("terminal_cleaning_signoff", None)]),
+    ("cssd", 60, "cssd", "resource-scheduling", [("sterilisation_cycle_log", None), ("tray_count_defect_tag", None)]),
+    ("budgeting_treasury_assets", 56, "budgeting-treasury-assets", "platform-governance", [("generic", None)]),
+    ("charity_donor_grants", 57, "charity-donor-grants", "platform-governance", [("generic", None)]),
+    ("clinical_coding_cdi", 54, "clinical-coding-cdi", "platform-governance", [("generic", None)]),
+    ("contact_centre", 49, "contact-centre", "clinical-records", [("generic", None)]),
+    ("chw_mobile", 44, "chw-mobile", "public-health-surveillance", [("chw_field_form", None), ("household_registration", None), ("verbal_autopsy", None)]),
+    ("immunisation_cold_chain", 43, "immunisation-cold-chain", "public-health-surveillance", [("vaccination_register", None), ("vaccine_stock_wastage_ledger", None), ("international_vaccination_certificate", None), ("fridge_temperature_log", None)]),
+    ("dermatology_wound_care", 35, "dermatology-wound-care", "clinical-records", [("body_map_lesion", None), ("burn_surface_area_chart", None), ("wound_dressing_chart", None), ("hbot_dive_pressure_log", None)]),
+    ("sports_pain_integrative", 37, "sports-pain-integrative", "clinical-records", [("scat5_concussion", None), ("diabetic_foot_screening", None), ("spinal_manipulation_record", None), ("chronic_pain_body_diagram", None), ("opioid_risk_agreement", None), ("acupuncture_needle_chart", None), ("herbal_formulation_sheet", None)]),
+    ("occupational_health", 40, "occupational-health", "clinical-records", [("pre_employment_exam", None), ("workers_comp_claim", None), ("periodic_workplace_screening", None)]),
+    ("fertility_ivf", 36, "fertility-ivf", "clinical-records", [("stimulation_follicle_sheet", None), ("semen_analysis_report", None), ("embryo_grading_transfer", None), ("cryopreservation_consent", None), ("gamete_disposal_consent", None)]),
+    ("forensic_medico_legal", 41, "forensic-medico-legal", "clinical-records", [("medico_legal_injury_report", None), ("safe_kit_form", None), ("chain_of_custody_specimen", None)]),
+    ("transplant_management", 38, "transplant-management", "clinical-records", [("transplant_compatibility_checklist", None), ("post_transplant_followup", None)]),
+    ("clinical_nutrition", 34, "clinical-nutrition", "clinical-records", [("must_nutritional_assessment", None), ("enteral_parenteral_order_sheet", None), ("diet_order_to_kitchen", None), ("dysphagia_bedside_evaluation", None)]),
+    ("home_health_palliative", 39, "home-health-palliative", "clinical-records", [("caregiver_visit_gps_log", None), ("caregiver_task_checklist", None), ("hospice_care_plan", None), ("bereavement_followup", None)]),
+    ("dietary_food_services", 62, "dietary-food-services", "resource-scheduling", [("meal_service_record", ["diet_order", "meal_plan", "production", "delivered", "intake_noted"])]),
+]
+# MODC-END
+
+MODC_KEYS = [m[0] for m in MODULES_C]
 
 
 def pascal(s):
@@ -2590,6 +2607,8 @@ def build():
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
     for _m in REGISTER_MODULES:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
+    for _m in MODULES_C:
+        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []

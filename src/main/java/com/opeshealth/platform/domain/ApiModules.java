@@ -13,7 +13,10 @@ public final class ApiModules {
             "long_term_care", "school_health", "correctional_health", "committees_policies",
             "patient_relations", "infection_control", "medico_legal_roi", "document_services",
             "vigilance", "analytics_bi", "linen_laundry", "housekeeping",
-            "cssd", "budgeting_treasury_assets");
+            "cssd", "budgeting_treasury_assets", "charity_donor_grants", "clinical_coding_cdi",
+            "contact_centre", "chw_mobile", "immunisation_cold_chain", "dermatology_wound_care",
+            "sports_pain_integrative", "occupational_health", "fertility_ivf", "forensic_medico_legal",
+            "transplant_management", "clinical_nutrition", "home_health_palliative", "dietary_food_services");
 
     private ApiModules() {}
 

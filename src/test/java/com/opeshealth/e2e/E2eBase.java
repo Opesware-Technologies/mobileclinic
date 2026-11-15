@@ -54,7 +54,10 @@ abstract class E2eBase {
             "api.school_health", "api.correctional_health", "api.committees_policies", "api.patient_relations",
             "api.infection_control", "api.medico_legal_roi", "api.document_services", "api.vigilance",
             "api.analytics_bi", "api.linen_laundry", "api.housekeeping", "api.cssd",
-            "api.budgeting_treasury_assets");
+            "api.budgeting_treasury_assets", "api.charity_donor_grants", "api.clinical_coding_cdi", "api.contact_centre",
+            "api.chw_mobile", "api.immunisation_cold_chain", "api.dermatology_wound_care", "api.sports_pain_integrative",
+            "api.occupational_health", "api.fertility_ivf", "api.forensic_medico_legal", "api.transplant_management",
+            "api.clinical_nutrition", "api.home_health_palliative", "api.dietary_food_services");
 
     static {
         try {

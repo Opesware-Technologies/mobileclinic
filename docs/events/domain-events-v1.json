@@ -1091,6 +1091,314 @@
         "schemaVersion": 1
       }
     ],
+    "charity_donor_grants": [
+      {
+        "eventType": "charity_donor_grants.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "charity_donor_grants.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "charity_donor_grants.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "charity_donor_grants.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "clinical_coding_cdi": [
+      {
+        "eventType": "clinical_coding_cdi.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_coding_cdi.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_coding_cdi.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_coding_cdi.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "contact_centre": [
+      {
+        "eventType": "contact_centre.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "contact_centre.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "contact_centre.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "contact_centre.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "chw_mobile": [
+      {
+        "eventType": "chw_mobile.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "chw_mobile.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "chw_mobile.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "chw_mobile.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "immunisation_cold_chain": [
+      {
+        "eventType": "immunisation_cold_chain.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "immunisation_cold_chain.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "immunisation_cold_chain.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "immunisation_cold_chain.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "dermatology_wound_care": [
+      {
+        "eventType": "dermatology_wound_care.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dermatology_wound_care.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dermatology_wound_care.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dermatology_wound_care.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "sports_pain_integrative": [
+      {
+        "eventType": "sports_pain_integrative.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "sports_pain_integrative.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "sports_pain_integrative.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "sports_pain_integrative.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "occupational_health": [
+      {
+        "eventType": "occupational_health.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "occupational_health.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "occupational_health.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "occupational_health.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "fertility_ivf": [
+      {
+        "eventType": "fertility_ivf.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "fertility_ivf.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "fertility_ivf.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "fertility_ivf.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "forensic_medico_legal": [
+      {
+        "eventType": "forensic_medico_legal.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "forensic_medico_legal.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "forensic_medico_legal.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "forensic_medico_legal.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "transplant_management": [
+      {
+        "eventType": "transplant_management.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "transplant_management.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "transplant_management.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "transplant_management.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "clinical_nutrition": [
+      {
+        "eventType": "clinical_nutrition.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_nutrition.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_nutrition.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "clinical_nutrition.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "home_health_palliative": [
+      {
+        "eventType": "home_health_palliative.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "home_health_palliative.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "home_health_palliative.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "home_health_palliative.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "dietary_food_services": [
+      {
+        "eventType": "dietary_food_services.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dietary_food_services.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dietary_food_services.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dietary_food_services.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

@@ -22,6 +22,33 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `budgeting_treasury_assets.record.status_changed` | modc_record | 1 |
 | `budgeting_treasury_assets.record.updated` | modc_record | 1 |
 
+## charity_donor_grants
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `charity_donor_grants.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `charity_donor_grants.record.created` | modc_record | 1 |
+| `charity_donor_grants.record.status_changed` | modc_record | 1 |
+| `charity_donor_grants.record.updated` | modc_record | 1 |
+
+## chw_mobile
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `chw_mobile.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `chw_mobile.record.created` | modc_record | 1 |
+| `chw_mobile.record.status_changed` | modc_record | 1 |
+| `chw_mobile.record.updated` | modc_record | 1 |
+
+## clinical_coding_cdi
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `clinical_coding_cdi.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `clinical_coding_cdi.record.created` | modc_record | 1 |
+| `clinical_coding_cdi.record.status_changed` | modc_record | 1 |
+| `clinical_coding_cdi.record.updated` | modc_record | 1 |
+
 ## clinical_media
 
 | Event type | Aggregate | Schema version |
@@ -31,6 +58,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `clinical_media.record.status_changed` | register_record | 1 |
 | `clinical_media.record.updated` | register_record | 1 |
 
+## clinical_nutrition
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `clinical_nutrition.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `clinical_nutrition.record.created` | modc_record | 1 |
+| `clinical_nutrition.record.status_changed` | modc_record | 1 |
+| `clinical_nutrition.record.updated` | modc_record | 1 |
+
 ## committees_policies
 
 | Event type | Aggregate | Schema version |
@@ -39,6 +75,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `committees_policies.record.created` | register_record | 1 |
 | `committees_policies.record.status_changed` | register_record | 1 |
 | `committees_policies.record.updated` | register_record | 1 |
+
+## contact_centre
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `contact_centre.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `contact_centre.record.created` | modc_record | 1 |
+| `contact_centre.record.status_changed` | modc_record | 1 |
+| `contact_centre.record.updated` | modc_record | 1 |
 
 ## correctional_health
 
@@ -67,6 +112,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `data_master.record.status_changed` | register_record | 1 |
 | `data_master.record.updated` | register_record | 1 |
 
+## dermatology_wound_care
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `dermatology_wound_care.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `dermatology_wound_care.record.created` | modc_record | 1 |
+| `dermatology_wound_care.record.status_changed` | modc_record | 1 |
+| `dermatology_wound_care.record.updated` | modc_record | 1 |
+
 ## diagnostics
 
 | Event type | Aggregate | Schema version |
@@ -79,6 +133,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `diagnostics.migration.completed` | migration_run | 1 |
 | `diagnostics.radiology_study.completed` | radiology_study | 1 |
 | `diagnostics.radiology_study.ordered` | radiology_study | 1 |
+
+## dietary_food_services
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `dietary_food_services.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `dietary_food_services.record.created` | modc_record | 1 |
+| `dietary_food_services.record.status_changed` | modc_record | 1 |
+| `dietary_food_services.record.updated` | modc_record | 1 |
 
 ## document_services
 
@@ -98,6 +161,24 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `facility_preparedness.record.out_of_range` | register_record | 1 |
 | `facility_preparedness.record.status_changed` | register_record | 1 |
 | `facility_preparedness.record.updated` | register_record | 1 |
+
+## fertility_ivf
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `fertility_ivf.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `fertility_ivf.record.created` | modc_record | 1 |
+| `fertility_ivf.record.status_changed` | modc_record | 1 |
+| `fertility_ivf.record.updated` | modc_record | 1 |
+
+## forensic_medico_legal
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `forensic_medico_legal.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `forensic_medico_legal.record.created` | modc_record | 1 |
+| `forensic_medico_legal.record.status_changed` | modc_record | 1 |
+| `forensic_medico_legal.record.updated` | modc_record | 1 |
 
 ## governance
 
@@ -121,6 +202,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `health_information_mgmt.record.created` | register_record | 1 |
 | `health_information_mgmt.record.status_changed` | register_record | 1 |
 | `health_information_mgmt.record.updated` | register_record | 1 |
+
+## home_health_palliative
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `home_health_palliative.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `home_health_palliative.record.created` | modc_record | 1 |
+| `home_health_palliative.record.status_changed` | modc_record | 1 |
+| `home_health_palliative.record.updated` | modc_record | 1 |
 
 ## hospital_operations
 
@@ -149,6 +239,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `housekeeping.record.created` | modc_record | 1 |
 | `housekeeping.record.status_changed` | modc_record | 1 |
 | `housekeeping.record.updated` | modc_record | 1 |
+
+## immunisation_cold_chain
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `immunisation_cold_chain.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `immunisation_cold_chain.record.created` | modc_record | 1 |
+| `immunisation_cold_chain.record.status_changed` | modc_record | 1 |
+| `immunisation_cold_chain.record.updated` | modc_record | 1 |
 
 ## infection_control
 
@@ -214,6 +313,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `medico_legal_roi.record.created` | register_record | 1 |
 | `medico_legal_roi.record.status_changed` | register_record | 1 |
 | `medico_legal_roi.record.updated` | register_record | 1 |
+
+## occupational_health
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `occupational_health.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `occupational_health.record.created` | modc_record | 1 |
+| `occupational_health.record.status_changed` | modc_record | 1 |
+| `occupational_health.record.updated` | modc_record | 1 |
 
 ## orders_medication
 
@@ -350,6 +458,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
 | `specialties.tb_dots.enrolled` | tb_dots_record | 1 |
 
+## sports_pain_integrative
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `sports_pain_integrative.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `sports_pain_integrative.record.created` | modc_record | 1 |
+| `sports_pain_integrative.record.status_changed` | modc_record | 1 |
+| `sports_pain_integrative.record.updated` | modc_record | 1 |
+
 ## staff_learning
 
 | Event type | Aggregate | Schema version |
@@ -359,6 +476,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `staff_learning.record.out_of_range` | register_record | 1 |
 | `staff_learning.record.status_changed` | register_record | 1 |
 | `staff_learning.record.updated` | register_record | 1 |
+
+## transplant_management
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `transplant_management.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `transplant_management.record.created` | modc_record | 1 |
+| `transplant_management.record.status_changed` | modc_record | 1 |
+| `transplant_management.record.updated` | modc_record | 1 |
 
 ## vigilance
 

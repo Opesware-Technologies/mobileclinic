@@ -19,7 +19,21 @@ export type ApiModule =
   | 'linen_laundry'
   | 'housekeeping'
   | 'cssd'
-  | 'budgeting_treasury_assets';
+  | 'budgeting_treasury_assets'
+  | 'charity_donor_grants'
+  | 'clinical_coding_cdi'
+  | 'contact_centre'
+  | 'chw_mobile'
+  | 'immunisation_cold_chain'
+  | 'dermatology_wound_care'
+  | 'sports_pain_integrative'
+  | 'occupational_health'
+  | 'fertility_ivf'
+  | 'forensic_medico_legal'
+  | 'transplant_management'
+  | 'clinical_nutrition'
+  | 'home_health_palliative'
+  | 'dietary_food_services';
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */
 export type ModuleFlags = Partial<Record<ApiModule, boolean>>;

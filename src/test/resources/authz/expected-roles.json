@@ -48,6 +48,66 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/charity-donor-grants/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/charity-donor-grants/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/charity-donor-grants/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/charity-donor-grants/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/chw-mobile/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/chw-mobile/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/chw-mobile/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/chw-mobile/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-coding-cdi/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-coding-cdi/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-coding-cdi/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-coding-cdi/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/clinical-media/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -68,6 +128,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/clinical-nutrition/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-nutrition/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-nutrition/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-nutrition/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/committees-policies/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -84,6 +164,26 @@
   "clinician"
  ],
  "GET /api/v1/committees-policies/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/contact-centre/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/contact-centre/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/contact-centre/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/contact-centre/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -148,6 +248,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/dermatology-wound-care/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dermatology-wound-care/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dermatology-wound-care/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dermatology-wound-care/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/diagnostics/lab-orders": [
   "saas_admin",
   "admin",
@@ -164,6 +284,26 @@
   "clinician"
  ],
  "GET /api/v1/diagnostics/radiology-studies/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dietary-food-services/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dietary-food-services/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dietary-food-services/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dietary-food-services/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -214,6 +354,46 @@
   "clinician"
  ],
  "GET /api/v1/facility-preparedness/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/fertility-ivf/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/fertility-ivf/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/fertility-ivf/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/fertility-ivf/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/forensic-medico-legal/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/forensic-medico-legal/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/forensic-medico-legal/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/forensic-medico-legal/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -303,6 +483,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/home-health-palliative/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/home-health-palliative/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/home-health-palliative/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/home-health-palliative/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/hospital-operations/bookings": [
   "saas_admin",
   "admin",
@@ -369,6 +569,26 @@
   "clinician"
  ],
  "GET /api/v1/housekeeping/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -544,6 +764,26 @@
   "clinician"
  ],
  "GET /api/v1/medico-legal-roi/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/occupational-health/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/occupational-health/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/occupational-health/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/occupational-health/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -1042,6 +1282,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/sports-pain-integrative/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/sports-pain-integrative/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/sports-pain-integrative/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/sports-pain-integrative/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/staff-learning/catalogue": [
   "saas_admin",
   "admin",
@@ -1073,6 +1333,26 @@
   "clinician"
  ],
  "GET /api/v1/sync/pull": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/transplant-management/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/transplant-management/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/transplant-management/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/transplant-management/reports/counts": [
+  "saas_admin",
   "admin",
   "clinician"
  ],
@@ -1124,11 +1404,31 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/charity-donor-grants/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/chw-mobile/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/clinical-coding-cdi/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/clinical-media/records/{id}": [
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/clinical-nutrition/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/committees-policies/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/contact-centre/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1144,7 +1444,23 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/dermatology-wound-care/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/dietary-food-services/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/document-services/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/fertility-ivf/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/forensic-medico-legal/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1152,7 +1468,15 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/home-health-palliative/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/housekeeping/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/immunisation-cold-chain/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1172,11 +1496,23 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/occupational-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/patient-relations/records/{id}": [
   "admin",
   "clinician"
  ],
  "PATCH /api/v1/school-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/sports-pain-integrative/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/transplant-management/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1202,6 +1538,27 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/charity-donor-grants/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/charity-donor-grants/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/chw-mobile/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/chw-mobile/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-coding-cdi/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/clinical-coding-cdi/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/clinical-media/catalogue-entries": [
   "admin"
  ],
@@ -1209,10 +1566,24 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/clinical-nutrition/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/clinical-nutrition/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/committees-policies/catalogue-entries": [
   "admin"
  ],
  "POST /api/v1/committees-policies/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/contact-centre/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/contact-centre/records": [
   "admin",
   "clinician"
  ],
@@ -1234,6 +1605,13 @@
   "admin"
  ],
  "POST /api/v1/data-master/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/dermatology-wound-care/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/dermatology-wound-care/records": [
   "admin",
   "clinician"
  ],
@@ -1262,6 +1640,13 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/dietary-food-services/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/dietary-food-services/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/document-services/catalogue-entries": [
   "admin"
  ],
@@ -1277,6 +1662,20 @@
   "clinician"
  ],
  "POST /api/v1/facility-preparedness/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/fertility-ivf/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/fertility-ivf/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/forensic-medico-legal/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/forensic-medico-legal/records": [
   "admin",
   "clinician"
  ],
@@ -1327,6 +1726,13 @@
   "admin"
  ],
  "POST /api/v1/health-information-mgmt/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/home-health-palliative/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/home-health-palliative/records": [
   "admin",
   "clinician"
  ],
@@ -1391,6 +1797,13 @@
   "admin"
  ],
  "POST /api/v1/housekeeping/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/immunisation-cold-chain/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/immunisation-cold-chain/records": [
   "admin",
   "clinician"
  ],
@@ -1470,6 +1883,13 @@
   "admin"
  ],
  "POST /api/v1/medico-legal-roi/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/occupational-health/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/occupational-health/records": [
   "admin",
   "clinician"
  ],
@@ -1773,6 +2193,13 @@
  "POST /api/v1/specialties/tb-dots-records": [
   "clinician"
  ],
+ "POST /api/v1/sports-pain-integrative/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/sports-pain-integrative/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/staff-learning/catalogue": [
   "admin"
  ],
@@ -1785,6 +2212,13 @@
   "clinician"
  ],
  "POST /api/v1/sync/push": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/transplant-management/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/transplant-management/records": [
   "admin",
   "clinician"
  ],

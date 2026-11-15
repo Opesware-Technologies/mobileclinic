@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 80 operations.
+Product slug: `clinical-records`. 143 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -11,6 +11,20 @@ Product slug: `clinical-records`. 80 operations.
 | GET | `/api/v1/clinical-media/records/{id}` | getClinicalMediaRecord |
 | PATCH | `/api/v1/clinical-media/records/{id}` | updateClinicalMediaRecord |
 | GET | `/api/v1/clinical-media/reports/counts` | getClinicalMediaCounts |
+| GET | `/api/v1/clinical-nutrition/catalogue-entries` | listClinicalNutritionCatalogueEntries |
+| POST | `/api/v1/clinical-nutrition/catalogue-entries` | createClinicalNutritionCatalogueEntry |
+| GET | `/api/v1/clinical-nutrition/records` | listClinicalNutritionRecords |
+| POST | `/api/v1/clinical-nutrition/records` | createClinicalNutritionRecord |
+| GET | `/api/v1/clinical-nutrition/records/{id}` | getClinicalNutritionRecord |
+| PATCH | `/api/v1/clinical-nutrition/records/{id}` | updateClinicalNutritionRecord |
+| GET | `/api/v1/clinical-nutrition/reports/counts` | getClinicalNutritionCounts |
+| GET | `/api/v1/contact-centre/catalogue-entries` | listContactCentreCatalogueEntries |
+| POST | `/api/v1/contact-centre/catalogue-entries` | createContactCentreCatalogueEntry |
+| GET | `/api/v1/contact-centre/records` | listContactCentreRecords |
+| POST | `/api/v1/contact-centre/records` | createContactCentreRecord |
+| GET | `/api/v1/contact-centre/records/{id}` | getContactCentreRecord |
+| PATCH | `/api/v1/contact-centre/records/{id}` | updateContactCentreRecord |
+| GET | `/api/v1/contact-centre/reports/counts` | getContactCentreCounts |
 | GET | `/api/v1/correctional-health/catalogue-entries` | listCorrectionalHealthCatalogueEntries |
 | POST | `/api/v1/correctional-health/catalogue-entries` | createCorrectionalHealthCatalogueEntry |
 | GET | `/api/v1/correctional-health/records` | listCorrectionalHealthRecords |
@@ -18,6 +32,34 @@ Product slug: `clinical-records`. 80 operations.
 | GET | `/api/v1/correctional-health/records/{id}` | getCorrectionalHealthRecord |
 | PATCH | `/api/v1/correctional-health/records/{id}` | updateCorrectionalHealthRecord |
 | GET | `/api/v1/correctional-health/reports/counts` | getCorrectionalHealthCounts |
+| GET | `/api/v1/dermatology-wound-care/catalogue-entries` | listDermatologyWoundCareCatalogueEntries |
+| POST | `/api/v1/dermatology-wound-care/catalogue-entries` | createDermatologyWoundCareCatalogueEntry |
+| GET | `/api/v1/dermatology-wound-care/records` | listDermatologyWoundCareRecords |
+| POST | `/api/v1/dermatology-wound-care/records` | createDermatologyWoundCareRecord |
+| GET | `/api/v1/dermatology-wound-care/records/{id}` | getDermatologyWoundCareRecord |
+| PATCH | `/api/v1/dermatology-wound-care/records/{id}` | updateDermatologyWoundCareRecord |
+| GET | `/api/v1/dermatology-wound-care/reports/counts` | getDermatologyWoundCareCounts |
+| GET | `/api/v1/fertility-ivf/catalogue-entries` | listFertilityIvfCatalogueEntries |
+| POST | `/api/v1/fertility-ivf/catalogue-entries` | createFertilityIvfCatalogueEntry |
+| GET | `/api/v1/fertility-ivf/records` | listFertilityIvfRecords |
+| POST | `/api/v1/fertility-ivf/records` | createFertilityIvfRecord |
+| GET | `/api/v1/fertility-ivf/records/{id}` | getFertilityIvfRecord |
+| PATCH | `/api/v1/fertility-ivf/records/{id}` | updateFertilityIvfRecord |
+| GET | `/api/v1/fertility-ivf/reports/counts` | getFertilityIvfCounts |
+| GET | `/api/v1/forensic-medico-legal/catalogue-entries` | listForensicMedicoLegalCatalogueEntries |
+| POST | `/api/v1/forensic-medico-legal/catalogue-entries` | createForensicMedicoLegalCatalogueEntry |
+| GET | `/api/v1/forensic-medico-legal/records` | listForensicMedicoLegalRecords |
+| POST | `/api/v1/forensic-medico-legal/records` | createForensicMedicoLegalRecord |
+| GET | `/api/v1/forensic-medico-legal/records/{id}` | getForensicMedicoLegalRecord |
+| PATCH | `/api/v1/forensic-medico-legal/records/{id}` | updateForensicMedicoLegalRecord |
+| GET | `/api/v1/forensic-medico-legal/reports/counts` | getForensicMedicoLegalCounts |
+| GET | `/api/v1/home-health-palliative/catalogue-entries` | listHomeHealthPalliativeCatalogueEntries |
+| POST | `/api/v1/home-health-palliative/catalogue-entries` | createHomeHealthPalliativeCatalogueEntry |
+| GET | `/api/v1/home-health-palliative/records` | listHomeHealthPalliativeRecords |
+| POST | `/api/v1/home-health-palliative/records` | createHomeHealthPalliativeRecord |
+| GET | `/api/v1/home-health-palliative/records/{id}` | getHomeHealthPalliativeRecord |
+| PATCH | `/api/v1/home-health-palliative/records/{id}` | updateHomeHealthPalliativeRecord |
+| GET | `/api/v1/home-health-palliative/reports/counts` | getHomeHealthPalliativeCounts |
 | POST | `/api/v1/hospital-operations/administrations` | recordAdministration |
 | POST | `/api/v1/hospital-operations/admission-requests` | requestAdmission |
 | POST | `/api/v1/hospital-operations/check-ins` | checkInPatient |
@@ -46,6 +88,13 @@ Product slug: `clinical-records`. 80 operations.
 | GET | `/api/v1/medico-legal-roi/records/{id}` | getMedicoLegalRoiRecord |
 | PATCH | `/api/v1/medico-legal-roi/records/{id}` | updateMedicoLegalRoiRecord |
 | GET | `/api/v1/medico-legal-roi/reports/counts` | getMedicoLegalRoiCounts |
+| GET | `/api/v1/occupational-health/catalogue-entries` | listOccupationalHealthCatalogueEntries |
+| POST | `/api/v1/occupational-health/catalogue-entries` | createOccupationalHealthCatalogueEntry |
+| GET | `/api/v1/occupational-health/records` | listOccupationalHealthRecords |
+| POST | `/api/v1/occupational-health/records` | createOccupationalHealthRecord |
+| GET | `/api/v1/occupational-health/records/{id}` | getOccupationalHealthRecord |
+| PATCH | `/api/v1/occupational-health/records/{id}` | updateOccupationalHealthRecord |
+| GET | `/api/v1/occupational-health/reports/counts` | getOccupationalHealthCounts |
 | POST | `/api/v1/outpatient-clinical/decision-support/alerts` | evaluateClinicalAlerts |
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
@@ -77,6 +126,20 @@ Product slug: `clinical-records`. 80 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
+| GET | `/api/v1/sports-pain-integrative/catalogue-entries` | listSportsPainIntegrativeCatalogueEntries |
+| POST | `/api/v1/sports-pain-integrative/catalogue-entries` | createSportsPainIntegrativeCatalogueEntry |
+| GET | `/api/v1/sports-pain-integrative/records` | listSportsPainIntegrativeRecords |
+| POST | `/api/v1/sports-pain-integrative/records` | createSportsPainIntegrativeRecord |
+| GET | `/api/v1/sports-pain-integrative/records/{id}` | getSportsPainIntegrativeRecord |
+| PATCH | `/api/v1/sports-pain-integrative/records/{id}` | updateSportsPainIntegrativeRecord |
+| GET | `/api/v1/sports-pain-integrative/reports/counts` | getSportsPainIntegrativeCounts |
+| GET | `/api/v1/transplant-management/catalogue-entries` | listTransplantManagementCatalogueEntries |
+| POST | `/api/v1/transplant-management/catalogue-entries` | createTransplantManagementCatalogueEntry |
+| GET | `/api/v1/transplant-management/records` | listTransplantManagementRecords |
+| POST | `/api/v1/transplant-management/records` | createTransplantManagementRecord |
+| GET | `/api/v1/transplant-management/records/{id}` | getTransplantManagementRecord |
+| PATCH | `/api/v1/transplant-management/records/{id}` | updateTransplantManagementRecord |
+| GET | `/api/v1/transplant-management/reports/counts` | getTransplantManagementCounts |
 | GET | `/api/v1/vigilance/catalogue-entries` | listVigilanceCatalogueEntries |
 | POST | `/api/v1/vigilance/catalogue-entries` | createVigilanceCatalogueEntry |
 | GET | `/api/v1/vigilance/records` | listVigilanceRecords |
@@ -237,6 +300,310 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | ClinicalMediaCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/clinical-nutrition/catalogue-entries`
+
+Operation: `listClinicalNutritionCatalogueEntries`  
+Tag: clinical_nutrition
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalNutritionCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-nutrition/catalogue-entries`
+
+Operation: `createClinicalNutritionCatalogueEntry`  
+Tag: clinical_nutrition
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalNutritionCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalNutritionCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-nutrition/records`
+
+Operation: `listClinicalNutritionRecords`  
+Tag: clinical_nutrition
+
+Blueprint module 34. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (must_nutritional_assessment, enteral_parenteral_order_sheet, diet_order_to_kitchen, dysphagia_bedside_evaluation) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalNutritionRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-nutrition/records`
+
+Operation: `createClinicalNutritionRecord`  
+Tag: clinical_nutrition
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalNutritionRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (must_nutritional_assessment, enteral_parenteral_order_sheet, diet_order_to_kitchen, dysphagia_bedside_evaluation) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalNutritionRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-nutrition/records/{id}`
+
+Operation: `getClinicalNutritionRecord`  
+Tag: clinical_nutrition
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalNutritionRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/clinical-nutrition/records/{id}`
+
+Operation: `updateClinicalNutritionRecord`  
+Tag: clinical_nutrition
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ClinicalNutritionRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalNutritionRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-nutrition/reports/counts`
+
+Operation: `getClinicalNutritionCounts`  
+Tag: clinical_nutrition
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ClinicalNutritionCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/catalogue-entries`
+
+Operation: `listContactCentreCatalogueEntries`  
+Tag: contact_centre
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ContactCentreCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/contact-centre/catalogue-entries`
+
+Operation: `createContactCentreCatalogueEntry`  
+Tag: contact_centre
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ContactCentreCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ContactCentreCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/records`
+
+Operation: `listContactCentreRecords`  
+Tag: contact_centre
+
+Blueprint module 49. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (generic) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ContactCentreRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/contact-centre/records`
+
+Operation: `createContactCentreRecord`  
+Tag: contact_centre
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ContactCentreRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (generic) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ContactCentreRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/records/{id}`
+
+Operation: `getContactCentreRecord`  
+Tag: contact_centre
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ContactCentreRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/contact-centre/records/{id}`
+
+Operation: `updateContactCentreRecord`  
+Tag: contact_centre
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ContactCentreRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ContactCentreRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/reports/counts`
+
+Operation: `getContactCentreCounts`  
+Tag: contact_centre
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ContactCentreCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/correctional-health/catalogue-entries`
 
 Operation: `listCorrectionalHealthCatalogueEntries`  
@@ -387,6 +754,614 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | CorrectionalHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dermatology-wound-care/catalogue-entries`
+
+Operation: `listDermatologyWoundCareCatalogueEntries`  
+Tag: dermatology_wound_care
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DermatologyWoundCareCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/dermatology-wound-care/catalogue-entries`
+
+Operation: `createDermatologyWoundCareCatalogueEntry`  
+Tag: dermatology_wound_care
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DermatologyWoundCareCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DermatologyWoundCareCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dermatology-wound-care/records`
+
+Operation: `listDermatologyWoundCareRecords`  
+Tag: dermatology_wound_care
+
+Blueprint module 35. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (body_map_lesion, burn_surface_area_chart, wound_dressing_chart, hbot_dive_pressure_log) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DermatologyWoundCareRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/dermatology-wound-care/records`
+
+Operation: `createDermatologyWoundCareRecord`  
+Tag: dermatology_wound_care
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DermatologyWoundCareRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (body_map_lesion, burn_surface_area_chart, wound_dressing_chart, hbot_dive_pressure_log) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DermatologyWoundCareRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dermatology-wound-care/records/{id}`
+
+Operation: `getDermatologyWoundCareRecord`  
+Tag: dermatology_wound_care
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DermatologyWoundCareRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/dermatology-wound-care/records/{id}`
+
+Operation: `updateDermatologyWoundCareRecord`  
+Tag: dermatology_wound_care
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `DermatologyWoundCareRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DermatologyWoundCareRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dermatology-wound-care/reports/counts`
+
+Operation: `getDermatologyWoundCareCounts`  
+Tag: dermatology_wound_care
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | DermatologyWoundCareCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/fertility-ivf/catalogue-entries`
+
+Operation: `listFertilityIvfCatalogueEntries`  
+Tag: fertility_ivf
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | FertilityIvfCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/fertility-ivf/catalogue-entries`
+
+Operation: `createFertilityIvfCatalogueEntry`  
+Tag: fertility_ivf
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FertilityIvfCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | FertilityIvfCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/fertility-ivf/records`
+
+Operation: `listFertilityIvfRecords`  
+Tag: fertility_ivf
+
+Blueprint module 36. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (stimulation_follicle_sheet, semen_analysis_report, embryo_grading_transfer, cryopreservation_consent, gamete_disposal_consent) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | FertilityIvfRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/fertility-ivf/records`
+
+Operation: `createFertilityIvfRecord`  
+Tag: fertility_ivf
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FertilityIvfRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (stimulation_follicle_sheet, semen_analysis_report, embryo_grading_transfer, cryopreservation_consent, gamete_disposal_consent) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | FertilityIvfRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/fertility-ivf/records/{id}`
+
+Operation: `getFertilityIvfRecord`  
+Tag: fertility_ivf
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | FertilityIvfRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/fertility-ivf/records/{id}`
+
+Operation: `updateFertilityIvfRecord`  
+Tag: fertility_ivf
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `FertilityIvfRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | FertilityIvfRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/fertility-ivf/reports/counts`
+
+Operation: `getFertilityIvfCounts`  
+Tag: fertility_ivf
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | FertilityIvfCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/forensic-medico-legal/catalogue-entries`
+
+Operation: `listForensicMedicoLegalCatalogueEntries`  
+Tag: forensic_medico_legal
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ForensicMedicoLegalCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/forensic-medico-legal/catalogue-entries`
+
+Operation: `createForensicMedicoLegalCatalogueEntry`  
+Tag: forensic_medico_legal
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ForensicMedicoLegalCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ForensicMedicoLegalCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/forensic-medico-legal/records`
+
+Operation: `listForensicMedicoLegalRecords`  
+Tag: forensic_medico_legal
+
+Blueprint module 41. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (medico_legal_injury_report, safe_kit_form, chain_of_custody_specimen) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ForensicMedicoLegalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/forensic-medico-legal/records`
+
+Operation: `createForensicMedicoLegalRecord`  
+Tag: forensic_medico_legal
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ForensicMedicoLegalRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (medico_legal_injury_report, safe_kit_form, chain_of_custody_specimen) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ForensicMedicoLegalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/forensic-medico-legal/records/{id}`
+
+Operation: `getForensicMedicoLegalRecord`  
+Tag: forensic_medico_legal
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ForensicMedicoLegalRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/forensic-medico-legal/records/{id}`
+
+Operation: `updateForensicMedicoLegalRecord`  
+Tag: forensic_medico_legal
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ForensicMedicoLegalRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ForensicMedicoLegalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/forensic-medico-legal/reports/counts`
+
+Operation: `getForensicMedicoLegalCounts`  
+Tag: forensic_medico_legal
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ForensicMedicoLegalCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/catalogue-entries`
+
+Operation: `listHomeHealthPalliativeCatalogueEntries`  
+Tag: home_health_palliative
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HomeHealthPalliativeCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/home-health-palliative/catalogue-entries`
+
+Operation: `createHomeHealthPalliativeCatalogueEntry`  
+Tag: home_health_palliative
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HomeHealthPalliativeCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HomeHealthPalliativeCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/records`
+
+Operation: `listHomeHealthPalliativeRecords`  
+Tag: home_health_palliative
+
+Blueprint module 39. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (caregiver_visit_gps_log, caregiver_task_checklist, hospice_care_plan, bereavement_followup) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HomeHealthPalliativeRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/home-health-palliative/records`
+
+Operation: `createHomeHealthPalliativeRecord`  
+Tag: home_health_palliative
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HomeHealthPalliativeRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (caregiver_visit_gps_log, caregiver_task_checklist, hospice_care_plan, bereavement_followup) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HomeHealthPalliativeRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/records/{id}`
+
+Operation: `getHomeHealthPalliativeRecord`  
+Tag: home_health_palliative
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HomeHealthPalliativeRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/home-health-palliative/records/{id}`
+
+Operation: `updateHomeHealthPalliativeRecord`  
+Tag: home_health_palliative
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `HomeHealthPalliativeRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | HomeHealthPalliativeRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/reports/counts`
+
+Operation: `getHomeHealthPalliativeCounts`  
+Tag: home_health_palliative
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | HomeHealthPalliativeCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/hospital-operations/administrations`
@@ -1007,6 +1982,158 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | MedicoLegalRoiCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/occupational-health/catalogue-entries`
+
+Operation: `listOccupationalHealthCatalogueEntries`  
+Tag: occupational_health
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OccupationalHealthCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/occupational-health/catalogue-entries`
+
+Operation: `createOccupationalHealthCatalogueEntry`  
+Tag: occupational_health
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OccupationalHealthCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OccupationalHealthCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/occupational-health/records`
+
+Operation: `listOccupationalHealthRecords`  
+Tag: occupational_health
+
+Blueprint module 40. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (pre_employment_exam, workers_comp_claim, periodic_workplace_screening) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OccupationalHealthRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/occupational-health/records`
+
+Operation: `createOccupationalHealthRecord`  
+Tag: occupational_health
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OccupationalHealthRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (pre_employment_exam, workers_comp_claim, periodic_workplace_screening) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OccupationalHealthRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/occupational-health/records/{id}`
+
+Operation: `getOccupationalHealthRecord`  
+Tag: occupational_health
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OccupationalHealthRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/occupational-health/records/{id}`
+
+Operation: `updateOccupationalHealthRecord`  
+Tag: occupational_health
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `OccupationalHealthRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | OccupationalHealthRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/occupational-health/reports/counts`
+
+Operation: `getOccupationalHealthCounts`  
+Tag: occupational_health
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | OccupationalHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/outpatient-clinical/decision-support/alerts`
@@ -1691,6 +2818,310 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SchoolHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sports-pain-integrative/catalogue-entries`
+
+Operation: `listSportsPainIntegrativeCatalogueEntries`  
+Tag: sports_pain_integrative
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SportsPainIntegrativeCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sports-pain-integrative/catalogue-entries`
+
+Operation: `createSportsPainIntegrativeCatalogueEntry`  
+Tag: sports_pain_integrative
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SportsPainIntegrativeCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SportsPainIntegrativeCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sports-pain-integrative/records`
+
+Operation: `listSportsPainIntegrativeRecords`  
+Tag: sports_pain_integrative
+
+Blueprint module 37. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (scat5_concussion, diabetic_foot_screening, spinal_manipulation_record, chronic_pain_body_diagram, opioid_risk_agreement, acupuncture_needle_chart, herbal_formulation_sheet) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SportsPainIntegrativeRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sports-pain-integrative/records`
+
+Operation: `createSportsPainIntegrativeRecord`  
+Tag: sports_pain_integrative
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SportsPainIntegrativeRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (scat5_concussion, diabetic_foot_screening, spinal_manipulation_record, chronic_pain_body_diagram, opioid_risk_agreement, acupuncture_needle_chart, herbal_formulation_sheet) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SportsPainIntegrativeRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sports-pain-integrative/records/{id}`
+
+Operation: `getSportsPainIntegrativeRecord`  
+Tag: sports_pain_integrative
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SportsPainIntegrativeRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/sports-pain-integrative/records/{id}`
+
+Operation: `updateSportsPainIntegrativeRecord`  
+Tag: sports_pain_integrative
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `SportsPainIntegrativeRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | SportsPainIntegrativeRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sports-pain-integrative/reports/counts`
+
+Operation: `getSportsPainIntegrativeCounts`  
+Tag: sports_pain_integrative
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | SportsPainIntegrativeCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/transplant-management/catalogue-entries`
+
+Operation: `listTransplantManagementCatalogueEntries`  
+Tag: transplant_management
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | TransplantManagementCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/transplant-management/catalogue-entries`
+
+Operation: `createTransplantManagementCatalogueEntry`  
+Tag: transplant_management
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TransplantManagementCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | TransplantManagementCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/transplant-management/records`
+
+Operation: `listTransplantManagementRecords`  
+Tag: transplant_management
+
+Blueprint module 38. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (transplant_compatibility_checklist, post_transplant_followup) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | TransplantManagementRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/transplant-management/records`
+
+Operation: `createTransplantManagementRecord`  
+Tag: transplant_management
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TransplantManagementRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (transplant_compatibility_checklist, post_transplant_followup) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | TransplantManagementRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/transplant-management/records/{id}`
+
+Operation: `getTransplantManagementRecord`  
+Tag: transplant_management
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | TransplantManagementRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/transplant-management/records/{id}`
+
+Operation: `updateTransplantManagementRecord`  
+Tag: transplant_management
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `TransplantManagementRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | TransplantManagementRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/transplant-management/reports/counts`
+
+Operation: `getTransplantManagementCounts`  
+Tag: transplant_management
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | TransplantManagementCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/vigilance/catalogue-entries`

@@ -72,6 +72,20 @@ public final class ApiProducts {
         PREFIXES.put(api + "housekeeping", "resource-scheduling");
         PREFIXES.put(api + "cssd", "resource-scheduling");
         PREFIXES.put(api + "budgeting-treasury-assets", "platform-governance");
+        PREFIXES.put(api + "charity-donor-grants", "platform-governance");
+        PREFIXES.put(api + "clinical-coding-cdi", "platform-governance");
+        PREFIXES.put(api + "contact-centre", "clinical-records");
+        PREFIXES.put(api + "chw-mobile", "public-health-surveillance");
+        PREFIXES.put(api + "immunisation-cold-chain", "public-health-surveillance");
+        PREFIXES.put(api + "dermatology-wound-care", "clinical-records");
+        PREFIXES.put(api + "sports-pain-integrative", "clinical-records");
+        PREFIXES.put(api + "occupational-health", "clinical-records");
+        PREFIXES.put(api + "fertility-ivf", "clinical-records");
+        PREFIXES.put(api + "forensic-medico-legal", "clinical-records");
+        PREFIXES.put(api + "transplant-management", "clinical-records");
+        PREFIXES.put(api + "clinical-nutrition", "clinical-records");
+        PREFIXES.put(api + "home-health-palliative", "clinical-records");
+        PREFIXES.put(api + "dietary-food-services", "resource-scheduling");
         /*MODC-END*/
     }
 
