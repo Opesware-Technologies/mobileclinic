@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (158)
+## Operations that require the header (163)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -100,8 +100,12 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/orders-medication/prescription-orders`
 - `POST /api/v1/orders-medication/prescription-orders/{id}/dispensings`
 - `POST /api/v1/orders-medication/prescription-orders/{id}/returns`
+- `POST /api/v1/orders-medication/stock-counts`
+- `POST /api/v1/orders-medication/stock-dispenses`
 - `POST /api/v1/orders-medication/stock-lots`
 - `POST /api/v1/orders-medication/stock-lots/{id}/decrements`
+- `POST /api/v1/orders-medication/stock-lots/{id}/status-transitions`
+- `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolutions`
 - `POST /api/v1/outpatient-clinical/clinician-inbox-tasks`
 - `POST /api/v1/outpatient-clinical/emergency/form-records`
 - `POST /api/v1/outpatient-clinical/emergency/visits`
@@ -119,6 +123,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-relations/records`
 - `POST /api/v1/patient-transport/catalogue`
 - `POST /api/v1/patient-transport/records`
+- `PUT /api/v1/platform/clinical-gates`
 - `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `POST /api/v1/platform/webhooks/subscriptions`

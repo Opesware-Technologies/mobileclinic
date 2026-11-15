@@ -3,14 +3,12 @@ package com.opeshealth.outpatient_clinical.domain;
 /**
  * Vital signs as captured at triage (TypeScript {@code VitalSigns}). A {@code null} value means "not recorded".
  *
- * <p>FAITHFUL-PORT NOTE: the TypeScript rules test values for JavaScript truthiness, so {@code 0} behaves like "not recorded"
- * ({@link #has(Double)}). That is reproduced exactly and listed for clinical review (a recorded 0 is physiologically implausible
- * for these measurements but is silently ignored).
+ * <p>W1 (D1006): zero and "not recorded" are different. The TypeScript truthiness behaviour (0 ignored) is deliberately NOT kept; the rule thresholds are applied to a recorded 0.
  */
 public record Vitals(Double systolicBp, Double heartRate, Double respiratoryRate, Double temperatureC, Double spO2Percent, Double bloodGlucoseMgDl) {
 
-    /** JavaScript truthiness for a number: not null, not 0, not NaN. */
+    /** A value is recorded when it is not null and not NaN. A recorded 0 IS recorded (W1, D1006); the TypeScript truthiness quirk that ignored it is not kept. */
     public static boolean has(Double v) {
-        return v != null && v != 0.0 && !v.isNaN();
+        return v != null && !v.isNaN();
     }
 }

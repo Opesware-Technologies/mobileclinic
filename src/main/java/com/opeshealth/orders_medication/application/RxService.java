@@ -335,14 +335,14 @@ public class RxService {
     private Order load(TenantContext ctx, String id, long ifMatch) {
         Order o = repo.find(ctx.tenantId(), id, true).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "prescription order not found"));
         requireFacility(ctx, o.facilityId());
-        if (o.version() != ifMatch) throw new StockException(Kind.VERSION_CONFLICT, "the prescription order was changed by someone else (version " + o.version() + ")");
+        if (o.version() != ifMatch) throw new StockException(Kind.PRECONDITION_FAILED, "the prescription order was changed by someone else (version " + o.version() + ")");
         return o;
     }
 
     private Order refresh(TenantContext ctx, String id) { return repo.find(ctx.tenantId(), id, true).orElseThrow(); }
 
     private void save(TenantContext ctx, Order next, long expectedVersion) {
-        if (!repo.update(ctx.tenantId(), next, expectedVersion)) throw new StockException(Kind.VERSION_CONFLICT, "the prescription order was changed by someone else");
+        if (!repo.update(ctx.tenantId(), next, expectedVersion)) throw new StockException(Kind.PRECONDITION_FAILED, "the prescription order was changed by someone else");
     }
 
     private static Line lineOf(Order o, int lineNo) {

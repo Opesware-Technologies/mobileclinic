@@ -68,7 +68,7 @@ class OutpatientSyncTest {
         var events = new OutboxOutpatientEvents(app);
         var idem = new JdbcIdempotencyKeys(app);
         var joined = new CallerTransaction();
-        var handlers = OutpatientSyncHandlers.of(new TriageService(joined, repo, dir, events, idem, CLOCK), new EncounterService(joined, repo, dir, events, idem, CLOCK), new FollowUpService(joined, repo, dir, events, CLOCK),
+        var handlers = OutpatientSyncHandlers.of(new TriageService(joined, repo, dir, events, idem, CLOCK).withGates(com.opeshealth.platform.TestGates.on(com.opeshealth.platform.domain.ClinicalGate.TRIAGE_SCORING, com.opeshealth.platform.domain.ClinicalGate.DECISION_SUPPORT_ALERTS)), new EncounterService(joined, repo, dir, events, idem, CLOCK), new FollowUpService(joined, repo, dir, events, CLOCK),
                 JsonMapper.builder().build(), new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, app));
         sync = new SyncService(tx, app, SyncService.DEFAULT_REVIEW_ENTITIES, 100, handlers);
     }

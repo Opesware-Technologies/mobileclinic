@@ -46,7 +46,7 @@ export const PlatformPricing: React.FC<{ role: AppRole; language?: string }> = (
       const p = await api.listPlans(); setPlans(p);
       setFees(Object.fromEntries(p.map((x) => [x.id, x.monthlyFeeXaf == null ? '' : String(x.monthlyFeeXaf)])));
       const v = await api.getPricingSettings(); const s = v.settings;
-      setSettings({ minMonthlyFeeXaf: String(s.minMonthlyFeeXaf), maxMonthlyFeeXaf: String(s.maxMonthlyFeeXaf), quarterlyDiscountPct: String(s.quarterlyDiscountPct), annualDiscountPct: String(s.annualDiscountPct), trialMonths: String(s.trialMonths) });
+      setSettings({ minMonthlyFeeXaf: s.minMonthlyFeeXaf == null ? '' : String(s.minMonthlyFeeXaf), maxMonthlyFeeXaf: s.maxMonthlyFeeXaf == null ? '' : String(s.maxMonthlyFeeXaf), quarterlyDiscountPct: s.quarterlyDiscountPct == null ? '' : String(s.quarterlyDiscountPct), annualDiscountPct: s.annualDiscountPct == null ? '' : String(s.annualDiscountPct), trialMonths: s.trialMonths == null ? '' : String(s.trialMonths) });
     } catch (e) { setError(toProblemInfo(e).message); }
   }, [api]);
   useEffect(() => { void load(); }, [load]);
@@ -58,10 +58,11 @@ export const PlatformPricing: React.FC<{ role: AppRole; language?: string }> = (
   };
   const saveSettings = async () => {
     if (!settings) return; setError(null); setNote(null);
-    if (Object.values(settings).some((v) => !/^\d+(\.\d+)?$/.test(v.trim()))) return setError('Numbers only.');
+    if (Object.values(settings).some((v) => v.trim() !== '' && !/^\d+(\.\d+)?$/.test(v.trim()))) return setError('Numbers only.');
+    const num = (v: string) => (v.trim() === '' ? undefined : Number(v));   // empty = stays UNCONFIGURED, never a guessed number
     try {
-      await api!.setPricingSettings({ minMonthlyFeeXaf: Number(settings.minMonthlyFeeXaf), maxMonthlyFeeXaf: Number(settings.maxMonthlyFeeXaf), quarterlyDiscountPct: Number(settings.quarterlyDiscountPct),
-        annualDiscountPct: Number(settings.annualDiscountPct), trialMonths: Number(settings.trialMonths) });
+      await api!.setPricingSettings({ minMonthlyFeeXaf: num(settings.minMonthlyFeeXaf), maxMonthlyFeeXaf: num(settings.maxMonthlyFeeXaf), quarterlyDiscountPct: num(settings.quarterlyDiscountPct),
+        annualDiscountPct: num(settings.annualDiscountPct), trialMonths: num(settings.trialMonths) });
       setNote(t('Saved.')); await load();
     } catch (e) { setError(toProblemInfo(e).message); }
   };
@@ -103,7 +104,7 @@ export const PlatformPricing: React.FC<{ role: AppRole; language?: string }> = (
           <h2 className="font-bold">{t('Price band, discounts and trial')}</h2>
           <div className="grid sm:grid-cols-2 gap-2">
             {([['minMonthlyFeeXaf', 'Minimum monthly fee'], ['maxMonthlyFeeXaf', 'Maximum monthly fee'], ['quarterlyDiscountPct', 'Quarterly discount %'], ['annualDiscountPct', 'Annual discount %'], ['trialMonths', 'Trial length (months)']] as const).map(([k, l]) => (
-              <label key={k} className="text-xs font-semibold">{t(l)}<input className={field} inputMode="decimal" disabled={!mayEdit} value={settings[k]} onChange={(e) => setSettings({ ...settings, [k]: e.target.value })} /></label>
+              <label key={k} className="text-xs font-semibold">{t(l)}<input className={field} inputMode="decimal" disabled={!mayEdit} placeholder={t('UNCONFIGURED')} value={settings[k]} onChange={(e) => setSettings({ ...settings, [k]: e.target.value })} /></label>
             ))}
           </div>
           {mayEdit && <button type="button" onClick={saveSettings} aria-label={`${t('Save')} ${t('Price band, discounts and trial')}`} className="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold cursor-pointer">{t('Save')}</button>}

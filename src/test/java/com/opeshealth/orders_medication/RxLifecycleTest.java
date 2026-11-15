@@ -186,7 +186,7 @@ class RxLifecycleTest {
         assertThat(BILLED.get(bill1)).containsExactly(10, 1);
         assertThatThrownBy(() -> rx.dispense(ph, o.id(), v.version(), List.of(new DispenseItem(0, 11)), "d-1")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT));
         // a stale If-Match is refused (optimistic concurrency)
-        assertThatThrownBy(() -> rx.dispense(ph, o.id(), v.version(), List.of(new DispenseItem(0, 5)), "d-stale")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.VERSION_CONFLICT));
+        assertThatThrownBy(() -> rx.dispense(ph, o.id(), v.version(), List.of(new DispenseItem(0, 5)), "d-stale")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.PRECONDITION_FAILED));
         // more than what is left is refused
         assertThatThrownBy(() -> rx.dispense(ph, o.id(), d1.order().version(), List.of(new DispenseItem(0, 21)), "d-over")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.getMessage()).contains("only 20 left"));
         // second dispensing: the remaining 20

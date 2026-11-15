@@ -74,12 +74,31 @@ class ImportParityE2eTest extends E2eBase {
             new Importer("/api/v1/governance/migrations/audit-entries", true, k("auditLogs", "auditLogs", "globalAuditLogs", "globalAuditLogs")),
             new Importer("/api/v1/research-ctms/migrations", true, k("licensingAgreements", "licensingAgreements", "scrubbingLogs", "scrubbingLogs", "deidentificationPipelines", "deidentificationPipelines")));
 
+    private String signedCount;
+
+    /** A pharmacist records the lot-level count of the seed inventory; the pharmacist and the clinic lead (two identities) sign it. */
+    private synchronized String stockCountId() {
+        try {
+            if (signedCount != null) return signedCount;
+            ObjectNode root = JSON.createObjectNode().put("facilityId", FAC).put("countedOn", java.time.LocalDate.now().toString());
+            var lines = root.putArray("lines");
+            for (JsonNode i : SEED.get("inventory")) lines.addObject().put("itemName", i.get("name").asString()).put("genericName", i.get("genericName").asString()).put("category", i.get("category").asString())
+                    .put("form", i.get("form").asString()).put("unit", i.get("unit").asString()).put("batchNumber", i.get("batchNumber").asString()).put("expiryDate", i.get("expiryDate").asString()).put("shelf", "S1").put("countedQuantity", i.get("stockQuantity").asInt());
+            RequestPostProcessor pharmacist = login(P, "pharmacist");
+            String id = json(post("/api/v1/orders-medication/stock-counts", pharmacist, root.toString(), "parity-count").andExpect(status().isCreated())).get("id").asString();
+            post("/api/v1/orders-medication/stock-counts/" + id + "/signatures", pharmacist, "{\"signerRole\":\"pharmacist\"}", null).andExpect(status().isOk());
+            post("/api/v1/orders-medication/stock-counts/" + id + "/signatures", admin, "{\"signerRole\":\"clinic_lead\"}", null).andExpect(status().isOk());
+            return signedCount = id;
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
     private String body(Importer imp, boolean dryRun) {
         ObjectNode data = JSON.createObjectNode();
         imp.keys().forEach((exportKey, tsKey) -> data.set(exportKey, SEED.get(tsKey)));
         ObjectNode root = JSON.createObjectNode();
         if (imp.facility()) root.put("facilityId", FAC);
         root.put("dryRun", dryRun);
+        if (!dryRun && imp.url().equals("/api/v1/orders-medication/migrations")) root.put("countId", stockCountId());   // W2 (Q-C10): opening stock needs a signed count
         root.set("data", data);
         return root.toString();
     }

@@ -10,6 +10,6 @@ final class LoggingNoGuard implements PrescribingGuard {
     @Override
     public Verdict check(String medicationId, Double weightKg, Double mg) {
         LOG.log(Level.WARNING, "PrescribingGuard: no guard configured; dose check skipped for medication {0} (fail-open placeholder, see CLINICAL_REVIEW_TODO)", medicationId);
-        return new Verdict(Outcome.NO_GUARD_CONFIGURED, NO_GUARD_REASON);
+        return new Verdict(Outcome.NOT_CONFIGURED, NO_GUARD_REASON);
     }
 }

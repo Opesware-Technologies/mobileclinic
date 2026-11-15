@@ -28,6 +28,7 @@ class DeskRolesE2eTest extends RxE2eBase {
 
     static {
         OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_desk', 'Tenant Desk') on conflict do nothing");
+        enableClinicalGates("ten_desk");
         for (String f : MODULE_FLAGS) OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values ('ten_desk', ?, true) on conflict (tenant_id, flag) do update set enabled = true", f);
     }
 

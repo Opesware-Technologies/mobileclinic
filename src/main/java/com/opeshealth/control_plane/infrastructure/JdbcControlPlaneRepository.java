@@ -142,12 +142,16 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
     @Override
     public PricingRow pricing() {
         return jdbc.queryForObject("select min_fee, max_fee, quarterly_pct, annual_pct, trial_months, updated_at, updated_by from platform.cp_get_pricing()",
-                (rs, i) -> new PricingRow(new Pricing.Settings(rs.getLong(1), rs.getLong(2), rs.getInt(3), rs.getInt(4), rs.getInt(5)), instant(rs, "updated_at"), rs.getString(7)));
+                (rs, i) -> new PricingRow(new Pricing.Settings(nl(rs, 1), nl(rs, 2), (Integer) intOrNull(rs, 3), intOrNull(rs, 4), intOrNull(rs, 5)), instant(rs, "updated_at"), rs.getString(7)));
     }
+
+    private static Long nl(java.sql.ResultSet rs, int i) throws java.sql.SQLException { long v = rs.getLong(i); return rs.wasNull() ? null : v; }
+
+    private static Integer intOrNull(java.sql.ResultSet rs, int i) throws java.sql.SQLException { int v = rs.getInt(i); return rs.wasNull() ? null : v; }
 
     @Override
     public void setPricing(Pricing.Settings s) {
-        jdbc.queryForObject("select platform.cp_set_pricing(?, ?, ?, ?, ?)", Integer.class, s.minMonthlyFeeXaf(), s.maxMonthlyFeeXaf(), s.quarterlyDiscountPct(), s.annualDiscountPct(), s.trialMonths());
+        jdbc.queryForObject("select platform.cp_set_pricing(?::bigint, ?::bigint, ?::int, ?::int, ?::int)", Integer.class, s.minMonthlyFeeXaf(), s.maxMonthlyFeeXaf(), s.quarterlyDiscountPct(), s.annualDiscountPct(), s.trialMonths());
     }
 
     // ---- statutory parameter sets (V34600) ----------------------------------------------------------------------------------------

@@ -22,7 +22,7 @@ public class RxPharmacyPort implements PharmacyPort {
                 case FORBIDDEN -> OperationsException.Kind.FORBIDDEN;
                 case FACILITY_FORBIDDEN -> OperationsException.Kind.FACILITY_FORBIDDEN;
                 case NOT_FOUND -> OperationsException.Kind.NOT_FOUND;
-                case VERSION_CONFLICT -> OperationsException.Kind.VERSION_CONFLICT;
+                case VERSION_CONFLICT, PRECONDITION_FAILED -> OperationsException.Kind.VERSION_CONFLICT;
                 default -> OperationsException.Kind.INVALID;
             }, e.getMessage());
         }
