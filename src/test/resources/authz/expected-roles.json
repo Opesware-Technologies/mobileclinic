@@ -3345,5 +3345,47 @@
  ],
  "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
+ ],
+ "GET /api/v1/inpatient-acute/nursing/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/nursing/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/nursing/form-records": [
+  "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/nursing/form-records/{id}": [
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/critical-care/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/critical-care/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/critical-care/form-records": [
+  "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/critical-care/form-records/{id}": [
+  "clinician"
+ ],
+ "GET /api/v1/specialties/maternity/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/maternity/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/maternity/form-records": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/maternity/form-records/{id}": [
+  "clinician"
  ]
 }

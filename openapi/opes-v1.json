@@ -40258,6 +40258,702 @@
         "summary": "transitionEmergencyVisit"
       }
     },
+    "/api/v1/inpatient-acute/nursing/form-records": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "listNursingFormRecords",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 19 (blueprint 2.5). Answers stored as entered: no Braden, Morse, GCS, pain, VTE or high-alert rule is computed or enforced. Newest first.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "inpatient_admission_assessment",
+                "nursing_care_plan",
+                "sbar_handover",
+                "intake_output_chart",
+                "blood_glucose_insulin_chart",
+                "iv_infusion_cannula_chart",
+                "patient_education_record",
+                "discharge_planning_checklist",
+                "inpatient_discharge_summary",
+                "braden_scale",
+                "morse_fall_risk",
+                "neuro_observation_gcs",
+                "pain_assessment",
+                "vte_risk_assessment",
+                "pressure_injury_wound",
+                "medication_administration_record",
+                "controlled_substance_count_log",
+                "high_alert_double_check",
+                "blood_transfusion_monitoring"
+              ]
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNursingFormRecords"
+      },
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "createNursingFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 19 (blueprint 2.5). Answers stored as entered: no Braden, Morse, GCS, pain, VTE or high-alert rule is computed or enforced.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NursingFormRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createNursingFormRecord"
+      }
+    },
+    "/api/v1/inpatient-acute/nursing/form-records/{id}": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "getNursingFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNursingFormRecord"
+      },
+      "put": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "updateNursingFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateNursingFormRecord"
+      }
+    },
+    "/api/v1/inpatient-acute/critical-care/form-records": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "listCriticalCareFormRecords",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 21 (blueprint 2.6). SOFA, APACHE II, RASS and CAM-ICU are stored as entered: nothing is scored and no escalation is triggered. Newest first.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sofa_apache_score_sheet",
+                "sedation_delirium_chart",
+                "ventilator_weaning_flow_sheet",
+                "abg_log",
+                "central_arterial_line_record",
+                "tele_icu_escalation_log",
+                "icu_admission_discharge_criteria"
+              ]
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCriticalCareFormRecords"
+      },
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "createCriticalCareFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 21 (blueprint 2.6). SOFA, APACHE II, RASS and CAM-ICU are stored as entered: nothing is scored and no escalation is triggered.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriticalCareFormRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCriticalCareFormRecord"
+      }
+    },
+    "/api/v1/inpatient-acute/critical-care/form-records/{id}": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "getCriticalCareFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCriticalCareFormRecord"
+      },
+      "put": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "updateCriticalCareFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateCriticalCareFormRecord"
+      }
+    },
+    "/api/v1/specialties/maternity/form-records": {
+      "get": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "listMaternityFormRecords",
+        "x-opes-product": "specialty-programs",
+        "description": "Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair. Newest first.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "anc_card",
+                "birth_preparedness_plan",
+                "partograph",
+                "labour_delivery_record",
+                "caesarean_checklist",
+                "postnatal_care_mother",
+                "pmtct_pair_register",
+                "family_planning_log",
+                "cervical_screening",
+                "maternal_death_notification"
+              ]
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMaternityFormRecords"
+      },
+      "post": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "createMaternityFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaternityFormRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMaternityFormRecord"
+      }
+    },
+    "/api/v1/specialties/maternity/form-records/{id}": {
+      "get": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "getMaternityFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMaternityFormRecord"
+      },
+      "put": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "updateMaternityFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMaternityFormRecord"
+      }
+    },
     "/api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": {
       "get": {
         "tags": [
@@ -73323,6 +74019,183 @@
               "null"
             ],
             "maxLength": 4000
+          }
+        }
+      },
+      "NursingFormRecordRequest": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "inpatient_admission_assessment",
+              "nursing_care_plan",
+              "sbar_handover",
+              "intake_output_chart",
+              "blood_glucose_insulin_chart",
+              "iv_infusion_cannula_chart",
+              "patient_education_record",
+              "discharge_planning_checklist",
+              "inpatient_discharge_summary",
+              "braden_scale",
+              "morse_fall_risk",
+              "neuro_observation_gcs",
+              "pain_assessment",
+              "vte_risk_assessment",
+              "pressure_injury_wound",
+              "medication_administration_record",
+              "controlled_substance_count_log",
+              "high_alert_double_check",
+              "blood_transfusion_monitoring"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Used only when no patient is named"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered (JSON object; shape-checked only, no field list is defined yet)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "CriticalCareFormRecordRequest": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sofa_apache_score_sheet",
+              "sedation_delirium_chart",
+              "ventilator_weaning_flow_sheet",
+              "abg_log",
+              "central_arterial_line_record",
+              "tele_icu_escalation_log",
+              "icu_admission_discharge_criteria"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Used only when no patient is named"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered (JSON object; shape-checked only, no field list is defined yet)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "MaternityFormRecordRequest": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "anc_card",
+              "birth_preparedness_plan",
+              "partograph",
+              "labour_delivery_record",
+              "caesarean_checklist",
+              "postnatal_care_mother",
+              "pmtct_pair_register",
+              "family_planning_log",
+              "cervical_screening",
+              "maternal_death_notification"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Used only when no patient is named"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered (JSON object; shape-checked only, no field list is defined yet)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "linkedPatientId": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

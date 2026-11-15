@@ -361,3 +361,4 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
 - The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
 
+- **D1362 modules 19/21/23**: roles (read admin|clinician, write clinician) are placeholders. Clinical lead must define the fields of each form and any scoring (Braden, Morse, GCS, pain, VTE, SOFA, APACHE II, RASS, CAM-ICU, partograph alert lines, ANC schedule, PMTCT rules) as versioned configuration before any is computed. A typed eMAR administration record (given/held/refused) is not built yet.

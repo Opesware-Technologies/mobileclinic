@@ -2164,6 +2164,19 @@ CLINICAL_RECORDS_11A_B = [
     ("/api/v1/outpatient-clinical/emergency/visits", "outpatient_clinical", "clinical-records", "api.emergency", "EmergencyVisit", ["emergency_visit"],
      ["arrival", "triage", "bay", "treatment", "disposition"], ["discharge", "admit", "theatre", "transfer", "death"],
      "admin|clinician", "clinician", "Module 20 ED visit (13.2): created in state arrival; audited CREATE_ENCOUNTER. Disposition records its time (outcomeAt, default now)."),
+    # G1 (D1360-D1362): modules 19, 21, 23 as generic records, on the existing module flags (no new flag)
+    ("/api/v1/inpatient-acute/nursing/form-records", "inpatient_acute", "inpatient-ward-management", "api.inpatient_acute", "NursingFormRecord",
+     ["inpatient_admission_assessment", "nursing_care_plan", "sbar_handover", "intake_output_chart", "blood_glucose_insulin_chart", "iv_infusion_cannula_chart", "patient_education_record",
+      "discharge_planning_checklist", "inpatient_discharge_summary", "braden_scale", "morse_fall_risk", "neuro_observation_gcs", "pain_assessment", "vte_risk_assessment",
+      "pressure_injury_wound", "medication_administration_record", "controlled_substance_count_log", "high_alert_double_check", "blood_transfusion_monitoring"], [], [],
+     "admin|clinician", "clinician", "Module 19 (blueprint 2.5). Answers stored as entered: no Braden, Morse, GCS, pain, VTE or high-alert rule is computed or enforced."),
+    ("/api/v1/inpatient-acute/critical-care/form-records", "inpatient_acute", "inpatient-ward-management", "api.inpatient_acute", "CriticalCareFormRecord",
+     ["sofa_apache_score_sheet", "sedation_delirium_chart", "ventilator_weaning_flow_sheet", "abg_log", "central_arterial_line_record", "tele_icu_escalation_log", "icu_admission_discharge_criteria"], [], [],
+     "admin|clinician", "clinician", "Module 21 (blueprint 2.6). SOFA, APACHE II, RASS and CAM-ICU are stored as entered: nothing is scored and no escalation is triggered."),
+    ("/api/v1/specialties/maternity/form-records", "specialties", "specialty-programs", "api.specialties", "MaternityFormRecord",
+     ["anc_card", "birth_preparedness_plan", "partograph", "labour_delivery_record", "caesarean_checklist", "postnatal_care_mother", "pmtct_pair_register", "family_planning_log",
+      "cervical_screening", "maternal_death_notification"], [], [],
+     "admin|clinician", "clinician", "Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair."),
 ]
 
 
