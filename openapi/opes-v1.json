@@ -25031,6 +25031,144 @@
         "summary": "setNews2EscalationLevel"
       }
     },
+    "/api/v1/platform/sensitive-reads": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listSensitiveReads",
+        "x-opes-product": "platform",
+        "description": "Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveReadPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSensitiveReads"
+      }
+    },
+    "/api/v1/platform/sensitive-categories": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listSensitiveCategories",
+        "x-opes-product": "platform",
+        "description": "Roles: admin, platform_admin. Record kinds this tenant marks sensitive, beyond the built-in HIV and pregnancy kinds (data; none seeded).",
+        "responses": {
+          "200": {
+            "description": "Categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveCategoryList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSensitiveCategories"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setSensitiveCategory",
+        "x-opes-product": "platform",
+        "description": "Roles: admin, platform_admin. Adds, changes or switches off one record kind. Audited. Idempotent on the key.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensitiveCategoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveCategory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setSensitiveCategory"
+      }
+    },
     "/api/v1/medical-waste/catalogue": {
       "get": {
         "tags": [
@@ -65148,6 +65286,146 @@
           "signoffReference": {
             "type": "string",
             "maxLength": 300
+          }
+        }
+      },
+      "SensitiveReadEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "recordKind",
+          "recordId",
+          "actorId",
+          "actorRoles",
+          "access",
+          "viewedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "recordKind": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorRoles": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "view",
+              "list"
+            ]
+          },
+          "viewedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SensitiveReadPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensitiveReadEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SensitiveCategory": {
+        "type": "object",
+        "required": [
+          "recordKind",
+          "category",
+          "enabled",
+          "changedBy",
+          "changedAt"
+        ],
+        "properties": {
+          "recordKind": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SensitiveCategoryList": {
+        "type": "object",
+        "required": [
+          "categories"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensitiveCategory"
+            }
+          }
+        }
+      },
+      "SensitiveCategoryRequest": {
+        "type": "object",
+        "required": [
+          "recordKind",
+          "category",
+          "enabled"
+        ],
+        "properties": {
+          "recordKind": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{2,60}$"
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{2,40}$"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "HIV and pregnancy record kinds are always audited and cannot be switched off"
           }
         }
       },

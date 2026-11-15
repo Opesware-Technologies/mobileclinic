@@ -15,6 +15,7 @@ class SensitiveReadAuditE2eTest extends E2eBase {
         for (String t : List.of(T1, T2)) {
             OWNER.update("insert into platform.tenants (tenant_id, display_name) values (?, ?) on conflict do nothing", t, "Tenant " + t);
             for (String f : MODULE_FLAGS) OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values (?, ?, true) on conflict (tenant_id, flag) do update set enabled = true", t, f);
+            enableClinicalGates(t);   // W4: hiv_programme and pregnancy_programme trial gates are default OFF; this test exercises the read audit, not the gates
         }
     }
 
