@@ -1056,3 +1056,6 @@ Table `outpatient_clinical.clinician_inbox_task` (V20021), flag `api.clinician_i
 
 ## D506 Pass 11a group A: flag list growth and test hygiene
 The four flags are appended to `ApiModules.ALL` and redefined in `platform.cp_flag_modules()` (V20000, V20010, V20020; CREATE OR REPLACE keeps owner and grants); the OpenAPI generator appends them to every copy of the module enum (`typed_11a_a.extend`). MERGE HOTSPOT: other 11a groups doing the same must merge the arrays (the highest-version CREATE OR REPLACE wins, so its list must contain every module). `openapiContract.test.ts` exempts the register `/summary` count endpoints from the cursor rule (single objects). The new test classes use their own tenants and assert only on their own rows.
+
+## D700: the Cloud Run deployment workflow is manual only
+`.github/workflows/cd-cloud-run.yml` previously ran on every push to main, so merging a PR could deploy to Cloud Run (staging then production) as soon as the GCP repository variables were set. It now runs only from the Actions tab (workflow_dispatch) and only when the operator types DEPLOY. Merging stays routine and never deploys. Rollback: restore the `on: push` trigger. Hard limit 2 (never deploy) is the reason; nothing else about the pipeline changed.
