@@ -47,7 +47,7 @@ abstract class E2eBase {
     static final String B = "ten_b";
     static final List<String> MODULE_FLAGS = List.of("api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle", "api.orders_medication",
             "api.inpatient_acute", "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
-            "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks");
+            "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks", "api.data_master", "api.clinical_media", "api.health_information_mgmt", "api.long_term_care");
 
     static {
         try {
