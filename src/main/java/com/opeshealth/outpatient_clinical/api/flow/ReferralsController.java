@@ -30,53 +30,54 @@ public class ReferralsController {
 
     public ReferralsController(ReferralService service, FlowSettingsService settings, TenantFeatureFlags flags) { this.service = service; this.settings = settings; this.flags = flags; }
 
-    @GetMapping("/settings") public List<FlowSettingsService.Item> settings() { return settings.list(gate(flags), Scope.REFERRAL, java.util.Set.of("admin", "clinician")); }
+    @GetMapping("/settings") public Object settings() { return settings.list(gate(flags), Scope.REFERRAL, java.util.Set.of("admin", "clinician")); }
 
     @PutMapping("/settings/{key}")
-    public FlowSettingsService.Item putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
+        settings.authorizeWrite(gate(flags));
         return settings.put(gate(flags), Scope.REFERRAL, parse(key, Key::fromDb, "setting key"), b == null ? null : b.value(), b == null ? null : b.decisionReference(), ifMatch);
     }
 
     @GetMapping("/physicians")
-    public ReferralRepository.Page<ExternalPhysician> physicians(@RequestParam(required = false) String q, @RequestParam(defaultValue = "false") boolean activeOnly, @RequestParam(required = false) String cursor,
+    public Object physicians(@RequestParam(required = false) String q, @RequestParam(defaultValue = "false") boolean activeOnly, @RequestParam(required = false) String cursor,
                                                                  @RequestParam(defaultValue = "50") int limit) { return service.physicians(gate(flags), q, activeOnly, cursor, limit); }
 
-    @GetMapping("/physicians/{id}") public ExternalPhysician physician(@PathVariable String id) { return service.getPhysician(gate(flags), id); }
+    @GetMapping("/physicians/{id}") public Object physician(@PathVariable String id) { return service.getPhysician(gate(flags), id); }
 
     @PostMapping("/physicians") @ResponseStatus(HttpStatus.CREATED)
-    public ExternalPhysician createPhysician(@RequestBody(required = false) ReferralService.PhysicianInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    public Object createPhysician(@RequestBody(required = false) ReferralService.PhysicianInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return service.createPhysician(gate(flags), b, key);
     }
 
     @PutMapping("/physicians/{id}")
-    public ExternalPhysician updatePhysician(@PathVariable String id, @RequestBody(required = false) ReferralService.PhysicianInput b, @RequestHeader("If-Match") long ifMatch) {
+    public Object updatePhysician(@PathVariable String id, @RequestBody(required = false) ReferralService.PhysicianInput b, @RequestHeader("If-Match") long ifMatch) {
         return service.updatePhysician(gate(flags), id, b, ifMatch);
     }
 
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    public Referral create(@RequestBody(required = false) CreateBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    public Object create(@RequestBody(required = false) CreateBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = gate(flags); service.authorizeClinical(ctx);
         return service.create(ctx, b == null ? null : new ReferralService.CreateInput(b.patientId(), b.externalPhysicianId(), b.destinationFacilityName(), parse(b.careLevel(), Referral.CareLevel::fromDb, "careLevel"),
                 b.reasonText(), b.transportRequired(), b.transportDetails()), key);
     }
 
     @GetMapping
-    public ReferralRepository.Page<Referral> list(@RequestParam(required = false) String patientId, @RequestParam(required = false) String status, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+    public Object list(@RequestParam(required = false) String patientId, @RequestParam(required = false) String status, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         return service.list(gate(flags), new ReferralRepository.Filter(patientId, parse(status, Referral.Status::fromDb, "status")), cursor, limit);
     }
 
-    @GetMapping("/worklist") public List<ReferralService.OpenRow> worklist(@RequestParam(defaultValue = "100") int limit) { return service.worklist(gate(flags), limit); }
+    @GetMapping("/worklist") public Object worklist(@RequestParam(defaultValue = "100") int limit) { return service.worklist(gate(flags), limit); }
 
-    @GetMapping("/{id}") public Referral get(@PathVariable String id) { return service.get(gate(flags), id); }
+    @GetMapping("/{id}") public Object get(@PathVariable String id) { return service.get(gate(flags), id); }
 
     @PostMapping("/{id}/transitions")
-    public Referral transition(@PathVariable String id, @RequestBody(required = false) TransitionBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object transition(@PathVariable String id, @RequestBody(required = false) TransitionBody b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags); service.authorizeClinical(ctx);
         return service.transition(ctx, id, b == null ? null : parse(b.action(), Referral.Action::fromDb, "action"), b == null ? null : b.note(), ifMatch);
     }
 
     @PostMapping("/{id}/counter-referral")
-    public Referral counter(@PathVariable String id, @RequestBody(required = false) CounterBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object counter(@PathVariable String id, @RequestBody(required = false) CounterBody b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags); service.authorizeClinical(ctx);
         return service.counterReferral(ctx, id, b == null ? null : b.summary(), ifMatch);
     }

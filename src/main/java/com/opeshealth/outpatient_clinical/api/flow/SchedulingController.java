@@ -39,74 +39,75 @@ public class SchedulingController {
                 parse(b.channel(), Appointment.Channel::fromDb, "channel"));
     }
 
-    @GetMapping("/settings") public List<FlowSettingsService.Item> settings() { return settings.list(gate(flags), Scope.SCHEDULING, java.util.Set.of("admin", "clinician", "triage_nurse")); }
+    @GetMapping("/settings") public Object settings() { return settings.list(gate(flags), Scope.SCHEDULING, java.util.Set.of("admin", "clinician", "triage_nurse")); }
 
     @PutMapping("/settings/{key}")
-    public FlowSettingsService.Item putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
+        settings.authorizeWrite(gate(flags));
         TenantContext ctx = gate(flags);
         Key k = parse(key, Key::fromDb, "setting key");
         return settings.put(ctx, Scope.SCHEDULING, k, b == null ? null : b.value(), b == null ? null : b.decisionReference(), ifMatch);
     }
 
-    @GetMapping("/visit-types") public List<VisitType> visitTypes() { return service.visitTypes(gate(flags)); }
+    @GetMapping("/visit-types") public Object visitTypes() { return service.visitTypes(gate(flags)); }
 
     @PostMapping("/visit-types") @ResponseStatus(HttpStatus.CREATED)
-    public VisitType createVisitType(@RequestBody(required = false) SchedulingService.VisitTypeInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    public Object createVisitType(@RequestBody(required = false) SchedulingService.VisitTypeInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = gate(flags); service.authorizeConfig(ctx); return service.createVisitType(ctx, b, key);
     }
 
     @PutMapping("/visit-types/{code}")
-    public VisitType updateVisitType(@PathVariable String code, @RequestBody(required = false) SchedulingService.VisitTypeInput b, @RequestHeader("If-Match") long ifMatch) {
+    public Object updateVisitType(@PathVariable String code, @RequestBody(required = false) SchedulingService.VisitTypeInput b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags); service.authorizeConfig(ctx); return service.updateVisitType(ctx, code, b, ifMatch);
     }
 
     @GetMapping("/appointments")
-    public SchedulingRepository.Page<Appointment> list(@RequestParam(required = false) String patientId, @RequestParam(required = false) String providerId, @RequestParam(required = false) String roomId,
+    public Object list(@RequestParam(required = false) String patientId, @RequestParam(required = false) String providerId, @RequestParam(required = false) String roomId,
                                                        @RequestParam(required = false) String facilityId, @RequestParam(required = false) String status, @RequestParam(required = false) String from,
                                                        @RequestParam(required = false) String to, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         TenantContext ctx = gate(flags);
         return service.list(ctx, new SchedulingRepository.Filter(patientId, providerId, roomId, parse(status, Appointment.Status::fromDb, "status"), instant(from, "from"), instant(to, "to"), facilityId), cursor, limit);
     }
 
-    @GetMapping("/appointments/{id}") public Appointment get(@PathVariable String id) { return service.get(gate(flags), id); }
+    @GetMapping("/appointments/{id}") public Object get(@PathVariable String id) { return service.get(gate(flags), id); }
 
     @PostMapping("/appointments") @ResponseStatus(HttpStatus.CREATED)
-    public Appointment create(@RequestBody(required = false) AppointmentBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    public Object create(@RequestBody(required = false) AppointmentBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx); return service.create(ctx, in(b), key);
     }
 
     @PostMapping("/appointments/series") @ResponseStatus(HttpStatus.CREATED)
-    public List<Appointment> series(@RequestBody(required = false) SeriesBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    public Object series(@RequestBody(required = false) SeriesBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx);
         return service.createSeries(ctx, b == null ? null : new SchedulingService.SeriesInput(in(b.first()), b.intervalDays(), b.occurrences()), key);
     }
 
     @PostMapping("/appointments/{id}/transitions")
-    public Appointment transition(@PathVariable String id, @RequestBody(required = false) TransitionBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object transition(@PathVariable String id, @RequestBody(required = false) TransitionBody b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx);
         return service.transition(ctx, id, b == null ? null : parse(b.action(), Appointment.Action::fromDb, "action"), b == null ? null : b.reason(), ifMatch);
     }
 
     @PostMapping("/appointments/{id}/reschedule")
-    public Appointment reschedule(@PathVariable String id, @RequestBody(required = false) RescheduleBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object reschedule(@PathVariable String id, @RequestBody(required = false) RescheduleBody b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx);
         if (b == null) throw new com.opeshealth.platform.application.forms.FormRegister.Failure(com.opeshealth.platform.application.forms.FormRegister.Failure.Kind.INVALID, "body is required");
         return service.reschedule(ctx, id, instant(b.startsAt(), "startsAt"), instant(b.endsAt(), "endsAt"), b.providerId(), b.roomId(), ifMatch);
     }
 
     @GetMapping("/waitlist")
-    public SchedulingRepository.Page<WaitlistEntry> waitlist(@RequestParam(required = false) String status, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+    public Object waitlist(@RequestParam(required = false) String status, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         return service.waitlist(gate(flags), parse(status, WaitlistEntry.Status::fromDb, "status"), cursor, limit);
     }
 
     @PostMapping("/waitlist") @ResponseStatus(HttpStatus.CREATED)
-    public WaitlistEntry addWait(@RequestBody(required = false) WaitBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    public Object addWait(@RequestBody(required = false) WaitBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx);
         return service.addWait(ctx, b == null ? null : new SchedulingService.WaitInput(b.facilityId(), b.patientId(), b.visitTypeCode(), b.providerId(), instant(b.earliestAt(), "earliestAt"), instant(b.latestAt(), "latestAt")), key);
     }
 
     @PostMapping("/waitlist/{id}/resolutions")
-    public WaitlistEntry resolve(@PathVariable String id, @RequestBody(required = false) WaitResolveBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object resolve(@PathVariable String id, @RequestBody(required = false) WaitResolveBody b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx);
         return service.resolveWait(ctx, id, b == null ? null : b.action(), b == null ? null : b.appointmentId(), ifMatch);
     }

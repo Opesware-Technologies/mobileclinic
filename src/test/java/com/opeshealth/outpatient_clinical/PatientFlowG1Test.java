@@ -21,6 +21,10 @@ import com.opeshealth.platform.domain.TenantContext;
 import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
 import com.opeshealth.platform.infrastructure.persistence.RlsTenantScopedTransactions;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.time.Clock;
@@ -46,6 +50,7 @@ class PatientFlowG1Test {
     private static SchedulingService sched;
     private static QueueService queue;
     private static ReferralService referrals;
+    private static org.springframework.test.web.servlet.MockMvc mvc;
     private static final Clock CLOCK = Clock.systemUTC();
 
     @BeforeAll
@@ -57,7 +62,8 @@ class PatientFlowG1Test {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE fl_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_fl1','F1'),('ten_fl2','F2')");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_fl1','F1'),('ten_fl2','F2'),('ten_fl3','F3')");
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_fl1','api.outpatient_clinical',true)");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("fl_login", "postgres"), "fl_login", "x");
         JdbcTemplate app = new JdbcTemplate(ds);
@@ -70,6 +76,10 @@ class PatientFlowG1Test {
         sched = new SchedulingService(tx, new JdbcSchedulingRepository(app), settings, dir, ev, idem, CLOCK);
         queue = new QueueService(tx, new JdbcQueueRepository(app), settings, dir, ev, idem, CLOCK);
         referrals = new ReferralService(tx, new JdbcReferralRepository(app), settings, dir, ev, idem, CLOCK);
+        var flags = new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(tx, app);
+        mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(new com.opeshealth.outpatient_clinical.api.flow.SchedulingController(sched, settings, flags),
+                new com.opeshealth.outpatient_clinical.api.flow.PatientQueueController(queue, settings, flags), new com.opeshealth.outpatient_clinical.api.flow.ReferralsController(referrals, settings, flags))
+                .setControllerAdvice(new com.opeshealth.platform.api.FormRegisterProblemAdvice(), new com.opeshealth.outpatient_clinical.api.flow.FlowResponseAdvice()).build();
     }
 
     @AfterAll static void stop() throws Exception { pg.close(); }
@@ -183,5 +193,23 @@ class PatientFlowG1Test {
         assertThat(closed.status()).isEqualTo(Referral.Status.CLOSED);
         assertThat(closed.history()).extracting(Referral.Event::toStatus).containsExactly("created", "sent", "accepted", "seen", "counter_referred", "closed");
         assertThat(fail(() -> referrals.get(ctx("ten_fl2", "admin", "*"), r.id()))).isEqualTo(Kind.NOT_FOUND);
+    }
+
+    @Test
+    void httpRoleBeforeBodyFlagGateAndLowercaseResponses() throws Exception {
+        var json = org.springframework.http.MediaType.APPLICATION_JSON;
+        TenantContextHolder.set(ctx("ten_fl1", "cashier", "*"));
+        mvc.perform(post("/api/v1/outpatient-clinical/scheduling/appointments").header("Idempotency-Key", "h1").contentType(json).content("{}")).andExpect(status().isForbidden());   // role before body validation
+        mvc.perform(post("/api/v1/outpatient-clinical/patient-queue/service-points").header("Idempotency-Key", "h2").contentType(json).content("{}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/outpatient-clinical/referrals").header("Idempotency-Key", "h3").contentType(json).content("{}")).andExpect(status().isForbidden());
+        TenantContextHolder.set(ctx("ten_fl1", "clinician", "*"));
+        mvc.perform(post("/api/v1/outpatient-clinical/scheduling/visit-types").header("Idempotency-Key", "h4").contentType(json).content("{}")).andExpect(status().isForbidden());   // clinician is not admin
+        TenantContextHolder.set(ctx("ten_fl1", "admin", "*"));
+        mvc.perform(post("/api/v1/outpatient-clinical/scheduling/appointments").header("Idempotency-Key", "h5").contentType(json).content("{}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/outpatient-clinical/scheduling/visit-types").header("Idempotency-Key", "h6").contentType(json)
+                .content("{\"code\":\"HTTP\",\"nameEn\":\"Http\",\"nameFr\":\"Http\"}")).andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("HTTP"));
+        mvc.perform(get("/api/v1/outpatient-clinical/scheduling/settings")).andExpect(status().isOk()).andExpect(jsonPath("$[0].key").value("overbooking_limit"));
+        TenantContextHolder.set(ctx("ten_fl3", "admin", "*"));   // flag OFF (no row) => 404
+        mvc.perform(get("/api/v1/outpatient-clinical/referrals/worklist")).andExpect(status().isNotFound());
     }
 }

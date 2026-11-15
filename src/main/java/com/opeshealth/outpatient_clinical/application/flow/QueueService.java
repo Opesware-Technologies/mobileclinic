@@ -49,6 +49,7 @@ public class QueueService {
     public QueueService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
 
     public void authorizeOperate(TenantContext ctx) { requireRole(ctx, OPERATE_ROLES); }
+    public void authorizeConfig(TenantContext ctx) { requireRole(ctx, CONFIG_ROLES); }
 
     // ---- service points (admin) ----
     public List<ServicePoint> servicePoints(TenantContext ctx) { requireRole(ctx, READ_ROLES); return tx.execute(ctx, () -> repo.servicePoints(ctx.tenantId())); }

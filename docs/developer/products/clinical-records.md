@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 170 operations.
+Product slug: `clinical-records`. 207 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -133,12 +133,49 @@ Product slug: `clinical-records`. 170 operations.
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
+| GET | `/api/v1/outpatient-clinical/patient-queue/board` | getQueueBoard |
+| GET | `/api/v1/outpatient-clinical/patient-queue/service-points` | listServicePoints |
+| POST | `/api/v1/outpatient-clinical/patient-queue/service-points` | createServicePoint |
+| PUT | `/api/v1/outpatient-clinical/patient-queue/service-points/{code}` | updateServicePoint |
+| GET | `/api/v1/outpatient-clinical/patient-queue/settings` | listPatientQueueSettings |
+| PUT | `/api/v1/outpatient-clinical/patient-queue/settings/{key}` | putPatientQueueSetting |
+| GET | `/api/v1/outpatient-clinical/patient-queue/tickets` | listQueueTickets |
+| POST | `/api/v1/outpatient-clinical/patient-queue/tickets` | checkInQueueTicket |
+| GET | `/api/v1/outpatient-clinical/patient-queue/tickets/summary` | summarizeQueueTickets |
+| GET | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}` | getQueueTicket |
+| POST | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions` | transitionQueueTicket |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
+| GET | `/api/v1/outpatient-clinical/referrals` | listReferrals |
+| POST | `/api/v1/outpatient-clinical/referrals` | createReferral |
+| GET | `/api/v1/outpatient-clinical/referrals/physicians` | listExternalPhysicians |
+| POST | `/api/v1/outpatient-clinical/referrals/physicians` | createExternalPhysician |
+| GET | `/api/v1/outpatient-clinical/referrals/physicians/{id}` | getExternalPhysician |
+| PUT | `/api/v1/outpatient-clinical/referrals/physicians/{id}` | updateExternalPhysician |
+| GET | `/api/v1/outpatient-clinical/referrals/settings` | listReferralSettings |
+| PUT | `/api/v1/outpatient-clinical/referrals/settings/{key}` | putReferralSetting |
+| GET | `/api/v1/outpatient-clinical/referrals/worklist` | listOpenReferrals |
+| GET | `/api/v1/outpatient-clinical/referrals/{id}` | getReferral |
+| POST | `/api/v1/outpatient-clinical/referrals/{id}/counter-referral` | counterReferReferral |
+| POST | `/api/v1/outpatient-clinical/referrals/{id}/transitions` | transitionReferral |
 | GET | `/api/v1/outpatient-clinical/remote-consults` | listRemoteConsults |
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
 | POST | `/api/v1/outpatient-clinical/remote-consults/{id}/status` | updateRemoteConsultStatus |
+| GET | `/api/v1/outpatient-clinical/scheduling/appointments` | listSchedulingAppointments |
+| POST | `/api/v1/outpatient-clinical/scheduling/appointments` | createSchedulingAppointment |
+| POST | `/api/v1/outpatient-clinical/scheduling/appointments/series` | createSchedulingAppointmentSeries |
+| GET | `/api/v1/outpatient-clinical/scheduling/appointments/{id}` | getSchedulingAppointment |
+| POST | `/api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule` | rescheduleSchedulingAppointment |
+| POST | `/api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions` | transitionSchedulingAppointment |
+| GET | `/api/v1/outpatient-clinical/scheduling/settings` | listSchedulingSettings |
+| PUT | `/api/v1/outpatient-clinical/scheduling/settings/{key}` | putSchedulingSetting |
+| GET | `/api/v1/outpatient-clinical/scheduling/visit-types` | listVisitTypes |
+| POST | `/api/v1/outpatient-clinical/scheduling/visit-types` | createVisitType |
+| PUT | `/api/v1/outpatient-clinical/scheduling/visit-types/{code}` | updateVisitType |
+| GET | `/api/v1/outpatient-clinical/scheduling/waitlist` | listAppointmentWaitlist |
+| POST | `/api/v1/outpatient-clinical/scheduling/waitlist` | addToAppointmentWaitlist |
+| POST | `/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions` | resolveAppointmentWaitlistEntry |
 | GET | `/api/v1/patient-relations/catalogue-entries` | listPatientRelationsCatalogueEntries |
 | POST | `/api/v1/patient-relations/catalogue-entries` | createPatientRelationsCatalogueEntry |
 | GET | `/api/v1/patient-relations/records` | listPatientRelationsRecords |
@@ -3058,6 +3095,233 @@ Request body: `RemoteConsultMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/patient-queue/board`
+
+Operation: `getQueueBoard`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Waiting-room display feed: token labels only, no patient data. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+| `servicePointCode` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1QueueBoardRow |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/service-points`
+
+Operation: `listServicePoints`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service points. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1ServicePoint |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/patient-queue/service-points`
+
+Operation: `createServicePoint`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1ServicePoint |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}`
+
+Operation: `updateServicePoint`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1ServicePoint |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/settings`
+
+Operation: `listPatientQueueSettings`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1FlowSetting |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/patient-queue/settings/{key}`
+
+Operation: `putPatientQueueSetting`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `key` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/tickets`
+
+Operation: `listQueueTickets`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Newest check-in first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | no | string |
+| `servicePointCode` | query | no | string |
+| `status` | query | no | string |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/patient-queue/tickets`
+
+Operation: `checkInQueueTicket`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1QueueTicketView |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/tickets/summary`
+
+Operation: `summarizeQueueTickets`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). Counts by service point and status. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/tickets/{id}`
+
+Operation: `getQueueTicket`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). One ticket with its location trail. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1QueueTicketView |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions`
+
+Operation: `transitionQueueTicket`  
+Tag: patient_queue
+
+Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1QueueTicketView |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/preconsults`
 
 Operation: `listWaitingPreconsults`  
@@ -3108,6 +3372,266 @@ Request body: `TriageRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals`
+
+Operation: `listReferrals`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). Newest first; facility-scoped. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `status` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals`
+
+Operation: `createReferral`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). Outbound referral from the patient's facility (patientId, externalPhysicianId or destinationFacilityName, careLevel, reasonText, transportRequired, transportDetails). Clinician-authored text only. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals/physicians`
+
+Operation: `listExternalPhysicians`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). External physician directory (q = name prefix). Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `q` | query | no | string |
+| `activeOnly` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals/physicians`
+
+Operation: `createExternalPhysician`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). Creates a directory entry. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1ExternalPhysician |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals/physicians/{id}`
+
+Operation: `getExternalPhysician`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). One directory entry. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1ExternalPhysician |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/referrals/physicians/{id}`
+
+Operation: `updateExternalPhysician`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). Updates a directory entry. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1ExternalPhysician |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals/settings`
+
+Operation: `listReferralSettings`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1FlowSetting |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/referrals/settings/{key}`
+
+Operation: `putReferralSetting`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `key` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals/worklist`
+
+Operation: `listOpenReferrals`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). Closed-loop worklist: referrals not yet closed, oldest first. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1ReferralWorklistRow |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals/{id}`
+
+Operation: `getReferral`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). One referral with its trail. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Referral |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals/{id}/counter-referral`
+
+Operation: `counterReferReferral`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). Clinician-authored counter-referral text (summary); only from seen. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals/{id}/transitions`
+
+Operation: `transitionReferral`  
+Tag: referrals
+
+Flag api.outpatient_clinical (default OFF => 404). action send|accept|seen|close (+ note); strictly linear. Directory writes admin; clinical work admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/remote-consults`
@@ -3198,6 +3722,321 @@ Request body: `RemoteConsultStatusRequest`
 | 200 | Updated | RemoteConsult |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/appointments`
+
+Operation: `listSchedulingAppointments`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Keyset page, newest start first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `providerId` | query | no | string |
+| `roomId` | query | no | string |
+| `facilityId` | query | no | string |
+| `status` | query | no | string |
+| `from` | query | no | string |
+| `to` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/appointments`
+
+Operation: `createSchedulingAppointment`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Books a slot (facilityId, patientId, visitTypeCode, providerId, roomId, startsAt, endsAt, channel desk|phone|portal). 409 when the slot is full (overbooking limit UNSET = 0). Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/appointments/series`
+
+Operation: `createSchedulingAppointmentSeries`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Recurring visits (first, intervalDays, occurrences); needs the recurrence_max_occurrences setting; all or none. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | array of G1Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/appointments/{id}`
+
+Operation: `getSchedulingAppointment`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). One appointment. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Appointment |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule`
+
+Operation: `rescheduleSchedulingAppointment`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). New slot (startsAt, endsAt, providerId, roomId); the old appointment becomes rescheduled. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions`
+
+Operation: `transitionSchedulingAppointment`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). action confirm|check_in|no_show|cancel (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/settings`
+
+Operation: `listSchedulingSettings`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1FlowSetting |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/scheduling/settings/{key}`
+
+Operation: `putSchedulingSetting`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `key` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/visit-types`
+
+Operation: `listVisitTypes`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Clinic-authored catalogue. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1VisitType |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/visit-types`
+
+Operation: `createVisitType`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Creates a visit type (code, nameEn, nameFr, colour, defaultMinutes, active). Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1VisitType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/scheduling/visit-types/{code}`
+
+Operation: `updateVisitType`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Updates a visit type. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1VisitType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/waitlist`
+
+Operation: `listAppointmentWaitlist`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Waitlist, oldest first. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/waitlist`
+
+Operation: `addToAppointmentWaitlist`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). Adds a patient to the waitlist. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1WaitlistEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions`
+
+Operation: `resolveAppointmentWaitlistEntry`  
+Tag: scheduling
+
+Flag api.outpatient_clinical (default OFF => 404). action book (+ appointmentId) or cancel. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1WaitlistEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-relations/catalogue-entries`

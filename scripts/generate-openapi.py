@@ -2599,6 +2599,76 @@ def typed_11a_a(paths, schemas):
     extend(paths)
 
 
+def typed_g1_flow(paths, schemas):
+    """G1 modules 2, 3, 7 (D1300-D1314): scheduling, patient queue, referrals. Flag api.outpatient_clinical (default OFF => 404). Roles are placeholders (D37)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    q = lambda n: {"name": n, "in": "query", "schema": s_("string")}
+    obj = lambda desc: {"type": "object", "additionalProperties": True, "description": desc}
+    fl = "Flag api.outpatient_clinical (default OFF => 404). "
+    base = "/api/v1/outpatient-clinical"
+    for n, d in [("FlowSetting", "Clinic setting; value null = UNSET"), ("VisitType", "Clinic-authored visit type"), ("Appointment", "Appointment (status requested, confirmed, checked_in, no_show, cancelled, rescheduled)"),
+                 ("WaitlistEntry", "Waitlist entry (waiting, booked, cancelled)"), ("ServicePoint", "Clinic-authored service point"), ("QueueTicketView", "Ticket with movements, wait minutes and targetState UNSET|WITHIN|EXCEEDED"),
+                 ("QueueBoardRow", "Token label and status only"), ("ExternalPhysician", "Directory entry"), ("Referral", "Referral (created, sent, accepted, seen, counter_referred, closed) with history"),
+                 ("ReferralWorklistRow", "Open referral with ageDays and overdue (null while the follow-up setting is UNSET)"), ("FlowPage", "Keyset page: items and nextCursor"), ("FlowRequest", "Request body, see the operation description")]:
+        schemas["G1" + n] = obj(d)
+    R = lambda n: ref("G1" + n)
+    def op(method, path, oid, desc, tag, product, roles_note, params=None, body=None, out="FlowPage", code="200", errs=("400", "403", "404", "409", "412")):
+        o = {"tags": [tag], "operationId": oid, "x-opes-product": product, "description": fl + desc + " " + roles_note, "parameters": params or [],
+             "responses": {**jok(code, "OK", R(out) if not out.startswith("[") else arr(R(out[1:-1]))), **{e: pr for e in errs}, "default": pr}}
+        if body: o["requestBody"] = jbody("G1FlowRequest")
+        paths.setdefault(path, {})[method] = o
+    sc, qu, rf = base + "/scheduling", base + "/patient-queue", base + "/referrals"
+    P, W = "clinical-records", "clinical-records"
+    rn = "Read and operate admin|clinician|triage_nurse (placeholders)."
+    cn = "Admin only."
+    # module 2
+    for t, b, tag in [("scheduling", sc, "scheduling"), ("queue", qu, "patient_queue"), ("referral", rf, "referrals")]:
+        N = {"scheduling": "Scheduling", "queue": "PatientQueue", "referral": "Referral"}[t]
+        op("get", b + "/settings", "list%sSettings" % N, "Settings of this module; value null = UNSET.", tag, P, rn, out="[FlowSetting]", errs=("403", "404"))
+        op("put", b + "/settings/{key}", "put%sSetting" % N, "Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value).", tag, P, cn, params=[{"name": "key", "in": "path", "required": True, "schema": s_("string")}, ifm], body=True, out="FlowSetting")
+    op("get", sc + "/visit-types", "listVisitTypes", "Clinic-authored catalogue.", "scheduling", P, rn, out="[VisitType]", errs=("403", "404"))
+    op("post", sc + "/visit-types", "createVisitType", "Creates a visit type (code, nameEn, nameFr, colour, defaultMinutes, active).", "scheduling", P, cn, params=[idp], body=True, out="VisitType", code="201")
+    op("put", sc + "/visit-types/{code}", "updateVisitType", "Updates a visit type.", "scheduling", P, cn, params=[{"name": "code", "in": "path", "required": True, "schema": s_("string")}, ifm], body=True, out="VisitType")
+    op("get", sc + "/appointments", "listSchedulingAppointments", "Keyset page, newest start first; facility-scoped.", "scheduling", P, rn, params=[q(x) for x in ("patientId", "providerId", "roomId", "facilityId", "status", "from", "to")] + cl, errs=("400", "403", "404"))
+    op("post", sc + "/appointments", "createSchedulingAppointment", "Books a slot (facilityId, patientId, visitTypeCode, providerId, roomId, startsAt, endsAt, channel desk|phone|portal). 409 when the slot is full (overbooking limit UNSET = 0).", "scheduling", P, rn, params=[idp], body=True, out="Appointment", code="201")
+    op("post", sc + "/appointments/series", "createSchedulingAppointmentSeries", "Recurring visits (first, intervalDays, occurrences); needs the recurrence_max_occurrences setting; all or none.", "scheduling", P, rn, params=[idp], body=True, out="[Appointment]", code="201")
+    op("get", sc + "/appointments/{id}", "getSchedulingAppointment", "One appointment.", "scheduling", P, rn, params=[pid], out="Appointment", errs=("403", "404"))
+    op("post", sc + "/appointments/{id}/transitions", "transitionSchedulingAppointment", "action confirm|check_in|no_show|cancel (+ reason).", "scheduling", P, rn, params=[pid, ifm], body=True, out="Appointment")
+    op("post", sc + "/appointments/{id}/reschedule", "rescheduleSchedulingAppointment", "New slot (startsAt, endsAt, providerId, roomId); the old appointment becomes rescheduled.", "scheduling", P, rn, params=[pid, ifm], body=True, out="Appointment")
+    op("get", sc + "/waitlist", "listAppointmentWaitlist", "Waitlist, oldest first.", "scheduling", P, rn, params=[q("status")] + cl, errs=("400", "403", "404"))
+    op("post", sc + "/waitlist", "addToAppointmentWaitlist", "Adds a patient to the waitlist.", "scheduling", P, rn, params=[idp], body=True, out="WaitlistEntry", code="201")
+    op("post", sc + "/waitlist/{id}/resolutions", "resolveAppointmentWaitlistEntry", "action book (+ appointmentId) or cancel.", "scheduling", P, rn, params=[pid, ifm], body=True, out="WaitlistEntry")
+    # module 3
+    op("get", qu + "/service-points", "listServicePoints", "Clinic-authored service points.", "patient_queue", P, rn, out="[ServicePoint]", errs=("403", "404"))
+    op("post", qu + "/service-points", "createServicePoint", "Creates a service point.", "patient_queue", P, cn, params=[idp], body=True, out="ServicePoint", code="201")
+    op("put", qu + "/service-points/{code}", "updateServicePoint", "Updates a service point.", "patient_queue", P, cn, params=[{"name": "code", "in": "path", "required": True, "schema": s_("string")}, ifm], body=True, out="ServicePoint")
+    op("post", qu + "/tickets", "checkInQueueTicket", "Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number.", "patient_queue", P, rn, params=[idp], body=True, out="QueueTicketView", code="201")
+    op("get", qu + "/tickets", "listQueueTickets", "Newest check-in first; facility-scoped.", "patient_queue", P, rn, params=[q(x) for x in ("facilityId", "servicePointCode", "status", "patientId")] + cl, errs=("400", "403", "404"))
+    op("get", qu + "/tickets/summary", "summarizeQueueTickets", "Counts by service point and status.", "patient_queue", P, rn, out="FlowPage", errs=("403", "404"))
+    op("get", qu + "/tickets/{id}", "getQueueTicket", "One ticket with its location trail.", "patient_queue", P, rn, params=[pid], out="QueueTicketView", errs=("403", "404"))
+    op("post", qu + "/tickets/{id}/transitions", "transitionQueueTicket", "action call|serve|route (+ servicePointCode)|exit (+ reason).", "patient_queue", P, rn, params=[pid, ifm], body=True, out="QueueTicketView")
+    op("get", qu + "/board", "getQueueBoard", "Waiting-room display feed: token labels only, no patient data.", "patient_queue", P, rn, params=[{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}, q("servicePointCode")], out="[QueueBoardRow]", errs=("400", "403", "404"))
+    # module 7
+    cn2 = "Directory writes admin; clinical work admin|clinician."
+    op("get", rf + "/physicians", "listExternalPhysicians", "External physician directory (q = name prefix).", "referrals", P, cn2, params=[q("q"), {"name": "activeOnly", "in": "query", "schema": s_("boolean")}] + cl, errs=("400", "403", "404"))
+    op("post", rf + "/physicians", "createExternalPhysician", "Creates a directory entry.", "referrals", P, cn2, params=[idp], body=True, out="ExternalPhysician", code="201")
+    op("get", rf + "/physicians/{id}", "getExternalPhysician", "One directory entry.", "referrals", P, cn2, params=[pid], out="ExternalPhysician", errs=("403", "404"))
+    op("put", rf + "/physicians/{id}", "updateExternalPhysician", "Updates a directory entry.", "referrals", P, cn2, params=[pid, ifm], body=True, out="ExternalPhysician")
+    op("post", rf, "createReferral", "Outbound referral from the patient's facility (patientId, externalPhysicianId or destinationFacilityName, careLevel, reasonText, transportRequired, transportDetails). Clinician-authored text only.", "referrals", P, cn2, params=[idp], body=True, out="Referral", code="201")
+    op("get", rf, "listReferrals", "Newest first; facility-scoped.", "referrals", P, cn2, params=[q("patientId"), q("status")] + cl, errs=("400", "403", "404"))
+    op("get", rf + "/worklist", "listOpenReferrals", "Closed-loop worklist: referrals not yet closed, oldest first.", "referrals", P, cn2, params=[{"name": "limit", "in": "query", "schema": s_("integer")}], out="[ReferralWorklistRow]", errs=("403", "404"))
+    op("get", rf + "/{id}", "getReferral", "One referral with its trail.", "referrals", P, cn2, params=[pid], out="Referral", errs=("403", "404"))
+    op("post", rf + "/{id}/transitions", "transitionReferral", "action send|accept|seen|close (+ note); strictly linear.", "referrals", P, cn2, params=[pid, ifm], body=True, out="Referral")
+    op("post", rf + "/{id}/counter-referral", "counterReferReferral", "Clinician-authored counter-referral text (summary); only from seen.", "referrals", P, cn2, params=[pid, ifm], body=True, out="Referral")
+
+
 def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3490,6 +3560,7 @@ def build():
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     typed_w1_rx(paths, schemas)
+    typed_g1_flow(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
     for _m in MODULES_C:
         tags.append({"name": _m[0]})

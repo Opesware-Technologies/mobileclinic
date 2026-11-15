@@ -42,6 +42,9 @@ public class FlowSettingsService {
         });
     }
 
+    /** Role check for callers that must refuse before reading path or body. */
+    public void authorizeWrite(TenantContext ctx) { requireRole(ctx, CONFIG_ROLES); }
+
     public Item put(TenantContext ctx, Scope scope, Key key, String value, String decisionReference, long ifMatch) {
         requireRole(ctx, CONFIG_ROLES);
         if (key == null || key.scope() != scope) throw new Failure(Failure.Kind.NOT_FOUND, "unknown setting");

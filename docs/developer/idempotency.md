@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (164)
+## Operations that require the header (172)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -111,8 +111,16 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/outpatient-clinical/emergency/visits`
 - `POST /api/v1/outpatient-clinical/encounters`
 - `POST /api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult`
+- `POST /api/v1/outpatient-clinical/patient-queue/service-points`
+- `POST /api/v1/outpatient-clinical/patient-queue/tickets`
 - `POST /api/v1/outpatient-clinical/preconsults`
+- `POST /api/v1/outpatient-clinical/referrals`
+- `POST /api/v1/outpatient-clinical/referrals/physicians`
 - `POST /api/v1/outpatient-clinical/remote-consults`
+- `POST /api/v1/outpatient-clinical/scheduling/appointments`
+- `POST /api/v1/outpatient-clinical/scheduling/appointments/series`
+- `POST /api/v1/outpatient-clinical/scheduling/visit-types`
+- `POST /api/v1/outpatient-clinical/scheduling/waitlist`
 - `POST /api/v1/patient-access/consent-records`
 - `POST /api/v1/patient-access/insurance-policies`
 - `POST /api/v1/patient-access/merge-requests`

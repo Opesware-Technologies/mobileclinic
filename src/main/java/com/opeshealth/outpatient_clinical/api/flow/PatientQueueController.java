@@ -30,33 +30,34 @@ public class PatientQueueController {
 
     public PatientQueueController(QueueService service, FlowSettingsService settings, TenantFeatureFlags flags) { this.service = service; this.settings = settings; this.flags = flags; }
 
-    @GetMapping("/settings") public List<FlowSettingsService.Item> settings() { return settings.list(gate(flags), Scope.QUEUE, java.util.Set.of("admin", "clinician", "triage_nurse")); }
+    @GetMapping("/settings") public Object settings() { return settings.list(gate(flags), Scope.QUEUE, java.util.Set.of("admin", "clinician", "triage_nurse")); }
 
     @PutMapping("/settings/{key}")
-    public FlowSettingsService.Item putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
+        settings.authorizeWrite(gate(flags));
         TenantContext ctx = gate(flags);
         return settings.put(ctx, Scope.QUEUE, parse(key, Key::fromDb, "setting key"), b == null ? null : b.value(), b == null ? null : b.decisionReference(), ifMatch);
     }
 
-    @GetMapping("/service-points") public List<ServicePoint> servicePoints() { return service.servicePoints(gate(flags)); }
+    @GetMapping("/service-points") public Object servicePoints() { return service.servicePoints(gate(flags)); }
 
     @PostMapping("/service-points") @ResponseStatus(HttpStatus.CREATED)
-    public ServicePoint createPoint(@RequestBody(required = false) QueueService.ServicePointInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-        TenantContext ctx = gate(flags); settings.list(ctx, Scope.QUEUE, java.util.Set.of("admin")); return service.createServicePoint(ctx, b, key);
+    public Object createPoint(@RequestBody(required = false) QueueService.ServicePointInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        TenantContext ctx = gate(flags); service.authorizeConfig(ctx); return service.createServicePoint(ctx, b, key);
     }
 
     @PutMapping("/service-points/{code}")
-    public ServicePoint updatePoint(@PathVariable String code, @RequestBody(required = false) QueueService.ServicePointInput b, @RequestHeader("If-Match") long ifMatch) {
-        TenantContext ctx = gate(flags); settings.list(ctx, Scope.QUEUE, java.util.Set.of("admin")); return service.updateServicePoint(ctx, code, b, ifMatch);
+    public Object updatePoint(@PathVariable String code, @RequestBody(required = false) QueueService.ServicePointInput b, @RequestHeader("If-Match") long ifMatch) {
+        TenantContext ctx = gate(flags); service.authorizeConfig(ctx); return service.updateServicePoint(ctx, code, b, ifMatch);
     }
 
     @PostMapping("/tickets") @ResponseStatus(HttpStatus.CREATED)
-    public QueueService.TicketView checkIn(@RequestBody(required = false) QueueService.CheckInInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    public Object checkIn(@RequestBody(required = false) QueueService.CheckInInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx); return service.checkIn(ctx, b, key);
     }
 
     @GetMapping("/tickets")
-    public TicketPage list(@RequestParam(required = false) String facilityId, @RequestParam(required = false) String servicePointCode, @RequestParam(required = false) String status,
+    public Object list(@RequestParam(required = false) String facilityId, @RequestParam(required = false) String servicePointCode, @RequestParam(required = false) String status,
                            @RequestParam(required = false) String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         TenantContext ctx = gate(flags);
         String[] next = new String[1];
@@ -64,16 +65,16 @@ public class PatientQueueController {
         return new TicketPage(items, next[0]);
     }
 
-    @GetMapping("/tickets/summary") public SummaryView summary() { return new SummaryView(service.counts(gate(flags))); }
+    @GetMapping("/tickets/summary") public Object summary() { return new SummaryView(service.counts(gate(flags))); }
 
-    @GetMapping("/tickets/{id}") public QueueService.TicketView get(@PathVariable String id) { return service.get(gate(flags), id); }
+    @GetMapping("/tickets/{id}") public Object get(@PathVariable String id) { return service.get(gate(flags), id); }
 
     @PostMapping("/tickets/{id}/transitions")
-    public QueueService.TicketView transition(@PathVariable String id, @RequestBody(required = false) TransitionBody b, @RequestHeader("If-Match") long ifMatch) {
+    public Object transition(@PathVariable String id, @RequestBody(required = false) TransitionBody b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx);
         return service.transition(ctx, id, b == null ? null : parse(b.action(), QueueTicket.Action::fromDb, "action"), b == null ? null : b.servicePointCode(), b == null ? null : b.reason(), ifMatch);
     }
 
     /** Waiting-room display feed: token labels only, no patient data. */
-    @GetMapping("/board") public List<QueueService.BoardRow> board(@RequestParam String facilityId, @RequestParam(required = false) String servicePointCode) { return service.board(gate(flags), facilityId, servicePointCode); }
+    @GetMapping("/board") public Object board(@RequestParam String facilityId, @RequestParam(required = false) String servicePointCode) { return service.board(gate(flags), facilityId, servicePointCode); }
 }
