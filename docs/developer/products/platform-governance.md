@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 78 operations.
+Product slug: `platform-governance`. 82 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -61,6 +61,10 @@ Product slug: `platform-governance`. 78 operations.
 | POST | `/api/v1/governance/forms/{id}/submissions` | submitForm |
 | GET | `/api/v1/governance/forms/{id}/versions` | listFormVersions |
 | POST | `/api/v1/governance/forms/{id}/versions` | reviseForm |
+| GET | `/api/v1/governance/generated-documents` | listGeneratedDocuments |
+| POST | `/api/v1/governance/generated-documents` | saveGeneratedDocument |
+| GET | `/api/v1/governance/generated-documents/{id}` | getGeneratedDocument |
+| POST | `/api/v1/governance/generated-documents/{id}/void` | voidGeneratedDocument |
 | POST | `/api/v1/governance/migrations` | runGovernanceMigration |
 | POST | `/api/v1/governance/migrations/audit-entries` | runAuditTrailMigration |
 | POST | `/api/v1/governance/migrations/form-submissions` | runFormSubmissionMigration |
@@ -1309,6 +1313,104 @@ Request body: `FormRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 201 | Released | Form |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/generated-documents`
+
+Operation: `listGeneratedDocuments`  
+Tag: governance
+
+Newest first; voided documents only with includeVoided=true.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `includeVoided` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | GeneratedDocumentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/generated-documents`
+
+Operation: `saveGeneratedDocument`  
+Tag: governance
+
+Audited as GENERATE_DOCUMENT. Patient name and facility come from the patient record.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `GeneratedDocumentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `clinicianName` | string | yes |
+| `contentData` | object | yes |
+| `facilityName` | string | yes |
+| `issuedDate` | string | yes |
+| `minSanteId` | string or null | no |
+| `nationalHealthId` | string or null | no |
+| `patientId` | string | yes |
+| `templateType` | string (medical_certificate, lab_referral, immunization_record, counter_referral, epidemic_notification, birth_notification, death_certificate, surgical_consent, admission_form, discharge_summary, prescription_official, anc_followup_detailed, lab_results_report, radiology_report, treatment_sheet, consultation_form, inventory_requisition, staff_schedule_official) | yes |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Saved | GeneratedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/generated-documents/{id}`
+
+Operation: `getGeneratedDocument`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | GeneratedDocument |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/generated-documents/{id}/void`
+
+Operation: `voidGeneratedDocument`  
+Tag: governance
+
+The TypeScript delete, as a void (D593): the document is kept with voidedAt/voidedBy/voidReason for retention. 409 if already voided or stale.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `GeneratedDocumentVoidRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `expectedVersion` | integer (int64) | yes |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Voided | GeneratedDocument |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

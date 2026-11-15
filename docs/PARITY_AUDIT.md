@@ -21,7 +21,7 @@ Totals: full 36, partial 22, missing 8.
 | ClinicalIntakeWizard | intake | 1, 5, 18 | `patient-access/patients` POST, `outpatient-clinical/preconsults` POST, `encounters` POST, `decision-support/alerts` POST, `inpatient-acute/{wards,beds,admissions}` | full | none on the API side; switched with resumable server steps (D228) |
 | ClinicianCommunication | comm | 74, 48 | `patient-engagement/messages` GET/POST, `notifications` GET/POST | full | attachments, group threads, read receipts (not in TS) |
 | DoctorConsultation | consult | 5, 8, 12 | `outpatient-clinical/{encounters,preconsults,decision-support/alerts}`, `diagnostics/lab-orders` POST, `orders-medication/stock-lots` GET, `revenue-cycle/invoices` POST | full | prescriptions stay embedded in the encounter (standalone aggregate undecided, D84) |
-| DocumentTemplates | templates | 93 | none | missing | `generatedDocuments` save/delete, client-side PDF generation, document verification service; no `documents` API |
+| DocumentTemplates | templates | 93 | none | partial | `generatedDocuments` save/list = `governance/generated-documents` (D593); delete is a void (retention); PDF generation stays client-side; no public verification service |
 | EmergencyBroadcastBanner | (banner) | 20, 45 | none | missing | emergency broadcast (code type, acknowledgements, checklist, history) lives in localStorage + BroadcastChannel (`src/services/emergencyBroadcastService.ts`); no entity, endpoint or audit |
 | EncounterSlipModal | (modal) | 5 | presentation of `encounters` GET data | full | presentation only |
 | ExportCategoryAnalyticsChart | (chart) | 81 | `research-ctms/deid-exports` (counts + checksum only) | partial | category datasets (AI training, drug betterment, epidemiological surveillance, clinical medicine research) are TS-only shapes; no Java export for them |
@@ -99,7 +99,7 @@ Totals: full 41, partial 8, missing 16. The four client session scalars (`lastSy
 | inventory | InventoryItem | 16, 58 | `orders_medication.stock_lot` (V4100); `stock-lots` | `orders-medication/migrations` + sync `stock_receipt` | partial | non-drug supplies only in the generic `hospital-operations/inventory-items` scaffold |
 | changelog | SyncQueueItem | 88 | `platform.sync_ops` / `sync_records`; `sync/push`, `sync/pull` | none (client queue is transient) | partial | client queue content is intentionally not imported; unsynced items must be pushed before cut-over |
 | syncAuditLogs | SyncAuditLog | 88 | `platform.sync_ops` | none | partial | client sync history is not imported (server records its own) |
-| generatedDocuments | GeneratedDocument | 93 | none | none | missing | no table; object-storage port only |
+| generatedDocuments | GeneratedDocument | 93 | `governance.generated_document` (V34595); `governance/generated-documents` | none (new documents only) | full | D593; TS delete = void |
 | invoices | BillingInvoice | 51 | `revenue_cycle.invoice` (+lines) (V10100); `invoices` | `revenue-cycle/migrations` + sync `invoice` | full |  |
 | payments | PaymentTransaction | 53 | `revenue_cycle.payment`; `invoices/{id}/payments`, `payments` | same importer + sync `payment` | full |  |
 | wards | Ward | 18 | `inpatient_acute.ward` (V6100); `wards` | `inpatient-acute/migrations` | full | wards carry the facility id: run the importer with that facility |

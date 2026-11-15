@@ -44,6 +44,15 @@ public class GovernanceConfig {
         return new com.opeshealth.governance.application.FormSubmissionMigrationService(tx, repo, dir, events, runs);
     }
 
+    // ---- generated clinical documents (D593) --------------------------------------------------------------------------------
+    @Bean com.opeshealth.governance.application.GeneratedDocumentRepository generatedDocumentRepository(JdbcTemplate jdbc) { return new JdbcGeneratedDocumentRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.governance.application.GeneratedDocumentService generatedDocumentService(TenantScopedTransactions tx, com.opeshealth.governance.application.GeneratedDocumentRepository repo,
+            @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.GeneratedDocumentService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean AuditRepository auditRepository(JdbcTemplate jdbc) { return new JdbcAuditRepository(jdbc); }
 
     /** The reusable audit port other modules inject ({@code AuditTrail}). */

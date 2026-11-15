@@ -6616,6 +6616,211 @@
         "summary": "getNotification"
       }
     },
+    "/api/v1/governance/generated-documents": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listGeneratedDocuments",
+        "x-opes-product": "platform-governance",
+        "description": "Newest first; voided documents only with includeVoided=true.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeVoided",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedDocumentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listGeneratedDocuments"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "saveGeneratedDocument",
+        "x-opes-product": "platform-governance",
+        "description": "Audited as GENERATE_DOCUMENT. Patient name and facility come from the patient record.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratedDocumentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "saveGeneratedDocument"
+      }
+    },
+    "/api/v1/governance/generated-documents/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getGeneratedDocument",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedDocument"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getGeneratedDocument"
+      }
+    },
+    "/api/v1/governance/generated-documents/{id}/void": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "voidGeneratedDocument",
+        "x-opes-product": "platform-governance",
+        "description": "The TypeScript delete, as a void (D593): the document is kept with voidedAt/voidedBy/voidReason for retention. 409 if already voided or stale.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratedDocumentVoidRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Voided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "voidGeneratedDocument"
+      }
+    },
     "/api/v1/governance/forms": {
       "get": {
         "tags": [
@@ -43624,6 +43829,240 @@
               "pending_approval",
               "approved_deployed",
               "rolled_back"
+            ]
+          }
+        }
+      },
+      "GeneratedDocumentRequest": {
+        "type": "object",
+        "required": [
+          "templateType",
+          "title",
+          "patientId",
+          "facilityName",
+          "clinicianName",
+          "issuedDate",
+          "contentData"
+        ],
+        "properties": {
+          "templateType": {
+            "type": "string",
+            "enum": [
+              "medical_certificate",
+              "lab_referral",
+              "immunization_record",
+              "counter_referral",
+              "epidemic_notification",
+              "birth_notification",
+              "death_certificate",
+              "surgical_consent",
+              "admission_form",
+              "discharge_summary",
+              "prescription_official",
+              "anc_followup_detailed",
+              "lab_results_report",
+              "radiology_report",
+              "treatment_sheet",
+              "consultation_form",
+              "inventory_requisition",
+              "staff_schedule_official"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "nationalHealthId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "clinicianName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minSanteId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issuedDate": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contentData": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Template fields as entered (max 64 KiB)"
+          }
+        }
+      },
+      "GeneratedDocumentVoidRequest": {
+        "type": "object",
+        "required": [
+          "reason",
+          "expectedVersion"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "GeneratedDocument": {
+        "type": "object",
+        "required": [
+          "id",
+          "templateType",
+          "title",
+          "patientId",
+          "patientName",
+          "facilityName",
+          "clinicianName",
+          "issuedDate",
+          "contentData",
+          "verificationCode",
+          "createdAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "templateType": {
+            "type": "string",
+            "enum": [
+              "medical_certificate",
+              "lab_referral",
+              "immunization_record",
+              "counter_referral",
+              "epidemic_notification",
+              "birth_notification",
+              "death_certificate",
+              "surgical_consent",
+              "admission_form",
+              "discharge_summary",
+              "prescription_official",
+              "anc_followup_detailed",
+              "lab_results_report",
+              "radiology_report",
+              "treatment_sheet",
+              "consultation_form",
+              "inventory_requisition",
+              "staff_schedule_official"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "patientName": {
+            "type": "string",
+            "description": "From the patient record"
+          },
+          "nationalHealthId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityName": {
+            "type": "string"
+          },
+          "clinicianName": {
+            "type": "string"
+          },
+          "minSanteId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issuedDate": {
+            "type": "string"
+          },
+          "contentData": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "verificationCode": {
+            "type": "string",
+            "description": "CM-<TPL>-<year>-<5 base-36 chars>, generated by the server"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "voidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "voidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "voidReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "GeneratedDocumentPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedDocument"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
             ]
           }
         }

@@ -243,6 +243,7 @@ export const OPERATIONS = {
   getForensicMedicoLegalRecord: { method: "get", path: "/api/v1/forensic-medico-legal/records/{id}", product: "clinical-records", idempotencyRequired: false },
   getForm: { method: "get", path: "/api/v1/governance/forms/{id}", product: "platform-governance", idempotencyRequired: false },
   getFormSubmission: { method: "get", path: "/api/v1/governance/form-submissions/{id}", product: "platform-governance", idempotencyRequired: false },
+  getGeneratedDocument: { method: "get", path: "/api/v1/governance/generated-documents/{id}", product: "platform-governance", idempotencyRequired: false },
   getHealthInformationMgmtCounts: { method: "get", path: "/api/v1/health-information-mgmt/reports/counts", product: "platform-governance", idempotencyRequired: false },
   getHealthInformationMgmtRecord: { method: "get", path: "/api/v1/health-information-mgmt/records/{id}", product: "platform-governance", idempotencyRequired: false },
   getHivProgramRecord: { method: "get", path: "/api/v1/specialties/hiv-program-records/{id}", product: "specialty-programs", idempotencyRequired: false },
@@ -427,6 +428,7 @@ export const OPERATIONS = {
   listFormVersions: { method: "get", path: "/api/v1/governance/forms/{id}/versions", product: "platform-governance", idempotencyRequired: false },
   listForms: { method: "get", path: "/api/v1/governance/forms", product: "platform-governance", idempotencyRequired: false },
   listGatewayLogs: { method: "get", path: "/api/v1/revenue-cycle/gateway-logs", product: "billing-payments", idempotencyRequired: false },
+  listGeneratedDocuments: { method: "get", path: "/api/v1/governance/generated-documents", product: "platform-governance", idempotencyRequired: false },
   listHealthInformationMgmtCatalogueEntries: { method: "get", path: "/api/v1/health-information-mgmt/catalogue-entries", product: "platform-governance", idempotencyRequired: false },
   listHealthInformationMgmtRecords: { method: "get", path: "/api/v1/health-information-mgmt/records", product: "platform-governance", idempotencyRequired: false },
   listHivProgramRecords: { method: "get", path: "/api/v1/specialties/hiv-program-records", product: "specialty-programs", idempotencyRequired: false },
@@ -614,6 +616,7 @@ export const OPERATIONS = {
   runTariffLedgerMigration: { method: "post", path: "/api/v1/revenue-cycle/tariff-migrations", product: "billing-payments", idempotencyRequired: false },
   runTbDotsMigration: { method: "post", path: "/api/v1/specialties/migrations/tb-dots", product: "specialty-programs", idempotencyRequired: false },
   runWorkforceMigration: { method: "post", path: "/api/v1/workforce/migrations", product: "hr-payroll", idempotencyRequired: false },
+  saveGeneratedDocument: { method: "post", path: "/api/v1/governance/generated-documents", product: "platform-governance", idempotencyRequired: true },
   scheduleStaffShift: { method: "post", path: "/api/v1/workforce/staff-shifts", product: "hr-payroll", idempotencyRequired: true },
   sendChatMessage: { method: "post", path: "/api/v1/patient-engagement/messages", product: "patient-messaging", idempotencyRequired: false },
   setCpPlanEntitlements: { method: "put", path: "/api/v1/platform/control-plane/plans/{id}/entitlements", product: "platform", idempotencyRequired: false },
@@ -731,6 +734,7 @@ export const OPERATIONS = {
   verifyAuditLogChain: { method: "post", path: "/api/v1/governance/audit-log-entries/verifications", product: "platform-governance", idempotencyRequired: false },
   verifyInsurancePolicy: { method: "post", path: "/api/v1/patient-access/insurance-policies/{id}/verify", product: "billing-claims", idempotencyRequired: false },
   verifyPlatformAuditChain: { method: "post", path: "/api/v1/governance/platform-audit-entries/verifications", product: "platform-governance", idempotencyRequired: false },
+  voidGeneratedDocument: { method: "post", path: "/api/v1/governance/generated-documents/{id}/void", product: "platform-governance", idempotencyRequired: false },
   withdrawConsentRecord: { method: "post", path: "/api/v1/patient-access/consent-records/{id}/withdraw", product: null, idempotencyRequired: false },
 } as const;
 
