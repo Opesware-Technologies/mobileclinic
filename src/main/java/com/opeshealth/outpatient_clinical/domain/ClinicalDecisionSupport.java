@@ -9,7 +9,9 @@ import java.util.List;
 /**
  * Clinical decision-support alerts from vital signs (checklist 10; BR-002). EXACT port of {@code offlineDb.evaluateCdsRules}
  * (src/db/offlineSqlEngine.ts:1641-1739), verified against golden vectors generated from the TypeScript code. Texts, thresholds and the
- * alert order are unchanged, including the recommendation wording (CLINICAL-RISK: needs sign-off before relying on it).
+ * alert order are unchanged, including the recommendation wording (CLINICAL-RISK: needs sign-off before relying on it), EXCEPT (W1): the hypertensive-crisis
+ * message punctuation slip is fixed (D1007) and every alert carries the notice "clinician review required, not a treatment order" (D1008). The rules run only
+ * behind the per-tenant gate {@code decision_support_alerts}. Zero is a recorded value (D1006).
  * Alert ids (time-based in TypeScript) are assigned by the caller, not by this rule.
  */
 public final class ClinicalDecisionSupport {
@@ -23,7 +25,14 @@ public final class ClinicalDecisionSupport {
         public String db() { return name().toLowerCase(); }
     }
 
-    public record Alert(Type type, Severity severity, String title, String message, String recommendation, List<String> triggeredBy) {}
+    /** Carried by every alert (W1, D1008): an alert is decision support for a clinician, never an automatic treatment order. */
+    public static final String CLINICIAN_REVIEW_NOTICE = "Clinician review required. This alert is decision support only and is not a treatment order.";
+
+    public record Alert(Type type, Severity severity, String title, String message, String recommendation, List<String> triggeredBy, String notice) {
+        public Alert(Type type, Severity severity, String title, String message, String recommendation, List<String> triggeredBy) {
+            this(type, severity, title, message, recommendation, triggeredBy, CLINICIAN_REVIEW_NOTICE);
+        }
+    }
 
     public static List<Alert> evaluate(Vitals v, int age) {
         List<Alert> alerts = new ArrayList<>();
@@ -74,7 +83,7 @@ public final class ClinicalDecisionSupport {
 
         // 5. Hypertensive crisis
         if (has(sbp) && sbp >= 180) {
-            alerts.add(new Alert(Type.HYPERTENSION, Severity.CRITICAL, "Hypertensive Crisis", "SBP is critically high (" + str(sbp) + " mmHg). risk of end-organ damage.",
+            alerts.add(new Alert(Type.HYPERTENSION, Severity.CRITICAL, "Hypertensive Crisis", "SBP is critically high (" + str(sbp) + " mmHg); risk of end-organ damage.",
                     "Immediate bed rest. Assess for headache or vision changes. Controlled BP reduction required.", List.of("SBP: " + str(sbp) + " mmHg")));
         }
         return alerts;

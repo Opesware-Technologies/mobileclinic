@@ -35,6 +35,7 @@ class WorkflowAutomationE2eTest extends E2eBase {
 
     static {
         OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_wf', 'Tenant WF') on conflict do nothing");
+        enableClinicalGates("ten_wf");
         for (String f : MODULE_FLAGS) OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values ('ten_wf', ?, true) on conflict (tenant_id, flag) do update set enabled = true", f);
     }
 

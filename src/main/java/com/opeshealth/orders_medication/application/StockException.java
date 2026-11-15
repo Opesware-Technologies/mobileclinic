@@ -6,7 +6,9 @@ public class StockException extends RuntimeException {
         /** The chosen lot is not the first-expiring valid lot and no pharmacist authorisation with a reason was given. */ FEFO_OVERRIDE_REQUIRED,
         /** Optimistic concurrency: the record changed since it was read. */ VERSION_CONFLICT,
         /** A resolution that creates no stock and names nothing (a note alone) is refused. */ RESOLUTION_REFUSED,
-        /** Opening stock needs an approved, signed count record. */ COUNT_REQUIRED }
+        /** Opening stock needs an approved, signed count record. */ COUNT_REQUIRED,
+        /** W1: a clinical or prescribing control is not configured. */ NOT_CONFIGURED,
+        /** W1: a state conflict (for example an order that is not in the required state). */ CONFLICT }
 
     private final Kind kind;
 

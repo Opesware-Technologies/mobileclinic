@@ -750,6 +750,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/news2/escalation-levels": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/theatre/cases": [
   "admin",
   "clinician"
@@ -948,6 +952,10 @@
  ],
  "GET /api/v1/orders-medication/dispensations/{id}": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/dosing/regimen-map": [
   "admin",
   "clinician"
  ],
@@ -1251,6 +1259,16 @@
  ],
  "GET /api/v1/platform/api-usage": [
   "admin"
+ ],
+ "GET /api/v1/platform/clinical-gates": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/clinical-gates/history": [
+  "admin",
+  "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/metrics": [
   "platform_admin"
@@ -2380,6 +2398,10 @@
  "POST /api/v1/inpatient-acute/neonatal/form-records": [
   "clinician"
  ],
+ "POST /api/v1/inpatient-acute/news2/evaluations": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/theatre/cases": [
   "clinician"
  ],
@@ -2457,6 +2479,14 @@
   "clinician"
  ],
  "POST /api/v1/orders-medication/dispensations": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/dosing/paediatric-doses": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/dosing/suggestions": [
   "admin",
   "clinician"
  ],
@@ -3045,6 +3075,9 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/orders-medication/dosing/regimen-map/{drugId}": [
+  "admin"
+ ],
  "PUT /api/v1/orders-medication/medication-orders/{id}": [
   "admin",
   "clinician"
@@ -3191,6 +3224,13 @@
   "hr_payroll"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/platform/clinical-gates": [
+  "admin",
+  "platform_admin"
+ ],
+ "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
  ]
 }

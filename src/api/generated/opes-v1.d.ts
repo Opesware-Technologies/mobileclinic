@@ -388,7 +388,7 @@ export interface paths {
         put?: never;
         /**
          * recordTriage
-         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.
+         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
          */
         post: operations["recordTriage"];
         delete?: never;
@@ -408,7 +408,7 @@ export interface paths {
         put?: never;
         /**
          * evaluateClinicalAlerts
-         * @description CLINICAL-RISK. Stateless; nothing is stored.
+         * @description CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
          */
         post: operations["evaluateClinicalAlerts"];
         delete?: never;
@@ -7071,6 +7071,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/clinical-gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicalGates
+         * @description The five per-tenant clinical logic gates (BR-001, BR-002, BR-003, BR-008, BR-009); every gate is OFF until signed. For the UI. Admin, platform_admin, saas_admin or clinician.
+         */
+        get: operations["listClinicalGates"];
+        /**
+         * setClinicalGate
+         * @description Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited (who, when, from/to, reference) and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.
+         */
+        put: operations["setClinicalGate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/clinical-gates/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicalGateHistory
+         * @description Append-only history of gate changes, newest first. Admin or platform_admin.
+         */
+        get: operations["listClinicalGateHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/dosing/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * suggestDosing
+         * @description CLINICAL-RISK (BR-008). Refused with FEATURE_NOT_ENABLED while dosing_suggestions is OFF (also paediatric_auto_dose for patients under 12 years or under 40 kg). 422 NOT_CONFIGURED when the clinic has not mapped this drug identifier (empty by default). Admin or clinician. Decision support only; guard is NOT_CONFIGURED.
+         */
+        post: operations["suggestDosing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/dosing/paediatric-doses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculatePaediatricDose
+         * @description CLINICAL-RISK (BR-009). Weight x mg/kg arithmetic only, no limits. Refused with FEATURE_NOT_ENABLED while paediatric_auto_dose is OFF. Admin or clinician.
+         */
+        post: operations["calculatePaediatricDose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/dosing/regimen-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRegimenMap
+         * @description The clinic's drug identifier to regimen mapping; empty by default (UNSET). Admin or clinician.
+         */
+        get: operations["listRegimenMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/dosing/regimen-map/{drugId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setRegimenMapEntry
+         * @description Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.
+         */
+        put: operations["setRegimenMapEntry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/news2/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * evaluateNews2
+         * @description CLINICAL-RISK (BR-003). Stateless, adults only. Refused with FEATURE_NOT_ENABLED while news2_scoring is OFF. Reports the published single-parameter red score; the responder per trigger comes from the clinic's configured levels (UNSET by default). Admin or clinician.
+         */
+        post: operations["evaluateNews2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/news2/escalation-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNews2EscalationLevels
+         * @description At most four rows (one per trigger); empty by default (UNSET).
+         */
+        get: operations["listNews2EscalationLevels"];
+        /**
+         * setNews2EscalationLevel
+         * @description Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.
+         */
+        put: operations["setNews2EscalationLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/medical-waste/catalogue": {
         parameters: {
             query?: never;
@@ -11484,6 +11652,8 @@ export interface components {
             message: string;
             recommendation: string;
             triggeredBy: string[];
+            /** @description Always says clinician review is required; an alert is decision support, never an automatic treatment order */
+            notice: string;
         };
         Preconsult: {
             id: string;
@@ -11521,6 +11691,8 @@ export interface components {
             vitals?: components["schemas"]["TriageVitals"];
             score: components["schemas"]["TriageScore"];
             alerts: components["schemas"]["ClinicalAlert"][];
+            /** @description false: the gate decision_support_alerts is OFF, alerts is empty because the rule did not run */
+            alertsEnabled: boolean;
         };
         QueueEntry: {
             preconsult: components["schemas"]["Preconsult"];
@@ -11532,8 +11704,8 @@ export interface components {
         };
         AlertRequest: {
             vitals: components["schemas"]["Vitals"];
-            /** @description Defaults to 30 as in the TypeScript app */
-            age?: number | null;
+            /** @description Required: the age is never assumed */
+            age: number;
         };
         AlertList: {
             alerts: components["schemas"]["ClinicalAlert"][];
@@ -17445,6 +17617,175 @@ export interface components {
             row: number;
             reason: string;
         };
+        ClinicalGate: {
+            /** @enum {string} */
+            gate: "triage_scoring" | "decision_support_alerts" | "news2_scoring" | "dosing_suggestions" | "paediatric_auto_dose";
+            /** @description Business rule id, e.g. BR-001 */
+            rule: string;
+            /** @description Default false (OFF) for every tenant */
+            enabled: boolean;
+            signoffReference?: string | null;
+            policyVersion?: string | null;
+            changedBy?: string | null;
+            /** Format: date-time */
+            changedAt?: string | null;
+            /**
+             * Format: int64
+             * @description 0 = never set
+             */
+            version: number;
+        };
+        ClinicalGateList: {
+            gates: components["schemas"]["ClinicalGate"][];
+        };
+        ClinicalGateChangeRequest: {
+            /** @enum {string} */
+            gate: "triage_scoring" | "decision_support_alerts" | "news2_scoring" | "dosing_suggestions" | "paediatric_auto_dose";
+            enabled: boolean;
+            /** @description Required (free text) when enabled=true */
+            signoffReference?: string | null;
+            /** @description Required (free text) when enabled=true */
+            policyVersion?: string | null;
+        };
+        ClinicalGateChange: {
+            id: string;
+            gate: string;
+            fromEnabled: boolean;
+            toEnabled: boolean;
+            signoffReference?: string | null;
+            policyVersion?: string | null;
+            changedBy: string;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        ClinicalGateChangePage: {
+            items: components["schemas"]["ClinicalGateChange"][];
+            nextCursor?: string | null;
+        };
+        DosingSuggestionRequest: {
+            /** @description Drug identifier (stock item id). Mapped to a regimen by the clinic; never matched by name */
+            drugId: string;
+            /** @description The MEASURED weight; never estimated from age or sex */
+            weightKg: number;
+            ageYears: number;
+            form: string;
+            unit: string;
+            /** @description Translated label supplied by the UI */
+            freqTds: string;
+            /** @description Translated label supplied by the UI */
+            contraindicatedChild: string;
+        };
+        DosingSuggestion: {
+            suitable: boolean;
+            dosage: string;
+            frequency: string;
+            durationDays: number;
+            quantityDispensed: number;
+            instructions: string;
+            formulaReason: string;
+            warningNote?: string | null;
+            pediatricRegimen: boolean;
+            /** @enum {string} */
+            regimen: "ARTEMETHER_LUMEFANTRINE" | "PARACETAMOL" | "AMOXICILLIN" | "ORS" | "METFORMIN" | "AMLODIPINE" | "SALBUTAMOL" | "GENERIC";
+            pediatric: boolean;
+            /**
+             * @description No prescribing safety guard is active; this is never a safety check
+             * @enum {string}
+             */
+            guard: "NOT_CONFIGURED";
+            /** @description Clinician review required */
+            notice: string;
+        };
+        PaediatricDoseRequest: {
+            weightKg: number;
+            /** @description Chosen by the prescriber; no default */
+            mgPerKg: number;
+            concentrationMgPerMl?: number | null;
+        };
+        PaediatricDose: {
+            mg: number;
+            ml?: number | null;
+            /** @enum {string} */
+            guard: "NOT_CONFIGURED";
+            notice: string;
+        };
+        RegimenMapRequest: {
+            /** @enum {string} */
+            regimen: "ARTEMETHER_LUMEFANTRINE" | "PARACETAMOL" | "AMOXICILLIN" | "ORS" | "METFORMIN" | "AMLODIPINE" | "SALBUTAMOL" | "GENERIC";
+            signoffReference: string;
+        };
+        RegimenMapEntry: {
+            drugId: string;
+            /** @enum {string} */
+            regimen: "ARTEMETHER_LUMEFANTRINE" | "PARACETAMOL" | "AMOXICILLIN" | "ORS" | "METFORMIN" | "AMLODIPINE" | "SALBUTAMOL" | "GENERIC";
+            signoffReference: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        RegimenMapPage: {
+            items: components["schemas"]["RegimenMapEntry"][];
+            nextCursor?: string | null;
+        };
+        News2Request: {
+            /** @description Adults only (18 and over); no paediatric reuse */
+            ageYears: number;
+            respiratoryRate: number;
+            spo2Pct: number;
+            /**
+             * @description Chosen explicitly by the clinician; SCALE_2 returns 422 until the clinical lead supplies its thresholds
+             * @enum {string}
+             */
+            spo2Scale: "SCALE_1" | "SCALE_2";
+            onSupplementalO2: boolean;
+            systolicBp: number;
+            heartRate: number;
+            temperatureCelsius: number;
+            /** @enum {string} */
+            avpu: "A" | "V" | "P" | "U";
+        };
+        News2EscalationLevel: {
+            /** @enum {string} */
+            triggerCode: "LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH";
+            responder: string;
+            responseTime: string;
+            signoffReference: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        News2Result: {
+            score: number;
+            /** @enum {string} */
+            riskLevel: "low" | "medium" | "high";
+            sepsisScreeningRequired: boolean;
+            /** @description Any single parameter scored 3 (published red-score trigger) */
+            singleParameterRed: boolean;
+            redParameters: string[];
+            parameterScores: {
+                [key: string]: number;
+            };
+            /** @enum {string} */
+            triggerCode: "LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH";
+            /** @description false = the clinic has not set the responder for this trigger (UNSET) */
+            responseConfigured: boolean;
+            response?: components["schemas"]["News2EscalationLevel"] | null;
+            notice: string;
+        };
+        News2EscalationLevelList: {
+            items: components["schemas"]["News2EscalationLevel"][];
+        };
+        News2EscalationRequest: {
+            /** @enum {string} */
+            triggerCode: "LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH";
+            responder: string;
+            responseTime: string;
+            signoffReference: string;
+        };
         RegisterField: {
             name: string;
             /** @enum {string} */
@@ -20738,6 +21079,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -32890,6 +33232,280 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicalGates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All five gates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalGateList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setClinicalGate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 = never set); 412 or 409 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalGateChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Gate state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalGate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicalGateHistory: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalGateChangePage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    suggestDosing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DosingSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Suggestion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DosingSuggestion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculatePaediatricDose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaediatricDoseRequest"];
+            };
+        };
+        responses: {
+            /** @description Dose */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricDose"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRegimenMap: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegimenMapPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setRegimenMapEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 = never set); 412 or 409 on mismatch */
+                "If-Match": number;
+            };
+            path: {
+                drugId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegimenMapRequest"];
+            };
+        };
+        responses: {
+            /** @description Mapping */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegimenMapEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    evaluateNews2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["News2Request"];
+            };
+        };
+        responses: {
+            /** @description Score */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["News2Result"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNews2EscalationLevels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configured levels */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["News2EscalationLevelList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setNews2EscalationLevel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 = never set); 412 or 409 on mismatch */
+                "If-Match": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["News2EscalationRequest"];
+            };
+        };
+        responses: {
+            /** @description Level */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["News2EscalationLevel"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

@@ -305,6 +305,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/inpatient-acute/neonatal/form-records` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/neonatal/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
 | `PUT /api/v1/inpatient-acute/neonatal/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/news2/escalation-levels` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
+| `PUT /api/v1/inpatient-acute/news2/escalation-levels` | inpatient-ward-management | api.inpatient_acute | admin | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/news2/evaluations` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/theatre/cases` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/theatre/cases` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/theatre/cases/{id}` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
@@ -382,6 +385,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/orders-medication/dispensations` | (none) | api.orders_medication | admin, clinician | never |  |
 | `GET /api/v1/orders-medication/dispensations/{id}` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
 | `PUT /api/v1/orders-medication/dispensations/{id}` | (none) | api.orders_medication | admin, clinician | never |  |
+| `POST /api/v1/orders-medication/dosing/paediatric-doses` | platform | api.orders_medication | admin, clinician | never |  |
+| `GET /api/v1/orders-medication/dosing/regimen-map` | platform | api.orders_medication | admin, clinician | never |  |
+| `PUT /api/v1/orders-medication/dosing/regimen-map/{drugId}` | platform | api.orders_medication | admin | never |  |
+| `POST /api/v1/orders-medication/dosing/suggestions` | platform | api.orders_medication | admin, clinician | never |  |
 | `GET /api/v1/orders-medication/medication-orders` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/orders-medication/medication-orders` | (none) | api.orders_medication | admin, clinician | never |  |
 | `GET /api/v1/orders-medication/medication-orders/{id}` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
@@ -515,6 +522,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/api-keys/{id}/revoke` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-keys/{id}/rotate` | platform | api.keys | admin | never |  |
 | `GET /api/v1/platform/api-usage` | platform | api.keys | admin | never |  |
+| `GET /api/v1/platform/clinical-gates` | platform | - | saas_admin, admin, clinician, platform_admin | never |  |
+| `PUT /api/v1/platform/clinical-gates` | platform | - | admin, platform_admin | never |  |
+| `GET /api/v1/platform/clinical-gates/history` | platform | - | admin, platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/impersonations/{id}/end` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/metrics` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/plans` | platform | api.platform_admin | platform_admin | never |  |
@@ -795,16 +805,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 281 of 777
-- research_officer: 17 of 777
-- admin: 689 of 777
-- clinician: 527 of 777
-- patient: 6 of 777
-- fhir_partner: 4 of 777
-- platform_admin: 35 of 777
-- triage_nurse: 9 of 777
-- pharmacist: 19 of 777
-- cashier: 14 of 777
-- lab_technician: 12 of 777
-- radiographer: 11 of 777
-- hr_payroll: 16 of 777
+- saas_admin: 282 of 787
+- research_officer: 17 of 787
+- admin: 699 of 787
+- clinician: 533 of 787
+- patient: 6 of 787
+- fhir_partner: 4 of 787
+- platform_admin: 38 of 787
+- triage_nurse: 9 of 787
+- pharmacist: 19 of 787
+- cashier: 14 of 787
+- lab_technician: 12 of 787
+- radiographer: 11 of 787
+- hr_payroll: 16 of 787

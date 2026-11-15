@@ -20,6 +20,8 @@ public class StockProblemAdvice {
             case RESOLUTION_REFUSED -> HttpStatus.UNPROCESSABLE_CONTENT;
             case COUNT_REQUIRED -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
+            case NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;      // clinic data not set (UNSET): never defaulted
+            case CONFLICT -> HttpStatus.CONFLICT;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

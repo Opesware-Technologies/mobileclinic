@@ -222,6 +222,7 @@ class OnboardingRehearsalE2eTest {
         assertThat(json(put(CP + "/tenants/" + CA + "/api-flags/hospital_operations", operator, "{\"enabled\":true}", "9e-flag-hospital_operations").andExpect(status().isOk())).get("replayed").asBoolean()).isTrue();
         put(CP + "/tenants/" + CA + "/api-flags/not_a_module", operator, "{\"enabled\":true}", "9e-flag-bad").andExpect(status().isBadRequest());
         put(CP + "/tenants/" + CA + "/api-flags/governance", operator, "{\"enabled\":true}", null).andExpect(status().isBadRequest());
+        E2eBase.enableClinicalGates(CA);   // W1: the clinical logic gates are default OFF; this clinic's clinical lead has signed (synthetic reference), so triage scoring may run
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'CONFIG_UPDATED' and details like ?", OPS, "Tenant " + CA + " flag api.%")).isEqualTo(n - 1 + 1 /* patient_access: set explicitly after the plan */);
         // clinic B keeps only what its plan gave it
         for (JsonNode f : json(get(CP + "/tenants/" + CB + "/api-flags", operator).andExpect(status().isOk())).get("flags"))
