@@ -2,26 +2,27 @@ package com.opeshealth.hospital_operations.infrastructure;
 
 import com.opeshealth.hospital_operations.application.OperationsException;
 import com.opeshealth.hospital_operations.application.PharmacyPort;
+import com.opeshealth.orders_medication.application.RxService;
 import com.opeshealth.orders_medication.application.StockException;
-import com.opeshealth.orders_medication.application.StockService;
 import com.opeshealth.platform.domain.TenantContext;
 
-/** Adapter over orders_medication's PUBLIC application API only (StockService.dispense). */
-public class StockPharmacyPort implements PharmacyPort {
-    private final StockService stock;
+/** Adapter over orders_medication's PUBLIC application API only (RxService): a worklist dispense runs through the pharmacist-verified prescription order of the consultation. */
+public class RxPharmacyPort implements PharmacyPort {
+    private final RxService rx;
 
-    public StockPharmacyPort(StockService stock) { this.stock = stock; }
+    public RxPharmacyPort(RxService rx) { this.rx = rx; }
 
     @Override
-    public Dispensed dispense(TenantContext ctx, String facilityId, String medicationRef, int quantity, String sourceKey) {
+    public Dispensed dispenseVerified(TenantContext ctx, String facilityId, String encounterId, String medicationRef, int quantity, String sourceKey, String billingRef) {
         try {
-            var d = stock.dispense(ctx, facilityId, medicationRef, quantity, sourceKey);
+            var d = rx.dispenseForConsultation(ctx, facilityId, encounterId, medicationRef, quantity, sourceKey, billingRef);
             return new Dispensed(d.lotId(), d.name(), d.unit(), d.requested(), d.deducted(), d.missing(), d.replay());
         } catch (StockException e) {
             throw new OperationsException(switch (e.kind()) {
                 case FORBIDDEN -> OperationsException.Kind.FORBIDDEN;
                 case FACILITY_FORBIDDEN -> OperationsException.Kind.FACILITY_FORBIDDEN;
                 case NOT_FOUND -> OperationsException.Kind.NOT_FOUND;
+                case VERSION_CONFLICT -> OperationsException.Kind.VERSION_CONFLICT;
                 default -> OperationsException.Kind.INVALID;
             }, e.getMessage());
         }

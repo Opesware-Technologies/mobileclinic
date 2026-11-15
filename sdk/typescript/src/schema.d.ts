@@ -2568,7 +2568,7 @@ export interface paths {
         put?: never;
         /**
          * dispenseWorkItem
-         * @description CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only).
+         * @description CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only). W1 (D1018): dispensing goes through a PHARMACIST-VERIFIED prescription order of the same consultation (400 when there is none) and is narrowed to the pharmacist; the stock, dispensing record and invoice line are tied to that order.
          */
         post: operations["dispenseWorkItem"];
         delete?: never;
@@ -9502,6 +9502,178 @@ export interface paths {
         get: operations["getAnalyticsBiCounts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPrescriptionOrders
+         * @description Facility-scoped, newest first. Admin, clinician, pharmacist or saas_admin.
+         */
+        get: operations["listPrescriptionOrders"];
+        put?: never;
+        /**
+         * createPrescriptionOrder
+         * @description CLINICAL-RISK. Only a licensed prescriber (clinician). Linked to the consultation; the licence number and signature reference are stored. Nothing is deducted from stock. No dose, allergy or interaction check runs (PrescribingGuard is NOT_CONFIGURED). Controlled-drug rules are a placeholder only. Idempotent; a replay re-checks the facility.
+         */
+        post: operations["createPrescriptionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPrescriptionOrder
+         * @description Admin, clinician, pharmacist or saas_admin.
+         */
+        get: operations["getPrescriptionOrder"];
+        /**
+         * amendPrescriptionOrder
+         * @description Only the licensed prescriber, only while the order is ordered or returned (rejected); the earlier version of the lines is kept. Goes back to ordered.
+         */
+        put: operations["amendPrescriptionOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * verifyPrescriptionOrder
+         * @description Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.
+         */
+        post: operations["verifyPrescriptionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectPrescriptionOrder
+         * @description Only a pharmacist, with a reason. ordered -> rejected: the order returns to the prescriber.
+         */
+        post: operations["rejectPrescriptionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancelPrescriptionOrder
+         * @description Only the licensed prescriber, with a reason, and only before anything was supplied.
+         */
+        post: operations["cancelPrescriptionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/dispensings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPrescriptionDispensings
+         * @description Dispensing and return records of one order, oldest first. Admin, clinician, pharmacist or saas_admin.
+         */
+        get: operations["listPrescriptionDispensings"];
+        put?: never;
+        /**
+         * dispensePrescriptionOrder
+         * @description CLINICAL-RISK. Only a pharmacist, only for a pharmacist-verified or partially dispensed order. Partial dispensing is supported: each item deducts ONLY the quantity actually supplied (never below zero; a shortfall is recorded) and posts ONE invoice line for exactly that quantity, keyed by the dispensing (cannot be billed twice). Idempotent; a replay re-checks the facility and supplies nothing again.
+         */
+        post: operations["dispensePrescriptionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * returnPrescriptionDispensing
+         * @description Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.
+         */
+        post: operations["returnPrescriptionDispensing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/migrations/prescription-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runPrescriptionOrderMigration
+         * @description Admin only. Maps the two old generic prescription tables (prescriptions, medication_orders) into order records with provenance (origin, legacy id). An unmappable record is rejected with the reason, never guessed. Imported orders are closed history: they cannot be dispensed or returned and move no stock. Idempotent.
+         */
+        post: operations["runPrescriptionOrderMigration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18391,6 +18563,130 @@ export interface components {
                 /** Format: int64 */
                 count: number;
             }[];
+        };
+        PrescriptionOrderLineRequest: {
+            /** @description The stock item (lot) id, the drug identifier */
+            medicationId: string;
+            medicationName: string;
+            dosage?: string | null;
+            frequency?: string | null;
+            durationDays?: number | null;
+            /** @description Quantity to supply; dispensing may be partial */
+            quantity: number;
+            instructions?: string | null;
+        };
+        PrescriptionOrderRequest: {
+            /** @description The consultation (encounter) the prescription belongs to; the patient and facility come from it */
+            encounterId: string;
+            lines: components["schemas"]["PrescriptionOrderLineRequest"][];
+            prescriberLicenceNumber: string;
+            /** @description Reference of the prescriber's signature record */
+            signatureRef: string;
+        };
+        PrescriptionOrderAmendRequest: {
+            lines: components["schemas"]["PrescriptionOrderLineRequest"][];
+            prescriberLicenceNumber: string;
+            signatureRef: string;
+        };
+        PrescriptionOrderReasonRequest: {
+            reason: string;
+        };
+        PrescriptionOrderLine: {
+            lineNo: number;
+            medicationId: string;
+            medicationName: string;
+            dosage?: string;
+            frequency?: string;
+            durationDays?: number;
+            quantityOrdered: number;
+            /** @description Projection of the dispensing records: what was actually supplied */
+            quantityDispensed: number;
+            quantityReturned: number;
+            instructions?: string;
+        };
+        PrescriptionOrder: {
+            id: string;
+            facilityId: string;
+            patientId: string;
+            encounterId: string;
+            /** @enum {string} */
+            state: "ordered" | "pharmacist_verified" | "partially_dispensed" | "dispensed" | "cancelled" | "rejected";
+            /** @enum {string} */
+            origin: "native" | "legacy_prescriptions" | "legacy_medication_orders";
+            prescriberId?: string | null;
+            prescriberLicenceNumber?: string | null;
+            signatureRef?: string | null;
+            verifiedBy?: string | null;
+            /** Format: date-time */
+            verifiedAt?: string | null;
+            rejectReason?: string | null;
+            cancelReason?: string | null;
+            /** @description Provenance: id of the old record an imported order was mapped from */
+            legacyRef?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+            lines: components["schemas"]["PrescriptionOrderLine"][];
+        };
+        PrescriptionOrderPage: {
+            items: components["schemas"]["PrescriptionOrder"][];
+            nextCursor?: string | null;
+        };
+        PrescriptionDispensing: {
+            id: string;
+            orderId: string;
+            lineNo: number;
+            /** @enum {string} */
+            kind: "dispense" | "return";
+            /** @description The quantity ACTUALLY supplied (or returned) */
+            quantity: number;
+            /** @description What the pharmacist asked for; larger than quantity when stock ran short */
+            requested: number;
+            lotId?: string | null;
+            /** @description Source key of the invoice line; unique (double-billing guard) */
+            billingRef?: string | null;
+            reason?: string | null;
+            actor: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        PrescriptionDispensingPage: {
+            items: components["schemas"]["PrescriptionDispensing"][];
+            nextCursor?: string | null;
+        };
+        PrescriptionDispenseRequest: {
+            items: {
+                lineNo: number;
+                /** @description At most what is left on the line */
+                quantity: number;
+            }[];
+        };
+        PrescriptionReturnRequest: {
+            items: {
+                lineNo: number;
+                quantity: number;
+                reason: string;
+            }[];
+        };
+        PrescriptionDispenseOutcome: {
+            order: components["schemas"]["PrescriptionOrder"];
+            dispensings: components["schemas"]["PrescriptionDispensing"][];
+            /** @description Quantity asked for but not supplied because stock ran short (an open shortfall exists) */
+            missing: number;
+            /** @description true when the clinic has no tariff for a billed line (flagged for the cashier) */
+            unpriced: boolean;
+            /** @description true when the same Idempotency-Key was already applied: nothing was supplied or billed again */
+            replay: boolean;
+        };
+        PrescriptionMigrationRequest: {
+            /**
+             * @description Validate and report only; writes nothing
+             * @default false
+             */
+            dryRun: boolean;
         };
         ConsentRecordSignatory: {
             /** @enum {string} */
@@ -37473,6 +37769,352 @@ export interface operations {
                     "application/json": components["schemas"]["AnalyticsBiCounts"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPrescriptionOrders: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                encounterId?: string;
+                state?: "ordered" | "pharmacist_verified" | "partially_dispensed" | "dispensed" | "cancelled" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOrderPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPrescriptionOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Ordered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPrescriptionOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOrder"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    amendPrescriptionOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionOrderAmendRequest"];
+            };
+        };
+        responses: {
+            /** @description Amended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyPrescriptionOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verified */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOrder"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectPrescriptionOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelPrescriptionOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPrescriptionDispensings: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispensingPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dispensePrescriptionOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionDispenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Dispensed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispenseOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    returnPrescriptionDispensing: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispenseOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runPrescriptionOrderMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

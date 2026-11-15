@@ -165,40 +165,49 @@ class PharmacyStockTest {
 
     // ---- the cross-module flow --------------------------------------------------------------------------------------------
     @Test
-    void anEncounterDeductsStockThroughTheEventConsumerAndRecordsTheShortfall() {
+    void savingAConsultationNeverDeductsStockAndTheDispenseCarriesTheClampAndTheShortfall() {
         TenantContext c = ctx("ten_s3", "clinician", "*");
+        TenantContext ph = ctx("ten_s3", "pharmacist", "*");
         StockLot act = stock.receive(c, rec("fac_e2e", "ACT", "A-1", LocalDate.now().plusYears(1), 30, 5), "e1");
         StockLot para = stock.receive(c, rec("fac_e2e", "Paracetamol", "P-1", LocalDate.now().plusYears(1), 100, 5), "e2");
-        // two lines for the same lot (24 + 10 = 34 > 30), one for another lot, one for an unknown medication
         encounterWith(c, "fac_e2e", List.of(item(act.id(), 24), item(act.id(), 10), item(para.id(), 9), item("no-such-lot", 3)), "enc-1");
-        assertThat(stock.get(c, act.id()).onHand()).as("nothing is deducted before the event is consumed").isEqualTo(30);
         var r = consumer.drain(system("ten_s3"), 50);
         assertThat(r.events()).isEqualTo(1);
-        assertThat(stock.get(c, act.id()).onHand()).isZero();                                  // clamp: min(30, 34) deducted, exactly as TypeScript
-        assertThat(stock.get(c, para.id()).onHand()).isEqualTo(91);
-        var mv = stock.movements(c, act.id(), null, 10).items();
-        assertThat(mv.get(0).kind()).isEqualTo(StockMovement.Kind.DISPENSE);
-        assertThat(mv.get(0).quantity()).isEqualTo(-30);
-        assertThat(mv.get(0).balanceAfter()).isZero();
-        assertThat(mv.get(0).reference()).isNotBlank();
-        // the missing quantity is NOT discarded: two open shortfalls (insufficient stock 4, unknown lot 3)
-        var open = stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items();
-        assertThat(open).hasSize(2);
-        assertThat(open).extracting(Shortfall::missing).containsExactlyInAnyOrder(4, 3);
-        var insufficient = open.stream().filter(s -> s.lotId() != null).findFirst().orElseThrow();
-        assertThat(insufficient.requested()).isEqualTo(34);
-        assertThat(insufficient.deducted()).isEqualTo(30);
-        assertThat(insufficient.reason()).startsWith("insufficient stock");
-        assertThat(open.stream().filter(s -> s.lotId() == null).findFirst().orElseThrow().reason()).contains("no stock lot");
-        assertThat(count(c, "select count(*) from platform.outbox_events where event_type = 'orders_medication.stock.shortfall_recorded'")).isEqualTo(2);
+        assertThat(r.movements()).isZero();
+        assertThat(r.shortfalls()).isZero();
+        // W1 (D1017): the event is consumed and NOTHING is deducted, no ledger entry and no shortfall appear
+        assertThat(stock.get(c, act.id()).onHand()).isEqualTo(30);
+        assertThat(stock.get(c, para.id()).onHand()).isEqualTo(100);
+        assertThat(stock.movements(c, act.id(), null, 10).items()).extracting(StockMovement::kind).containsExactly(StockMovement.Kind.RECEIPT);
+        assertThat(stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items()).isEmpty();
         // replays do nothing: the offset has advanced and the processed-event table guards a reset offset
         assertThat(consumer.drain(system("ten_s3"), 50).events()).isZero();
         tx.execute(system("ten_s3"), () -> app.update("update orders_medication.consumer_offset set last_at = '1970-01-01T00:00:00Z', last_event_id = '0'"));   // reset the offset (UPDATE is granted, DELETE is not)
         var replay = consumer.drain(system("ten_s3"), 50);
         assertThat(replay.events()).isEqualTo(1);
         assertThat(replay.movements()).isZero();
+        assertThat(stock.get(c, para.id()).onHand()).isEqualTo(100);
+        // the confirmed dispensing carries the same min(onHand, quantity) rule and records the missing quantity
+        var d = stock.dispense(ph, "fac_e2e", act.id(), 34, "rxd:src-1");
+        assertThat(d.deducted()).isEqualTo(30);
+        assertThat(d.missing()).isEqualTo(4);
+        assertThat(stock.dispense(ph, "fac_e2e", para.id(), 9, "rxd:src-2").deducted()).isEqualTo(9);
+        assertThat(stock.dispense(ph, "fac_e2e", "no-such-lot", 3, "rxd:src-3").missing()).isEqualTo(3);
+        assertThat(stock.get(c, act.id()).onHand()).isZero();
         assertThat(stock.get(c, para.id()).onHand()).isEqualTo(91);
-        assertThat(stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items()).hasSize(2);
+        var mv = stock.movements(c, act.id(), null, 10).items();
+        assertThat(mv.get(0).kind()).isEqualTo(StockMovement.Kind.DISPENSE);
+        assertThat(mv.get(0).quantity()).isEqualTo(-30);
+        assertThat(mv.get(0).balanceAfter()).isZero();
+        var open = stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items();
+        assertThat(open).hasSize(2);
+        assertThat(open).extracting(Shortfall::missing).containsExactlyInAnyOrder(4, 3);
+        var insufficient = open.stream().filter(sf -> sf.lotId() != null).findFirst().orElseThrow();
+        assertThat(insufficient.requested()).isEqualTo(34);
+        assertThat(insufficient.deducted()).isEqualTo(30);
+        assertThat(insufficient.reason()).startsWith("insufficient stock");
+        assertThat(open.stream().filter(sf -> sf.lotId() == null).findFirst().orElseThrow().reason()).contains("no stock lot");
+        assertThat(count(c, "select count(*) from platform.outbox_events where event_type = 'orders_medication.stock.shortfall_recorded'")).isEqualTo(2);
         // a pharmacist settles a shortfall with a mandatory note, once
         assertThatThrownBy(() -> stock.resolveShortfall(c, insufficient.id(), " ")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
         var resolved = stock.resolveShortfall(c, insufficient.id(), "recount found 4 units already dispensed on paper");
@@ -211,10 +220,14 @@ class PharmacyStockTest {
     @Test
     void expiredLotsAreFlaggedNotBlockedAndOtherFacilityLotsBecomeShortfalls() {
         TenantContext c = ctx("ten_s4", "clinician", "*");
+        TenantContext ph = ctx("ten_s4", "pharmacist", "*");
         StockLot expired = stock.receive(c, rec("fac_x", "Old Stock", "O-1", LocalDate.now().minusDays(10), 20, 5), "x1");
         StockLot other = stock.receive(c, rec("fac_y", "Other Site", "Y-1", LocalDate.now().plusYears(1), 20, 5), "x2");
         encounterWith(c, "fac_x", List.of(item(expired.id(), 5), item(other.id(), 5)), "enc-x");
         consumer.drain(system("ten_s4"), 50);
+        assertThat(stock.get(c, expired.id()).onHand()).isEqualTo(20);                       // saving the consultation moved nothing
+        stock.dispense(ph, "fac_x", expired.id(), 5, "rxd:x-1");
+        stock.dispense(ph, "fac_x", other.id(), 5, "rxd:x-2");
         assertThat(stock.get(c, expired.id()).onHand()).isEqualTo(15);                       // dispensed (it physically happened)
         assertThat(stock.movements(c, expired.id(), null, 5).items().get(0).expiredLot()).isTrue();   // ...and flagged
         assertThat(stock.get(c, other.id()).onHand()).isEqualTo(20);                         // another facility's lot is untouched
@@ -231,7 +244,7 @@ class PharmacyStockTest {
         assertThatThrownBy(() -> consumer.drain(a, 10)).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
         assertThat(consumer.drain(system("ten_s6"), 10).events()).as("another tenant sees none of A's events").isZero();
         assertThat(consumer.drain(system("ten_s5"), 10).events()).isEqualTo(1);
-        assertThat(stock.get(a, lot.id()).onHand()).isEqualTo(6);
+        assertThat(stock.get(a, lot.id()).onHand()).as("a consultation never deducts stock").isEqualTo(10);
     }
 
     // ---- lists, summary ---------------------------------------------------------------------------------------------------

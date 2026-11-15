@@ -56,6 +56,11 @@ public class JdbcStockRepository implements StockRepository {
     }
 
     @Override
+    public boolean movementExists(String t, String lotId, String reference, StockMovement.Kind kind) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from orders_medication.stock_movement where tenant_id = ? and lot_id = ? and reference = ? and kind = ?)", Boolean.class, t, lotId, reference, kind.db()));
+    }
+
+    @Override
     public boolean dispensed(String t, String lotId, String reference) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from orders_medication.stock_movement where tenant_id = ? and lot_id = ? and reference = ? and kind = 'dispense')", Boolean.class, t, lotId, reference));
     }

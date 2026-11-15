@@ -20,6 +20,9 @@ public interface StockRepository {
     /** Appends a ledger entry and moves the projection in the same statement sequence; returns the new balance. */
     int applyMovement(String tenantId, StockLot lot, StockMovement.Kind kind, int quantity, String reference, String reason, boolean expiredLot, String actor, Instant at);
 
+    /** True when a movement of this kind for this lot and reference already exists (the replay guard of returns). */
+    boolean movementExists(String tenantId, String lotId, String reference, StockMovement.Kind kind);
+
     /** True when a dispense movement for this lot and reference already exists (the replay guard of {@code StockService.dispense}). */
     boolean dispensed(String tenantId, String lotId, String reference);
 

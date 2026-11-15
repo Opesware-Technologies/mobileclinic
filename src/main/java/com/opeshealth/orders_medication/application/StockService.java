@@ -175,6 +175,32 @@ public class StockService {
         });
     }
 
+    public static final Set<String> RETURN_ROLES = Set.of("admin", "pharmacist");
+
+    public record Returned(String lotId, String name, String unit, int quantity, boolean replay) {}
+
+    /**
+     * The ONLY way dispensed stock is reversed (W1, D1022): an audited, append-only ledger movement of kind RETURN (positive) on the lot, with a mandatory reason. IDEMPOTENT: one return movement per lot and
+     * {@code reference}; a replay adds nothing. The facility of the lot must match the prescription's facility.
+     */
+    public Returned returnToStock(TenantContext ctx, String facilityId, String medicationRef, int quantity, String reference, String reason) {
+        requireRole(ctx, RETURN_ROLES);
+        if (quantity <= 0) throw new StockException(Kind.INVALID, "quantity must be greater than 0");
+        if (reference == null || reference.isBlank()) throw new StockException(Kind.INVALID, "a return needs a reference");
+        if (reason == null || reason.isBlank()) throw new StockException(Kind.INVALID, "a return needs a reason");
+        return tx.execute(ctx, () -> {
+            StockLot lot = repo.findLot(ctx.tenantId(), medicationRef, true).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "stock lot not found"));
+            if (lot.facilityId() != null && !lot.facilityId().equals(facilityId)) throw new StockException(Kind.INVALID, "the lot belongs to another facility");
+            if (!ctx.canAccessFacility(lot.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            if (repo.movementExists(ctx.tenantId(), lot.id(), reference, StockMovement.Kind.RETURN)) return new Returned(lot.id(), lot.name(), lot.unit(), quantity, true);
+            Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.RETURN, quantity, reference, reason.trim(), false, ctx.actorId(), at);
+            audit.record(ctx, lot.facilityId(), "DISPENSE_INVENTORY", lot.id(), "Returned " + quantity + " " + lot.unit() + " to lot " + lot.id() + " (" + reference + ")");
+            events.publish(ctx, lot.facilityId(), lot.id(), "stock_lot", "orders_medication.stock.returned", "{\"lotId\":\"" + lot.id() + "\",\"quantity\":" + quantity + "}");
+            return new Returned(lot.id(), lot.name(), lot.unit(), quantity, false);
+        });
+    }
+
     /**
      * Manual stock decrement (D590), the port of the TypeScript {@code decrementInventory(itemId, quantity)} called from the pharmacy screen's stock adjuster:
      * stock never goes below zero ({@code max(0, stock - quantity)}), the deduction is written to the ledger as a dispense movement and audited as

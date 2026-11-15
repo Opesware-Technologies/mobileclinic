@@ -16,7 +16,7 @@ import tools.jackson.databind.JsonNode;
  * Scenario 1: register -> stock -> triage -> encounter (prescription + lab test) -> lab order result -> invoice -> payment -> follow-up, over HTTP with
  * real security, then the cross-module effects (outbox rows, stock deduction through the dispense consumer, audit) and tenant B seeing nothing.
  */
-class ClinicalFlowE2eTest extends E2eBase {
+class ClinicalFlowE2eTest extends RxE2eBase {
     @Autowired DispenseConsumer dispense;
 
     private final RequestPostProcessor admin = login(A, "admin");
@@ -90,17 +90,29 @@ class ClinicalFlowE2eTest extends E2eBase {
         assertThat(OWNER.queryForList("select event_type from platform.outbox_events where tenant_id = 'ten_a' and event_type = 'outpatient_clinical.encounter.recorded' and aggregate_id = ?",
                 String.class, rec.at("/encounter/id").asString())).hasSize(1);
 
-        // stock deduction path: encounter outbox event -> DispenseConsumer -> ledger (24 of 40 strips)
+        // W1 (D1017): saving the consultation NEVER deducts stock. The consumer only consumes the encounter event.
         TenantContext system = new TenantContext(A, Set.of("*"), "system:dispense", Set.of(DispenseConsumer.SYSTEM_ROLE), false);
         DispenseConsumer.Result r = dispense.drain(system, 100);
         assertThat(r.events()).isGreaterThanOrEqualTo(1);
-        assertThat(r.movements()).isEqualTo(1);
-        assertThat(r.shortfalls()).isZero();
-        JsonNode stock = json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician).andExpect(status().isOk()));
-        assertThat(stock.get("stockQuantity").asInt()).isEqualTo(16);
-        assertThat(dispense.drain(system, 100).movements()).isZero();   // replay is a no-op
+        assertThat(r.movements()).isZero();
+        assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician).andExpect(status().isOk())).get("stockQuantity").asInt()).isEqualTo(40);
+        // order (licensed prescriber) -> verify (pharmacist) -> dispense in two steps (partial dispensing): stock moves only now, by the quantity actually supplied
+        RequestPostProcessor pharmacist = login(A, "pharmacist");
+        String encId = rec.at("/encounter/id").asString();
+        JsonNode ord = json(post("/api/v1/orders-medication/prescription-orders", clinician, "{\"encounterId\":\"" + encId + "\",\"prescriberLicenceNumber\":\"LIC-FLOW\",\"signatureRef\":\"SIG-FLOW\","
+                + "\"lines\":[{\"medicationId\":\"" + lotId + "\",\"medicationName\":\"Synthetic ACT\",\"dosage\":\"4 tabs\",\"frequency\":\"BD\",\"durationDays\":3,\"quantity\":24,\"instructions\":\"with food\"}]}", "e2e-flow-rx").andExpect(status().isCreated()));
+        assertThat(ord.get("state").asString()).isEqualTo("ordered");
+        String rxOrderId = ord.get("id").asString();
+        assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(40);
+        JsonNode ver = json(sendIfMatch("POST", "/api/v1/orders-medication/prescription-orders/" + rxOrderId + "/verification", pharmacist, null, null, ord.get("version").asLong()).andExpect(status().isOk()));
+        JsonNode p1 = json(sendIfMatch("POST", "/api/v1/orders-medication/prescription-orders/" + rxOrderId + "/dispensings", pharmacist, "{\"items\":[{\"lineNo\":0,\"quantity\":10}]}", "e2e-flow-d1", ver.get("version").asLong()).andExpect(status().isOk()));
+        assertThat(p1.at("/order/state").asString()).isEqualTo("partially_dispensed");
+        assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(30);
+        JsonNode p2 = json(sendIfMatch("POST", "/api/v1/orders-medication/prescription-orders/" + rxOrderId + "/dispensings", pharmacist, "{\"items\":[{\"lineNo\":0,\"quantity\":14}]}", "e2e-flow-d2", p1.at("/order/version").asLong()).andExpect(status().isOk()));
+        assertThat(p2.at("/order/state").asString()).isEqualTo("dispensed");
         assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(16);
-        assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId + "/movements", clinician)).get("items")).hasSize(2);   // receipt + dispense
+        assertThat(dispense.drain(system, 100).movements()).isZero();   // replay is a no-op
+        assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId + "/movements", clinician)).get("items")).hasSize(3);   // receipt + two dispenses
 
         // audit: the tenant trail verifies (the chain is intact) and is readable only for admins
         get("/api/v1/governance/audit-log-entries", clinician).andExpect(status().isForbidden());
@@ -120,8 +132,9 @@ class ClinicalFlowE2eTest extends E2eBase {
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'CREATE_PATIENT' and actor_id = 'u-admin-ten_a'")).isGreaterThanOrEqualTo(1);
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and (details ilike '%Synthetic Flow%' or details ilike '%Malaria%' or details ilike '%severe%')")).isZero();
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_b'")).isZero();
-        // D252: the dispense consumer audits each deduction once (replay above added nothing), under its own system actor
-        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'DISPENSE_INVENTORY' and entity_id = ? and actor_id = 'system:dispense'", lotId)).isEqualTo(1);
+        // D252 (W1: moved to the confirmed dispensing): each deduction is audited once, under the pharmacist's own identity; the consumer writes none
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'DISPENSE_INVENTORY' and entity_id = ? and actor_id = 'u-pharmacist-ten_a'", lotId)).isEqualTo(2);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = 'ten_a' and action = 'DISPENSE_INVENTORY' and entity_id = ? and actor_id = 'system:dispense'", lotId)).isZero();
 
         // ---- tenant B: nothing leaks, and every module answers 404 with its flag OFF ------------------------------------------------
         RequestPostProcessor bAdmin = login(B, "admin");

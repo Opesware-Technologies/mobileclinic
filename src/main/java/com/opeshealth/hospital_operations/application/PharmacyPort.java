@@ -6,5 +6,9 @@ import com.opeshealth.platform.domain.TenantContext;
 public interface PharmacyPort {
     record Dispensed(String lotId, String name, String unit, int requested, int deducted, int missing, boolean replay) {}
 
-    Dispensed dispense(TenantContext ctx, String facilityId, String medicationRef, int quantity, String sourceKey);
+    /**
+     * Dispenses through a PHARMACIST-VERIFIED prescription order of the same consultation (W1, D1018); refused when there is none. {@code billingRef} is the key of the invoice line the caller
+     * posts for the supplied quantity (recorded on the dispensing so the same quantity cannot be billed twice).
+     */
+    Dispensed dispenseVerified(TenantContext ctx, String facilityId, String encounterId, String medicationRef, int quantity, String sourceKey, String billingRef);
 }

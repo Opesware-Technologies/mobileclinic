@@ -1402,6 +1402,86 @@ def typed_migrations(paths, schemas):
           "Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.")
 
 
+def typed_w1_rx(paths, schemas):
+    """W1 prescription order lifecycle (D1014-D1024; owner answer Q-C7): ordered -> pharmacist_verified -> partially_dispensed | dispensed, or cancelled; rejected returns to the prescriber.
+    Flag api.orders_medication (default OFF => 404). Only a licensed prescriber (clinician) orders, amends and cancels; only a pharmacist verifies, rejects, dispenses and takes returns."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre, conf = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"409": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=1), "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    state = s_("string", enum=["ordered", "pharmacist_verified", "partially_dispensed", "dispensed", "cancelled", "rejected"])
+    schemas["PrescriptionOrderLineRequest"] = {"type": "object", "required": ["medicationId", "medicationName", "quantity"], "properties": {
+        "medicationId": s_("string", description="The stock item (lot) id, the drug identifier"), "medicationName": s_("string", minLength=1), "dosage": nul("string"), "frequency": nul("string"),
+        "durationDays": nul("integer", minimum=0), "quantity": s_("integer", minimum=1, description="Quantity to supply; dispensing may be partial"), "instructions": nul("string")}}
+    schemas["PrescriptionOrderRequest"] = {"type": "object", "required": ["encounterId", "lines", "prescriberLicenceNumber", "signatureRef"], "properties": {
+        "encounterId": s_("string", description="The consultation (encounter) the prescription belongs to; the patient and facility come from it"), "lines": {"type": "array", "minItems": 1, "maxItems": 50, "items": ref("PrescriptionOrderLineRequest")},
+        "prescriberLicenceNumber": s_("string", maxLength=80), "signatureRef": s_("string", maxLength=300, description="Reference of the prescriber's signature record")}}
+    schemas["PrescriptionOrderAmendRequest"] = {"type": "object", "required": ["lines", "prescriberLicenceNumber", "signatureRef"], "properties": {
+        "lines": {"type": "array", "minItems": 1, "maxItems": 50, "items": ref("PrescriptionOrderLineRequest")}, "prescriberLicenceNumber": s_("string", maxLength=80), "signatureRef": s_("string", maxLength=300)}}
+    schemas["PrescriptionOrderReasonRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["PrescriptionOrderLine"] = {"type": "object", "required": ["lineNo", "medicationId", "medicationName", "quantityOrdered", "quantityDispensed", "quantityReturned"], "properties": {
+        "lineNo": s_("integer"), "medicationId": s_("string"), "medicationName": s_("string"), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer"), "quantityOrdered": s_("integer"),
+        "quantityDispensed": s_("integer", description="Projection of the dispensing records: what was actually supplied"), "quantityReturned": s_("integer"), "instructions": s_("string")}}
+    schemas["PrescriptionOrder"] = {"type": "object", "required": ["id", "facilityId", "patientId", "encounterId", "state", "origin", "createdAt", "updatedAt", "version", "lines"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "encounterId": s_("string"), "state": state, "origin": s_("string", enum=["native", "legacy_prescriptions", "legacy_medication_orders"]),
+        "prescriberId": nul("string"), "prescriberLicenceNumber": nul("string"), "signatureRef": nul("string"), "verifiedBy": nul("string"), "verifiedAt": nul("string", format="date-time"), "rejectReason": nul("string"),
+        "cancelReason": nul("string"), "legacyRef": nul("string", description="Provenance: id of the old record an imported order was mapped from"), "createdAt": s_("string", format="date-time"),
+        "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64"), "lines": arr(ref("PrescriptionOrderLine"))}}
+    schemas["PrescriptionOrderPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PrescriptionOrder")), "nextCursor": nul("string")}}
+    schemas["PrescriptionDispensing"] = {"type": "object", "required": ["id", "orderId", "lineNo", "kind", "quantity", "requested", "actor", "occurredAt"], "properties": {
+        "id": s_("string"), "orderId": s_("string"), "lineNo": s_("integer"), "kind": s_("string", enum=["dispense", "return"]), "quantity": s_("integer", description="The quantity ACTUALLY supplied (or returned)"),
+        "requested": s_("integer", description="What the pharmacist asked for; larger than quantity when stock ran short"), "lotId": nul("string"), "billingRef": nul("string", description="Source key of the invoice line; unique (double-billing guard)"),
+        "reason": nul("string"), "actor": s_("string"), "occurredAt": s_("string", format="date-time")}}
+    schemas["PrescriptionDispensingPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PrescriptionDispensing")), "nextCursor": nul("string")}}
+    schemas["PrescriptionDispenseRequest"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"type": "object", "required": ["lineNo", "quantity"],
+        "properties": {"lineNo": s_("integer", minimum=0), "quantity": s_("integer", minimum=1, description="At most what is left on the line")}}}}}
+    schemas["PrescriptionReturnRequest"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"type": "object", "required": ["lineNo", "quantity", "reason"],
+        "properties": {"lineNo": s_("integer", minimum=0), "quantity": s_("integer", minimum=1), "reason": s_("string", minLength=1, maxLength=500)}}}}}
+    schemas["PrescriptionDispenseOutcome"] = {"type": "object", "required": ["order", "dispensings", "missing", "unpriced", "replay"], "properties": {"order": ref("PrescriptionOrder"), "dispensings": arr(ref("PrescriptionDispensing")),
+        "missing": s_("integer", description="Quantity asked for but not supplied because stock ran short (an open shortfall exists)"), "unpriced": s_("boolean", description="true when the clinic has no tariff for a billed line (flagged for the cashier)"),
+        "replay": s_("boolean", description="true when the same Idempotency-Key was already applied: nothing was supplied or billed again")}}
+    tag, prod = ["orders_medication"], "platform"
+    base = "/api/v1/orders-medication/prescription-orders"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listPrescriptionOrders", "x-opes-product": prod, "description": "Facility-scoped, newest first. Admin, clinician, pharmacist or saas_admin.",
+                "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "encounterId", "in": "query", "schema": s_("string")}, {"name": "state", "in": "query", "schema": state}] + cl,
+                "responses": {**jok("200", "Page", ref("PrescriptionOrderPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createPrescriptionOrder", "x-opes-product": prod,
+                 "description": "CLINICAL-RISK. Only a licensed prescriber (clinician). Linked to the consultation; the licence number and signature reference are stored. Nothing is deducted from stock. No dose, allergy or interaction check runs (PrescribingGuard is NOT_CONFIGURED). Controlled-drug rules are a placeholder only. Idempotent; a replay re-checks the facility.",
+                 "parameters": [idp], "requestBody": jbody("PrescriptionOrderRequest"), "responses": {**jok("201", "Ordered", ref("PrescriptionOrder")), **bad, **forb, **nf, "409": P, **err}}}
+    paths[base + "/{id}"] = {
+        "get": {"tags": tag, "operationId": "getPrescriptionOrder", "x-opes-product": prod, "description": "Admin, clinician, pharmacist or saas_admin.", "parameters": [pid], "responses": {**jok("200", "OK", ref("PrescriptionOrder")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "amendPrescriptionOrder", "x-opes-product": prod, "description": "Only the licensed prescriber, only while the order is ordered or returned (rejected); the earlier version of the lines is kept. Goes back to ordered.",
+                "parameters": [pid, ifm], "requestBody": jbody("PrescriptionOrderAmendRequest"), "responses": {**jok("200", "Amended", ref("PrescriptionOrder")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    paths[base + "/{id}/verification"] = {"post": {"tags": tag, "operationId": "verifyPrescriptionOrder", "x-opes-product": prod, "description": "Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.",
+        "parameters": [pid, ifm], "responses": {**jok("200", "Verified", ref("PrescriptionOrder")), **forb, **nf, **conf, **pre, **err}}}
+    paths[base + "/{id}/rejection"] = {"post": {"tags": tag, "operationId": "rejectPrescriptionOrder", "x-opes-product": prod, "description": "Only a pharmacist, with a reason. ordered -> rejected: the order returns to the prescriber.",
+        "parameters": [pid, ifm], "requestBody": jbody("PrescriptionOrderReasonRequest"), "responses": {**jok("200", "Rejected", ref("PrescriptionOrder")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    paths[base + "/{id}/cancellation"] = {"post": {"tags": tag, "operationId": "cancelPrescriptionOrder", "x-opes-product": prod, "description": "Only the licensed prescriber, with a reason, and only before anything was supplied.",
+        "parameters": [pid, ifm], "requestBody": jbody("PrescriptionOrderReasonRequest"), "responses": {**jok("200", "Cancelled", ref("PrescriptionOrder")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    paths[base + "/{id}/dispensings"] = {
+        "get": {"tags": tag, "operationId": "listPrescriptionDispensings", "x-opes-product": prod, "description": "Dispensing and return records of one order, oldest first. Admin, clinician, pharmacist or saas_admin.", "parameters": [pid] + cl,
+                "responses": {**jok("200", "Page", ref("PrescriptionDispensingPage")), **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "dispensePrescriptionOrder", "x-opes-product": prod,
+                 "description": "CLINICAL-RISK. Only a pharmacist, only for a pharmacist-verified or partially dispensed order. Partial dispensing is supported: each item deducts ONLY the quantity actually supplied (never below zero; a shortfall is recorded) and posts ONE invoice line for exactly that quantity, keyed by the dispensing (cannot be billed twice). Idempotent; a replay re-checks the facility and supplies nothing again.",
+                 "parameters": [pid, ifm, idp], "requestBody": jbody("PrescriptionDispenseRequest"), "responses": {**jok("200", "Dispensed", ref("PrescriptionDispenseOutcome")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    paths[base + "/{id}/returns"] = {"post": {"tags": tag, "operationId": "returnPrescriptionDispensing", "x-opes-product": prod,
+        "description": "Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.",
+        "parameters": [pid, ifm, idp], "requestBody": jbody("PrescriptionReturnRequest"), "responses": {**jok("200", "Returned", ref("PrescriptionDispenseOutcome")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    schemas["PrescriptionMigrationRequest"] = {"type": "object", "properties": {"dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing")}}
+    paths["/api/v1/orders-medication/migrations/prescription-orders"] = {"post": {"tags": tag, "operationId": "runPrescriptionOrderMigration", "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Admin only. Maps the two old generic prescription tables (prescriptions, medication_orders) into order records with provenance (origin, legacy id). An unmappable record is rejected with the reason, never guessed. Imported orders are closed history: they cannot be dispensed or returned and move no stock. Idempotent.",
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("PrescriptionMigrationRequest")}}}, "responses": {**jok("200", "Reconciliation report", ref("ReconciliationReport")), **forb, **err}}}
+    # the existing worklist dispense now runs through a verified order and is narrowed to the pharmacist
+    wd = paths["/api/v1/hospital-operations/worklist-items/{id}/dispense"]["post"]
+    wd["description"] += " W1 (D1018): dispensing goes through a PHARMACIST-VERIFIED prescription order of the same consultation (400 when there is none) and is narrowed to the pharmacist; the stock, dispensing record and invoice line are tied to that order."
+
+
 def typed_research(paths, schemas):
     """Typed data-licensing agreements, scrubbing log and de-identification pipeline configuration (Pass 4A, D46-D48). Flag api.research_ctms (default OFF). FINANCE/LEGAL-RISK. Whole XAF. export-jobs stays generic (D49)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3142,6 +3222,7 @@ def build():
     typed_desk_roles(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
+    typed_w1_rx(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
     for _m in MODULES_C:
         tags.append({"name": _m[0]})

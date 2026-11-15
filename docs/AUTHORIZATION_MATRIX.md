@@ -267,7 +267,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/hospital-operations/worklist-items/{id}` | clinical-records | api.hospital_operations | saas_admin, admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope clinical-records:read | desk roles: items of their own queue only |
 | `POST /api/v1/hospital-operations/worklist-items/{id}/bed-assignment` | clinical-records | api.hospital_operations | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/hospital-operations/worklist-items/{id}/complete` | clinical-records | api.hospital_operations | admin, clinician, triage_nurse, lab_technician, radiographer | scope clinical-records:write | desk roles: items of their own queue only |
-| `POST /api/v1/hospital-operations/worklist-items/{id}/dispense` | clinical-records | api.hospital_operations | admin, clinician, pharmacist | scope clinical-records:write | desk roles: items of their own queue only |
+| `POST /api/v1/hospital-operations/worklist-items/{id}/dispense` | clinical-records | api.hospital_operations | pharmacist | scope clinical-records:write | desk roles: items of their own queue only |
 | `GET /api/v1/housekeeping/catalogue-entries` | resource-scheduling | api.housekeeping | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/housekeeping/catalogue-entries` | resource-scheduling | api.housekeeping | admin | scope resource-scheduling:write |  |
 | `GET /api/v1/housekeeping/records` | resource-scheduling | api.housekeeping | saas_admin, admin, clinician | scope resource-scheduling:read |  |
@@ -387,6 +387,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/orders-medication/medication-orders/{id}` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
 | `PUT /api/v1/orders-medication/medication-orders/{id}` | (none) | api.orders_medication | admin, clinician | never |  |
 | `POST /api/v1/orders-medication/migrations` | e-prescribing-pharmacy | api.orders_medication | admin | scope e-prescribing-pharmacy:write |  |
+| `POST /api/v1/orders-medication/migrations/prescription-orders` | e-prescribing-pharmacy | api.orders_medication | admin | scope e-prescribing-pharmacy:write |  |
+| `GET /api/v1/orders-medication/prescription-orders` | platform | api.orders_medication | saas_admin, admin, clinician, pharmacist | never |  |
+| `POST /api/v1/orders-medication/prescription-orders` | platform | api.orders_medication | clinician | never |  |
+| `GET /api/v1/orders-medication/prescription-orders/{id}` | platform | api.orders_medication | saas_admin, admin, clinician, pharmacist | never |  |
+| `PUT /api/v1/orders-medication/prescription-orders/{id}` | platform | api.orders_medication | clinician | never |  |
+| `POST /api/v1/orders-medication/prescription-orders/{id}/cancellation` | platform | api.orders_medication | clinician | never |  |
+| `GET /api/v1/orders-medication/prescription-orders/{id}/dispensings` | platform | api.orders_medication | saas_admin, admin, clinician, pharmacist | never |  |
+| `POST /api/v1/orders-medication/prescription-orders/{id}/dispensings` | platform | api.orders_medication | pharmacist | never |  |
+| `POST /api/v1/orders-medication/prescription-orders/{id}/rejection` | platform | api.orders_medication | pharmacist | never |  |
+| `POST /api/v1/orders-medication/prescription-orders/{id}/returns` | platform | api.orders_medication | pharmacist | never |  |
+| `POST /api/v1/orders-medication/prescription-orders/{id}/verification` | platform | api.orders_medication | pharmacist | never |  |
 | `GET /api/v1/orders-medication/prescriptions` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/orders-medication/prescriptions` | (none) | api.orders_medication | admin, clinician | never |  |
 | `GET /api/v1/orders-medication/prescriptions/{id}` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
@@ -784,16 +795,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 279 of 766
-- research_officer: 17 of 766
-- admin: 684 of 766
-- clinician: 525 of 766
-- patient: 6 of 766
-- fhir_partner: 4 of 766
-- platform_admin: 35 of 766
-- triage_nurse: 9 of 766
-- pharmacist: 8 of 766
-- cashier: 14 of 766
-- lab_technician: 12 of 766
-- radiographer: 11 of 766
-- hr_payroll: 16 of 766
+- saas_admin: 282 of 777
+- research_officer: 17 of 777
+- admin: 687 of 777
+- clinician: 530 of 777
+- patient: 6 of 777
+- fhir_partner: 4 of 777
+- platform_admin: 35 of 777
+- triage_nurse: 9 of 777
+- pharmacist: 15 of 777
+- cashier: 14 of 777
+- lab_technician: 12 of 777
+- radiographer: 11 of 777
+- hr_payroll: 16 of 777

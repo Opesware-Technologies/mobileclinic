@@ -9019,7 +9019,7 @@
         ],
         "operationId": "dispenseWorkItem",
         "x-opes-product": "clinical-records",
-        "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only).",
+        "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only). W1 (D1018): dispensing goes through a PHARMACIST-VERIFIED prescription order of the same consultation (400 when there is none) and is narrowed to the pharmacist; the stock, dispensing record and invoice line are tied to that order.",
         "parameters": [
           {
             "name": "id",
@@ -32172,6 +32172,676 @@
           }
         },
         "summary": "getAnalyticsBiCounts"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listPrescriptionOrders",
+        "x-opes-product": "platform",
+        "description": "Facility-scoped, newest first. Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "encounterId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ordered",
+                "pharmacist_verified",
+                "partially_dispensed",
+                "dispensed",
+                "cancelled",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrderPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPrescriptionOrders"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK. Only a licensed prescriber (clinician). Linked to the consultation; the licence number and signature reference are stored. Nothing is deducted from stock. No dose, allergy or interaction check runs (PrescribingGuard is NOT_CONFIGURED). Controlled-drug rules are a placeholder only. Idempotent; a replay re-checks the facility.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ordered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPrescriptionOrder"
+      },
+      "put": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "amendPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Only the licensed prescriber, only while the order is ordered or returned (rejected); the earlier version of the lines is kept. Goes back to ordered.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionOrderAmendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Amended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "amendPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/verification": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "verifyPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "verifyPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/rejection": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "rejectPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Only a pharmacist, with a reason. ordered -> rejected: the order returns to the prescriber.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionOrderReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/cancellation": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "cancelPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Only the licensed prescriber, with a reason, and only before anything was supplied.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionOrderReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cancelPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/dispensings": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listPrescriptionDispensings",
+        "x-opes-product": "platform",
+        "description": "Dispensing and return records of one order, oldest first. Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionDispensingPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPrescriptionDispensings"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "dispensePrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK. Only a pharmacist, only for a pharmacist-verified or partially dispensed order. Partial dispensing is supported: each item deducts ONLY the quantity actually supplied (never below zero; a shortfall is recorded) and posts ONE invoice line for exactly that quantity, keyed by the dispensing (cannot be billed twice). Idempotent; a replay re-checks the facility and supplies nothing again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionDispenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dispensed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionDispenseOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dispensePrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/returns": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "returnPrescriptionDispensing",
+        "x-opes-product": "platform",
+        "description": "Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionReturnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionDispenseOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "returnPrescriptionDispensing"
+      }
+    },
+    "/api/v1/orders-medication/migrations/prescription-orders": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "runPrescriptionOrderMigration",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Admin only. Maps the two old generic prescription tables (prescriptions, medication_orders) into order records with provenance (origin, legacy id). An unmappable record is rejected with the reason, never guessed. Imported orders are closed history: they cannot be dispensed or returned and move no stock. Idempotent.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runPrescriptionOrderMigration"
       }
     },
     "/api/v1/patient-access/consent-records": {
@@ -65098,6 +65768,500 @@
                 }
               }
             }
+          }
+        }
+      },
+      "PrescriptionOrderLineRequest": {
+        "type": "object",
+        "required": [
+          "medicationId",
+          "medicationName",
+          "quantity"
+        ],
+        "properties": {
+          "medicationId": {
+            "type": "string",
+            "description": "The stock item (lot) id, the drug identifier"
+          },
+          "medicationName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dosage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frequency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Quantity to supply; dispensing may be partial"
+          },
+          "instructions": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PrescriptionOrderRequest": {
+        "type": "object",
+        "required": [
+          "encounterId",
+          "lines",
+          "prescriberLicenceNumber",
+          "signatureRef"
+        ],
+        "properties": {
+          "encounterId": {
+            "type": "string",
+            "description": "The consultation (encounter) the prescription belongs to; the patient and facility come from it"
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrderLineRequest"
+            }
+          },
+          "prescriberLicenceNumber": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "signatureRef": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Reference of the prescriber's signature record"
+          }
+        }
+      },
+      "PrescriptionOrderAmendRequest": {
+        "type": "object",
+        "required": [
+          "lines",
+          "prescriberLicenceNumber",
+          "signatureRef"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrderLineRequest"
+            }
+          },
+          "prescriberLicenceNumber": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "signatureRef": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "PrescriptionOrderReasonRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "PrescriptionOrderLine": {
+        "type": "object",
+        "required": [
+          "lineNo",
+          "medicationId",
+          "medicationName",
+          "quantityOrdered",
+          "quantityDispensed",
+          "quantityReturned"
+        ],
+        "properties": {
+          "lineNo": {
+            "type": "integer"
+          },
+          "medicationId": {
+            "type": "string"
+          },
+          "medicationName": {
+            "type": "string"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "durationDays": {
+            "type": "integer"
+          },
+          "quantityOrdered": {
+            "type": "integer"
+          },
+          "quantityDispensed": {
+            "type": "integer",
+            "description": "Projection of the dispensing records: what was actually supplied"
+          },
+          "quantityReturned": {
+            "type": "integer"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        }
+      },
+      "PrescriptionOrder": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "patientId",
+          "encounterId",
+          "state",
+          "origin",
+          "createdAt",
+          "updatedAt",
+          "version",
+          "lines"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ordered",
+              "pharmacist_verified",
+              "partially_dispensed",
+              "dispensed",
+              "cancelled",
+              "rejected"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "native",
+              "legacy_prescriptions",
+              "legacy_medication_orders"
+            ]
+          },
+          "prescriberId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prescriberLicenceNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signatureRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verifiedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legacyRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Provenance: id of the old record an imported order was mapped from"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrderLine"
+            }
+          }
+        }
+      },
+      "PrescriptionOrderPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrder"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PrescriptionDispensing": {
+        "type": "object",
+        "required": [
+          "id",
+          "orderId",
+          "lineNo",
+          "kind",
+          "quantity",
+          "requested",
+          "actor",
+          "occurredAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "lineNo": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dispense",
+              "return"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "The quantity ACTUALLY supplied (or returned)"
+          },
+          "requested": {
+            "type": "integer",
+            "description": "What the pharmacist asked for; larger than quantity when stock ran short"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "billingRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source key of the invoice line; unique (double-billing guard)"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actor": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PrescriptionDispensingPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionDispensing"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PrescriptionDispenseRequest": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "lineNo",
+                "quantity"
+              ],
+              "properties": {
+                "lineNo": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "At most what is left on the line"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PrescriptionReturnRequest": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "lineNo",
+                "quantity",
+                "reason"
+              ],
+              "properties": {
+                "lineNo": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              }
+            }
+          }
+        }
+      },
+      "PrescriptionDispenseOutcome": {
+        "type": "object",
+        "required": [
+          "order",
+          "dispensings",
+          "missing",
+          "unpriced",
+          "replay"
+        ],
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/PrescriptionOrder"
+          },
+          "dispensings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionDispensing"
+            }
+          },
+          "missing": {
+            "type": "integer",
+            "description": "Quantity asked for but not supplied because stock ran short (an open shortfall exists)"
+          },
+          "unpriced": {
+            "type": "boolean",
+            "description": "true when the clinic has no tariff for a billed line (flagged for the cashier)"
+          },
+          "replay": {
+            "type": "boolean",
+            "description": "true when the same Idempotency-Key was already applied: nothing was supplied or billed again"
+          }
+        }
+      },
+      "PrescriptionMigrationRequest": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing"
           }
         }
       },

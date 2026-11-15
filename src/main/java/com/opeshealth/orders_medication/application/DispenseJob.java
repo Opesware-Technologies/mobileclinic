@@ -25,8 +25,7 @@ public class DispenseJob implements TenantJob {
     @Override
     public int run(TenantContext ctx) {
         if (!flags.isEnabled(ctx, FLAG)) return 0;
-        // real-workflow tenants deduct at dispense time (D373): the encounter events are consumed without deducting so nothing is applied twice or later
-        boolean workflow = flags.isEnabled(ctx, WORKFLOW_FLAG);
-        return consumer.drain(ctx, batchSize, !workflow).events();
+        // W1 (D1017): a consultation never moves stock; the encounter events are only consumed. Stock moves at a confirmed dispensing of a pharmacist-verified prescription order.
+        return consumer.drain(ctx, batchSize).events();
     }
 }
