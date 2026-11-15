@@ -356,3 +356,8 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - **FEFO and expiry**: dispensing still takes the lot named on the order and flags, but does not block, an expired lot (W2 scope).
 - **Legacy mapping**: the old `dispensations` table is not mapped; imported orders carry no verifier and no licence and can never be dispensed again.
 - `PrescribingGuard` still reports NOT_CONFIGURED: no maximum dose, weight, allergy, interaction or renal check exists on the order path.
+## W4 trial-scope gates (D1100-D1101): open items, nothing decided here
+- The route table gates the named APIs only. The generic `/api/v1/domain-a..n` blueprint controllers (other than `domain-h` telehealth) and the per-module `form-records` endpoints are not mapped to a gate; the owner must say which of them are "clinical forms" or other trial-off scope.
+- `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
+- The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
+

@@ -94,7 +94,7 @@ class ClinicalGatesTest {
     void everyGateIsOffByDefaultAndTheListShowsAllFive() {
         var c = ctx("ten_g1", "clinician");
         var list = gates.list(c);
-        assertThat(list).hasSize(5).allSatisfy(s -> {
+        assertThat(list).hasSize(ClinicalGate.values().length).allSatisfy(s -> {
             assertThat(s.enabled()).isFalse();
             assertThat(s.version()).isZero();
         });
@@ -160,7 +160,7 @@ class ClinicalGatesTest {
     @Test
     void httpGatesAreReadableAndAnOffGateIsAnRfc9457Problem() throws Exception {
         TenantContextHolder.set(ctx("ten_g6", "clinician"));
-        mvc.perform(get("/api/v1/platform/clinical-gates")).andExpect(status().isOk()).andExpect(jsonPath("$.gates.length()").value(5)).andExpect(jsonPath("$.gates[0].enabled").value(false));
+        mvc.perform(get("/api/v1/platform/clinical-gates")).andExpect(status().isOk()).andExpect(jsonPath("$.gates.length()").value(ClinicalGate.values().length)).andExpect(jsonPath("$.gates[0].enabled").value(false));
         TenantContextHolder.set(ctx("ten_g6", "clinician"));
         mvc.perform(put("/api/v1/platform/clinical-gates").header("If-Match", "0").header("Idempotency-Key", "h-1").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"gate\":\"triage_scoring\",\"enabled\":true,\"signoffReference\":\"S\",\"policyVersion\":\"p\"}")).andExpect(status().isForbidden());

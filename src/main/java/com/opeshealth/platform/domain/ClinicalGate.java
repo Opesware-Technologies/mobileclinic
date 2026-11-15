@@ -11,7 +11,20 @@ public enum ClinicalGate {
     DECISION_SUPPORT_ALERTS("decision_support_alerts", "BR-002"),
     NEWS2_SCORING("news2_scoring", "BR-003"),
     DOSING_SUGGESTIONS("dosing_suggestions", "BR-008"),
-    PAEDIATRIC_AUTO_DOSE("paediatric_auto_dose", "BR-009");
+    PAEDIATRIC_AUTO_DOSE("paediatric_auto_dose", "BR-009"),
+    // W4 trial-scope gates (D1100-D1104): features switched OFF for the trial; same sign-off reference + policy version + audit as the clinical gates above
+    PREGNANCY_PROGRAMME("pregnancy_programme", "W4"),
+    HIV_PROGRAMME("hiv_programme", "W4"),
+    REMOTE_CONSULTATIONS("remote_consultations", "W4"),
+    MESSAGING("messaging", "W4"),
+    PARTNER_API_ACCESS("partner_api_access", "W4"),
+    PATIENT_PORTAL_REAL_DATA("patient_portal_real_data", "W4"),
+    PAYROLL("payroll", "W4"),
+    RESEARCH_DATA("research_data", "W4"),
+    E_SIGNATURE("e_signature", "W4"),
+    CLINICAL_FORMS("clinical_forms", "W4"),
+    CLINICAL_TERMINOLOGY("clinical_terminology", "W4"),
+    WORKFLOW_RULES("workflow_rules", "W4");
 
     private final String key;
     private final String rule;
