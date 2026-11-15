@@ -76,6 +76,12 @@ public class GovernanceConfig {
     }
 
     @Bean
+    com.opeshealth.governance.application.TerminologyImportService terminologyImportService(TenantScopedTransactions tx, GovernanceRepository repo, GovernanceEvents events, Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${opes.terminology.import.max-rows:100000}") int maxRows) {
+        return new com.opeshealth.governance.application.TerminologyImportService(tx, repo, events, clock, maxRows);
+    }
+
+    @Bean
     GovernanceService governanceService(TenantScopedTransactions tx, GovernanceRepository repo, GovernanceEvents events, IdempotencyKeys idem, Clock clock) {
         return new GovernanceService(tx, repo, events, idem, clock);
     }
