@@ -196,6 +196,8 @@ describe('FacilityManagementHub payroll DataSource switch (api.workforce)', () =
     const spy = vi.spyOn(offlineDb, 'generateEmployeePayslip');
     renderPayroll();
     await openForm();
+    // D617: no default salary exists; the clinic enters (or configures) the base salary first.
+    fireEvent.change(screen.getByLabelText('Base salary'), { target: { value: '100000' } });
     submitForm();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(reqs.filter((r) => r.path.includes('/workforce'))).toHaveLength(0);
