@@ -732,6 +732,25 @@ export interface StaffEmployee {
   assignedWard?: string;
 }
 
+/** A clinic's own salary configuration for one employee (D617). Every number is entered by the clinic; none is shipped. Whole XAF. */
+export interface SalaryProfile {
+  employeeId: string;
+  grade: string;
+  baseSalaryXaf: number;
+  onCallAllowanceXaf: number;
+  clinicalRiskAllowanceXaf: number;
+  transportHousingAllowanceXaf: number;
+  otherAllowancesXaf: number;
+  bonusXaf: number;
+  /** Fixed monthly deductions agreed with the employee (statutory CNPS / tax are computed elsewhere). */
+  deductionsXaf: number;
+  /** Overtime pay per hour. */
+  overtimeRateXaf: number;
+  /** YYYY-MM-DD from which this configuration applies. */
+  effectiveDate: string;
+  updatedAt: string;
+}
+
 // --- Dynamic Tariff Pricing & General Ledger Accounting ---
 export interface TariffPriceItem {
   id: string;

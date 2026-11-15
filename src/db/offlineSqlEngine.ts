@@ -58,6 +58,7 @@ import {
   FacilityAccountProfile,
   StaffEmployee,
   TariffPriceItem,
+  SalaryProfile,
   AccountingJournalEntry,
   TenantHospital,
   TenantSubscriptionStatus,
@@ -153,7 +154,7 @@ import {
   INITIAL_PAYER_CONVENTIONS,
   INITIAL_LETTERS_OF_GUARANTEE,
   INITIAL_CASHIER_SHIFTS,
-  INITIAL_PAYROLL_SLIPS,
+  INITIAL_PAYROLL_SLIPS as DEMO_PAYROLL_SLIPS,
   INITIAL_TERMINOLOGY_CONCEPTS,
   INITIAL_VERSIONED_FORMS,
   INITIAL_FORM_SUBMISSIONS,
@@ -168,6 +169,7 @@ import { demoOnly } from './demoMode.ts';
 const seedINVOICES = () => demoOnly(DEMO_INVOICES);
 const seedPAYMENTS = () => demoOnly(DEMO_PAYMENTS);
 const seedSUBSCRIPTIONS = () => demoOnly(DEMO_SUBSCRIPTIONS);
+const seedPAYROLL_SLIPS = () => demoOnly(DEMO_PAYROLL_SLIPS);
 const seedTARIFF_PRICES = () => demoOnly(DEMO_TARIFF_PRICES);
 const seedACCOUNTING_JOURNAL = () => demoOnly(DEMO_ACCOUNTING_JOURNAL);
 
@@ -214,6 +216,7 @@ interface DatabaseState {
   facilityAccount?: FacilityAccountProfile;
   staffEmployees?: StaffEmployee[];
   tariffPrices?: TariffPriceItem[];
+  salaryProfiles?: SalaryProfile[];
   accountingJournal?: AccountingJournalEntry[];
   rbacRoles?: RbacRoleMatrixItem[];
   tenantHospitals?: TenantHospital[];
@@ -1185,7 +1188,7 @@ class OfflineSqlEngine {
             payerConventions: parsed.payerConventions || INITIAL_PAYER_CONVENTIONS,
             lettersOfGuarantee: parsed.lettersOfGuarantee || INITIAL_LETTERS_OF_GUARANTEE,
             cashierShifts: parsed.cashierShifts || INITIAL_CASHIER_SHIFTS,
-            payrollSlips: parsed.payrollSlips || INITIAL_PAYROLL_SLIPS,
+            payrollSlips: parsed.payrollSlips,
             terminologyConcepts: parsed.terminologyConcepts || INITIAL_TERMINOLOGY_CONCEPTS,
             versionedForms: parsed.versionedForms || INITIAL_VERSIONED_FORMS,
             formSubmissions: parsed.formSubmissions || INITIAL_FORM_SUBMISSIONS,
@@ -1235,7 +1238,7 @@ class OfflineSqlEngine {
       payerConventions: INITIAL_PAYER_CONVENTIONS,
       lettersOfGuarantee: INITIAL_LETTERS_OF_GUARANTEE,
       cashierShifts: INITIAL_CASHIER_SHIFTS,
-      payrollSlips: INITIAL_PAYROLL_SLIPS,
+      payrollSlips: undefined,
       terminologyConcepts: INITIAL_TERMINOLOGY_CONCEPTS,
       versionedForms: INITIAL_VERSIONED_FORMS,
       formSubmissions: INITIAL_FORM_SUBMISSIONS,
@@ -6062,9 +6065,24 @@ class OfflineSqlEngine {
   // --- Module 71: Cameroon CNPS Payroll & DIPE Declarations ---
   public getPayrollSlips(): PayrollSlipRecord[] {
     if (!this.state.payrollSlips || this.state.payrollSlips.length === 0) {
-      this.state.payrollSlips = [...INITIAL_PAYROLL_SLIPS];
+      this.state.payrollSlips = [...seedPAYROLL_SLIPS()];
     }
     return this.state.payrollSlips;
+  }
+
+  // --- Clinic salary configuration (D617): the clinic's own numbers, effective-dated; nothing is shipped or defaulted ---
+  public getSalaryProfiles(): SalaryProfile[] { return this.state.salaryProfiles ?? []; }
+  public getSalaryProfile(employeeId: string): SalaryProfile | undefined { return this.getSalaryProfiles().find((p) => p.employeeId === employeeId); }
+  public upsertSalaryProfile(input: Omit<SalaryProfile, 'updatedAt'>): SalaryProfile {
+    const money = [input.baseSalaryXaf, input.onCallAllowanceXaf, input.clinicalRiskAllowanceXaf, input.transportHousingAllowanceXaf, input.otherAllowancesXaf, input.bonusXaf, input.deductionsXaf, input.overtimeRateXaf];
+    if (money.some((n) => !Number.isInteger(n) || n < 0)) throw new Error('Salary amounts are whole XAF of 0 or more.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.effectiveDate)) throw new Error('Effective date must be YYYY-MM-DD.');
+    if (!this.getStaffEmployees().some((e) => e.id === input.employeeId)) throw new Error('Unknown employee.');
+    const saved: SalaryProfile = { ...input, updatedAt: new Date().toISOString() };
+    this.state.salaryProfiles = [...this.getSalaryProfiles().filter((p) => p.employeeId !== input.employeeId), saved];
+    this.saveState();
+    this.logActivity('UPDATE_SYSTEM_CONFIG', `Updated salary configuration of ${input.employeeId} (effective ${input.effectiveDate})`);
+    return saved;
   }
 
   public generateEmployeePayslip(data: {
