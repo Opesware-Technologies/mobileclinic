@@ -8,7 +8,7 @@ public final class ApiModules {
             "patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties",
             "public_health", "patient_engagement", "revenue_cycle", "hospital_operations", "workforce", "governance",
             "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks",
-            "anatomic_pathology", "procedure_diagnostics");
+            "anatomic_pathology", "procedure_diagnostics", "consent");
 
     private ApiModules() {}
 

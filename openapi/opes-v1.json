@@ -12910,6 +12910,7 @@
                 "platform_admin",
                 "keys",
                 "webhooks",
+                "consent",
                 "anatomic_pathology",
                 "procedure_diagnostics"
               ]
@@ -13003,6 +13004,7 @@
                 "platform_admin",
                 "keys",
                 "webhooks",
+                "consent",
                 "anatomic_pathology",
                 "procedure_diagnostics"
               ]
@@ -14036,6 +14038,425 @@
           }
         },
         "summary": "exchangeIdentityToken"
+      }
+    },
+    "/api/v1/patient-access/consent-records": {
+      "get": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "listConsentRecords",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "advance_directive_living_will",
+                "authorization_release_medical_information",
+                "clinical_photography_consent",
+                "consent_data_research_teaching",
+                "consent_telehealth_virtual_consultation",
+                "consent_withdrawal_form",
+                "contrast_media_consent",
+                "cosmetic_before_after_photo_consent",
+                "do_not_resuscitate_order",
+                "financial_responsibility_agreement",
+                "general_consent_to_treat",
+                "genetic_testing_consent",
+                "hiv_testing_consent",
+                "informed_consent_anaesthesia",
+                "informed_consent_blood_transfusion",
+                "informed_consent_surgery_invasive_procedure",
+                "leaving_against_medical_advice_waiver",
+                "minor_guardian_proxy_consent",
+                "organ_tissue_donation_consent",
+                "refusal_of_treatment_procedure"
+              ]
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "shown",
+                "explained",
+                "signed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listConsentRecords"
+      },
+      "post": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "createConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Emits an outbox event (ids, form type and stage only).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createConsentRecord"
+      }
+    },
+    "/api/v1/patient-access/consent-records/summary": {
+      "get": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "summarizeConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Counts by form type and stage (no derived figures).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "summarizeConsentRecord"
+      }
+    },
+    "/api/v1/patient-access/consent-records/{id}": {
+      "get": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "getConsentRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getConsentRecord"
+      },
+      "put": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "updateConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Replaces answers and notes; refused (409) once signed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateConsentRecord"
+      }
+    },
+    "/api/v1/patient-access/consent-records/{id}/advance": {
+      "post": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "advanceConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Exactly one step forward along: shown -> explained -> signed. Entering the sign stage stamps the verified actor and time.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordAdvanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advanced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "advanceConsentRecord"
+      }
+    },
+    "/api/v1/patient-access/consent-records/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "withdrawConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Withdraws a signed record; stamps the verified actor and time.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordWithdrawRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "withdrawConsentRecord"
       }
     },
     "/api/v1/diagnostics/pathology-records": {
@@ -27160,6 +27581,7 @@
                 "platform_admin",
                 "keys",
                 "webhooks",
+                "consent",
                 "anatomic_pathology",
                 "procedure_diagnostics"
               ]
@@ -27300,6 +27722,7 @@
               "platform_admin",
               "keys",
               "webhooks",
+              "consent",
               "anatomic_pathology",
               "procedure_diagnostics"
             ]
@@ -27592,6 +28015,7 @@
                 "platform_admin",
                 "keys",
                 "webhooks",
+                "consent",
                 "anatomic_pathology",
                 "procedure_diagnostics"
               ]
@@ -28231,6 +28655,328 @@
           "expiresIn": {
             "type": "integer",
             "description": "Seconds"
+          }
+        }
+      },
+      "ConsentRecordSignatory": {
+        "type": "object",
+        "required": [
+          "role",
+          "name"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "guardian",
+              "witness"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "ConsentRecordCreateRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Resolved through the module's PatientDirectory port; the record takes the patient's facility"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for a form type that is a log without a patient"
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "advance_directive_living_will",
+              "authorization_release_medical_information",
+              "clinical_photography_consent",
+              "consent_data_research_teaching",
+              "consent_telehealth_virtual_consultation",
+              "consent_withdrawal_form",
+              "contrast_media_consent",
+              "cosmetic_before_after_photo_consent",
+              "do_not_resuscitate_order",
+              "financial_responsibility_agreement",
+              "general_consent_to_treat",
+              "genetic_testing_consent",
+              "hiv_testing_consent",
+              "informed_consent_anaesthesia",
+              "informed_consent_blood_transfusion",
+              "informed_consent_surgery_invasive_procedure",
+              "leaving_against_medical_advice_waiver",
+              "minor_guardian_proxy_consent",
+              "organ_tissue_donation_consent",
+              "refusal_of_treatment_procedure"
+            ]
+          },
+          "formVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "ConsentRecordUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "ConsentRecordRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "signatories",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "advance_directive_living_will",
+              "authorization_release_medical_information",
+              "clinical_photography_consent",
+              "consent_data_research_teaching",
+              "consent_telehealth_virtual_consultation",
+              "consent_withdrawal_form",
+              "contrast_media_consent",
+              "cosmetic_before_after_photo_consent",
+              "do_not_resuscitate_order",
+              "financial_responsibility_agreement",
+              "general_consent_to_treat",
+              "genetic_testing_consent",
+              "hiv_testing_consent",
+              "informed_consent_anaesthesia",
+              "informed_consent_blood_transfusion",
+              "informed_consent_surgery_invasive_procedure",
+              "leaving_against_medical_advice_waiver",
+              "minor_guardian_proxy_consent",
+              "organ_tissue_donation_consent",
+              "refusal_of_treatment_procedure"
+            ]
+          },
+          "formVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "shown",
+              "explained",
+              "signed",
+              null
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signatories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordSignatory"
+            }
+          },
+          "signedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Verified actor from the token, never a client value"
+          },
+          "signedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "withdrawnBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withdrawnAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ConsentRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ConsentRecordSummary": {
+        "type": "object",
+        "required": [
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string"
+                },
+                "stage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ConsentRecordAdvanceRequest": {
+        "type": "object",
+        "required": [
+          "toStage"
+        ],
+        "properties": {
+          "toStage": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "explained",
+              "signed"
+            ]
+          },
+          "signatories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordSignatory"
+            }
+          }
+        }
+      },
+      "ConsentRecordWithdrawRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
           }
         }
       },

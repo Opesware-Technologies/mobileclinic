@@ -282,6 +282,18 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-access/consent-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/consent-records/summary": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/consent-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/patient-access/duplicate-candidates": [
   "admin",
   "clinician"
@@ -836,6 +848,18 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-access/consent-records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/consent-records/{id}/advance": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/consent-records/{id}/withdraw": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/patient-access/insurance-policies": [
   "admin",
   "clinician"
@@ -1104,6 +1128,10 @@
   "clinician"
  ],
  "PUT /api/v1/patient-access/appointments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/patient-access/consent-records/{id}": [
   "admin",
   "clinician"
  ],

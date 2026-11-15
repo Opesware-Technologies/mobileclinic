@@ -1848,6 +1848,14 @@ def typed_11a_a(paths, schemas):
                 "responses": {**jok("200", "Withdrawn", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
 
     #@@11A_A_REGISTERS@@
+    register("ConsentRecord", "/api/v1/patient-access/consent-records", "api.consent", None, "consent",
+             ["general_consent_to_treat", "financial_responsibility_agreement", "informed_consent_surgery_invasive_procedure", "informed_consent_anaesthesia",
+              "informed_consent_blood_transfusion", "contrast_media_consent", "consent_telehealth_virtual_consultation", "hiv_testing_consent", "genetic_testing_consent",
+              "cosmetic_before_after_photo_consent", "authorization_release_medical_information", "leaving_against_medical_advice_waiver", "refusal_of_treatment_procedure",
+              "advance_directive_living_will", "do_not_resuscitate_order", "organ_tissue_donation_consent", "consent_data_research_teaching", "consent_withdrawal_form",
+              "minor_guardian_proxy_consent", "clinical_photography_consent"],
+             ["shown", "explained", "signed"], "Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys.",
+             signatory_roles=("patient", "guardian", "witness"), withdrawable=True)
     register("PathologyRecord", "/api/v1/diagnostics/pathology-records", "api.anatomic_pathology", "lab-imaging-results", "anatomic_pathology",
              ["histopathology_cytology_biopsy_requisition", "microscopic_pathology_report", "grossing_worksheet", "block_slide_archive_log", "frozen_section_report"],
              ["specimen_received", "grossing", "blocks_and_slides", "microscopy", "report_signed", "archived"], "Read admin|clinician; write and sign clinician.")

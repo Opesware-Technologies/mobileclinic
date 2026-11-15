@@ -229,3 +229,4 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Procedure device integration** ("data imported") is a manual stage move; no device interface or import format exists.
 - **Endoscope reprocessing log** is recorded per facility without a patient; no reprocessing steps or validity rules are defined.
 - **No chain audit** (D503): the TypeScript audit vocabulary has no action that fits these records.
+- **Consent (module 4)**: the signature artefact (drawn signature image, thumbprint, OTP) is not captured: only the signatories' role and name plus the staff actor who recorded it. Which consents need a witness or a guardian (minors, incapacity) is NOT enforced: owner rule needed. Which orders/procedures REQUIRE a consent before they may proceed ("order or procedure needs consent") is not wired: owner list needed. Consent text versions (FR/EN templates) are not stored here, only the version label. API-key exposure of consents: decide.

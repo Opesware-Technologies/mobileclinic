@@ -143,6 +143,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/appointments` | (none) | api.patient_access | admin, clinician | never |  |
 | `GET /api/v1/patient-access/appointments/{id}` | (none) | api.patient_access | saas_admin, admin, clinician | never |  |
 | `PUT /api/v1/patient-access/appointments/{id}` | (none) | api.patient_access | admin, clinician | never |  |
+| `GET /api/v1/patient-access/consent-records` | (none) | api.consent | admin, clinician | never |  |
+| `POST /api/v1/patient-access/consent-records` | (none) | api.consent | admin, clinician | never |  |
+| `GET /api/v1/patient-access/consent-records/summary` | (none) | api.consent | admin, clinician | never |  |
+| `GET /api/v1/patient-access/consent-records/{id}` | (none) | api.consent | admin, clinician | never |  |
+| `PUT /api/v1/patient-access/consent-records/{id}` | (none) | api.consent | admin, clinician | never |  |
+| `POST /api/v1/patient-access/consent-records/{id}/advance` | (none) | api.consent | admin, clinician | never |  |
+| `POST /api/v1/patient-access/consent-records/{id}/withdraw` | (none) | api.consent | admin, clinician | never |  |
 | `GET /api/v1/patient-access/duplicate-candidates` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:read |  |
 | `GET /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
 | `POST /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | admin, clinician | scope billing-claims:write |  |
@@ -318,10 +325,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 300
-- research_officer: 17 of 300
-- admin: 267 of 300
-- clinician: 154 of 300
-- patient: 4 of 300
-- fhir_partner: 4 of 300
-- platform_admin: 22 of 300
+- saas_admin: 93 of 307
+- research_officer: 17 of 307
+- admin: 274 of 307
+- clinician: 161 of 307
+- patient: 4 of 307
+- fhir_partner: 4 of 307
+- platform_admin: 22 of 307

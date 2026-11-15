@@ -119,6 +119,7 @@ public class FormRegisterService {
         if (toStage == null || !spec.stages().contains(toStage)) throw invalid("toStage must be one of " + spec.stages());
         List<Signatory> named = signatories == null ? List.of() : List.copyOf(signatories);
         if (!named.isEmpty() && (!signing || spec.signatoryRoles().isEmpty())) throw invalid("signatories are only accepted on the sign stage of this register");
+        if (signing && !spec.signatoryRoles().isEmpty() && named.isEmpty()) throw invalid("at least one signatory (" + new java.util.TreeSet<>(spec.signatoryRoles()) + ") is required to sign");
         for (Signatory s : named) {
             if (s == null || s.role() == null || !spec.signatoryRoles().contains(s.role())) throw invalid("signatory role must be one of " + new java.util.TreeSet<>(spec.signatoryRoles()));
             if (s.name() == null || s.name().isBlank() || s.name().length() > 200) throw invalid("signatory name is required (max 200)");
