@@ -4,7 +4,10 @@
  * English -> French strings for the new admin screens (D263). English is the key, so a missing French entry falls back to
  * the English text (never to an empty label). Wording only: no behaviour depends on these strings.
  */
+import { FR_TENANT } from './adminScreensTenant';
+
 const FR: Record<string, string> = {
+  ...FR_TENANT,
   // DataImportAdmin
   'Legacy data import (clinic onboarding)': 'Importation des données existantes (intégration de la clinique)',
   'Importer': 'Importateur',

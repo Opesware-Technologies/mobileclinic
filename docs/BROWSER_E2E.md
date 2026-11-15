@@ -30,3 +30,11 @@
 npm run e2e:browser
 ```
 Typical run: ~25 s for 8 scenarios.
+
+## Added in 12A (D710-D714)
+| # | Flags | Proves |
+|---|---|---|
+| 9 | platform_admin (saas user) | onboarding wizard: price band from pricing-settings, fee outside the band stopped before any request, provision with Idempotency-Key, plan entitlements become one PUT per module, first-admin 409 shown, invoice preview; nothing in browser storage |
+| 10 | none (admin user, kernel routes) | user memberships: role-gap warning visible, create, suspend sends the membership version, stale-version 409 shown and not retried |
+
+The facility selector (build flag `VITE_OPES_FACILITY_SELECTOR=on`) and the sync review queue are covered by vitest (`FacilitySelector.test.tsx`, `SyncReviewQueue.test.tsx`), not by the browser suite.

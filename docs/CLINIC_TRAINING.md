@@ -96,6 +96,18 @@ The table at the top shows whether each module is ON; an importer whose module i
 - Research de-identified exports show only counts and a checksum; there is no download.
 - Tenant module flags (platform administrators only) change **one flag at a time after a confirmation**; every change is recorded in the platform audit trail.
 
+### Tenant onboarding (platform administrators only; sidebar "Tenant Onboarding")
+Four steps: **1 Provision** (plan, status Trial, monthly fee). The allowed price band and the trial length are shown at the top; the fee must stay inside the band, and a plan without a configured price needs the fee typed explicitly. **2 Module flags**: "Apply plan entitlements" switches ON the modules the plan includes; failures are listed per module, and each flag can also be switched ON or OFF by itself. **3 First administrator**: enter the administrator's identity-provider subject (uid) and a reason; the account must already exist there. No password or token is ever typed in this screen. **4 Invoice preview**: shows one billing period for a chosen cycle; nothing is invoiced. If something fails halfway, use "Resume with an existing tenant". Every refusal (403 role, 409 already exists, 422 refused data) is shown in red with the server's reason.
+
+### User memberships (administrators; sidebar "User Memberships")
+Lists the people who may sign in to your clinic. You can create a membership, suspend or reactivate it, set its facilities and its login roles (the complete set, with a reason). **Warning shown on the screen:** the triage nurse, pharmacist and cashier roles have no login role yet, so those users are denied by default and an administrator cannot grant them; this is pending an owner decision. If another administrator changed the same person first you see a "Conflict" message: reload and repeat.
+
+### Sync review queue (administrators; sidebar "Sync Review Queue")
+Offline changes that conflicted with the server are parked here. Open an item, read the parked change (shown as plain text), then choose keep the server version, re-apply the client change, or reject it. An item can be resolved only once. If the server has synchronisation switched off the screen says it was not found.
+
+### Facility selector (optional)
+When your administrator enables it, a bar above the screens lists the facilities the server allows for your account (or "Whole tenant"), plus the tenant status and any warnings from the server. Your choice is only remembered for this browser tab.
+
 ## 10. Who to contact
 
 - Login, roles, "Access refused": your clinic administrator.

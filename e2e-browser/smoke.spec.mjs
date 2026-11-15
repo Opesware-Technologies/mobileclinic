@@ -206,3 +206,83 @@ test('outpatient_clinical ON: triage recorded on the server, then the encounter'
     assert.match(e.headers()['idempotency-key'] ?? '', /\S{8,}/);
   });
 });
+
+test('platform_admin ON: tenant onboarding wizard (provision, plan flags, first admin, invoice) and a refused fee', async () => {
+  const CP = '/api/v1/platform/control-plane';
+  const tenant = { tenantId: 'e2e-clinic', displayName: 'Synthetic E2E Clinic', demo: false, facilityIds: ['main'], status: 'trial', planId: 'district', monthlyFeeXaf: 21000, billingCycle: 'monthly', activeModules: [] };
+  const api = mockApi({ platform_admin: true }, {
+    [`GET ${CP}/plans`]: () => ({ status: 200, body: [{ id: 'district', name: 'District plan', monthlyFeeXaf: 20000, apiModules: ['patient_access', 'keys'] }] }),
+    [`GET ${CP}/pricing-settings`]: () => ({ status: 200, body: { settings: { minMonthlyFeeXaf: 5000, maxMonthlyFeeXaf: 55000, quarterlyDiscountPct: 5, annualDiscountPct: 10, trialMonths: 3 } } }),
+    [`POST ${CP}/tenants`]: () => ({ status: 201, body: tenant }),
+    [`GET ${CP}/tenants/e2e-clinic/api-flags`]: () => ({ status: 200, body: { tenantId: 'e2e-clinic', flags: ['patient_access', 'keys'].map((module) => ({ module, enabled: false, explicit: false })) } }),
+    [`PUT ${CP}/tenants/e2e-clinic/api-flags/`]: (r) => ({ status: 200, body: { tenantId: 'e2e-clinic', module: r.path.split('/').pop(), enabled: true, explicit: true } }),
+    [`POST ${CP}/tenants/e2e-clinic/first-admin`]: () => ({ status: 409, body: { title: 'Conflict', status: 409, detail: 'tenant already has an active admin' } }),
+    [`GET ${CP}/tenants/e2e-clinic/invoice-preview`]: () => ({ status: 200, body: { tenantId: 'e2e-clinic', planId: 'district', invoice: { billingCycle: 'monthly', periodMonths: 1, monthlyFeeXaf: 21000, grossXaf: 21000, discountPct: 0, discountXaf: 0, amountDueXaf: 21000, currency: 'XAF' }, trial: { state: 'ACTIVE', daysRemaining: 90 } } }),
+  });
+  await scenario('tenant_onboarding_wizard', api, 'saas', async (page) => {
+    await nav(page, 'Tenant Onboarding');
+    await page.getByTestId('price-band').getByText(/5,000 XAF to 55,000 XAF/).waitFor();
+    await page.getByRole('option', { name: /^District plan/ }).waitFor({ state: 'attached' });
+    await page.getByLabel('Tenant ID (lowercase letters, digits, - _)').fill('e2e-clinic');
+    await page.getByLabel('Display name').fill('Synthetic E2E Clinic');
+    await page.getByLabel('MINSANTE code').fill('E2E-001');
+    await page.getByLabel('Region', { exact: true }).fill('Synthetic Region');
+    await page.getByLabel('District', { exact: true }).fill('Synthetic District');
+    await page.getByLabel('Address').fill('1 Synthetic Road');
+    await page.getByLabel('Administrator name').fill('Synthetic Admin');
+    await page.getByLabel('Administrator email').fill('admin@synthetic.invalid');
+    await page.getByLabel('Plan', { exact: true }).selectOption('district');
+    // refusal first: a fee outside the configured band never leaves the browser
+    await page.getByLabel('Monthly fee in XAF').fill('999999');
+    await page.getByRole('button', { name: 'Provision tenant', exact: true }).click();
+    await page.getByText('The monthly fee is outside the allowed band.').waitFor();
+    assert.equal(api.requests.filter((r) => r.method === 'POST').length, 0);
+    await page.getByLabel('Monthly fee in XAF').fill('21000');
+    const created = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${CP}/tenants`));
+    await page.getByRole('button', { name: 'Provision tenant', exact: true }).click();
+    const post = await created;
+    assert.match(post.headers()['idempotency-key'] ?? '', /\S{8,}/);
+    assert.equal(post.postDataJSON().monthlyFeeXaf, 21000);
+    await page.getByTestId('entitled').getByText('patient_access, keys').waitFor();
+    await page.getByRole('button', { name: 'Apply plan entitlements' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('[aria-label="Module flags"] li').length === 2);
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByLabel('Identity provider subject (uid)').fill('uid-e2e-1');
+    await page.getByLabel('Reason (recorded in the audit trail)').fill('synthetic e2e');
+    await page.getByRole('button', { name: 'Create first administrator' }).click();
+    await page.getByRole('alert').filter({ hasText: 'tenant already has an active admin' }).waitFor();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Show invoice preview' }).click();
+    await page.getByTestId('invoice').getByText('21,000 XAF').first().waitFor();
+    const flagPuts = api.requests.filter((r) => r.method === 'PUT' && r.path.includes('/api-flags/'));
+    assert.deepEqual(flagPuts.map((r) => r.path.split('/').pop()).sort(), ['keys', 'patient_access']);
+    assert.ok(flagPuts.every((r) => (r.headers['idempotency-key'] ?? '').length >= 8));
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+    assert.ok(!stored.includes('uid-e2e-1'), 'no onboarding data in browser storage');
+  });
+});
+
+test('user memberships: role-gap warning, create, suspend with version, stale-version refusal shown', async () => {
+  const UM = '/api/v1/platform/user-memberships';
+  const members = [{ subjectId: 'uid-e2e-a', displayName: 'Synthetic Nurse A', status: 'active', facilityIds: ['main'], version: 3 }];
+  const api = mockApi({}, {
+    [`GET ${UM}`]: () => ({ status: 200, body: { items: members } }),
+    [`POST ${UM}`]: (r) => { members.push({ subjectId: r.body.subjectId, displayName: r.body.displayName, status: 'active', facilityIds: r.body.facilityIds ?? [], version: 1 }); return { status: 201, body: members[members.length - 1] }; },
+    [`POST ${UM}/uid-e2e-a/suspension`]: (r) => (r.body.version === 3
+      ? { status: 409, body: { title: 'Conflict', status: 409, detail: 'stale version' } }
+      : { status: 200, body: members[0] }),
+  });
+  await scenario('user_memberships', api, 'admin', async (page) => {
+    await nav(page, 'User Memberships');
+    await page.getByTestId('role-gap-warning').getByText(/triage nurse, pharmacist and cashier roles have no login role yet/).waitFor();
+    await page.getByText('Synthetic Nurse A').waitFor();
+    await page.getByLabel('Identity provider subject').fill('uid-e2e-new');
+    await page.getByRole('button', { name: 'Create membership' }).click();
+    await page.getByText('Synthetic uid-e2e-new').or(page.getByText('uid-e2e-new').first()).first().waitFor();
+    await page.getByRole('button', { name: 'Manage uid-e2e-a' }).click();
+    await page.getByRole('button', { name: 'Suspend' }).click();
+    await page.getByRole('alert').filter({ hasText: 'stale version' }).waitFor();
+    assert.equal(api.requests.filter((r) => r.path.endsWith('/suspension')).length, 1, 'a refused change is not retried');
+    assert.equal(api.requests.find((r) => r.path.endsWith('/suspension')).body.version, 3);
+  });
+});
