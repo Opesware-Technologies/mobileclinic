@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 170 operations.
+Product slug: `clinical-records`. 171 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -133,6 +133,7 @@ Product slug: `clinical-records`. 170 operations.
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
+| GET | `/api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | listPatientVitalsHistory |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
 | GET | `/api/v1/outpatient-clinical/remote-consults` | listRemoteConsults |
@@ -3056,6 +3057,26 @@ Request body: `RemoteConsultMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history`
+
+Operation: `listPatientVitalsHistory`  
+Tag: outpatient_clinical
+
+Read-only (D1570). Triage and encounter vitals of one patient as recorded, newest first (recordedAt desc, id desc), cursor-paged. A value that was not recorded is null; nothing is defaulted or interpolated. Rows with no value at all are not returned. Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Newest first | VitalsHistoryPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/preconsults`

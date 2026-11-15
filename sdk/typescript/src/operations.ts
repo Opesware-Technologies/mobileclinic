@@ -541,6 +541,7 @@ export const OPERATIONS = {
   listPatientTransportRecords: { method: "get", path: "/api/v1/patient-transport/records", product: "resource-scheduling", idempotencyRequired: false },
   listPatientTransportStatusTimes: { method: "get", path: "/api/v1/patient-transport/reports/status-times", product: "resource-scheduling", idempotencyRequired: false },
   listPatientTransportTypes: { method: "get", path: "/api/v1/patient-transport/catalogue", product: "resource-scheduling", idempotencyRequired: false },
+  listPatientVitalsHistory: { method: "get", path: "/api/v1/outpatient-clinical/patients/{patientId}/vitals-history", product: "clinical-records", idempotencyRequired: false },
   listPatients: { method: "get", path: "/api/v1/patient-access/patients", product: "patient-health-id", idempotencyRequired: false },
   listPayChanges: { method: "get", path: "/api/v1/workforce/pay-changes", product: "hr-payroll", idempotencyRequired: false },
   listPayConfigurations: { method: "get", path: "/api/v1/workforce/pay-configurations", product: "hr-payroll", idempotencyRequired: false },

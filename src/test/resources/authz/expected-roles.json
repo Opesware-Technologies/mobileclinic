@@ -1070,6 +1070,11 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/encounters": [
   "saas_admin",
   "admin",
