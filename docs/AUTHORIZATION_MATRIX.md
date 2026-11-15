@@ -495,6 +495,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/portal-links/{id}/revoke` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/portal/patients` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
 | `GET /api/v1/patient-access/portal/patients/{id}` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
+| `GET /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/contact-opt-outs/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/contact-opt-outs/{id}/revocations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `POST /api/v1/patient-engagement/migrations` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
@@ -816,16 +820,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 285 of 798
-- research_officer: 17 of 798
-- admin: 702 of 798
-- clinician: 538 of 798
-- patient: 6 of 798
-- fhir_partner: 4 of 798
-- platform_admin: 38 of 798
-- triage_nurse: 9 of 798
-- pharmacist: 26 of 798
-- cashier: 14 of 798
-- lab_technician: 12 of 798
-- radiographer: 11 of 798
-- hr_payroll: 16 of 798
+- saas_admin: 285 of 802
+- research_officer: 17 of 802
+- admin: 706 of 802
+- clinician: 542 of 802
+- patient: 6 of 802
+- fhir_partner: 4 of 802
+- platform_admin: 38 of 802
+- triage_nurse: 9 of 802
+- pharmacist: 26 of 802
+- cashier: 14 of 802
+- lab_technician: 12 of 802
+- radiographer: 11 of 802
+- hr_payroll: 16 of 802
