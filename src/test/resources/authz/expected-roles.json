@@ -163,6 +163,16 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/hospital-operations/emergency-broadcasts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/emergency-broadcasts/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/hospital-operations/inventory-items": [
   "saas_admin",
   "admin",
@@ -694,6 +704,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/tb-dots-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/tb-dots-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/sync/pull": [
   "admin",
   "clinician"
@@ -847,11 +865,30 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/hospital-operations/emergency-broadcasts": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/hospital-operations/inventory-items": [
   "admin",
   "clinician"
  ],
  "POST /api/v1/hospital-operations/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/hospital-operations/migrations/emergency-broadcasts": [
   "admin"
  ],
  "POST /api/v1/hospital-operations/resources": [
@@ -1175,7 +1212,13 @@
  "POST /api/v1/specialties/migrations": [
   "admin"
  ],
+ "POST /api/v1/specialties/migrations/tb-dots": [
+  "admin"
+ ],
  "POST /api/v1/specialties/pregnancy-records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/tb-dots-records": [
   "clinician"
  ],
  "POST /api/v1/sync/push": [

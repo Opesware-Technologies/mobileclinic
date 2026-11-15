@@ -1,3 +1,4 @@
+10E: TB DOTS (specialties V7200) and emergency broadcasts (hospital_operations V11300) typed, flag-gated, with importers; delivery stays queued (D480-D487).
 11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).
 10C: ops remainders: only 90 and 92 had anything to build (generic): notification delivery engine with fail-closed provider ports, retries with backoff and scheduling (dispatch stays queued, never fake delivered); generic owner-file terminology importer; 58/59/70/74/76/91 have no further TS (docs/OPS_REMAINDERS_MAP.md) (D440-D446).
 10B: clinical remainders: ICU/NICU flowsheet entity from the TS seed shape + safe patient-portal account link (a patient token reads only linked records); telehealth/RPM, maternity partograph/ANC schedule and surveillance reporting audited as no TS (D420-D423, docs/CLINICAL_REMAINDERS_MAP.md).

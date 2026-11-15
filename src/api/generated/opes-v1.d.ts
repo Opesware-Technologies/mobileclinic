@@ -1520,6 +1520,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/tb-dots-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listTbDotsRecords */
+        get: operations["listTbDotsRecords"];
+        put?: never;
+        /**
+         * createTbDotsRecord
+         * @description CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no edit, scoring or schedule (phase/GeneXpert/status are its literals verbatim).
+         */
+        post: operations["createTbDotsRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/tb-dots-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getTbDotsRecord */
+        get: operations["getTbDotsRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/migrations/tb-dots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runTbDotsMigration
+         * @description Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Patients resolve through patient_access and must belong to facilityId. enrolledAt is the import time.
+         */
+        post: operations["runTbDotsMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyBroadcasts
+         * @description Newest first (history; the TypeScript kept only the last 30).
+         */
+        get: operations["listEmergencyBroadcasts"];
+        put?: never;
+        /**
+         * triggerEmergencyBroadcast
+         * @description Admin or clinician (placeholder). Starts active with the initiator as first acknowledger and the code's default checklist (TypeScript text, CLINICAL-REVIEW). Delivery stays 'queued'. Audited as UPDATE_SYSTEM_CONFIG.
+         */
+        post: operations["triggerEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getEmergencyBroadcast */
+        get: operations["getEmergencyBroadcast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * acknowledgeEmergencyBroadcast
+         * @description A responder already listed (same name) changes nothing; a new one is appended and the status becomes acknowledged. 409 when resolved.
+         */
+        post: operations["acknowledgeEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * toggleEmergencyChecklistItem
+         * @description Flips the item (checking records who and when). Unknown item: 400 (the TypeScript ignored it). A retried Idempotency-Key does not flip it back.
+         */
+        post: operations["toggleEmergencyChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * standDownEmergencyBroadcast
+         * @description Resolves the broadcast with who and when. 409 when already resolved.
+         */
+        post: operations["standDownEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/migrations/emergency-broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runEmergencyBroadcastMigration
+         * @description Admin only; flag api.hospital_operations. Idempotent (existing ids skipped). All records take facilityId; delivery is always queued; patient names and notes are never echoed in rejection reasons.
+         */
+        post: operations["runEmergencyBroadcastMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-engagement/messages": {
         parameters: {
             query?: never;
@@ -6454,6 +6633,141 @@ export interface components {
         PublicHealthAlertPage: {
             items: components["schemas"]["PublicHealthAlert"][];
             nextCursor?: string | null;
+        };
+        TbDotsRequest: {
+            patientId: string;
+            /**
+             * Format: date
+             * @description Defaults to today (TypeScript)
+             */
+            enrollmentDate?: string;
+            /** @enum {string} */
+            phase: "Intensive (2HRZE)" | "Continuation (4HR)";
+            /** @enum {string} */
+            geneXpertStatus: "MTB Detected / RIF Sensitive" | "Smear Negative / Clinical TB";
+            /**
+             * @description TypeScript default 100
+             * @default 100
+             */
+            adherencePct: number;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "completed";
+        };
+        TbDotsRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** Format: date */
+            enrollmentDate: string;
+            /** @enum {string} */
+            phase: "Intensive (2HRZE)" | "Continuation (4HR)";
+            /** @enum {string} */
+            geneXpertStatus: "MTB Detected / RIF Sensitive" | "Smear Negative / Clinical TB";
+            adherencePct: number;
+            /** @enum {string} */
+            status: "active" | "completed";
+            /** Format: date-time */
+            enrolledAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        TbDotsRecordPage: {
+            items: components["schemas"]["TbDotsRecord"][];
+            nextCursor?: string | null;
+        };
+        TbDotsMigrationRequest: {
+            facilityId: string;
+            /** @default false */
+            dryRun: boolean;
+            /** @description The legacy TB list (localStorage mobileemr_tb_dots_v1) under tbRecords */
+            data: {
+                tbRecords?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        EmergencyTriggerRequest: {
+            facilityId: string;
+            /** @enum {string} */
+            codeType: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+            title: string;
+            location: string;
+            wardId?: string | null;
+            patientId?: string | null;
+            patientName?: string | null;
+            initiatorName: string;
+            initiatorRole: string;
+            notes?: string | null;
+        };
+        EmergencyAcknowledgeRequest: {
+            responderName: string;
+            role: string;
+        };
+        EmergencyToggleRequest: {
+            responderName: string;
+        };
+        EmergencyStandDownRequest: {
+            resolverName: string;
+        };
+        EmergencyBroadcast: {
+            id: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            codeType: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+            title: string;
+            location: string;
+            wardId?: string | null;
+            patientId?: string | null;
+            patientName?: string | null;
+            initiatorName: string;
+            initiatorRole: string;
+            /** Format: date-time */
+            initiatedAt: string;
+            notes?: string | null;
+            /** @enum {string} */
+            status: "active" | "acknowledged" | "resolved";
+            acknowledgedBy: {
+                name: string;
+                role: string;
+                /** Format: date-time */
+                timestamp: string;
+            }[];
+            checklist: {
+                id: string;
+                label: string;
+                checked: boolean;
+                checkedBy?: string | null;
+                /** Format: date-time */
+                checkedAt?: string | null;
+            }[];
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolvedBy?: string | null;
+            /**
+             * @description Server-owned delivery state. Always 'queued': there is no push channel, so a broadcast is never reported as delivered
+             * @enum {string}
+             */
+            delivery: "queued";
+            /** Format: int64 */
+            version: number;
+        };
+        EmergencyBroadcastPage: {
+            items: components["schemas"]["EmergencyBroadcast"][];
+            nextCursor?: string | null;
+        };
+        EmergencyMigrationRequest: {
+            facilityId: string;
+            /** @default false */
+            dryRun: boolean;
+            /** @description Legacy broadcasts (localStorage mobileemr_emergency_broadcast_history, with the active one) under emergencyBroadcasts */
+            data: {
+                emergencyBroadcasts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
         };
         ChatMessageRequest: {
             /** @description Omit for a tenant-wide channel */
@@ -12448,6 +12762,318 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTbDotsRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "active" | "completed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TbDotsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTbDotsRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TbDotsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TbDotsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTbDotsRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TbDotsRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runTbDotsMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TbDotsMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyBroadcasts: {
+        parameters: {
+            query?: {
+                status?: "active" | "acknowledged" | "resolved";
+                codeType?: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcastPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    triggerEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyTriggerRequest"];
+            };
+        };
+        responses: {
+            /** @description Triggered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyAcknowledgeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    toggleEmergencyChecklistItem: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyToggleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    standDownEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyStandDownRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runEmergencyBroadcastMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

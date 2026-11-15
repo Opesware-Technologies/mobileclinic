@@ -65,6 +65,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `hospital_operations.administration.recorded` | administration | 1 |
 | `hospital_operations.booking.cancelled` | booking | 1 |
 | `hospital_operations.booking.confirmed` | booking | 1 |
+| `hospital_operations.emergency_broadcast.acknowledged` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.checklist_toggled` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.resolved` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.triggered` | emergency_broadcast | 1 |
 | `hospital_operations.inventory-item.created` | inventory-item | 1 |
 | `hospital_operations.inventory-item.updated` | inventory-item | 1 |
 | `hospital_operations.migration.completed` | migration_run | 1 |
@@ -206,6 +210,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `specialties.hiv_program.enrolled` | hiv_program_record | 1 |
 | `specialties.migration.completed` | migration_run | 1 |
 | `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
+| `specialties.tb_dots.enrolled` | tb_dots_record | 1 |
 
 ## workforce
 

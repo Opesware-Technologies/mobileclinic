@@ -220,6 +220,13 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+
+## 10E TB DOTS and emergency broadcast
+- **Emergency checklists** (per code) are the TypeScript wording verbatim and unreviewed clinically/operationally (e.g. "Fire Department Dispatched (118)", "Blood Bank O-Negative Units Thawed").
+- **Roles** (placeholders): TB enrol clinician, TB read admin|clinician; broadcast act admin|clinician, read +saas_admin; importers admin.
+- **TB adherencePct** bound 0..100 is structural only; no adherence threshold or phase-transition rule exists in the TypeScript and none was added.
+- **Broadcast delivery** is `queued` only (no push channel); a real dispatcher, escalation and acknowledgement deadlines are owner decisions.
+- **Broadcast patientName** is free text copied from the TS (name + clinic number); consider storing only patientId.
 - **ICU/NICU flowsheet ranges (D420)**: SOFA, APACHE II, RASS, FiO2, PEEP and fluid balance are stored as given; the TypeScript defines no formula and no valid range, so none is enforced. Clinical owner to supply ranges (configurable placeholder, none today) and whether NICU-only fields (phototherapy, kangaroo care) are refused outside NICU.
 - **Patient portal (D421-D423)**: which records a patient may read and when (results release after review), minors/guardians, who may link an account. Roles are placeholders (link = admin, reads = patient).
 
