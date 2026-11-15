@@ -70,6 +70,18 @@ Les bandeaux 401/403 s'affichent en français lorsque la langue de l'application
 - **Settle Bill** : choisissez le canal et le montant (XAF entiers uniquement ; un montant décimal est refusé avant tout envoi). Un paiement **supérieur au solde dû est refusé** par le serveur et le motif s'affiche ; rien n'est enregistré. Les paiements mobiles et par bon exigent une **référence**.
 - La configuration des passerelles de paiement mobile n'est pas reliée au serveur et est refusée en mode serveur.
 
+## 8b. Les postes de la clinique et le catalogue (modules : opérations hospitalières et recettes)
+
+Lorsque votre administrateur active ces modules, le menu affiche une section **Flux de la clinique** : un écran par poste (**triage, médecin, pharmacie, laboratoire, imagerie, admission, caisse**) et le **Catalogue de la clinique**. Avec les indicateurs DÉSACTIVÉS, ces entrées sont absentes et rien ne change.
+
+- **Chaque poste** liste les patients qui attendent à ce poste pour **votre établissement**. La liste s'actualise seule (la ligne sous le titre indique la fréquence). Si le serveur a des difficultés, le délai s'allonge et un message jaune signale que la liste peut être périmée. **Actualiser** force une mise à jour. **Accès refusé (403)** signifie que votre rôle ne peut pas voir ou faire cela ; rien n'a été modifié.
+- **Les boutons que vous ne pouvez pas utiliser sont masqués.** Seuls les rôles administrateur et clinicien peuvent agir sur un poste ; les autres rôles voient la liste en lecture seule.
+- **Triage :** *Enregistrer l'arrivée d'un patient connu* remet un patient connu dans la file de triage. **Médecin :** *Enregistrer un soin / service* enregistre un soin, un acte, un service ou un médicament donné et **ajoute les frais à la facture ouverte** au tarif de la clinique ; *Demander une admission* envoie le patient au poste d'admission. **Laboratoire / imagerie / admission :** *Marquer terminé* (ou *Marquer admis*) clôt l'élément ; l'attribution du lit reste dans les services d'hospitalisation.
+- **Pharmacie :** *Dispenser* déduit le stock et ajoute les frais. Le résultat s'affiche **exactement comme le serveur l'a renvoyé** : s'il n'y avait pas assez de stock, vous voyez *Déficit de stock : 4 unité(s) dispensée(s) sur 10*, et si rien n'a pu être dispensé, l'élément **reste ouvert**. Le succès n'est jamais affiché si le stock n'a pas réellement bougé.
+- **Caisse :** affiche la facture ouverte du patient. Une ligne **SANS PRIX** (0 XAF) signifie que la clinique n'a pas fixé de prix pour ce médicament ou ce service : **demandez à la clinique de le tarifer dans le Catalogue** avant que la facture soit définitive. L'écran n'invente jamais de prix.
+- **Catalogue de la clinique (administrateur) :** onglets médicaments, examens de laboratoire, imagerie, services, lits et tarifs. *Ajouter* et *Modifier* enregistrent sur le serveur (un clic répété est sans risque). Reliez un élément à un **code tarifaire** pour que ses frais soient tarifés ; sans code il affiche **SANS PRIX**. Les prix sont en XAF entiers.
+- **Importer :** collez du CSV (en-tête `kind,code,name,tariffCode,active`) ou un tableau JSON, ou choisissez un fichier. **Aperçu (essai à blanc)** montre d'abord ce qui serait créé, mis à jour ou inchangé, et les lignes à corriger ; **Importer réellement** reste désactivé tant que vous n'avez pas prévisualisé exactement ces données. Le serveur n'a pas d'essai à blanc : l'aperçu est calculé à l'écran à partir du catalogue actuel ; le résultat du serveur après l'import réel fait foi. L'import est tout ou rien et un second import identique ne change rien.
+
 ## 9. Pour les administrateurs
 
 ### Go-live Status (État de mise en service)
