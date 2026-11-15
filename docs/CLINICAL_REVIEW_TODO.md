@@ -327,6 +327,8 @@ Nothing clinical is computed; every item below is an owner question, no placehol
 - **D803 ledger account placeholder**: a tariff created by the price import without a ledger account gets code `UNMAPPED`. The accountant must map real accounts (the tariff list edit does it); the chart of accounts is the clinic's, none is invented.
 - **D804 tax**: the clinic's default tax rate is stored but not applied to invoices; the owner decides rounding, exempt lines and who may waive tax.
 
+## G1 placeholders to be built (modules 2, 3, 7, 8, 9, 10, 19, 21, 23), none seeded
+Each is a clinic-editable catalogue or setting that ships empty and shows UNSET: overbooking limit and visit types (2); wait-time targets (3); referral and counter-referral letter wording (7); order-set contents (8); controlled-substance policy, PDMP and 2FA rules (9); drug-drug, drug-allergy, drug-condition rules and critical-value thresholds (10); Braden, Morse and pain scoring tables (19); SOFA, APACHE II, sedation and delirium scores (21); partograph alert lines and ANC schedule (23).
 ## G4 platform, privacy and interoperability (modules 85-95; policy, owner/legal sign-off)
 - **Cross-facility observatory (TS getOmniscientMasterRecords, module 85)**: reads patients of every tenant; not ported; owner/legal decide whether any cross-tenant read exists (default none).
 - **Subscription payment records (85)**: amount is payer-entered; no prices bundled; owner confirms providers and status vocabulary.

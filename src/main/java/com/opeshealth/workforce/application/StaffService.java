@@ -10,6 +10,7 @@ import com.opeshealth.workforce.domain.Staff.*;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
@@ -33,6 +34,8 @@ public class StaffService {
 
     public record EmployeeInput(String facilityId, String fullName, Role role, SystemRole systemRole, Department department, Contract contract, String onmcLicenseNumber, LocalDate licenseExpiryDate,
                                 LocalDate hireDate, String phone, String email, Lifecycle status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule) {}
+    /** The payslip request: WHO and WHICH month only. Every figure comes from the pay configuration in force (D834). */
+    public record PayslipRequestInput(String employeeId, String periodMonth, String paymentMethod) {}
     public record PayslipInput(String employeeId, String periodMonth, long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, String paymentMethod) {}
 
     private final TenantScopedTransactions tx;
@@ -41,6 +44,10 @@ public class StaffService {
     private final IdempotencyKeys idempotency;
     private final Clock clock;
     private PayrollParameters payrollParameters = PayrollParameters.NOT_CONFIGURED;
+    private PayConfigRepository payConfig;
+
+    /** Source of the clinic's salary configuration (D834); until wired, generating a payslip from configuration fails closed. */
+    public StaffService withPayConfig(PayConfigRepository r) { this.payConfig = java.util.Objects.requireNonNull(r); return this; }
 
     /** Source of the statutory parameters (D800); until wired, generating a payslip fails closed. */
     public StaffService withPayrollParameters(PayrollParameters p) { this.payrollParameters = java.util.Objects.requireNonNull(p); return this; }
@@ -126,6 +133,52 @@ public class StaffService {
             audit.record(ctx, e.facilityId(), "GENERATE_PAYSLIP", p.id(), "Generated payslip " + p.id());
             remember(ctx, key, "payslip|" + in, p.id());
             return p;
+        });
+    }
+
+    /**
+     * Generates a DRAFT payslip from the clinic's OWN pay configuration (D834): the version in force on the FIRST day of the pay period, and the statutory parameter set in force on that day.
+     * Fails closed (422 PAY_NOT_CONFIGURED, nothing written) when the employee has no configuration or no base salary can be worked out. The payslip keeps the amounts it used (they are
+     * frozen by the database) and records which pay-configuration version and statutory set produced them. Bonus, other allowances, fixed deductions and overtime are recorded with the source
+     * but are NOT part of the statutory calculation (D838): the calculation and its golden vectors are unchanged.
+     */
+    public Payslip generateFromConfig(TenantContext ctx, PayslipRequestInput in, String key) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> {
+            var replay = replay(ctx, key, "payslip-cfg|" + in);
+            if (replay != null) return repo.findPayslip(ctx.tenantId(), replay, false).orElseThrow();
+            if (in.periodMonth() == null || !in.periodMonth().matches("^[0-9]{4}-(0[1-9]|1[0-2])$")) throw new WorkforceException(Kind.INVALID, "periodMonth must be yyyy-MM");
+            Employee e = loadEmployee(ctx, in.employeeId(), false);
+            if (repo.payslipExists(ctx.tenantId(), e.id(), in.periodMonth())) throw new WorkforceException(Kind.INVALID, "a payslip already exists for this employee and month");
+            if (payConfig == null) throw new WorkforceException(Kind.PAY_NOT_CONFIGURED, "salary configuration is not available");
+            YearMonth period = YearMonth.parse(in.periodMonth());
+            LocalDate firstDay = period.atDay(1);
+            var resolved = payConfig.resolve(ctx.tenantId(), e.id(), firstDay).orElseThrow(() -> new WorkforceException(Kind.PAY_NOT_CONFIGURED, "no pay configuration is in force for this employee on " + firstDay + ": configure the salary first"));
+            if (resolved.baseSalaryXaf() == null) throw new WorkforceException(Kind.PAY_NOT_CONFIGURED, "no base salary is configured for this employee on " + firstDay + " (the grade has no scale amount in force)");
+            String method = in.paymentMethod() != null && !in.paymentMethod().isBlank() ? in.paymentMethod() : payConfig.settings(ctx.tenantId()).map(com.opeshealth.workforce.domain.PayConfig.Settings::defaultPaymentMethod).orElse(null);
+            if (method == null) throw new WorkforceException(Kind.INVALID, "paymentMethod is required (or set a default payment method in the pay period settings)");
+            var params = payrollParameters.effectiveFor(period);
+            var k = resolved.config().c();
+            long seq = repo.nextSequence(ctx.tenantId(), "payslip", in.periodMonth(), 1);
+            Instant now = now();
+            Payslip p = valid(() -> Payslip.draft(params, UUID.randomUUID().toString(), "PAIE-CM-" + in.periodMonth() + "-" + String.format("%03d", seq), e, in.periodMonth(), resolved.baseSalaryXaf(), k.onCallAllowanceXaf(),
+                    k.clinicalRiskAllowanceXaf(), k.transportHousingAllowanceXaf(), method, ctx.actorId(), now));
+            repo.insertPayslip(ctx.tenantId(), p);
+            payConfig.insertSource(ctx.tenantId(), new com.opeshealth.workforce.domain.PayConfig.PaySource(p.id(), resolved.config().id(), resolved.config().versionNo(), resolved.config().effectiveFrom(), k.gradeCode(),
+                    resolved.baseFromScale(), params.setId(), k.otherAllowancesXaf(), k.bonusXaf(), k.fixedDeductionsXaf(), k.overtimeRatePerHourXaf(), now));
+            events.publish(ctx, e.facilityId(), p.id(), "payslip", "workforce.payslip.generated", "{\"payslipId\":\"" + p.id() + "\",\"period\":\"" + p.periodMonth() + "\"}");
+            audit.record(ctx, e.facilityId(), "GENERATE_PAYSLIP", p.id(), "Generated payslip " + p.id() + " from pay configuration version " + resolved.config().versionNo() + " and statutory set " + params.setId());
+            remember(ctx, key, "payslip-cfg|" + in, p.id());
+            return p;
+        });
+    }
+
+    /** What a payslip used: the pay-configuration version and statutory set (empty for a payslip generated through a legacy path). */
+    public java.util.Optional<com.opeshealth.workforce.domain.PayConfig.PaySource> paySource(TenantContext ctx, String payslipId) {
+        requireRole(ctx);
+        return tx.execute(ctx, () -> {
+            repo.findPayslip(ctx.tenantId(), payslipId, false).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found"));
+            return payConfig == null ? java.util.Optional.<com.opeshealth.workforce.domain.PayConfig.PaySource>empty() : payConfig.source(ctx.tenantId(), payslipId);
         });
     }
 
