@@ -1,6 +1,6 @@
 # analytics-ai
 
-Product slug: `analytics-ai`. 4 operations.
+Product slug: `analytics-ai`. 11 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -8,6 +8,13 @@ Product slug: `analytics-ai`. 4 operations.
 | GET | `/api/v1/analytics-ai/ai-decisions/{id}` | getAiDecision |
 | PUT | `/api/v1/analytics-ai/ai-decisions/{id}` | recordAiDecision |
 | POST | `/api/v1/analytics-ai/ner-scrub-requests` | requestNerScrub |
+| GET | `/api/v1/analytics-bi/catalogue-entries` | listAnalyticsBiCatalogueEntries |
+| POST | `/api/v1/analytics-bi/catalogue-entries` | createAnalyticsBiCatalogueEntry |
+| GET | `/api/v1/analytics-bi/records` | listAnalyticsBiRecords |
+| POST | `/api/v1/analytics-bi/records` | createAnalyticsBiRecord |
+| GET | `/api/v1/analytics-bi/records/{id}` | getAnalyticsBiRecord |
+| PATCH | `/api/v1/analytics-bi/records/{id}` | updateAnalyticsBiRecord |
+| GET | `/api/v1/analytics-bi/reports/counts` | getAnalyticsBiCounts |
 
 ### `GET /api/v1/analytics-ai/ai-decisions`
 
@@ -90,4 +97,156 @@ Request body: `NerScrubRequest`
 | 200 | Suggestion awaiting human review | NerScrubOutcome |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/analytics-bi/catalogue-entries`
+
+Operation: `listAnalyticsBiCatalogueEntries`  
+Tag: analytics_bi
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AnalyticsBiCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/analytics-bi/catalogue-entries`
+
+Operation: `createAnalyticsBiCatalogueEntry`  
+Tag: analytics_bi
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AnalyticsBiCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | AnalyticsBiCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/analytics-bi/records`
+
+Operation: `listAnalyticsBiRecords`  
+Tag: analytics_bi
+
+Blueprint module 82. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (generic) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AnalyticsBiRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/analytics-bi/records`
+
+Operation: `createAnalyticsBiRecord`  
+Tag: analytics_bi
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AnalyticsBiRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (generic) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | AnalyticsBiRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/analytics-bi/records/{id}`
+
+Operation: `getAnalyticsBiRecord`  
+Tag: analytics_bi
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AnalyticsBiRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/analytics-bi/records/{id}`
+
+Operation: `updateAnalyticsBiRecord`  
+Tag: analytics_bi
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `AnalyticsBiRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | AnalyticsBiRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/analytics-bi/reports/counts`
+
+Operation: `getAnalyticsBiCounts`  
+Tag: analytics_bi
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | AnalyticsBiCounts |
 | default | RFC 9457 problem details | ProblemDetail |

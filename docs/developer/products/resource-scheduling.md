@@ -1,6 +1,6 @@
 # Scheduling and resources
 
-Product slug: `resource-scheduling`. 30 operations.
+Product slug: `resource-scheduling`. 59 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -11,11 +11,29 @@ Product slug: `resource-scheduling`. 30 operations.
 | GET | `/api/v1/cssd/records/{id}` | getCssdRecord |
 | PATCH | `/api/v1/cssd/records/{id}` | updateCssdRecord |
 | GET | `/api/v1/cssd/reports/counts` | getCssdCounts |
+| GET | `/api/v1/facility-preparedness/catalogue` | listFacilityPreparednessTypes |
+| POST | `/api/v1/facility-preparedness/catalogue` | createFacilityPreparednessType |
+| PUT | `/api/v1/facility-preparedness/catalogue/{id}` | updateFacilityPreparednessType |
+| GET | `/api/v1/facility-preparedness/records` | listFacilityPreparednessRecords |
+| POST | `/api/v1/facility-preparedness/records` | createFacilityPreparednessRecord |
+| GET | `/api/v1/facility-preparedness/records/{id}` | getFacilityPreparednessRecord |
+| PUT | `/api/v1/facility-preparedness/records/{id}` | updateFacilityPreparednessRecord |
+| GET | `/api/v1/facility-preparedness/records/{id}/history` | getFacilityPreparednessRecordHistory |
+| POST | `/api/v1/facility-preparedness/records/{id}/transitions` | moveFacilityPreparednessRecord |
+| GET | `/api/v1/facility-preparedness/reports/status-times` | listFacilityPreparednessStatusTimes |
+| GET | `/api/v1/facility-preparedness/reports/summary` | getFacilityPreparednessSummary |
 | GET | `/api/v1/hospital-operations/bookings` | listResourceBookings |
 | POST | `/api/v1/hospital-operations/bookings` | bookResource |
 | GET | `/api/v1/hospital-operations/bookings/{id}` | getResourceBooking |
 | POST | `/api/v1/hospital-operations/bookings/{id}/cancel` | cancelResourceBooking |
+| GET | `/api/v1/hospital-operations/emergency-broadcasts` | listEmergencyBroadcasts |
+| POST | `/api/v1/hospital-operations/emergency-broadcasts` | triggerEmergencyBroadcast |
+| GET | `/api/v1/hospital-operations/emergency-broadcasts/{id}` | getEmergencyBroadcast |
+| POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge` | acknowledgeEmergencyBroadcast |
+| POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle` | toggleEmergencyChecklistItem |
+| POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down` | standDownEmergencyBroadcast |
 | POST | `/api/v1/hospital-operations/migrations` | runOperationsMigration |
+| POST | `/api/v1/hospital-operations/migrations/emergency-broadcasts` | runEmergencyBroadcastMigration |
 | GET | `/api/v1/hospital-operations/resources` | listHospitalResources |
 | POST | `/api/v1/hospital-operations/resources` | createHospitalResource |
 | GET | `/api/v1/hospital-operations/resources/{id}` | getHospitalResource |
@@ -34,6 +52,17 @@ Product slug: `resource-scheduling`. 30 operations.
 | GET | `/api/v1/linen-laundry/records/{id}` | getLinenLaundryRecord |
 | PATCH | `/api/v1/linen-laundry/records/{id}` | updateLinenLaundryRecord |
 | GET | `/api/v1/linen-laundry/reports/counts` | getLinenLaundryCounts |
+| GET | `/api/v1/medical-waste/catalogue` | listMedicalWasteTypes |
+| POST | `/api/v1/medical-waste/catalogue` | createMedicalWasteType |
+| PUT | `/api/v1/medical-waste/catalogue/{id}` | updateMedicalWasteType |
+| GET | `/api/v1/medical-waste/records` | listMedicalWasteRecords |
+| POST | `/api/v1/medical-waste/records` | createMedicalWasteRecord |
+| GET | `/api/v1/medical-waste/records/{id}` | getMedicalWasteRecord |
+| PUT | `/api/v1/medical-waste/records/{id}` | updateMedicalWasteRecord |
+| GET | `/api/v1/medical-waste/records/{id}/history` | getMedicalWasteRecordHistory |
+| POST | `/api/v1/medical-waste/records/{id}/transitions` | moveMedicalWasteRecord |
+| GET | `/api/v1/medical-waste/reports/status-times` | listMedicalWasteStatusTimes |
+| GET | `/api/v1/medical-waste/reports/summary` | getMedicalWasteSummary |
 
 ### `GET /api/v1/cssd/catalogue-entries`
 
@@ -187,6 +216,273 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | CssdCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/facility-preparedness/catalogue`
+
+Operation: `listFacilityPreparednessTypes`  
+Tag: facility_preparedness
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTypePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/facility-preparedness/catalogue`
+
+Operation: `createFacilityPreparednessType`  
+Tag: facility_preparedness
+
+Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/facility-preparedness/catalogue/{id}`
+
+Operation: `updateFacilityPreparednessType`  
+Tag: facility_preparedness
+
+Admin only. The code never changes; the flow cannot change once records of the type exist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/facility-preparedness/records`
+
+Operation: `listFacilityPreparednessRecords`  
+Tag: facility_preparedness
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string |
+| `status` | query | no | string |
+| `flagged` | query | no | boolean |
+| `subjectRef` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/facility-preparedness/records`
+
+Operation: `createFacilityPreparednessRecord`  
+Tag: facility_preparedness
+
+Admin or clinician (placeholder). Starts in the first state of the record type's flow.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `kind` | string | yes |
+| `linkedRecordId` | string or null | no |
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/facility-preparedness/records/{id}`
+
+Operation: `getFacilityPreparednessRecord`  
+Tag: facility_preparedness
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/facility-preparedness/records/{id}`
+
+Operation: `updateFacilityPreparednessRecord`  
+Tag: facility_preparedness
+
+Replaces the editable content; refused once the last state of the flow is reached.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/facility-preparedness/records/{id}/history`
+
+Operation: `getFacilityPreparednessRecordHistory`  
+Tag: facility_preparedness
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterHistory |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/facility-preparedness/records/{id}/transitions`
+
+Operation: `moveFacilityPreparednessRecord`  
+Tag: facility_preparedness
+
+Moves the record to a later state of its flow; the time and actor are kept in the history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `to` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Moved | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/facility-preparedness/reports/status-times`
+
+Operation: `listFacilityPreparednessStatusTimes`  
+Tag: facility_preparedness
+
+Records of the period with the time of each state they passed through.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTimedRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/facility-preparedness/reports/summary`
+
+Operation: `getFacilityPreparednessSummary`  
+Tag: facility_preparedness
+
+Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterSummary |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/hospital-operations/bookings`
 
 Operation: `listResourceBookings`  
@@ -281,6 +577,157 @@ Request body: `BookingCancelRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/hospital-operations/emergency-broadcasts`
+
+Operation: `listEmergencyBroadcasts`  
+Tag: hospital_operations
+
+Newest first (history; the TypeScript kept only the last 30).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (active, acknowledged, resolved) |
+| `codeType` | query | no | string (code_blue, code_red, code_yellow, code_black, code_pink, trauma) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | EmergencyBroadcastPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/emergency-broadcasts`
+
+Operation: `triggerEmergencyBroadcast`  
+Tag: hospital_operations
+
+Admin or clinician (placeholder). Starts active with the initiator as first acknowledger and the code's default checklist (TypeScript text, CLINICAL-REVIEW). Delivery stays 'queued'. Audited as UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmergencyTriggerRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `codeType` | string (code_blue, code_red, code_yellow, code_black, code_pink, trauma) | yes |
+| `facilityId` | string | yes |
+| `initiatorName` | string | yes |
+| `initiatorRole` | string | yes |
+| `location` | string | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `patientName` | string or null | no |
+| `title` | string | yes |
+| `wardId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Triggered | EmergencyBroadcast |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/hospital-operations/emergency-broadcasts/{id}`
+
+Operation: `getEmergencyBroadcast`  
+Tag: hospital_operations
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EmergencyBroadcast |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge`
+
+Operation: `acknowledgeEmergencyBroadcast`  
+Tag: hospital_operations
+
+A responder already listed (same name) changes nothing; a new one is appended and the status becomes acknowledged. 409 when resolved.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `EmergencyAcknowledgeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `responderName` | string | yes |
+| `role` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EmergencyBroadcast |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle`
+
+Operation: `toggleEmergencyChecklistItem`  
+Tag: hospital_operations
+
+Flips the item (checking records who and when). Unknown item: 400 (the TypeScript ignored it). A retried Idempotency-Key does not flip it back.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `itemId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmergencyToggleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `responderName` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EmergencyBroadcast |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down`
+
+Operation: `standDownEmergencyBroadcast`  
+Tag: hospital_operations
+
+Resolves the broadcast with who and when. 409 when already resolved.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `EmergencyStandDownRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `resolverName` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EmergencyBroadcast |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/hospital-operations/migrations`
 
 Operation: `runOperationsMigration`  
@@ -289,6 +736,27 @@ Tag: hospital_operations
 Admin only. Overlaps rejected; a cancelled legacy booking keeps an explicit 'reason not recorded' text.
 
 Request body: `OperationsMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/migrations/emergency-broadcasts`
+
+Operation: `runEmergencyBroadcastMigration`  
+Tag: hospital_operations
+
+Admin only; flag api.hospital_operations. Idempotent (existing ids skipped). All records take facilityId; delivery is always queued; patient names and notes are never echoed in rejection reasons.
+
+Request body: `EmergencyMigrationRequest`
 
 | Field | Type | Required |
 |---|---|---|
@@ -695,4 +1163,271 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | LinenLaundryCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-waste/catalogue`
+
+Operation: `listMedicalWasteTypes`  
+Tag: medical_waste
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTypePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medical-waste/catalogue`
+
+Operation: `createMedicalWasteType`  
+Tag: medical_waste
+
+Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/medical-waste/catalogue/{id}`
+
+Operation: `updateMedicalWasteType`  
+Tag: medical_waste
+
+Admin only. The code never changes; the flow cannot change once records of the type exist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-waste/records`
+
+Operation: `listMedicalWasteRecords`  
+Tag: medical_waste
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string |
+| `status` | query | no | string |
+| `flagged` | query | no | boolean |
+| `subjectRef` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medical-waste/records`
+
+Operation: `createMedicalWasteRecord`  
+Tag: medical_waste
+
+Admin or clinician (placeholder). Starts in the first state of the record type's flow.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `kind` | string | yes |
+| `linkedRecordId` | string or null | no |
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-waste/records/{id}`
+
+Operation: `getMedicalWasteRecord`  
+Tag: medical_waste
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/medical-waste/records/{id}`
+
+Operation: `updateMedicalWasteRecord`  
+Tag: medical_waste
+
+Replaces the editable content; refused once the last state of the flow is reached.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-waste/records/{id}/history`
+
+Operation: `getMedicalWasteRecordHistory`  
+Tag: medical_waste
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterHistory |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medical-waste/records/{id}/transitions`
+
+Operation: `moveMedicalWasteRecord`  
+Tag: medical_waste
+
+Moves the record to a later state of its flow; the time and actor are kept in the history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `to` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Moved | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-waste/reports/status-times`
+
+Operation: `listMedicalWasteStatusTimes`  
+Tag: medical_waste
+
+Records of the period with the time of each state they passed through.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTimedRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-waste/reports/summary`
+
+Operation: `getMedicalWasteSummary`  
+Tag: medical_waste
+
+Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterSummary |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
