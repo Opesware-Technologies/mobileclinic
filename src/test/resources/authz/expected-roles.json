@@ -8,6 +8,46 @@
  "GET /api/v1/analytics-ai/ai-decisions/{id}": [
   "admin"
  ],
+ "GET /api/v1/clinical-media/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-media/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-media/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-media/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/data-master/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/data-master/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/data-master/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/data-master/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/diagnostics/lab-orders": [
   "saas_admin",
   "admin",
@@ -117,12 +157,42 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/health-information-mgmt/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/health-information-mgmt/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/health-information-mgmt/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/health-information-mgmt/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/hospital-operations/bookings": [
   "saas_admin",
   "admin",
   "clinician"
  ],
  "GET /api/v1/hospital-operations/bookings/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/emergency-broadcasts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/hospital-operations/emergency-broadcasts/{id}": [
   "saas_admin",
   "admin",
   "clinician"
@@ -188,6 +258,26 @@
   "clinician"
  ],
  "GET /api/v1/inpatient-acute/wards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/long-term-care/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/long-term-care/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/long-term-care/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/long-term-care/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -718,6 +808,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/tb-dots-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/tb-dots-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/sync/pull": [
   "admin",
   "clinician"
@@ -742,7 +840,37 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/clinical-media/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/data-master/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/health-information-mgmt/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/long-term-care/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/analytics-ai/ner-scrub-requests": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-media/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/clinical-media/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/data-master/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/data-master/records": [
   "admin",
   "clinician"
  ],
@@ -826,6 +954,13 @@
  "POST /api/v1/governance/workflow-rules/{id}/toggle": [
   "admin"
  ],
+ "POST /api/v1/health-information-mgmt/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/health-information-mgmt/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/hospital-operations/administrations": [
   "admin",
   "clinician"
@@ -846,11 +981,30 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/hospital-operations/emergency-broadcasts": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/hospital-operations/inventory-items": [
   "admin",
   "clinician"
  ],
  "POST /api/v1/hospital-operations/migrations": [
+  "admin"
+ ],
+ "POST /api/v1/hospital-operations/migrations/emergency-broadcasts": [
   "admin"
  ],
  "POST /api/v1/hospital-operations/resources": [
@@ -892,6 +1046,13 @@
  ],
  "POST /api/v1/inpatient-acute/wards/{id}/beds": [
   "admin"
+ ],
+ "POST /api/v1/long-term-care/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/long-term-care/records": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/orders-medication/dispensations": [
   "admin",
@@ -1046,6 +1207,9 @@
  "POST /api/v1/platform/control-plane/tenants": [
   "platform_admin"
  ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/first-admin": [
+  "platform_admin"
+ ],
  "POST /api/v1/platform/control-plane/tenants/{id}/impersonations": [
   "platform_admin"
  ],
@@ -1192,6 +1356,9 @@
  "POST /api/v1/specialties/migrations": [
   "admin"
  ],
+ "POST /api/v1/specialties/migrations/tb-dots": [
+  "admin"
+ ],
  "POST /api/v1/specialties/oncology/records": [
   "clinician"
  ],
@@ -1202,6 +1369,9 @@
   "clinician"
  ],
  "POST /api/v1/specialties/pregnancy-records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/tb-dots-records": [
   "clinician"
  ],
  "POST /api/v1/sync/push": [

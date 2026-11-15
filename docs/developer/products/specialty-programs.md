@@ -1,6 +1,6 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 31 operations.
+Product slug: `specialty-programs`. 35 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,7 @@ Product slug: `specialty-programs`. 31 operations.
 | POST | `/api/v1/specialties/hiv-program-records` | createHivProgramRecord |
 | GET | `/api/v1/specialties/hiv-program-records/{id}` | getHivProgramRecord |
 | POST | `/api/v1/specialties/migrations` | runSpecialtiesMigration |
+| POST | `/api/v1/specialties/migrations/tb-dots` | runTbDotsMigration |
 | GET | `/api/v1/specialties/oncology/records` | listOncologyFormRecords |
 | POST | `/api/v1/specialties/oncology/records` | createOncologyFormRecord |
 | GET | `/api/v1/specialties/oncology/records/{id}` | getOncologyFormRecord |
@@ -35,6 +36,9 @@ Product slug: `specialty-programs`. 31 operations.
 | GET | `/api/v1/specialties/pregnancy-records` | listPregnancyRecords |
 | POST | `/api/v1/specialties/pregnancy-records` | createPregnancyRecord |
 | GET | `/api/v1/specialties/pregnancy-records/{id}` | getPregnancyRecord |
+| GET | `/api/v1/specialties/tb-dots-records` | listTbDotsRecords |
+| POST | `/api/v1/specialties/tb-dots-records` | createTbDotsRecord |
+| GET | `/api/v1/specialties/tb-dots-records/{id}` | getTbDotsRecord |
 
 ### `GET /api/v1/specialties/dental/records`
 
@@ -345,6 +349,27 @@ Tag: specialties
 Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Pregnancy and HIV/ART enrolments keep their ids; patients resolve through patient_access only and must belong to facilityId. HIV values are never echoed: a rejection reason names the field only. enrolledAt is the import time (the legacy records have none).
 
 Request body: `SpecialtiesMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | yes |
+| `dryRun` | boolean | no |
+| `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/migrations/tb-dots`
+
+Operation: `runTbDotsMigration`  
+Tag: specialties
+
+Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Patients resolve through patient_access and must belong to facilityId. enrolledAt is the import time.
+
+Request body: `TbDotsMigrationRequest`
 
 | Field | Type | Required |
 |---|---|---|
@@ -753,5 +778,69 @@ Tag: specialties
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | PregnancyRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/tb-dots-records`
+
+Operation: `listTbDotsRecords`  
+Tag: specialties
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `status` | query | no | string (active, completed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | TbDotsRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/tb-dots-records`
+
+Operation: `createTbDotsRecord`  
+Tag: specialties
+
+CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no edit, scoring or schedule (phase/GeneXpert/status are its literals verbatim).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TbDotsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `adherencePct` | integer | no |
+| `enrollmentDate` | string (date) | no |
+| `geneXpertStatus` | string (MTB Detected / RIF Sensitive, Smear Negative / Clinical TB) | yes |
+| `patientId` | string | yes |
+| `phase` | string (Intensive (2HRZE), Continuation (4HR)) | yes |
+| `status` | string (active, completed) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | TbDotsRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/tb-dots-records/{id}`
+
+Operation: `getTbDotsRecord`  
+Tag: specialties
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | TbDotsRecord |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
