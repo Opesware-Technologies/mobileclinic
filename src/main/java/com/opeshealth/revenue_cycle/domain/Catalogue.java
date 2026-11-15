@@ -13,7 +13,7 @@ public final class Catalogue {
         public CatalogueValidationException(String m) { super(m); }
     }
 
-    public enum Kind { MEDICATION, LAB_TEST, IMAGING, SERVICE, BED;
+    public enum Kind { MEDICATION, LAB_TEST, IMAGING, SERVICE, BED, PACKAGE;
         public String db() { return name().toLowerCase(); }
         public static Kind fromDb(String s) { return valueOf(s.toUpperCase()); }
 
@@ -22,7 +22,7 @@ public final class Catalogue {
             return switch (this) {
                 case MEDICATION -> Billing.Category.PHARMACY;
                 case LAB_TEST -> Billing.Category.LAB;
-                case IMAGING, SERVICE -> Billing.Category.PROCEDURE;
+                case IMAGING, SERVICE, PACKAGE -> Billing.Category.PROCEDURE;   // a package (forfait) is priced as one flat line; the invoice categories have no package value
                 case BED -> Billing.Category.BED;
             };
         }

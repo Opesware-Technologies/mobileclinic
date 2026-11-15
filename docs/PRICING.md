@@ -40,3 +40,22 @@ A subscription provisioned with, or moved to, status `trial` gets `trial_started
 ## Security model
 
 New tables follow V1070: no grant to the application role, one policy that matches only while running as the NOLOGIN `opes_platform_admin`, SECURITY DEFINER functions that fail closed without the verified `app.platform_actor`. The single function callable by the application role without an actor is `tenant_entitlements()`, which can only return the calling tenant's own limits. Tests: `PricingConfigTest` (isolation, defaults, band edges, entitlements, flags, preview, trial, limit enforcement per tenant, HTTP, three killed mutants).
+
+## How a clinic sets its own prices (D801-D809), in plain words
+
+Nothing a clinic charges is built into the software. A clinic owner (the `admin` role) does this, in this order, in the clinic's own tenant:
+
+1. **Load the names, no prices.** Send a CSV with two columns, `kind,name` (kinds: medication, lab_test, imaging, service, bed, package), to `POST /api/v1/revenue-cycle/pricing/starter-template`. Try it first with `"dryRun": true`. Items are created with no price. Running it twice changes nothing.
+2. **Download the price list.** `GET /api/v1/revenue-cycle/pricing/export` gives a CSV. Open it in a spreadsheet and fill the `standardPriceXaf` column (whole francs, digits only). For a `service` row also write the `category` (`consultation` or `procedure`).
+3. **Check, then apply.** Send the file to `POST /api/v1/revenue-cycle/pricing/import` with `"dryRun": true`: you get counts and, for every bad row, its row number and the reason. Fix the file and send it again with `"dryRun": false`. Applying is all or nothing; sending the same file again changes nothing. Every created or changed price is recorded in the audit trail, and a price change also writes the usual tariff journal entry.
+4. **Check readiness.** `GET /api/v1/revenue-cycle/pricing/readiness` lists everything that is catalogued or used but has no price (items, ward categories without a bed price, invoice lines still flagged unpriced) with a count per category and `ready: true/false`.
+5. **Change one price later.** Edit the same CSV and import it, or use the single-tariff screen (`PUT /api/v1/revenue-cycle/tariff-prices/{id}`).
+6. **Currency and tax display.** `PUT /api/v1/revenue-cycle/pricing/settings` (currency code, symbol, decimals, tax label, default tax rate in basis points). Unset stays unset.
+
+A service with no price is never given a number: its invoice line is stored at 0 and flagged `unpriced`, and the cashier prices it once (audited). Two clinics can price the same service differently; neither sees the other's list. A clinic can only do this if its tenant has the `api.revenue_cycle` flag ON.
+
+### Statutory payroll parameters (platform admin, not a clinic price)
+CNPS/IRPP rates, ceilings and brackets are law. They are rows in `platform.statutory_parameter_set`, each with an effective date. The platform admin adds a new set with `POST /api/v1/platform/control-plane/statutory-parameters` (`code`, `effectiveFrom`, `params`, `status`, `sourceNote`) and lists them with `GET`. A set is never edited: a correction is a new set with a later date. Payroll uses the set in force on the first day of the pay period and refuses to run if there is none. The shipped set is the ported TypeScript one, marked `unconfirmed`; a payroll expert must confirm it before real payroll (`docs/CLINICAL_REVIEW_TODO.md`).
+
+### Not yet configurable (see `docs/PRICING_CONFIGURABILITY_AUDIT.md`, section E)
+Clinic salary scales and per-employee pay records; platform per-module prices, add-ons, support tiers, metering rates, SMS pass-through, tax and currency with effective dates; convention-specific price lists; automatic tax on invoices.

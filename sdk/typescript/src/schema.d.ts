@@ -4677,6 +4677,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/pricing/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPricingReadiness
+         * @description Every catalogued item, ward category and posted invoice line that has no price, with counts per category and a ready flag. Read: admin, clinician, saas_admin.
+         */
+        get: operations["getPricingReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/pricing/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * exportPriceList
+         * @description The clinic's whole price list as CSV in the import format (header kind,code,name,tariffCode,category,standardPriceXaf,subsidizedPriceXaf,cnpsCoPayPercentage,isTaxExempt,ledgerAccountCode,ledgerAccountName). Unpriced items have blank price columns. Audited (EXPORT_DATA).
+         */
+        get: operations["exportPriceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/pricing/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * importPriceList
+         * @description Admin only. Upserts tariffs from CSV (standardPriceXaf required; tariffCode or code; optional kind, name, category, subsidizedPriceXaf, cnpsCoPayPercentage, isTaxExempt, ledgerAccountCode, ledgerAccountName). kind+code also links the catalogue item to the tariff. Whole XAF only. dryRun=true counts and lists per-row reasons; apply is all or nothing and idempotent; every change is audited and a price change writes the tariff journal entry.
+         */
+        post: operations["importPriceList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/pricing/starter-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * importStarterTemplate
+         * @description Admin only. CSV of item NAMES only (header kind,name[,code]) into the catalogue with NO price; the clinic then fills the prices. A price column is refused. Idempotent.
+         */
+        post: operations["importStarterTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/pricing/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPricingSettings
+         * @description The clinic's currency display and default tax rate (all null until configured).
+         */
+        get: operations["getPricingSettings"];
+        /**
+         * setPricingSettings
+         * @description Admin only. Full replace; audited.
+         */
+        put: operations["setPricingSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/statutory-parameters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpStatutoryParameters
+         * @description platform_admin only. Versioned statutory parameter sets (law as data), newest first.
+         */
+        get: operations["listCpStatutoryParameters"];
+        put?: never;
+        /**
+         * addCpStatutoryParameterSet
+         * @description platform_admin only. Adds a NEW set (insert-only; a correction is a later effective date). Role checked before the body. Audited (CONFIG_UPDATED).
+         */
+        post: operations["addCpStatutoryParameterSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/user-memberships": {
         parameters: {
             query?: never;
@@ -11694,7 +11822,7 @@ export interface components {
         };
         TariffPriceRequest: {
             /** @enum {string} */
-            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure" | "imaging" | "package";
             /** @description Unique per tenant */
             minsanteTariffCode: string;
             name: string;
@@ -11732,7 +11860,7 @@ export interface components {
         TariffPrice: {
             id: string;
             /** @enum {string} */
-            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+            category: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure" | "imaging" | "package";
             minsanteTariffCode: string;
             name: string;
             /**
@@ -12829,7 +12957,7 @@ export interface components {
         };
         CatalogueItemRequest: {
             /** @enum {string} */
-            kind: "medication" | "lab_test" | "imaging" | "service" | "bed";
+            kind: "medication" | "lab_test" | "imaging" | "service" | "bed" | "package";
             /** @description Unique per kind (case-insensitive) */
             code: string;
             name: string;
@@ -12846,7 +12974,7 @@ export interface components {
         CatalogueItem: {
             id: string;
             /** @enum {string} */
-            kind: "medication" | "lab_test" | "imaging" | "service" | "bed";
+            kind: "medication" | "lab_test" | "imaging" | "service" | "bed" | "package";
             code: string;
             name: string;
             tariffCode?: string | null;
@@ -12864,7 +12992,7 @@ export interface components {
         };
         CatalogueImportRow: {
             /** @enum {string} */
-            kind: "medication" | "lab_test" | "imaging" | "service" | "bed";
+            kind: "medication" | "lab_test" | "imaging" | "service" | "bed" | "package";
             code: string;
             name: string;
             tariffCode?: string | null;
@@ -14560,6 +14688,130 @@ export interface components {
             invoice: components["schemas"]["CpInvoice"];
             trial: components["schemas"]["CpTrialHealth"];
             note?: string;
+        };
+        PricingCsvRequest: {
+            /** @description The CSV file content (header row required; at most 2000 rows) */
+            csv: string;
+            /** @description true = validate and count only, nothing is written (no row, no audit entry). Default false. */
+            dryRun?: boolean | null;
+        };
+        PricingReject: {
+            /** @description 1-based data row of the file */
+            row: number;
+            reason: string;
+        };
+        PriceImportResult: {
+            dryRun: boolean;
+            /** @description New tariffs */
+            created: number;
+            /** @description Existing tariffs whose price or fields changed */
+            updated: number;
+            unchanged: number;
+            /** @description Catalogue items newly linked to their tariff */
+            linked: number;
+            /** @description Dry run only (a real import fails whole on the first bad row) */
+            rejected: number;
+            rejects: components["schemas"]["PricingReject"][];
+            rejectsTruncated: boolean;
+        };
+        StarterImportResult: {
+            dryRun: boolean;
+            /** @description New catalogue items, created with NO price */
+            created: number;
+            unchanged: number;
+            rejected: number;
+            rejects: components["schemas"]["PricingReject"][];
+            rejectsTruncated: boolean;
+            /** @description Items created by this call; they stay unpriced until the clinic prices them */
+            itemsNeedingPrice: number;
+        };
+        PricingCategoryCount: {
+            /** @enum {string} */
+            category: "medication" | "lab_test" | "imaging" | "service" | "bed" | "package";
+            catalogued: number;
+            priced: number;
+            /** @description No tariff linked, or the linked tariff does not exist */
+            unpriced: number;
+            /** @description Linked tariff has price 0: confirm it is really free */
+            zeroPriced: number;
+        };
+        PricingGap: {
+            /** @enum {string} */
+            category: "medication" | "lab_test" | "imaging" | "service" | "bed" | "package";
+            code: string;
+            name: string;
+            /** @enum {string} */
+            reason: "NO_TARIFF_LINKED" | "TARIFF_NOT_FOUND" | "ZERO_PRICE";
+        };
+        PricingReadiness: {
+            /** @description true when something is catalogued and no item, ward category or posted invoice line is unpriced */
+            ready: boolean;
+            catalogued: number;
+            unpricedItems: number;
+            zeroPricedItems: number;
+            /**
+             * Format: int64
+             * @description Charge lines posted with no tariff and not yet priced by the cashier
+             */
+            unpricedInvoiceLines: number;
+            wardsWithoutBedPrice: string[];
+            categories: components["schemas"]["PricingCategoryCount"][];
+            gaps: components["schemas"]["PricingGap"][];
+            /** @description true when more than 500 gaps exist (only the first 500 are listed) */
+            gapsTruncated: boolean;
+            currencyConfigured: boolean;
+            taxConfigured: boolean;
+        };
+        PricingSettings: {
+            currencyCode?: string | null;
+            currencySymbol?: string | null;
+            currencyDecimals?: number | null;
+            taxLabel?: string | null;
+            /** @description Basis points (100 = 1 %). Stored and shown; not applied to invoices automatically. */
+            defaultTaxRateBp?: number | null;
+            updatedAt?: string | null;
+            updatedBy?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Full replace: an absent field clears it. Nothing is defaulted. */
+        PricingSettingsRequest: {
+            currencyCode?: string | null;
+            currencySymbol?: string | null;
+            currencyDecimals?: number | null;
+            taxLabel?: string | null;
+            defaultTaxRateBp?: number | null;
+        };
+        CpStatutorySet: {
+            /** Format: int64 */
+            id: number;
+            /** @description e.g. cm_payroll */
+            code: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** @enum {string} */
+            status: "unconfirmed" | "confirmed";
+            /** @description The JSON document of the set, as text */
+            params: string;
+            sourceNote: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+        };
+        CpStatutorySetRequest: {
+            code: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** @description The parameter document. For cm_payroll the keys are listed in docs/PRICING.md; a payroll set that does not parse completely is refused. */
+            params: Record<string, never>;
+            /**
+             * @description confirmed only after a payroll expert confirmed the values
+             * @default unconfirmed
+             * @enum {string}
+             */
+            status: "unconfirmed" | "confirmed";
+            /** @description The legal source */
+            sourceNote: string;
         };
         UserMembership: {
             /** @description External identity (Firebase uid); belongs to exactly one tenant */
@@ -21009,7 +21261,7 @@ export interface operations {
     listTariffPrices: {
         parameters: {
             query?: {
-                category?: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure";
+                category?: "consultation" | "laboratory" | "pharmacy" | "inpatient_bed" | "procedure" | "imaging" | "package";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -23407,7 +23659,7 @@ export interface operations {
     listCatalogueItems: {
         parameters: {
             query?: {
-                kind?: "medication" | "lab_test" | "imaging" | "service" | "bed";
+                kind?: "medication" | "lab_test" | "imaging" | "service" | "bed" | "package";
                 active?: boolean;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
@@ -26771,6 +27023,206 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPricingReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Readiness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingReadiness"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportPriceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importPriceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingCsvRequest"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceImportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importStarterTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingCsvRequest"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterImportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPricingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingSettings"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setPricingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpStatutoryParameters: {
+        parameters: {
+            query?: {
+                code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpStatutorySet"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addCpStatutoryParameterSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpStatutorySetRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpStatutorySet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

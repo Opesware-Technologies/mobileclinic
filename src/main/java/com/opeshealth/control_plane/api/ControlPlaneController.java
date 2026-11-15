@@ -111,6 +111,21 @@ public class ControlPlaneController {
         return view(service.setPlanEntitlements(ctx, id, new EntitlementInput(r.maxBeds(), r.maxActiveStaffUsers(), r.maxFacilities(), r.apiModules())));
     }
 
+    /** A statutory parameter set; {@code params} is the JSON document (for cm_payroll see docs/PRICING.md). */
+    public record StatutorySetRequest(String code, String effectiveFrom, tools.jackson.databind.JsonNode params, String status, String sourceNote) {}
+
+    @GetMapping("/statutory-parameters")
+    public List<com.opeshealth.control_plane.application.ControlPlaneRepository.StatutorySet> statutory(@RequestParam(required = false) String code) { return service.statutorySets(gate(), code); }
+
+    /** Adds a new versioned set (insert-only, audited). */
+    @PostMapping("/statutory-parameters")
+    @ResponseStatus(HttpStatus.CREATED)
+    public com.opeshealth.control_plane.application.ControlPlaneRepository.StatutorySet addStatutory(@RequestBody StatutorySetRequest r) {
+        var ctx = gate();
+        body(r);
+        return service.addStatutorySet(ctx, new ControlPlaneService.StatutoryInput(r.code(), r.effectiveFrom(), r.params() == null || r.params().isNull() ? null : r.params().toString(), r.status(), r.sourceNote()));
+    }
+
     @GetMapping("/pricing-settings")
     public PricingView pricing() { return service.pricingSettings(gate()); }
 

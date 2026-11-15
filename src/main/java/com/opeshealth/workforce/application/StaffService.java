@@ -40,6 +40,10 @@ public class StaffService {
     private final WorkforceEvents events;
     private final IdempotencyKeys idempotency;
     private final Clock clock;
+    private PayrollParameters payrollParameters = PayrollParameters.NOT_CONFIGURED;
+
+    /** Source of the statutory parameters (D800); until wired, generating a payslip fails closed. */
+    public StaffService withPayrollParameters(PayrollParameters p) { this.payrollParameters = java.util.Objects.requireNonNull(p); return this; }
 
     public StaffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idempotency, Clock clock) {
         this.tx = tx; this.repo = repo; this.events = events; this.idempotency = idempotency; this.clock = clock;
@@ -115,7 +119,7 @@ public class StaffService {
             Employee e = loadEmployee(ctx, in.employeeId(), false);
             if (repo.payslipExists(ctx.tenantId(), e.id(), in.periodMonth())) throw new WorkforceException(Kind.INVALID, "a payslip already exists for this employee and month");
             long seq = repo.nextSequence(ctx.tenantId(), "payslip", String.valueOf(in.periodMonth()), 1);
-            Payslip p = valid(() -> Payslip.draft(UUID.randomUUID().toString(), "PAIE-CM-" + in.periodMonth() + "-" + String.format("%03d", seq), e, in.periodMonth(), in.baseSalaryXaf(), in.onCallAllowanceXaf(),
+            Payslip p = valid(() -> Payslip.draft(payrollParameters.effectiveFor(java.time.YearMonth.parse(in.periodMonth())), UUID.randomUUID().toString(), "PAIE-CM-" + in.periodMonth() + "-" + String.format("%03d", seq), e, in.periodMonth(), in.baseSalaryXaf(), in.onCallAllowanceXaf(),
                     in.clinicalRiskAllowanceXaf(), in.transportHousingAllowanceXaf(), in.paymentMethod(), ctx.actorId(), now()));
             repo.insertPayslip(ctx.tenantId(), p);
             events.publish(ctx, e.facilityId(), p.id(), "payslip", "workforce.payslip.generated", "{\"payslipId\":\"" + p.id() + "\",\"period\":\"" + p.periodMonth() + "\"}");

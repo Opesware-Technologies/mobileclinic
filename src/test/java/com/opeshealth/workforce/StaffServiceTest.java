@@ -76,7 +76,7 @@ class StaffServiceTest {
         var flags = new JdbcTenantFeatureFlags(tx, app);
         var idem = new JdbcIdempotencyKeys(app);
         var repo = new JdbcWorkforceRepository(app);
-        svc = new StaffService(tx, repo, new OutboxWorkforceEvents(app), idem, CLOCK);
+        svc = new StaffService(tx, repo, new OutboxWorkforceEvents(app), idem, CLOCK).withPayrollParameters(PayrollFixtures.port());
         mvc = MockMvcBuilders.standaloneSetup(new StaffEmployeesController(svc, flags), new PayslipsController(svc, flags)).setControllerAdvice(new WorkforceProblemAdvice()).build();
     }
 
@@ -141,7 +141,7 @@ class StaffServiceTest {
         var a = admin("ten_w2");
         var e = svc.onboard(a, emp("Pay Me", "CNPS-777"), "k");
         var p = svc.generate(a, slip(e.id(), "2026-11", 400_000), "g1");
-        CameroonPayroll.Result r = CameroonPayroll.calculate(400_000, 20_000, 15_000, 30_000);
+        CameroonPayroll.Result r = CameroonPayroll.calculate(com.opeshealth.workforce.PayrollFixtures.ported(), 400_000, 20_000, 15_000, 30_000);
         assertThat(p.status()).isEqualTo(PayslipStatus.DRAFT);
         assertThat(p.payslipNumber()).isEqualTo("PAIE-CM-2026-11-001");
         assertThat(p.calc()).isEqualTo(r);

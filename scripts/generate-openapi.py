@@ -532,7 +532,7 @@ def typed_care_workflow(paths, schemas):
     page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
     queues = ["triage", "doctor", "pharmacy", "lab", "imaging", "admission", "cashier"]
     stt = ["open", "done", "cancelled"]
-    kinds = ["medication", "lab_test", "imaging", "service", "bed"]
+    kinds = ["medication", "lab_test", "imaging", "service", "bed", "package"]
     schemas["WorkItem"] = {"type": "object", "required": ["id", "queue", "patientId", "title", "priority", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "queue": s_("string", enum=queues), "patientId": s_("string"),
         "patientName": s_("string"), "refType": s_("string"), "refId": s_("string"), "title": s_("string"), "priority": s_("string", enum=["routine", "urgent", "stat"]), "quantity": nul("integer", description="Pharmacy items: quantity to dispense"),
         "detail": {"type": "object", "additionalProperties": s_("string")}, "status": s_("string", enum=stt), "createdAt": s_("string", format="date-time"), "completedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
@@ -835,7 +835,7 @@ def typed_tariff_ledger(paths, schemas):
     xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "description": "Whole XAF (no minor unit)", **k})
     nul = lambda t, **k: {"type": [t, "null"], **k}
     page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
-    cats = ["consultation", "laboratory", "pharmacy", "inpatient_bed", "procedure"]
+    cats = ["consultation", "laboratory", "pharmacy", "inpatient_bed", "procedure", "imaging", "package"]
     types = ["patient_billing", "momo_collection", "tariff_adjustment", "cnps_subsidy"]
     pct = lambda: s_("integer", minimum=0, maximum=100)
     schemas["TariffPriceRequest"] = {"type": "object", "required": ["category", "minsanteTariffCode", "name", "standardPriceXaf", "cnpsCoPayPercentage", "subsidizedPriceXaf", "ledgerAccountCode", "ledgerAccountName", "isTaxExempt"], "properties": {
@@ -2328,6 +2328,65 @@ def typed_tenant_flag_admin(paths, schemas):
                    "parameters": [pid, pmod, idp], "responses": {**jok("200", "Cleared", {"$ref": "#/components/schemas/CpFlagResult"}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
 
 
+def typed_pricing_config(paths, schemas):
+    """Easy pricing configuration for a clinic (D801-D809) and statutory parameter sets as data (D800). No price, rate or ceiling is defined here: every value is configured by the clinic or the platform admin."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    kinds = ["medication", "lab_test", "imaging", "service", "bed", "package"]
+    schemas["PricingCsvRequest"] = {"type": "object", "required": ["csv"], "properties": {"csv": s_("string", description="The CSV file content (header row required; at most 2000 rows)"),
+        "dryRun": nul("boolean", description="true = validate and count only, nothing is written (no row, no audit entry). Default false.")}}
+    schemas["PricingReject"] = {"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer", description="1-based data row of the file"), "reason": s_("string")}}
+    schemas["PriceImportResult"] = {"type": "object", "required": ["dryRun", "created", "updated", "unchanged", "linked", "rejected", "rejects", "rejectsTruncated"], "properties": {
+        "dryRun": s_("boolean"), "created": s_("integer", description="New tariffs"), "updated": s_("integer", description="Existing tariffs whose price or fields changed"), "unchanged": s_("integer"),
+        "linked": s_("integer", description="Catalogue items newly linked to their tariff"), "rejected": s_("integer", description="Dry run only (a real import fails whole on the first bad row)"),
+        "rejects": arr(ref("PricingReject")), "rejectsTruncated": s_("boolean")}}
+    schemas["StarterImportResult"] = {"type": "object", "required": ["dryRun", "created", "unchanged", "rejected", "rejects", "rejectsTruncated", "itemsNeedingPrice"], "properties": {
+        "dryRun": s_("boolean"), "created": s_("integer", description="New catalogue items, created with NO price"), "unchanged": s_("integer"), "rejected": s_("integer"), "rejects": arr(ref("PricingReject")),
+        "rejectsTruncated": s_("boolean"), "itemsNeedingPrice": s_("integer", description="Items created by this call; they stay unpriced until the clinic prices them")}}
+    schemas["PricingCategoryCount"] = {"type": "object", "required": ["category", "catalogued", "priced", "unpriced", "zeroPriced"], "properties": {"category": s_("string", enum=kinds), "catalogued": s_("integer"), "priced": s_("integer"),
+        "unpriced": s_("integer", description="No tariff linked, or the linked tariff does not exist"), "zeroPriced": s_("integer", description="Linked tariff has price 0: confirm it is really free")}}
+    schemas["PricingGap"] = {"type": "object", "required": ["category", "code", "name", "reason"], "properties": {"category": s_("string", enum=kinds), "code": s_("string"), "name": s_("string"),
+        "reason": s_("string", enum=["NO_TARIFF_LINKED", "TARIFF_NOT_FOUND", "ZERO_PRICE"])}}
+    schemas["PricingReadiness"] = {"type": "object", "required": ["ready", "catalogued", "unpricedItems", "zeroPricedItems", "unpricedInvoiceLines", "wardsWithoutBedPrice", "categories", "gaps", "gapsTruncated", "currencyConfigured", "taxConfigured"], "properties": {
+        "ready": s_("boolean", description="true when something is catalogued and no item, ward category or posted invoice line is unpriced"), "catalogued": s_("integer"), "unpricedItems": s_("integer"), "zeroPricedItems": s_("integer"),
+        "unpricedInvoiceLines": s_("integer", format="int64", description="Charge lines posted with no tariff and not yet priced by the cashier"), "wardsWithoutBedPrice": arr(s_("string", description="Ward category (e.g. icu) with no priced bed tariff")),
+        "categories": arr(ref("PricingCategoryCount")), "gaps": arr(ref("PricingGap")), "gapsTruncated": s_("boolean", description="true when more than 500 gaps exist (only the first 500 are listed)"),
+        "currencyConfigured": s_("boolean"), "taxConfigured": s_("boolean")}}
+    schemas["PricingSettings"] = {"type": "object", "required": ["version"], "properties": {"currencyCode": nul("string"), "currencySymbol": nul("string"), "currencyDecimals": nul("integer", minimum=0, maximum=4), "taxLabel": nul("string"),
+        "defaultTaxRateBp": nul("integer", minimum=0, maximum=10000, description="Basis points (100 = 1 %). Stored and shown; not applied to invoices automatically."), "updatedAt": nul("string"), "updatedBy": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["PricingSettingsRequest"] = {"type": "object", "description": "Full replace: an absent field clears it. Nothing is defaulted.", "properties": {"currencyCode": nul("string", pattern="^[A-Za-z]{3,8}$"), "currencySymbol": nul("string", maxLength=8),
+        "currencyDecimals": nul("integer", minimum=0, maximum=4), "taxLabel": nul("string", maxLength=40), "defaultTaxRateBp": nul("integer", minimum=0, maximum=10000)}}
+    tag, prod = ["revenue_cycle"], "billing-payments"
+    base = "/api/v1/revenue-cycle/pricing"
+    paths[base + "/readiness"] = {"get": {"tags": tag, "operationId": "getPricingReadiness", "x-opes-product": prod, "description": "Every catalogued item, ward category and posted invoice line that has no price, with counts per category and a ready flag. Read: admin, clinician, saas_admin.",
+        "responses": {**jok("200", "Readiness", ref("PricingReadiness")), "403": pr, "default": pr}}}
+    paths[base + "/export"] = {"get": {"tags": tag, "operationId": "exportPriceList", "x-opes-product": prod, "description": "The clinic's whole price list as CSV in the import format (header kind,code,name,tariffCode,category,standardPriceXaf,subsidizedPriceXaf,cnpsCoPayPercentage,isTaxExempt,ledgerAccountCode,ledgerAccountName). Unpriced items have blank price columns. Audited (EXPORT_DATA).",
+        "responses": {"200": {"description": "CSV", "content": {"text/csv": {"schema": s_("string")}}}, "403": pr, "default": pr}}}
+    paths[base + "/import"] = {"post": {"tags": tag, "operationId": "importPriceList", "x-opes-product": prod, "description": "Admin only. Upserts tariffs from CSV (standardPriceXaf required; tariffCode or code; optional kind, name, category, subsidizedPriceXaf, cnpsCoPayPercentage, isTaxExempt, ledgerAccountCode, ledgerAccountName). kind+code also links the catalogue item to the tariff. Whole XAF only. dryRun=true counts and lists per-row reasons; apply is all or nothing and idempotent; every change is audited and a price change writes the tariff journal entry.",
+        "requestBody": jbody("PricingCsvRequest"), "responses": {**jok("200", "Result", ref("PriceImportResult")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[base + "/starter-template"] = {"post": {"tags": tag, "operationId": "importStarterTemplate", "x-opes-product": prod, "description": "Admin only. CSV of item NAMES only (header kind,name[,code]) into the catalogue with NO price; the clinic then fills the prices. A price column is refused. Idempotent.",
+        "requestBody": jbody("PricingCsvRequest"), "responses": {**jok("200", "Result", ref("StarterImportResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/settings"] = {
+        "get": {"tags": tag, "operationId": "getPricingSettings", "x-opes-product": prod, "description": "The clinic's currency display and default tax rate (all null until configured).", "responses": {**jok("200", "Settings", ref("PricingSettings")), "403": pr, "default": pr}},
+        "put": {"tags": tag, "operationId": "setPricingSettings", "x-opes-product": prod, "description": "Admin only. Full replace; audited.", "requestBody": jbody("PricingSettingsRequest"), "responses": {**jok("200", "Updated", ref("PricingSettings")), "400": pr, "403": pr, "default": pr}}}
+    # statutory parameter sets (platform admin; product platform, no API key access)
+    schemas["CpStatutorySet"] = {"type": "object", "required": ["id", "code", "effectiveFrom", "status", "params", "sourceNote"], "properties": {"id": s_("integer", format="int64"), "code": s_("string", description="e.g. cm_payroll"),
+        "effectiveFrom": s_("string", format="date"), "status": s_("string", enum=["unconfirmed", "confirmed"]), "params": s_("string", description="The JSON document of the set, as text"), "sourceNote": s_("string"),
+        "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["CpStatutorySetRequest"] = {"type": "object", "required": ["code", "effectiveFrom", "params", "sourceNote"], "properties": {"code": s_("string", pattern="^[a-z][a-z0-9_]{1,39}$"), "effectiveFrom": s_("string", format="date"),
+        "params": {"type": "object", "description": "The parameter document. For cm_payroll the keys are listed in docs/PRICING.md; a payroll set that does not parse completely is refused."},
+        "status": s_("string", enum=["unconfirmed", "confirmed"], default="unconfirmed", description="confirmed only after a payroll expert confirmed the values"), "sourceNote": s_("string", minLength=1, maxLength=500, description="The legal source")}}
+    ptag, pprod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    cb = "/api/v1/platform/control-plane/statutory-parameters"
+    paths[cb] = {
+        "get": {"tags": ptag, "operationId": "listCpStatutoryParameters", "x-opes-product": pprod, "security": sec, "description": "platform_admin only. Versioned statutory parameter sets (law as data), newest first.",
+                "parameters": [{"name": "code", "in": "query", "required": False, "schema": s_("string")}], "responses": {**jok("200", "Sets", arr(ref("CpStatutorySet"))), "403": pr, "default": pr}},
+        "post": {"tags": ptag, "operationId": "addCpStatutoryParameterSet", "x-opes-product": pprod, "security": sec, "description": "platform_admin only. Adds a NEW set (insert-only; a correction is a later effective date). Role checked before the body. Audited (CONFIG_UPDATED).",
+                 "requestBody": jbody("CpStatutorySetRequest"), "responses": {**jok("201", "Added", ref("CpStatutorySet")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+
+
 def typed_pricing(paths, schemas):
     """Configurable SaaS pricing (D360-D369): price band, cycle discounts, trial length, per-plan entitlements, invoice preview, tenant health. Product 'platform' (no API key access).
     No price, limit, discount or module set is defined here or shipped: all are owner-configured values."""
@@ -2916,6 +2975,7 @@ def build():
     typed_platform_ops_6n(paths, schemas)
     typed_ops_remainders_10c(paths, schemas)
     typed_pricing(paths, schemas)
+    typed_pricing_config(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     typed_modules_c(paths, schemas)

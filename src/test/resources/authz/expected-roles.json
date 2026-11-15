@@ -1240,6 +1240,9 @@
  "GET /api/v1/platform/control-plane/pricing-settings": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/statutory-parameters": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/tenants": [
   "platform_admin"
  ],
@@ -1473,6 +1476,21 @@
   "admin",
   "clinician",
   "cashier"
+ ],
+ "GET /api/v1/revenue-cycle/pricing/export": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/pricing/readiness": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/pricing/settings": [
+  "saas_admin",
+  "admin",
+  "clinician"
  ],
  "GET /api/v1/revenue-cycle/tariff-prices": [
   "saas_admin",
@@ -2541,6 +2559,9 @@
  "POST /api/v1/platform/control-plane/impersonations/{id}/end": [
   "platform_admin"
  ],
+ "POST /api/v1/platform/control-plane/statutory-parameters": [
+  "platform_admin"
+ ],
  "POST /api/v1/platform/control-plane/tenants": [
   "platform_admin"
  ],
@@ -2683,6 +2704,12 @@
   "admin"
  ],
  "POST /api/v1/revenue-cycle/payment-gateways/{id}/ping": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/pricing/import": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/pricing/starter-template": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/tariff-migrations": [
@@ -2978,6 +3005,9 @@
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/payment-gateways/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/revenue-cycle/pricing/settings": [
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [

@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 41 operations.
+Product slug: `billing-payments`. 47 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -40,6 +40,12 @@ Product slug: `billing-payments`. 41 operations.
 | POST | `/api/v1/revenue-cycle/payment-gateways/{id}/ping` | pingPaymentGateway |
 | GET | `/api/v1/revenue-cycle/payments` | listPayments |
 | GET | `/api/v1/revenue-cycle/payments/{id}` | getPayment |
+| GET | `/api/v1/revenue-cycle/pricing/export` | exportPriceList |
+| POST | `/api/v1/revenue-cycle/pricing/import` | importPriceList |
+| GET | `/api/v1/revenue-cycle/pricing/readiness` | getPricingReadiness |
+| GET | `/api/v1/revenue-cycle/pricing/settings` | getPricingSettings |
+| PUT | `/api/v1/revenue-cycle/pricing/settings` | setPricingSettings |
+| POST | `/api/v1/revenue-cycle/pricing/starter-template` | importStarterTemplate |
 | POST | `/api/v1/revenue-cycle/tariff-migrations` | runTariffLedgerMigration |
 | GET | `/api/v1/revenue-cycle/tariff-prices` | listTariffPrices |
 | POST | `/api/v1/revenue-cycle/tariff-prices` | createTariffPrice |
@@ -143,7 +149,7 @@ Tag: revenue_cycle
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
-| `kind` | query | no | string (medication, lab_test, imaging, service, bed) |
+| `kind` | query | no | string (medication, lab_test, imaging, service, bed, package) |
 | `active` | query | no | boolean |
 | `cursor` | query | no | string |
 | `limit` | query | no | integer |
@@ -172,7 +178,7 @@ Request body: `CatalogueItemRequest`
 | Field | Type | Required |
 |---|---|---|
 | `code` | string | yes |
-| `kind` | string (medication, lab_test, imaging, service, bed) | yes |
+| `kind` | string (medication, lab_test, imaging, service, bed, package) | yes |
 | `name` | string | yes |
 | `tariffCode` | string or null | no |
 
@@ -887,6 +893,112 @@ Also the cashier (D760).
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/revenue-cycle/pricing/export`
+
+Operation: `exportPriceList`  
+Tag: revenue_cycle
+
+The clinic's whole price list as CSV in the import format (header kind,code,name,tariffCode,category,standardPriceXaf,subsidizedPriceXaf,cnpsCoPayPercentage,isTaxExempt,ledgerAccountCode,ledgerAccountName). Unpriced items have blank price columns. Audited (EXPORT_DATA).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | CSV | string |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/pricing/import`
+
+Operation: `importPriceList`  
+Tag: revenue_cycle
+
+Admin only. Upserts tariffs from CSV (standardPriceXaf required; tariffCode or code; optional kind, name, category, subsidizedPriceXaf, cnpsCoPayPercentage, isTaxExempt, ledgerAccountCode, ledgerAccountName). kind+code also links the catalogue item to the tariff. Whole XAF only. dryRun=true counts and lists per-row reasons; apply is all or nothing and idempotent; every change is audited and a price change writes the tariff journal entry.
+
+Request body: `PricingCsvRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `csv` | string | yes |
+| `dryRun` | boolean or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | PriceImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/pricing/readiness`
+
+Operation: `getPricingReadiness`  
+Tag: revenue_cycle
+
+Every catalogued item, ward category and posted invoice line that has no price, with counts per category and a ready flag. Read: admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Readiness | PricingReadiness |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/pricing/settings`
+
+Operation: `getPricingSettings`  
+Tag: revenue_cycle
+
+The clinic's currency display and default tax rate (all null until configured).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | PricingSettings |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/revenue-cycle/pricing/settings`
+
+Operation: `setPricingSettings`  
+Tag: revenue_cycle
+
+Admin only. Full replace; audited.
+
+Request body: `PricingSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `currencyCode` | string or null | no |
+| `currencyDecimals` | integer or null | no |
+| `currencySymbol` | string or null | no |
+| `defaultTaxRateBp` | integer or null | no |
+| `taxLabel` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | PricingSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/pricing/starter-template`
+
+Operation: `importStarterTemplate`  
+Tag: revenue_cycle
+
+Admin only. CSV of item NAMES only (header kind,name[,code]) into the catalogue with NO price; the clinic then fills the prices. A price column is refused. Idempotent.
+
+Request body: `PricingCsvRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `csv` | string | yes |
+| `dryRun` | boolean or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | StarterImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/revenue-cycle/tariff-migrations`
 
 Operation: `runTariffLedgerMigration`  
@@ -915,7 +1027,7 @@ Tag: revenue_cycle
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
-| `category` | query | no | string (consultation, laboratory, pharmacy, inpatient_bed, procedure) |
+| `category` | query | no | string (consultation, laboratory, pharmacy, inpatient_bed, procedure, imaging, package) |
 | `cursor` | query | no | string |
 | `limit` | query | no | integer |
 
@@ -940,7 +1052,7 @@ Request body: `TariffPriceRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `category` | string (consultation, laboratory, pharmacy, inpatient_bed, procedure) | yes |
+| `category` | string (consultation, laboratory, pharmacy, inpatient_bed, procedure, imaging, package) | yes |
 | `cnpsCoPayPercentage` | integer | yes |
 | `isTaxExempt` | boolean | yes |
 | `ledgerAccountCode` | string | yes |

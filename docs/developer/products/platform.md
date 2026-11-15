@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 60 operations.
+Product slug: `platform`. 62 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -20,6 +20,8 @@ Product slug: `platform`. 60 operations.
 | PUT | `/api/v1/platform/control-plane/plans/{id}/price` | setCpPlanPrice |
 | GET | `/api/v1/platform/control-plane/pricing-settings` | getCpPricingSettings |
 | PUT | `/api/v1/platform/control-plane/pricing-settings` | setCpPricingSettings |
+| GET | `/api/v1/platform/control-plane/statutory-parameters` | listCpStatutoryParameters |
+| POST | `/api/v1/platform/control-plane/statutory-parameters` | addCpStatutoryParameterSet |
 | GET | `/api/v1/platform/control-plane/tenants` | listCpTenants |
 | POST | `/api/v1/platform/control-plane/tenants` | provisionCpTenant |
 | GET | `/api/v1/platform/control-plane/tenants/{id}` | getCpTenant |
@@ -393,6 +395,48 @@ Request body: `CpPricingRequest`
 | 200 | Updated | CpPricingView |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/statutory-parameters`
+
+Operation: `listCpStatutoryParameters`  
+Tag: platform
+
+platform_admin only. Versioned statutory parameter sets (law as data), newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Sets | array of CpStatutorySet |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/statutory-parameters`
+
+Operation: `addCpStatutoryParameterSet`  
+Tag: platform
+
+platform_admin only. Adds a NEW set (insert-only; a correction is a later effective date). Role checked before the body. Audited (CONFIG_UPDATED).
+
+Request body: `CpStatutorySetRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `effectiveFrom` | string (date) | yes |
+| `params` | object | yes |
+| `sourceNote` | string | yes |
+| `status` | string (unconfirmed, confirmed) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | CpStatutorySet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/control-plane/tenants`

@@ -61,6 +61,9 @@ public class WorkforceMigrationService {
     private final MigrationRuns runs;
     private final Clock clock;
 
+    private PayrollParameters payrollParameters = PayrollParameters.NOT_CONFIGURED;
+    public WorkforceMigrationService withPayrollParameters(PayrollParameters p) { this.payrollParameters = java.util.Objects.requireNonNull(p); return this; }
+
     public WorkforceMigrationService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, MigrationRuns runs, Clock clock) {
         this.tx = tx; this.repo = repo; this.events = events; this.runs = runs; this.clock = clock;
     }
@@ -196,7 +199,8 @@ public class WorkforceMigrationService {
         if (e.status() == Lifecycle.OFFBOARDED) throw new IllegalArgumentException("an offboarded employee cannot be paid");
         long base = whole(ls.baseSalaryXaf(), "baseSalaryXaf"), onCall = whole(ls.onCallAllowanceXaf(), "onCallAllowanceXaf"), risk = whole(ls.clinicalRiskAllowanceXaf(), "clinicalRiskAllowanceXaf"),
                 transport = whole(ls.transportHousingAllowanceXaf(), "transportHousingAllowanceXaf");
-        CameroonPayroll.Result r = CameroonPayroll.calculate(base, onCall, risk, transport);
+        if (ls.periodMonth() == null || !ls.periodMonth().matches("^[0-9]{4}-(0[1-9]|1[0-2])$")) throw new IllegalArgumentException("periodMonth must be yyyy-MM");
+        CameroonPayroll.Result r = CameroonPayroll.calculate(payrollParameters.effectiveFor(java.time.YearMonth.parse(ls.periodMonth())), base, onCall, risk, transport);
         mismatch("grossSalaryXaf", ls.grossSalaryXaf(), r.grossSalaryXaf());
         mismatch("cnpsPvidEmployeeXaf", ls.cnpsPvidEmployeeXaf(), r.cnpsPvidEmployeeXaf());
         mismatch("irppTaxXaf", ls.irppTaxXaf(), r.irppTaxXaf());

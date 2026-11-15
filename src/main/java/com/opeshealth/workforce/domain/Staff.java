@@ -88,7 +88,7 @@ public final class Staff {
                           PayslipStatus status, String generatedByActor, String approvedByActor, Instant paidAt, Instant generatedAt, long version) {
 
         /** Computes a DRAFT payslip with the ported statutory rule; allowances and base are whole XAF and cannot be negative. */
-        public static Payslip draft(String id, String number, Employee e, String periodMonth, long base, long onCall, long risk, long transport, String paymentMethod, String actor, Instant now) {
+        public static Payslip draft(CameroonPayroll.Params params, String id, String number, Employee e, String periodMonth, long base, long onCall, long risk, long transport, String paymentMethod, String actor, Instant now) {
             if (e.status() == Lifecycle.OFFBOARDED) throw new StaffValidationException("an offboarded employee cannot be paid");
             try {
                 YearMonth.parse(periodMonth);
@@ -97,7 +97,7 @@ public final class Staff {
             }
             if (base < 0 || onCall < 0 || risk < 0 || transport < 0) throw new StaffValidationException("salary and allowances cannot be negative");
             req(paymentMethod, "payment method");
-            CameroonPayroll.Result r = CameroonPayroll.calculate(base, onCall, risk, transport);
+            CameroonPayroll.Result r = CameroonPayroll.calculate(params, base, onCall, risk, transport);
             return new Payslip(id, number, e.id(), e.employeeNumber(), e.fullName(), e.role().db(), e.department().db(), e.contract().db(), e.cnpsMatricule(), periodMonth, base, onCall, risk, transport, r, paymentMethod.trim(),
                     false, PayslipStatus.DRAFT, actor, null, null, now, 1);
         }

@@ -157,7 +157,7 @@ class Migrations5cAndSyncTest {
         ops = new OperationsService(tx, oRepo, oDir, oEvents, idem, CLOCK);
 
         var wRepo = new JdbcWorkforceRepository(app);
-        workMig = new WorkforceMigrationService(tx, wRepo, new OutboxWorkforceEvents(app), runs, CLOCK);
+        workMig = new WorkforceMigrationService(tx, wRepo, new OutboxWorkforceEvents(app), runs, CLOCK).withPayrollParameters(com.opeshealth.workforce.PayrollFixtures.port());
 
         var gRepo = new JdbcGovernanceRepository(app);
         var gDir = new com.opeshealth.governance.infrastructure.PatientAccessPatientDirectory(patients);
@@ -416,7 +416,7 @@ class Migrations5cAndSyncTest {
     }
 
     private static Map<String, Object> slip(String id, String number, String empId, String empNo, String period, double base, String status, boolean dipe, double netDelta) {
-        var r = CameroonPayroll.calculate(base, 20000, 15000, 30000);
+        var r = CameroonPayroll.calculate(com.opeshealth.workforce.PayrollFixtures.ported(), base, 20000, 15000, 30000);
         return o("id", id, "payslipNumber", number, "employeeId", empId, "employeeNumber", empNo, "periodMonth", period, "baseSalaryXaf", base, "onCallAllowanceXaf", 20000, "clinicalRiskAllowanceXaf", 15000,
                 "transportHousingAllowanceXaf", 30000, "grossSalaryXaf", r.grossSalaryXaf(), "cnpsPvidEmployeeXaf", r.cnpsPvidEmployeeXaf(), "irppTaxXaf", r.irppTaxXaf(), "cacSurtaxXaf", r.cacSurtaxXaf(),
                 "creditFoncierEmployeeXaf", r.creditFoncierEmployeeXaf(), "ravTaxXaf", r.ravTaxXaf(), "tdlTaxXaf", r.tdlTaxXaf(), "totalEmployeeDeductionsXaf", r.totalEmployeeDeductionsXaf(),
@@ -465,7 +465,7 @@ class Migrations5cAndSyncTest {
         assertRejected(real, "p-frac", "no fractions are rounded");
         assertRejected(real, "p-dipe", "DIPE");
         // the imported slip is a draft with the statutory figures of the ported rule; no invented approver, payment date or CNPS matricule
-        var r = CameroonPayroll.calculate(400000, 20000, 15000, 30000);
+        var r = CameroonPayroll.calculate(com.opeshealth.workforce.PayrollFixtures.ported(), 400000, 20000, 15000, 30000);
         assertThat(count(t, "select count(*) from workforce.payslip where id = 'p-1' and status = 'draft' and approved_by_actor is null and paid_at is null and cnps_matricule is null and net_payable_xaf = ? and gross_salary_xaf = ?",
                 (long) r.netPayableXaf(), (long) r.grossSalaryXaf())).isEqualTo(1);
         assertThat(count(t, "select count(*) from workforce.staff_employee where id = 'emp-1' and facility_id = 'fac_w' and cnps_matricule is null and created_by_actor = 'legacy-import'")).isEqualTo(1);
