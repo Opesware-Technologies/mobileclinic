@@ -6,6 +6,9 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { usePriceBook } from '../pricing/usePriceBook.ts';
+import { entriesIn, formatXaf } from '../pricing/priceBook.ts';
+import { UnpricedNotice } from '../pricing/UnpricedNotice.tsx';
 import {
   Bed,
   Users,
@@ -110,6 +113,12 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   );
   const [autoBillDischarge, setAutoBillDischarge] = useState(true);
   const [dischargeBedDays, setDischargeBedDays] = useState(3);
+  // Bed-day prices come from the clinic's tariff list (D612). The clinic picks the tariff for this stay; nothing is defaulted.
+  const { book: priceBook } = usePriceBook();
+  const bedTariffs = useMemo(() => entriesIn(priceBook, 'inpatient_bed'), [priceBook]);
+  const [dischargeBedTariffId, setDischargeBedTariffId] = useState('');
+  const [dischargeExtraTariffId, setDischargeExtraTariffId] = useState('');
+  React.useEffect(() => { if (!dischargeBedTariffId && bedTariffs.length === 1) setDischargeBedTariffId(bedTariffs[0].id); }, [bedTariffs, dischargeBedTariffId]);
 
   const triggerRefresh = (msg?: string) => {
     setRefreshTick((t) => t + 1);
@@ -275,27 +284,30 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     if (autoBillDischarge) {
       const days = Math.max(1, Number(dischargeBedDays) || 1);
       const targetWard = wards.find((w) => w.id === dischargingAdmission.wardId);
-      const isIcu = targetWard?.category === 'icu';
-      const bedDailyRate = isIcu ? 25000 : 10000;
-      const nursingFee = days * 3000;
-
+      const bedTariff = priceBook.entries.find((e) => e.id === dischargeBedTariffId);
+      const extraTariff = priceBook.entries.find((e) => e.id === dischargeExtraTariffId);
+      if (!bedTariff) {
+        setDischargingAdmission(null);
+        triggerRefresh('Discharged without an invoice: no priced bed-day tariff was selected. Set the ward bed-day price in Prices and setup, then bill from Revenue & Billing.');
+        return;
+      }
       const lines: InvoiceLine[] = [
         {
           id: `ln-ward-${Date.now()}-1`,
-          description: `Hospital Inpatient Stay (${days} day${days > 1 ? 's' : ''} in ${targetWard?.name || 'General Ward'}, Bed ${targetBed?.label || 'Bed'})`,
+          description: `${bedTariff.name} (${days} day${days > 1 ? 's' : ''} in ${targetWard?.name || 'Ward'}, Bed ${targetBed?.label || 'Bed'})`,
           category: 'bed',
           quantity: days,
-          unitPrice: bedDailyRate,
-          total: days * bedDailyRate,
+          unitPrice: bedTariff.priceXaf,
+          total: days * bedTariff.priceXaf,
         },
-        {
+        ...(extraTariff ? [{
           id: `ln-ward-${Date.now()}-2`,
-          description: `Bedside Clinical Nursing & Vitals Monitoring (${days} days)`,
-          category: 'ward',
+          description: `${extraTariff.name} (${days} days)`,
+          category: 'ward' as const,
           quantity: days,
-          unitPrice: 3000,
-          total: nursingFee,
-        },
+          unitPrice: extraTariff.priceXaf,
+          total: days * extraTariff.priceXaf,
+        }] : []),
       ];
       const subtotal = lines.reduce((acc, ln) => acc + ln.total, 0);
 
@@ -1235,11 +1247,36 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                         className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
                       />
                     </div>
-                    <div className="text-right flex flex-col justify-end">
-                      <span className="text-[10px] text-slate-400 uppercase font-semibold">Estimated Gross:</span>
-                      <span className="font-mono font-bold text-slate-900 dark:text-white">
-                        {(dischargeBedDays * 13000).toLocaleString()} XAF
-                      </span>
+                    <div className="col-span-2 space-y-1.5">
+                      {bedTariffs.length === 0 ? (
+                        <UnpricedNotice item="the ward bed-day" category="inpatient_bed" />
+                      ) : (
+                        <label className="block text-[11px] text-slate-500 font-medium">Bed-day tariff
+                          <select aria-label="Bed-day tariff" value={dischargeBedTariffId} onChange={(e) => setDischargeBedTariffId(e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                            <option value="">--</option>
+                            {bedTariffs.map((b) => <option key={b.id} value={b.id}>{b.name} ({formatXaf(b.priceXaf)})</option>)}
+                          </select>
+                        </label>
+                      )}
+                      <label className="block text-[11px] text-slate-500 font-medium">Extra daily tariff (optional, e.g. nursing)
+                        <select aria-label="Extra daily tariff" value={dischargeExtraTariffId} onChange={(e) => setDischargeExtraTariffId(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                          <option value="">--</option>
+                          {priceBook.entries.map((b) => <option key={b.id} value={b.id}>{b.name} ({formatXaf(b.priceXaf)})</option>)}
+                        </select>
+                      </label>
+                      <div className="text-right">
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold">Estimated Gross: </span>
+                        <span className="font-mono font-bold text-slate-900 dark:text-white">
+                          {(() => {
+                            const bed = priceBook.entries.find((e) => e.id === dischargeBedTariffId);
+                            if (!bed) return 'UNPRICED';
+                            const extra = priceBook.entries.find((e) => e.id === dischargeExtraTariffId);
+                            return formatXaf(dischargeBedDays * (bed.priceXaf + (extra?.priceXaf ?? 0)));
+                          })()}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )}

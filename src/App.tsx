@@ -70,6 +70,8 @@ import { RegisterModuleScreen } from './components/RegisterModuleScreen.tsx';
 import { getRegisterModule } from './api/registerApi';
 import { ClinicalFormsScreen } from './components/ClinicalFormsScreen.tsx';
 import { getClinicalModule } from './api/clinicalApi';
+import { PricesAndSetup } from './components/PricesAndSetup.tsx';
+import { SET_PRICE_EVENT } from './pricing/setPriceNavigation.ts';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
 import { DESKS } from './api/workflowApi';
 import { useAuth } from './context/AuthContext.tsx';
@@ -79,6 +81,11 @@ export default function App() {
   const { currentUser, isAuthenticated, role, logout, switchRole } = useAuth();
   const [language, setLanguage] = useState<Language>('en');
   const [currentTab, setCurrentTab] = useState<string>('triage');
+  useEffect(() => {
+    const open = () => setCurrentTab('prices-setup');
+    window.addEventListener(SET_PRICE_EVENT, open);
+    return () => window.removeEventListener(SET_PRICE_EVENT, open);
+  }, []);
   const [selectedPatientId, setSelectedPatientId] = useState<string>('p-103'); // starts with queued emergency case
   const [activeSlipEncounter, setActiveSlipEncounter] = useState<ClinicalEncounter | null>(null);
   const [darkMode, setDarkMode] = useState<boolean>(false);
@@ -462,6 +469,7 @@ export default function App() {
             {currentTab.startsWith('clin-') && getClinicalModule(currentTab.slice(5)) && (
               <ClinicalFormsScreen key={currentTab} def={getClinicalModule(currentTab.slice(5))!} role={role} language={language === 'fr' ? 'fr' : 'en'} />
             )}
+            {currentTab === 'prices-setup' && (role === 'admin' || role === 'clinician') && <PricesAndSetup key="prices-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} onNavigateTab={setCurrentTab} />}
             {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'go-live' && <GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}

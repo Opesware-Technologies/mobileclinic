@@ -884,12 +884,9 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   </h3>
                   <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700 text-xs space-y-2">
                     <p className="font-semibold text-slate-800 dark:text-slate-200">
-                      Standard MINSANTE Public Health Tariff Model Pre-configured:
+                      No prices are pre-configured: the clinic sets its own in Prices and setup.
                     </p>
                     <ul className="list-disc pl-5 space-y-1 text-slate-600 dark:text-slate-400">
-                      <li>General Consultation: 1,500 XAF (Account 7061)</li>
-                      <li>Inpatient Bed Day: 3,000 XAF (Account 7063)</li>
-                      <li>Malaria RDT: 500 XAF (Account 7062)</li>
                       <li>CNPS Universal Co-Pay standard: 80% coverage on registered insured patients</li>
                     </ul>
                     <p className="text-slate-500 italic">

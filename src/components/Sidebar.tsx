@@ -41,6 +41,7 @@ import { useEnabledRegisterModules } from '../api/useRegisterModules';
 import { useEnabledClinicalModules } from '../api/useClinicalModules';
 import { clinicalModuleName, clinT } from '../i18n/clinicalScreens';
 import { registerModuleName, regT } from '../i18n/registerScreens';
+import { prT } from '../i18n/pricingScreens';
 import { wfT } from '../i18n/workflowScreens.ts';
 
 interface SidebarProps {
@@ -129,6 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'acute-java-hub', label: 'Acute Care & Java 15-Domain (#6,17,19-24)', icon: Activity },
               { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
               { id: 'platform-admin', label: 'SaaS Platform Admin', icon: Globe2 },
+              { id: 'prices-setup', label: prT(language)('Prices and setup'), icon: Coins },
               { id: 'api-access', label: 'API Keys & Webhooks', icon: Network },
               { id: 'go-live', label: 'Go-live Status', icon: Network },
               { id: 'deid-exports', label: 'Research De-identified Exports', icon: Network },

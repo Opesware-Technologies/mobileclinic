@@ -117,8 +117,8 @@ import {
   hmacSha256Hex,
 } from '../services/clinicalDeidentifierService.ts';
 import {
-  INITIAL_INVOICES,
-  INITIAL_PAYMENTS,
+  INITIAL_INVOICES as DEMO_INVOICES,
+  INITIAL_PAYMENTS as DEMO_PAYMENTS,
   INITIAL_WARDS,
   INITIAL_BEDS,
   INITIAL_ADMISSIONS,
@@ -135,15 +135,15 @@ import {
   INITIAL_BOOKINGS,
   INITIAL_SHIFTS,
   INITIAL_LAB_ORDERS,
-  INITIAL_SUBSCRIPTIONS,
+  INITIAL_SUBSCRIPTIONS as DEMO_SUBSCRIPTIONS,
   INITIAL_GATEWAY_CONFIGS,
   INITIAL_GATEWAY_LOGS,
 } from './initialHospitalData.ts';
 import {
   DEFAULT_FACILITY_ACCOUNT,
   INITIAL_STAFF_EMPLOYEES,
-  INITIAL_TARIFF_PRICES,
-  INITIAL_ACCOUNTING_JOURNAL,
+  INITIAL_TARIFF_PRICES as DEMO_TARIFF_PRICES,
+  INITIAL_ACCOUNTING_JOURNAL as DEMO_ACCOUNTING_JOURNAL,
   INITIAL_RBAC_ROLES,
   RbacRoleMatrixItem,
 } from './enterpriseFacilityData.ts';
@@ -161,6 +161,15 @@ import {
   INITIAL_BILINGUAL_NOTIFICATION_TEMPLATES,
   INITIAL_CHANGE_REQUESTS,
 } from './wave1SeedData.ts';
+
+import { demoOnly } from './demoMode.ts';
+
+// DEMO_SEED (D611): these arrays carry made-up prices; they exist only in demo/sandbox mode, never for a real clinic tenant.
+const seedINVOICES = () => demoOnly(DEMO_INVOICES);
+const seedPAYMENTS = () => demoOnly(DEMO_PAYMENTS);
+const seedSUBSCRIPTIONS = () => demoOnly(DEMO_SUBSCRIPTIONS);
+const seedTARIFF_PRICES = () => demoOnly(DEMO_TARIFF_PRICES);
+const seedACCOUNTING_JOURNAL = () => demoOnly(DEMO_ACCOUNTING_JOURNAL);
 
 const STORAGE_KEY = 'mobileemr_offline_sql_db_v3';
 
@@ -1151,8 +1160,8 @@ class OfflineSqlEngine {
             lastSyncTimestamp: parsed.lastSyncTimestamp || '2026-11-09T07:15:22Z',
             isSimulatedOffline: parsed.isSimulatedOffline ?? false,
             generatedDocuments: parsed.generatedDocuments || INITIAL_DOCUMENTS,
-            invoices: parsed.invoices || INITIAL_INVOICES,
-            payments: parsed.payments || INITIAL_PAYMENTS,
+            invoices: parsed.invoices,
+            payments: parsed.payments,
             wards: parsed.wards || INITIAL_WARDS,
             beds: parsed.beds || INITIAL_BEDS,
             admissions: parsed.admissions || INITIAL_ADMISSIONS,
@@ -1166,7 +1175,7 @@ class OfflineSqlEngine {
             remoteConsults: parsed.remoteConsults || INITIAL_REMOTE_CONSULTS,
             auditLogs: parsed.auditLogs || this.getInitialAuditLogs(),
             labOrders: parsed.labOrders || INITIAL_LAB_ORDERS,
-            platformSubscriptions: parsed.platformSubscriptions || INITIAL_SUBSCRIPTIONS,
+            platformSubscriptions: parsed.platformSubscriptions,
             gatewayConfigs: parsed.gatewayConfigs || INITIAL_GATEWAY_CONFIGS,
             gatewayLogs: parsed.gatewayLogs || INITIAL_GATEWAY_LOGS,
             scrubbingLogs: parsed.scrubbingLogs || this.getInitialScrubbingLogs(),
@@ -1201,8 +1210,8 @@ class OfflineSqlEngine {
       lastSyncTimestamp: '2026-11-09T07:15:22Z',
       isSimulatedOffline: false,
       generatedDocuments: INITIAL_DOCUMENTS,
-      invoices: INITIAL_INVOICES,
-      payments: INITIAL_PAYMENTS,
+      invoices: undefined,
+      payments: undefined,
       wards: INITIAL_WARDS,
       beds: INITIAL_BEDS,
       admissions: INITIAL_ADMISSIONS,
@@ -1216,7 +1225,7 @@ class OfflineSqlEngine {
       remoteConsults: INITIAL_REMOTE_CONSULTS,
       auditLogs: this.getInitialAuditLogs(),
       labOrders: INITIAL_LAB_ORDERS,
-      platformSubscriptions: INITIAL_SUBSCRIPTIONS,
+      platformSubscriptions: undefined,
       gatewayConfigs: INITIAL_GATEWAY_CONFIGS,
       gatewayLogs: INITIAL_GATEWAY_LOGS,
       scrubbingLogs: this.getInitialScrubbingLogs(),
@@ -3248,8 +3257,8 @@ class OfflineSqlEngine {
       lastSyncTimestamp: '2026-11-09T07:15:22Z',
       isSimulatedOffline: false,
       generatedDocuments: [...INITIAL_DOCUMENTS],
-      invoices: [...INITIAL_INVOICES],
-      payments: [...INITIAL_PAYMENTS],
+      invoices: [...seedINVOICES()],
+      payments: [...seedPAYMENTS()],
       wards: [...INITIAL_WARDS],
       beds: [...INITIAL_BEDS],
       admissions: [...INITIAL_ADMISSIONS],
@@ -3267,15 +3276,15 @@ class OfflineSqlEngine {
 
   // --- Billing Methods ---
   public getInvoices(): BillingInvoice[] {
-    if (!this.state.invoices || this.state.invoices.length < INITIAL_INVOICES.length) {
-      this.state.invoices = [...INITIAL_INVOICES];
+    if (!this.state.invoices || this.state.invoices.length < seedINVOICES().length) {
+      this.state.invoices = [...seedINVOICES()];
     }
     return this.state.invoices;
   }
 
   public getPayments(): PaymentTransaction[] {
-    if (!this.state.payments || this.state.payments.length < INITIAL_PAYMENTS.length) {
-      this.state.payments = [...INITIAL_PAYMENTS];
+    if (!this.state.payments || this.state.payments.length < seedPAYMENTS().length) {
+      this.state.payments = [...seedPAYMENTS()];
     }
     return this.state.payments;
   }
@@ -3315,7 +3324,7 @@ class OfflineSqlEngine {
   }
 
   public getPlatformSubscriptions(): PlatformSubscription[] {
-    return this.state.platformSubscriptions || INITIAL_SUBSCRIPTIONS;
+    return this.state.platformSubscriptions || seedSUBSCRIPTIONS();
   }
 
   public recordPlatformSubscription(sub: Omit<PlatformSubscription, 'id' | 'timestamp'>): PlatformSubscription {
@@ -3324,7 +3333,7 @@ class OfflineSqlEngine {
       id: `sub-${Date.now()}`,
       timestamp: new Date().toISOString(),
     };
-    this.state.platformSubscriptions = [newSub, ...(this.state.platformSubscriptions || INITIAL_SUBSCRIPTIONS)];
+    this.state.platformSubscriptions = [newSub, ...(this.state.platformSubscriptions || seedSUBSCRIPTIONS())];
     this.saveState();
     this.logActivity('UPDATE_SYSTEM_CONFIG', `Platform SaaS subscription paid: ${sub.hospitalName} (${sub.planName} - ${sub.amount} XAF via ${sub.provider})`);
     return newSub;
@@ -3972,9 +3981,32 @@ class OfflineSqlEngine {
   // --- Dynamic Tariff Pricing & Ledger Accounting ---
   public getTariffPricing(): TariffPriceItem[] {
     if (!this.state.tariffPrices || this.state.tariffPrices.length === 0) {
-      this.state.tariffPrices = [...INITIAL_TARIFF_PRICES];
+      this.state.tariffPrices = [...seedTARIFF_PRICES()];
     }
     return this.state.tariffPrices;
+  }
+
+  /** Adds (or, for the same code, updates) a clinic tariff in the local price list. Prices are whole XAF; nothing is defaulted. */
+  public upsertTariffPrice(input: { category: TariffPriceItem['category']; minsanteTariffCode: string; name: string; standardPriceXaf: number }): TariffPriceItem {
+    if (!Number.isInteger(input.standardPriceXaf) || input.standardPriceXaf < 0) throw new Error('Price must be a whole XAF amount of 0 or more.');
+    const code = input.minsanteTariffCode.trim();
+    if (!code || !input.name.trim()) throw new Error('Code and name are required.');
+    const tariffs = [...this.getTariffPricing()];
+    const idx = tariffs.findIndex((t) => t.minsanteTariffCode.toLowerCase() === code.toLowerCase());
+    const now = new Date().toISOString();
+    let saved: TariffPriceItem;
+    if (idx >= 0) {
+      saved = { ...tariffs[idx], category: input.category, name: input.name.trim(), standardPriceXaf: input.standardPriceXaf, lastModifiedAt: now };
+      tariffs[idx] = saved;
+    } else {
+      saved = { id: `tar-${Date.now()}-${tariffs.length + 1}`, category: input.category, minsanteTariffCode: code, name: input.name.trim(), standardPriceXaf: input.standardPriceXaf,
+        cnpsCoPayPercentage: 0, subsidizedPriceXaf: input.standardPriceXaf, ledgerAccountCode: '', ledgerAccountName: '', isTaxExempt: false, lastModifiedAt: now };
+      tariffs.push(saved);
+    }
+    this.state.tariffPrices = tariffs;
+    this.saveState();
+    this.logActivity('UPDATE_SYSTEM_CONFIG', `Set price of ${saved.minsanteTariffCode} (${saved.name}) to ${saved.standardPriceXaf} XAF`);
+    return saved;
   }
 
   public updateTariffPrice(id: string, updates: Partial<TariffPriceItem>): boolean {
@@ -4015,7 +4047,7 @@ class OfflineSqlEngine {
 
   public getAccountingJournal(): AccountingJournalEntry[] {
     if (!this.state.accountingJournal || this.state.accountingJournal.length === 0) {
-      this.state.accountingJournal = [...INITIAL_ACCOUNTING_JOURNAL];
+      this.state.accountingJournal = [...seedACCOUNTING_JOURNAL()];
     }
     return this.state.accountingJournal;
   }

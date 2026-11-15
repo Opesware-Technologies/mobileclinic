@@ -75,6 +75,7 @@ import {
   CompensationDistributionPartner,
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { usePlanPrices } from '../pricing/usePlanPrices.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { TenantFlagsPanel } from './TenantFlagsPanel.tsx';
 import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type CpProvisionRequest } from '../api/controlPlaneApi';
@@ -105,6 +106,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   onSelectTab,
   onDataMutated,
 }) => {
+  const planPrices = usePlanPrices();
   // Navigation tabs within SaasPlatformAdmin
   const [activeTab, setActiveTab] = useState<
     'observatory' | 'analytics' | 'registry' | 'audit' | 'subscriptions' | 'licensing-hub'
@@ -153,7 +155,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   const [isCashPayoutModalOpen, setIsCashPayoutModalOpen] = useState(false);
   const [selectedCatalogProduct, setSelectedCatalogProduct] = useState<InKindCatalogProduct | null>(null);
   const [claimQuantity, setClaimQuantity] = useState<number>(1);
-  const [payoutAmountXaf, setPayoutAmountXaf] = useState<number>(10000);
+  const [payoutAmountXaf, setPayoutAmountXaf] = useState<number>(0);
   const [payoutChannel, setPayoutChannel] = useState<'bank_transfer' | 'mtn_momo' | 'orange_money'>('mtn_momo');
   const [payoutRecipient, setPayoutRecipient] = useState<string>('+237 677 888 999');
 
@@ -209,7 +211,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     adminPassword: '',
     bedCapacity: 60,
     subscriptionPlan: 'District Hospital Tier' as TenantSubscriptionPlan,
-    monthlyFeeXaf: 450000,
+    monthlyFeeXaf: 0,
     selectedModules: ['Pharmacy Store', 'Inpatient Wards (IPD)', 'DHIS2 Export', 'Telehealth'],
   });
 
@@ -2785,26 +2787,20 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       value={wizardForm.subscriptionPlan}
                       onChange={(e) => {
                         const plan = e.target.value as TenantSubscriptionPlan;
-                        const feeMap = {
-                          'Enterprise Health System': 950000,
-                          'Regional Network Tier': 550000,
-                          'District Hospital Tier': 450000,
-                          'Standard Clinic Tier': 250000,
-                          'Mobile Outreach Free': 0,
-                        };
+                        const configured = planPrices.priceFor(plan); // set by the platform administrator; null = not configured
                         setWizardForm({
                           ...wizardForm,
                           subscriptionPlan: plan,
-                          monthlyFeeXaf: feeMap[plan] || 250000,
+                          monthlyFeeXaf: configured ?? 0,
                         });
                       }}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
                     >
-                      <option value="Enterprise Health System">Enterprise Health System (950k XAF)</option>
-                      <option value="Regional Network Tier">Regional Network Tier (550k XAF)</option>
-                      <option value="District Hospital Tier">District Hospital Tier (450k XAF)</option>
-                      <option value="Standard Clinic Tier">Standard Clinic Tier (250k XAF)</option>
-                      <option value="Mobile Outreach Free">Mobile Outreach Free (0 XAF)</option>
+                      <option value="Enterprise Health System">Enterprise Health System</option>
+                      <option value="Regional Network Tier">Regional Network Tier</option>
+                      <option value="District Hospital Tier">District Hospital Tier</option>
+                      <option value="Standard Clinic Tier">Standard Clinic Tier</option>
+                      <option value="Mobile Outreach Free">Mobile Outreach Free</option>
                     </select>
                   </div>
                   <div>
