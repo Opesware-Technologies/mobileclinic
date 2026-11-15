@@ -25457,6 +25457,399 @@
         "summary": "setMoneyRules"
       }
     },
+    "/api/v1/platform/rule-policies": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listRulePolicyFamilies",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Every configurable rule family with the version in force. Admin, platform_admin, saas_admin or clinician.",
+        "responses": {
+          "200": {
+            "description": "Families",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulePolicyFamilyList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRulePolicyFamilies"
+      }
+    },
+    "/api/v1/platform/rule-policies/{family}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getRulePolicy",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "family",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Rule family key, for example triage_scoring"
+          }
+        ],
+        "description": "The parameters in force for this tenant and the legacy-ported default (version 0, 'legacy-ported, owner-provisional'). Admin, platform_admin, saas_admin or clinician.",
+        "responses": {
+          "200": {
+            "description": "Policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulePolicy"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRulePolicy"
+      }
+    },
+    "/api/v1/platform/rule-policies/{family}/versions": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listRulePolicyVersions",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "family",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Rule family key, for example triage_scoring"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Every version ever proposed, newest first (insert-only: approved, rejected and superseded versions are all kept). Same roles as the read.",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulePolicyVersionPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRulePolicyVersions"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "proposeRulePolicyVersion",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "family",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Rule family key, for example triage_scoring"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Propose: the family's latest version number you saw (0 = none yet). Approve/reject: the proposal's version number. 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "description": "Admin or platform_admin only (role checked before the path or body). Proposes the full parameter set as a DRAFT; nothing changes until a DIFFERENT admin approves. Idempotent on the Idempotency-Key; If-Match = latest version number. Audited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulePolicyProposeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulePolicyVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeRulePolicyVersion"
+      }
+    },
+    "/api/v1/platform/rule-policies/{family}/versions/{id}/approve": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "approveRulePolicyVersion",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "family",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Rule family key, for example triage_scoring"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Propose: the family's latest version number you saw (0 = none yet). Approve/reject: the proposal's version number. 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "description": "Approves a draft. Admin or platform_admin; the proposer cannot decide their own proposal (409). A decided version is final. It applies from the later of its effective time and now.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulePolicyDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulePolicyVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveRulePolicyVersion"
+      }
+    },
+    "/api/v1/platform/rule-policies/{family}/versions/{id}/reject": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "rejectRulePolicyVersion",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "family",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Rule family key, for example triage_scoring"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Propose: the family's latest version number you saw (0 = none yet). Approve/reject: the proposal's version number. 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "description": "Rejects a draft. Admin or platform_admin; the proposer cannot decide their own proposal (409). A decided version is final. A reason (note) is required.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulePolicyDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulePolicyVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectRulePolicyVersion"
+      }
+    },
     "/api/v1/medical-waste/catalogue": {
       "get": {
         "tags": [
@@ -46559,7 +46952,11 @@
           "preconsult",
           "score",
           "alerts",
-          "alertsEnabled"
+          "alertsEnabled",
+          "scorePolicyVersion",
+          "scorePolicyLabel",
+          "alertsPolicyVersion",
+          "alertsPolicyLabel"
         ],
         "properties": {
           "preconsult": {
@@ -46580,6 +46977,20 @@
           "alertsEnabled": {
             "type": "boolean",
             "description": "false: the gate decision_support_alerts is OFF, alerts is empty because the rule did not run"
+          },
+          "scorePolicyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used for the score (0 = default legacy-ported)"
+          },
+          "scorePolicyLabel": {
+            "type": "string"
+          },
+          "alertsPolicyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used for the alerts (0 = default legacy-ported)"
+          },
+          "alertsPolicyLabel": {
+            "type": "string"
           }
         }
       },
@@ -46638,7 +47049,9 @@
       "AlertList": {
         "type": "object",
         "required": [
-          "alerts"
+          "alerts",
+          "policyVersion",
+          "policyLabel"
         ],
         "properties": {
           "alerts": {
@@ -46646,6 +47059,13 @@
             "items": {
               "$ref": "#/components/schemas/ClinicalAlert"
             }
+          },
+          "policyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used (0 = default legacy-ported)"
+          },
+          "policyLabel": {
+            "type": "string"
           }
         }
       },
@@ -68998,7 +69418,9 @@
           "regimen",
           "pediatric",
           "guard",
-          "notice"
+          "notice",
+          "policyVersion",
+          "policyLabel"
         ],
         "properties": {
           "suitable": {
@@ -69057,6 +69479,13 @@
           "notice": {
             "type": "string",
             "description": "Clinician review required"
+          },
+          "policyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used (0 = default legacy-ported)"
+          },
+          "policyLabel": {
+            "type": "string"
           }
         }
       },
@@ -69318,7 +69747,9 @@
           "parameterScores",
           "triggerCode",
           "responseConfigured",
-          "notice"
+          "notice",
+          "policyVersion",
+          "policyLabel"
         ],
         "properties": {
           "score": {
@@ -69375,6 +69806,13 @@
             ]
           },
           "notice": {
+            "type": "string"
+          },
+          "policyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used (0 = default legacy-ported)"
+          },
+          "policyLabel": {
             "type": "string"
           }
         }
@@ -69670,6 +70108,247 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          }
+        }
+      },
+      "RulePolicyFamily": {
+        "type": "object",
+        "required": [
+          "family",
+          "rule",
+          "activeVersionNo",
+          "activeLabel",
+          "latestVersionNo",
+          "pendingProposals"
+        ],
+        "properties": {
+          "family": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string",
+            "description": "Business rule id, e.g. BR-001"
+          },
+          "activeVersionNo": {
+            "type": "integer",
+            "description": "0 = the default legacy-ported policy"
+          },
+          "activeLabel": {
+            "type": "string"
+          },
+          "latestVersionNo": {
+            "type": "integer"
+          },
+          "pendingProposals": {
+            "type": "integer"
+          }
+        }
+      },
+      "RulePolicyFamilyList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RulePolicyFamily"
+            }
+          }
+        }
+      },
+      "RulePolicy": {
+        "type": "object",
+        "required": [
+          "family",
+          "rule",
+          "activeVersionNo",
+          "activeLabel",
+          "activeIsDefault",
+          "activeParams",
+          "defaultParams",
+          "defaultLabel",
+          "latestVersionNo"
+        ],
+        "properties": {
+          "family": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "activeVersionNo": {
+            "type": "integer"
+          },
+          "activeLabel": {
+            "type": "string"
+          },
+          "activeIsDefault": {
+            "type": "boolean"
+          },
+          "activeParams": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default"
+          },
+          "defaultParams": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default"
+          },
+          "defaultLabel": {
+            "type": "string",
+            "description": "legacy-ported, owner-provisional"
+          },
+          "latestVersionNo": {
+            "type": "integer",
+            "description": "Use as If-Match when proposing"
+          }
+        }
+      },
+      "RulePolicyVersion": {
+        "type": "object",
+        "required": [
+          "id",
+          "family",
+          "versionNo",
+          "label",
+          "signoffReference",
+          "effectiveFrom",
+          "appliesFrom",
+          "params",
+          "status",
+          "maker",
+          "proposedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "signoffReference": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appliesFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The later of effectiveFrom and the approval time; a version never applies before it was approved"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "maker": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checker": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RulePolicyVersionPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RulePolicyVersion"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RulePolicyProposeRequest": {
+        "type": "object",
+        "required": [
+          "label",
+          "signoffReference",
+          "params"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Free text; the default's own label is reserved"
+          },
+          "effectiveFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "signoffReference": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default"
+          }
+        }
+      },
+      "RulePolicyDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "Required when rejecting"
           }
         }
       },
