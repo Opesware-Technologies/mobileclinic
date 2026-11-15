@@ -388,6 +388,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/orders-medication/stock-lots` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/orders-medication/stock-lots` | e-prescribing-pharmacy | api.orders_medication | admin, clinician | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/stock-lots/{id}` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
+| `POST /api/v1/orders-medication/stock-lots/{id}/decrements` | e-prescribing-pharmacy | api.orders_medication | admin, clinician | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/stock-lots/{id}/movements` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
 | `GET /api/v1/orders-medication/stock-shortfalls` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve` | e-prescribing-pharmacy | api.orders_medication | admin, clinician | scope e-prescribing-pharmacy:write |  |
@@ -745,15 +746,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 272 of 727
-- research_officer: 17 of 727
-- admin: 657 of 727
-- clinician: 514 of 727
-- patient: 6 of 727
-- fhir_partner: 4 of 727
-- platform_admin: 23 of 727
-- triage_nurse: 8 of 727
-- pharmacist: 7 of 727
-- cashier: 13 of 727
-- lab_technician: 11 of 727
-- radiographer: 10 of 727
+- saas_admin: 272 of 728
+- research_officer: 17 of 728
+- admin: 658 of 728
+- clinician: 515 of 728
+- patient: 6 of 728
+- fhir_partner: 4 of 728
+- platform_admin: 23 of 728
+- triage_nurse: 8 of 728
+- pharmacist: 7 of 728
+- cashier: 13 of 728
+- lab_technician: 11 of 728
+- radiographer: 10 of 728
