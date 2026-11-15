@@ -209,15 +209,14 @@ public class JdbcRevenueRepository implements RevenueRepository {
 
     @Override
     public Optional<Reconciliation> findReconciliation(String t, String paymentId) {
-        return jdbc.query("select id, reconciliation_status, statement_reference, reconciliation_note, reconciled_at, reconciled_by from revenue_cycle.payment where tenant_id = ? and id = ?",
-                (rs, n) -> new Reconciliation(rs.getString("id"), rs.getString("reconciliation_status"), rs.getString("statement_reference"), rs.getString("reconciliation_note"),
-                        rs.getTimestamp("reconciled_at") == null ? null : rs.getTimestamp("reconciled_at").toInstant(), rs.getString("reconciled_by")), t, paymentId).stream().findFirst();
+        return jdbc.query("select payment_id, status, statement_reference, note, reconciled_at, reconciled_by from revenue_cycle.payment_reconciliation where tenant_id = ? and payment_id = ? order by reconciled_at desc, id desc limit 1",
+                (rs, n) -> new Reconciliation(rs.getString("payment_id"), rs.getString("status"), rs.getString("statement_reference"), rs.getString("note"), rs.getTimestamp("reconciled_at").toInstant(), rs.getString("reconciled_by")), t, paymentId).stream().findFirst();
     }
 
     @Override
-    public void saveReconciliation(String t, String paymentId, Reconciliation r) {
-        jdbc.update("update revenue_cycle.payment set reconciliation_status = ?, statement_reference = ?, reconciliation_note = ?, reconciled_at = ?, reconciled_by = ? where tenant_id = ? and id = ?",
-                r.status(), r.statementReference(), r.note(), ts(r.reconciledAt()), r.reconciledBy(), t, paymentId);
+    public void saveReconciliation(String t, String paymentId, String facilityId, Reconciliation r) {
+        jdbc.update("insert into revenue_cycle.payment_reconciliation (tenant_id, id, facility_id, payment_id, status, statement_reference, note, reconciled_at, reconciled_by) values (?,?,?,?,?,?,?,?,?)",
+                t, java.util.UUID.randomUUID().toString(), facilityId, paymentId, r.status(), r.statementReference(), r.note(), ts(r.reconciledAt()), r.reconciledBy());
     }
 
     @Override

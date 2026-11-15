@@ -153,7 +153,7 @@ public class BillingService {
         return tx.execute(ctx, () -> {
             Payment p = repo.findPayment(ctx.tenantId(), paymentId).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
             requireFacility(ctx, p.facilityId());
-            return repo.findReconciliation(ctx.tenantId(), paymentId).orElseThrow();
+            return repo.findReconciliation(ctx.tenantId(), paymentId).orElse(new RevenueRepository.Reconciliation(paymentId, null, null, null, null, null));
         });
     }
 
@@ -181,7 +181,7 @@ public class BillingService {
             String n = blankToNull(note);
             if (n != null && n.length() > 500) throw new RevenueException(Kind.INVALID, "note is too long");
             var r = new RevenueRepository.Reconciliation(p.id(), status, ref, n, now(), ctx.actorId());
-            repo.saveReconciliation(ctx.tenantId(), p.id(), r);
+            repo.saveReconciliation(ctx.tenantId(), p.id(), p.facilityId(), r);
             audit.record(ctx, p.facilityId(), "RECORD_PAYMENT", p.id(), "Reconciled payment " + p.paymentNumber() + " as " + status);
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return r;

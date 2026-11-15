@@ -44,6 +44,6 @@ public interface RevenueRepository {
     Optional<Payment> findPayment(String tenantId, String id);
     Page<Payment> payments(String tenantId, String invoiceId, Set<String> facilityScope, String cursor, int limit);
     Optional<Reconciliation> findReconciliation(String tenantId, String paymentId);
-    void saveReconciliation(String tenantId, String paymentId, Reconciliation r);
+    void saveReconciliation(String tenantId, String paymentId, String facilityId, Reconciliation r);
     boolean referenceUsed(String tenantId, Method method, String provider, String reference);
 }
