@@ -21,7 +21,6 @@ public class StockProblemAdvice {
             case COUNT_REQUIRED -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
             case NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;      // clinic data not set (UNSET): never defaulted
-            case VERSION_CONFLICT -> HttpStatus.PRECONDITION_FAILED;
             case CONFLICT -> HttpStatus.CONFLICT;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
