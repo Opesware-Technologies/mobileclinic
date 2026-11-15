@@ -902,5 +902,59 @@ The revenue_cycle migration folder belongs to another work stream, so its failin
 
 ## D392 Outbox cursor text comparison kept, invariant proven (2026-11-14, Pass 6O)
 The outbox cursors (dispense feed `JdbcOutboxReader`, webhook fan-out `JdbcWebhookRepository`) compare `(occurred_at, event_id::text)` while ordering by uuid `event_id`. This is correct: PostgreSQL's canonical uuid text (lowercase hex, fixed hyphen positions) sorts exactly like the uuid bytes. Code unchanged: a uuid comparison would reject the webhook cursor's initial `''` id, and text ordering would lose the index order; cursors already handed out stay valid. `OutboxCursorPagingTest` pins it: 69 events on 3 shared timestamps page through both readers exactly once, in order, at limits 1-7; uuid order equals text order under default, C and POSIX collations. docs/DB_PERFORMANCE.md item 1 marked resolved.
+
+## D460 Study-protocol salts: no importer built (2026-11-14, Pass 10D)
+`research_ctms.study_protocol_salts` (V13000) is a typed table but no Java code reads or writes it (the de-identification pipelines carry their own salt and ARE imported, D216). An importer would create dormant copies of secret material with no consumer, and a rotated-salt history cannot be reconstructed from the TypeScript record. Deferred until the export engine reads protocol salts; the owner may overrule. Recorded in `docs/PARITY_AUDIT.md`.
+
+## D461 Control-plane and identity entities are not data-import targets (2026-11-14, Pass 10D)
+`tenantHospitals`, `platformSubscriptions`, `rbacRoles`, `users` and `globalAuditLogs` are provisioning, identity or owner-mapped catalogue data (D62, ROLE_MIGRATION_PLAN, D191): no importer. The audit-entry importer rejects platform-wide entries ("no tenant home").
+
+## D462 Every typed table with a consumer already has an importer (2026-11-14, Pass 10D)
+Verified by listing the Flyway tables against the `EntityRun` names and sync handlers; no importer was added. The parity gate is `ImportParityE2eTest` over the TypeScript seed export (`src/db/__tests__/tsSeedExport.test.ts`, regenerate with `UPDATE_GOLDEN=1`); expected per-entity imported/rejected counts are pinned, so a TS shape change or an importer regression fails loudly. No real data; the seed is the repository's own synthetic demo data.
+
+## D463 Parity findings recorded, not silently fixed (2026-11-14, Pass 10D)
+F1 diagnosisCode longer than the 40-character column rejects seed letters (never truncated); F2 TS verification hashes are not server seals (seed signed agreements and submissions rejected, never re-sealed); F3 TB DOTS and F4 emergency broadcast live only in localStorage and have no Java home (shapes are specified by TS; porting needs owner scope confirmation, nothing clinical may be invented); F6 manual stock write-off and vitals history have no endpoint. Fixing F1/F2 changes finance/clinical schema or sealing policy and is an owner decision.
+
+
+## D420 Critical-care flowsheet typed from the TypeScript seed (2026-11-14, Pass 10B)
+`IcuNicuFlowsheetRecord` (wave2SeedData.ts:39) had no engine method; it is now `inpatient_acute.icu_flowsheet` (V6250) with `POST/GET /api/v1/inpatient-acute/icu-flowsheets` (+`/{id}`), flag `api.inpatient_acute`, roles read `admin|clinician|saas_admin`, write `admin|clinician`, Idempotency-Key required, event `inpatient_acute.icu_flowsheet.recorded`, audit entry. Append-only (`opes_app` SELECT/INSERT only). Fields exactly as TS: unitType ICU|HDU|NICU, bedCode, patientId, sofa/apacheII/rass scores, ventilatorMode SIMV|CPAP|HFNC|ROOM_AIR, fio2Pct, peepCmH2o, phototherapy, kangaroo, fluidBalanceMl24h. TS defects fixed: the patient name was a free-text copy (now read from patient_access), recordedAt was client data (now server time), no author (now `recorded_by_actor`). No score is calculated and no range is enforced because the TS has neither; ranges are a placeholder in CLINICAL_REVIEW_TODO.
+
+## D421 Safe patient portal: account link (2026-11-14, Pass 10B)
+The TS `PatientPortal` exposes any patient by clinic number, phone or name (WF-17). Safe version: `patient_access.patient_portal_link` (V18260; account id = token subject; one ACTIVE link per account+patient; revoke keeps history, no DELETE grant; RLS forced). A token with role `patient` reads ONLY linked patients: `GET /api/v1/patient-access/portal/patients` and `/{id}`; an unlinked id answers 404, identical to a non-existent id (no enumeration). Admin-only management: `POST/GET /portal-links`, `POST /portal-links/{id}/revoke`. Events `patient_access.portal_link.created|revoked`; audit entries. Staff roles are refused on the portal reads (403). Other modules that later open portal reads must call `PortalService.requireLinkedJoined`.
+
+## D422 Portal scope and flag (2026-11-14, Pass 10B)
+Only the patient's own registration identity (id, clinic number, name, age, gender, language) is returned; no facility id, phone, audit fields. Encounters, invoices, policies and follow-ups are NOT exposed to patient tokens yet (owner decision, docs/CLINICAL_REMAINDERS_MAP.md). Gate: existing flag `api.patient_access` (default OFF => 404); no new flag.
+
+## D423 Re-audit of modules 47, 23, 45 (2026-11-14, Pass 10B)
+Telehealth/RPM, maternity (partograph/ANC schedule) and surveillance reporting were searched in the TypeScript; nothing beyond what is already typed exists (see docs/CLINICAL_REMAINDERS_MAP.md). Recorded as "no TS"; nothing invented.
 ## D395 Browser e2e: Vite ready-line detection survives coloured CI output (2026-11-14, Pass 6O; CI DEFECT)
 The Chromium suite (`npm run e2e:browser`, 7F) failed every scenario in GitHub Actions only, with "vite did not start within 60 s". Root cause: picocolors enables ANSI colours when `CI` and `GITHUB_ACTIONS` are set, even on a pipe, so Vite prints `http://localhost:\x1b[1m5179\x1b[22m/` and the harness's plain-text match `localhost:<port>` never fires. Fix in `e2e-browser/harness.mjs`: the dev server is started with `NO_COLOR=1`/`FORCE_COLOR=0`, the output is matched with ANSI escape sequences removed, and the timeout error now carries the captured output (last 2,000 chars) so a future start failure is self-explanatory. Reproduced locally with `CI=true GITHUB_ACTIONS=true npm run e2e:browser` (8 failures before, 8/8 pass after; 8/8 without the variables too).
+
+## D396 CI-only e2e failures: order- and heap-dependent assertions removed, reverse-order guard in CI (2026-11-14, Pass 6P)
+Symptom: GitHub `backend-verify` failed on #130 (run 43633978086) and #131 while local `mvn verify` passed. Root cause: Surefire has no `runOrder`, so it uses the FILESYSTEM order, which differs between machines; the e2e classes share one embedded database and tenant (E2eBase), and some assertions read tenant-wide state. Found and fixed (never skipped):
+1. `ClinicalFlowE2eTest` counted all `encounter.recorded` events of `ten_a` (D394; the CI failure on #130/#131).
+2. `SyncAndMigrationE2eTest` expected exactly 2 rows in `platform.sync_review_queue` for all of `ten_a`; now counts its own records (`dev-inv-1`, `dev-pay-1`).
+3. `AuthorizationMatrixE2eTest.harvest()` picked `limit 3` ids per table with NO `ORDER BY`, so which of tenant X's rows were probed depended on heap order (other classes' writes to the same tables, autovacuum); the "owner reads its marker" control count drifted (4/5/7/8/11 across runs) around its threshold of 5 and failed in alphabetical order. Now rows carrying the marker come first, then by key: 11 controls in every order and run.
+Guard: `ci-full.yml` backend job runs the e2e classes a second time with `-Dsurefire.runOrder=reversealphabetical` after `mvn verify`, so a cross-class dependency fails deterministically instead of by runner. Verified: all e2e classes pass in alphabetical, reverse-alphabetical, random and filesystem order (twice each for the matrix fix).
+## D400 Billing remainders: what the TypeScript really has (2026-11-14, Pass 10A)
+Search of the TS found NO behaviour for invoice void (only the unused type value `'void'`), refund (only the never-incremented `refundsDisbursedXaf` counter, already in the cashier close formula), credit note, claim co-pay split, claim denial handling (only a random `verifyInsurancePolicy` outcome) and `getCoverageClusters` (fabricated demo data). None is implemented; each is listed in `docs/BILLING_REMAINDERS_MAP.md` and as an owner specification in CLINICAL_REVIEW_TODO. Only the payment gateway records exist in TS and are ported (D401-D406).
+
+## D401 Payment gateway configuration (module 53)
+`revenue_cycle.payment_gateway` (V10600), API `/revenue-cycle/payment-gateways` (list, get, create, update). Ported from `getPaymentGateways/updatePaymentGateway`. One per provider (MTN MoMo, Orange Money) and environment (sandbox, production); https endpoints and webhook URL; currency XAF; at least one scope (TS rule); optimistic version; never deleted. No seed (TS seeded merchant codes and endpoints).
+
+## D402 Secrets are references (2026-11-14, Pass 10A)
+A gateway stores `primaryKeyRef` / `secondaryKeyRef`: names in the secret store, validated to a restrictive charset so a pasted key value is rejected. No column can hold a secret, nothing logs one, the API never returns one. A gateway cannot be active without `primaryKeyRef` (DB CHECK + domain); new gateways start inactive. Placeholder safety rule, listed in CLINICAL_REVIEW_TODO.
+
+## D403 Ping fails closed (2026-11-14, Pass 10A)
+`POST .../payment-gateways/{id}/ping` goes through outbound port `GatewayPingPort`. The only adapter, `FailClosedGatewayPing`, never opens a connection and reports `offline`; a gateway with no credential reference is offline without calling the port; adapter exceptions become offline with a generic reason. The TS ping (random latency, "healthy" unless simulated offline) is a fabricated value and is NOT ported; no latency is returned. `lastPingStatus/lastPingAt` are persisted as in TS.
+
+## D404 Gateway log (2026-11-14, Pass 10A)
+`revenue_cycle.gateway_log`, append-only (INSERT/SELECT grants only), newest first with a seq cursor. TS defects fixed: truncation to 50 entries (now bounded pagination), full phone number (stored masked, last three digits), unbounded raw snippet (capped at 500 characters). HTTP status 100..599, amount whole XAF >= 0.
+
+## D405 Roles, flag, events (2026-11-14, Pass 10A)
+Flag `api.revenue_cycle` (default OFF => 404). Placeholder roles: configure/ping `admin`; read `admin|saas_admin`; record a log `admin|system`. Role check before body validation (request DTOs use boxed numbers so an empty body reaches the role gate). Audit action `UPDATE_SYSTEM_CONFIG` (as TS). Outbox: `revenue_cycle.gateway.created|updated|pinged`, `revenue_cycle.gateway_log.recorded`.
+
+## D406 Cashier reconciliation already complete (2026-11-14, Pass 10A)
+`openCashierShift/closeCashierShift` (variance = counted - (float + cash - refunds), supervisor sign-off) are already in `CashService` (BR-016). TS has no gateway settlement reconciliation, so none is added. Frontend: unchanged (the app keeps refusing gateway actions with the API on, D158); switching `PaymentGatewayManager` to this API is a follow-up.
+
+Note (D405): `RevenueContractTest` operation count 33 -> 40 and `PaymentGatewaysController` added to its route list: an intentional contract extension, not a weakened expectation.

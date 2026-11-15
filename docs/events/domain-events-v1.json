@@ -72,6 +72,16 @@
         "eventType": "patient_access.merge_request.decided",
         "aggregateType": "merge_request",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.portal_link.created",
+        "aggregateType": "portal_link",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.portal_link.revoked",
+        "aggregateType": "portal_link",
+        "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [
@@ -222,6 +232,11 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "inpatient_acute.icu_flowsheet.recorded",
+        "aggregateType": "icu_flowsheet",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "inpatient_acute.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
@@ -342,6 +357,26 @@
       {
         "eventType": "revenue_cycle.cash_migration.completed",
         "aggregateType": "migration_run",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.created",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.updated",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.pinged",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway_log.recorded",
+        "aggregateType": "gateway_log",
         "schemaVersion": 1
       }
     ],
