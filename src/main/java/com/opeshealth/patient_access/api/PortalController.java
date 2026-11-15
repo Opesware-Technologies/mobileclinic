@@ -1,0 +1,55 @@
+package com.opeshealth.patient_access.api;
+
+import com.opeshealth.patient_access.application.PortalService;
+import com.opeshealth.patient_access.application.PortalService.PortalPatient;
+import com.opeshealth.patient_access.domain.PortalLink;
+import com.opeshealth.platform.application.TenantFeatureFlags;
+import java.util.List;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+/** Safe patient portal (D421): admin link management + the patient's own reads. Flag api.patient_access (default OFF => 404). */
+@RestController
+@RequestMapping("/api/v1/patient-access")
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class PortalController extends PatientAccessApi {
+    public record PortalLinkRequest(String patientId, String accountId) {}
+    public record PortalLinkView(String id, String patientId, String accountId, String status, String linkedBy, String linkedAt, String revokedBy, String revokedAt) {}
+    public record PortalLinkPage(List<PortalLinkView> items, String nextCursor) {}
+    public record PortalPatientList(List<PortalPatient> items) {}
+
+    private final PortalService service;
+
+    public PortalController(PortalService service, TenantFeatureFlags flags) {
+        super(flags);
+        this.service = service;
+    }
+
+    private static PortalLinkView view(PortalLink l) {
+        return new PortalLinkView(l.id(), l.patientId(), l.accountId(), l.status().db(), l.linkedBy(), l.linkedAt().toString(), l.revokedBy(), l.revokedAt() == null ? null : l.revokedAt().toString());
+    }
+
+    @PostMapping("/portal-links")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PortalLinkView link(@RequestBody PortalLinkRequest in) {
+        var ctx = gate();
+        return view(service.link(ctx, in.patientId(), in.accountId()));
+    }
+
+    @GetMapping("/portal-links")
+    public PortalLinkPage links(@RequestParam(required = false) String patientId, @RequestParam(required = false) String accountId, @RequestParam(required = false) String cursor,
+                                @RequestParam(defaultValue = "50") int limit) {
+        var page = service.links(gate(), patientId, accountId, cursor, bounded(limit));
+        return new PortalLinkPage(page.items().stream().map(PortalController::view).toList(), page.nextCursor());
+    }
+
+    @PostMapping("/portal-links/{id}/revoke")
+    public PortalLinkView revoke(@PathVariable String id) { return view(service.revoke(gate(), id)); }
+
+    @GetMapping("/portal/patients")
+    public PortalPatientList myPatients() { return new PortalPatientList(service.myPatients(gate())); }
+
+    @GetMapping("/portal/patients/{id}")
+    public PortalPatient myPatient(@PathVariable String id) { return service.myPatient(gate(), id); }
+}

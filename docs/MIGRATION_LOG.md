@@ -127,3 +127,4 @@
 | 10D zero-feature-loss parity audit + end-to-end import parity test over the TS seed export (no migration, no new operation; D460-D463) | agent/10d-parity-audit | draft PR | none (docs + tests + generated seed fixture only) |
 | 11D-1 registers part 1: V15300 governance.register_record + register_catalogue_entry (RLS forced, additive), platform V1798 flag list (+4 modules) (D650) | agent/11d-modules-b-1 | draft PR |
 | 11D-2 registers part 2: platform V1799 flag list (+4 modules: school_health, correctional_health, committees_policies, patient_relations) (D651) | agent/11d-modules-b-2 | draft PR (stacked on 11d-1) |
+| 10B clinical remainders: ICU/NICU flowsheet entity (V6250), safe patient portal link (V18260), 47/23/45 audited as no TS (D420-D423) | agent/10b-clinical-remainders | draft PR | IcuFlowsheetTest (3), PortalServiceTest (3), mutation-checked | portal reads beyond identity, account provisioning: owner decisions in CLINICAL_REMAINDERS_MAP |
