@@ -146,7 +146,10 @@ public class TerminologyCatalogService {
 
     public List<Element> elements(TenantContext ctx, String mapId, int limit) {
         role(ctx, READ_ROLES);
-        return tx.execute(ctx, () -> store.listElements(ctx.tenantId(), mapId, bound(limit)));
+        return tx.execute(ctx, () -> {
+            store.findMap(ctx.tenantId(), mapId).orElseThrow(() -> new GovernanceException(Kind.NOT_FOUND, "concept map not found"));   // unknown or other tenant's id: 404, never an empty 200
+            return store.listElements(ctx.tenantId(), mapId, bound(limit));
+        });
     }
 
     /** Checker side: a different person approves or rejects (rejection needs a reason); the database enforces both rules too. */
