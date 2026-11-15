@@ -57,7 +57,36 @@ A service with no price is never given a number: its invoice line is stored at 0
 ### Statutory payroll parameters (platform admin, not a clinic price)
 CNPS/IRPP rates, ceilings and brackets are law. They are rows in `platform.statutory_parameter_set`, each with an effective date. The platform admin adds a new set with `POST /api/v1/platform/control-plane/statutory-parameters` (`code`, `effectiveFrom`, `params`, `status`, `sourceNote`) and lists them with `GET`. A set is never edited: a correction is a new set with a later date. Payroll uses the set in force on the first day of the pay period and refuses to run if there is none. The shipped set is the ported TypeScript one, marked `unconfirmed`; a payroll expert must confirm it before real payroll (`docs/CLINICAL_REVIEW_TODO.md`).
 
+## How the platform owner sets every platform price (D850-D859), in plain words
+
+Everything the platform charges a clinic is a row of data that only the `platform_admin` role can change (the tenant must have `api.platform_admin` ON). Nothing is built in: the price catalogue starts empty, and an item with no price is shown as **UNPRICED** and left out of the totals, never given a number. The monthly band (default 5,000 to 55,000 XAF) is only an editable default for plan fees; it does not limit any catalogue price.
+
+**What a price row is.** `kind` (module, addon, storage, data, api_metering, support, licence, research_licence, messaging, discount, tax, plan), `code` (your own name for the item, lower case), `unit`, `amount` (whole number), `currency` (always written, never assumed), `effectiveFrom` (a date) and `active`. Units: `per_month` (amount x quantity x months in the invoice), `per_year` (spread over the months), `once` (charged only in the period when it starts), `per_unit` (amount x quantity, e.g. per SMS), `per_1000` (amount per 1,000, e.g. API calls), `percent_bp` (discount and tax only: basis points, 100 = 1 %).
+
+**Change a price.** Prices are never edited. You add a new version with a later `effectiveFrom`; the version with the latest date that has already started is the one in force. To stop selling an item, add a version with `active: false`. Every change is written to the platform audit trail.
+
+| What you want to change | What to do |
+| --- | --- |
+| Monthly price of a module | `POST /api/v1/platform/control-plane/price-catalogue/items` with `kind: module`, `code: <module name>`, `unit: per_month`. A price of 0 means "included in the plan fee". |
+| Add-on, support tier, licence fee, research-data licence fee | Same call with `kind: addon`, `support`, `licence` or `research_licence`. Then give a clinic the item: `POST /tenants/{id}/items` (`kind`, `code`, `quantity`, `effectiveFrom`; quantity 0 ends it). |
+| Storage and data charges | `kind: storage` or `data`, usually `unit: per_month`; the clinic's quantity (for example gigabytes) is set with `POST /tenants/{id}/items`. |
+| API and usage metering rate | `kind: api_metering`, `code: api_calls.<product>` or `domain_events.<module>`, `unit: per_1000`. The invoice preview counts this month's real usage. |
+| SMS / messaging pass-through | `kind: messaging`, `unit: per_unit`; the clinic's message quantity is set with `POST /tenants/{id}/items`. |
+| Annual and quarterly discount | Unchanged: `PUT /pricing-settings`. |
+| Volume or special discount | `kind: discount`, `unit: percent_bp`, then assign it to a tenant with `POST /tenants/{id}/items`. |
+| Platform tax rate | `kind: tax`, `code: platform_tax`, `unit: percent_bp`. No tax is applied until you set it. |
+| Currency | Written on every row. Invoice totals are in XAF; a row in another currency is flagged `CURRENCY_MISMATCH` and left out until a conversion rule is decided. |
+| Trial length, price band, plan fee, plan limits and modules | Unchanged: `PUT /pricing-settings`, `PUT /plans/{id}/price`, `PUT /plans/{id}/entitlements`. |
+| A special price for one clinic | `POST /tenants/{id}/price-overrides` (same fields plus a `note` giving the reason). It beats the catalogue from its date; a version with `active: false` hands the clinic back to the catalogue. `kind: plan`, `code: <plan id>`, `unit: per_month` sets that clinic's own plan fee; a `platform_tax` override of 0 exempts a clinic. |
+
+**Check before you invoice.** `GET /price-readiness` lists every item that a live clinic uses or that was metered this month but has no usable price (reason `NO_PRICE`, `WITHDRAWN` or `CURRENCY_MISMATCH`), with the clinics affected. `GET /tenants/{id}/invoice-preview` shows the plan amount plus every charge line, the discounts, the tax and the total; unpriced lines are flagged and the preview says `complete: false`.
+
+**Spreadsheet route.** `GET /price-catalogue/export` downloads every price version (catalogue and per-clinic overrides) as CSV with the columns `tenantId,kind,code,unit,amount,currency,effectiveFrom,active,note` (blank `tenantId` = catalogue). Add rows (new versions with new dates), then `POST /price-catalogue/import` with `"dryRun": true` to see counts and, for each bad row, its number and reason. Send it again with `"dryRun": false` to apply: all or nothing (if any row is bad nothing is written), safe to repeat (the same file twice changes nothing), and every created version is audited. A row that gives a different value for an item and date that already exists is rejected: use a later date.
+
+All paths above start with `/api/v1/platform/control-plane`.
+
 ### Not yet configurable (see `docs/PRICING_CONFIGURABILITY_AUDIT.md`, section E)
+Clinic salary scales and per-employee pay records; convention-specific price lists; automatic tax on clinic invoices; a currency conversion rule for non-XAF platform prices; automatic generation of invoices from the preview (it is a read-only preview).
 Clinic salary scales and per-employee pay records; platform per-module prices, add-ons, support tiers, metering rates, SMS pass-through, tax and currency with effective dates; convention-specific price lists; automatic tax on invoices.
 
 ## How a clinic sets its own salaries (D830-D839), in plain words

@@ -2530,6 +2530,79 @@ def typed_pricing(paths, schemas):
         paths[path][method]["responses"]["422"] = {"$ref": "#/components/responses/Problem"}   # monthly fee outside the configured price band (title PRICE_BAND)
 
 
+def typed_platform_pricing(paths, schemas):
+    """Platform price catalogue for the SaaS administrator (D850-D869): per-module prices, add-ons, storage/data, metering, support, licences, research licences, messaging, discounts, tax,
+    per-tenant overrides, readiness, CSV. Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant (404), then platform_admin (403) before any body. No amount is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    kinds = ["plan", "module", "addon", "storage", "data", "api_metering", "support", "licence", "research_licence", "messaging", "discount", "tax"]
+    use_kinds = ["module", "addon", "storage", "data", "support", "licence", "research_licence", "messaging", "discount"]
+    units = ["per_month", "per_year", "once", "per_unit", "per_1000", "percent_bp"]
+    schemas["CpPriceRequest"] = {"type": "object", "required": ["kind", "code", "unit", "amount", "currency", "effectiveFrom"], "description": "One new price version. Nothing is defaulted: amount and currency are required. Insert-only: a change is a later effectiveFrom; active=false withdraws the item from that date. Discount and tax use unit percent_bp (basis points, 100 = 1 %). A per-tenant override also needs a note (the reason).", "properties": {
+        "kind": s_("string", enum=kinds), "code": s_("string", pattern="^[a-z0-9][a-z0-9_.:-]{0,59}$", description="Item code (for kind plan: the plan id; for api_metering: api_calls.<module> or domain_events.<module>; for tax: platform_tax)"),
+        "unit": s_("string", enum=units, description="per_month (x quantity x months), per_year (x quantity x months / 12), once (when the use starts in the period), per_unit (x quantity), per_1000 (x quantity / 1000), percent_bp"),
+        "amount": s_("integer", format="int64", minimum=0, description="Whole units of the currency; basis points for percent_bp (0-10000)"), "currency": s_("string", pattern="^[A-Z]{3}$"),
+        "effectiveFrom": s_("string", format="date"), "active": nul("boolean", description="default true; false withdraws the item from effectiveFrom"), "note": nul("string", maxLength=300)}}
+    schemas["CpPriceVersion"] = {"type": "object", "required": ["id", "kind", "code", "unit", "amount", "currency", "effectiveFrom", "active"], "properties": {"id": s_("integer", format="int64"), "tenantId": nul("string", description="null = catalogue; set = per-tenant override"),
+        "kind": s_("string", enum=kinds), "code": s_("string"), "unit": s_("string", enum=units), "amount": s_("integer", format="int64"), "currency": s_("string"), "effectiveFrom": s_("string", format="date"),
+        "active": s_("boolean"), "note": nul("string"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["CpCatalogueItem"] = {"type": "object", "required": ["kind", "code", "state"], "description": "The item as it stands on asOf. scheduled = no version has started yet (amount fields null).", "properties": {
+        "kind": s_("string", enum=kinds), "code": s_("string"), "unit": nul("string", enum=units + [None]), "amount": nul("integer", format="int64"), "currency": nul("string"), "effectiveFrom": nul("string", format="date"),
+        "active": nul("boolean"), "note": nul("string"), "state": s_("string", enum=["in_force", "withdrawn", "scheduled"]), "nextChangeFrom": nul("string", format="date", description="effective date of the next later version")}}
+    schemas["CpCatalogue"] = {"type": "object", "required": ["asOf", "items"], "properties": {"asOf": s_("string", format="date"), "items": arr(ref("CpCatalogueItem"))}}
+    schemas["CpItemRequest"] = {"type": "object", "required": ["kind", "code", "quantity", "effectiveFrom"], "description": "Assign an item to a tenant from a date (insert-only). quantity is a count of units (GB, messages ...) or 1 for a flat item; 0 ends the use.", "properties": {
+        "kind": s_("string", enum=use_kinds), "code": s_("string", pattern="^[a-z0-9][a-z0-9_.:-]{0,59}$"), "quantity": s_("integer", format="int64", minimum=0), "effectiveFrom": s_("string", format="date"), "note": nul("string", maxLength=300)}}
+    schemas["CpItemUse"] = {"type": "object", "required": ["id", "tenantId", "kind", "code", "quantity", "effectiveFrom"], "properties": {"id": s_("integer", format="int64"), "tenantId": s_("string"), "kind": s_("string", enum=use_kinds), "code": s_("string"),
+        "quantity": s_("integer", format="int64"), "effectiveFrom": s_("string", format="date"), "note": nul("string"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["CpPriceGap"] = {"type": "object", "required": ["kind", "code", "reason", "tenantsAffected", "tenantIds", "tenantIdsTruncated"], "properties": {"kind": s_("string", enum=kinds), "code": s_("string"),
+        "reason": s_("string", enum=["NO_PRICE", "WITHDRAWN", "CURRENCY_MISMATCH"]), "tenantsAffected": s_("integer"), "tenantIds": arr(s_("string")), "tenantIdsTruncated": s_("boolean", description="true when more than 20 tenants are affected")}}
+    schemas["CpPriceReadiness"] = {"type": "object", "required": ["asOf", "ready", "taxConfigured", "tenantsChecked", "gaps"], "description": "Platform items used or metered by a live tenant with no usable price. ready = no gaps.", "properties": {
+        "asOf": s_("string", format="date"), "ready": s_("boolean"), "taxConfigured": s_("boolean", description="true when a platform_tax price is in force"), "tenantsChecked": s_("integer"), "gaps": arr(ref("CpPriceGap"))}}
+    schemas["CpPriceCsvRequest"] = {"type": "object", "required": ["csv"], "properties": {"csv": s_("string", description="Header tenantId,kind,code,unit,amount,currency,effectiveFrom,active,note; one row per price version; blank tenantId = catalogue row, filled = per-tenant override (note = reason). At most 2000 rows."),
+        "dryRun": nul("boolean", description="true = validate and count only: nothing written, no audit entry")}}
+    schemas["CpPriceImportResult"] = {"type": "object", "required": ["dryRun", "applied", "created", "unchanged", "rejected", "rejects", "rejectsTruncated"], "description": "All or nothing: if any row is rejected nothing is written and applied is false. Re-importing the same file creates nothing (created 0, unchanged N).", "properties": {
+        "dryRun": s_("boolean"), "applied": s_("boolean"), "created": s_("integer", description="new versions (would be created, on a dry run)"), "unchanged": s_("integer"), "rejected": s_("integer"),
+        "rejects": arr({"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer", description="1-based data row"), "reason": s_("string")}}), "rejectsTruncated": s_("boolean")}}
+    schemas["CpPlatformCharges"] = {"type": "object", "description": "Charges beyond the plan fee for one billing period, priced ONLY from the price catalogue and the tenant's overrides. Unpriced items are flagged and left out; complete=false then.", "required": ["currency", "lines", "chargesXaf", "totalDueXaf", "unpriced", "complete", "taxConfigured"], "properties": {
+        "currency": s_("string"), "lines": arr({"type": "object", "required": ["kind", "code", "quantity", "unpriced"], "properties": {"kind": s_("string"), "code": s_("string"), "unit": nul("string"), "quantity": s_("integer", format="int64"),
+            "unitAmount": nul("integer", format="int64"), "currency": nul("string"), "source": s_("string", enum=["override", "catalogue", "none"]), "amount": nul("integer", format="int64", description="negative for a discount line; null when unpriced"),
+            "unpriced": s_("boolean"), "reason": nul("string", description="NO_PRICE | WITHDRAWN | CURRENCY_MISMATCH when unpriced")}}),
+        "chargesXaf": s_("integer", format="int64"), "cycleDiscountXaf": s_("integer", format="int64"), "extraDiscountXaf": s_("integer", format="int64"), "taxableXaf": s_("integer", format="int64"),
+        "taxBp": nul("integer"), "taxConfigured": s_("boolean"), "taxXaf": s_("integer", format="int64"), "totalDueXaf": s_("integer", format="int64", description="plan amount due + charges - discounts + tax"),
+        "unpriced": arr(s_("string", description="kind/code")), "complete": s_("boolean")}}
+    schemas["CpInvoicePreview"]["properties"]["charges"] = {"anyOf": [ref("CpPlatformCharges"), {"type": "null"}]}
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    who = "platform_admin only; role checked before the body. "
+    base = "/api/v1/platform/control-plane"
+    paths[base + "/price-catalogue"] = {"get": {"tags": tag, "operationId": "getCpPriceCatalogue", "x-opes-product": prod, "security": sec, "description": who + "The platform price catalogue as it stands on asOf (default today), one entry per item. Empty until the owner enters prices; nothing is defaulted.",
+        "parameters": [{"name": "kind", "in": "query", "required": False, "schema": s_("string", enum=kinds)}, {"name": "asOf", "in": "query", "required": False, "schema": s_("string", format="date")}],
+        "responses": {**jok("200", "Catalogue", ref("CpCatalogue")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/price-catalogue/history"] = {"get": {"tags": tag, "operationId": "getCpPriceHistory", "x-opes-product": prod, "security": sec, "description": who + "Every stored version of one catalogue item, oldest first.",
+        "parameters": [{"name": "kind", "in": "query", "required": True, "schema": s_("string", enum=kinds)}, {"name": "code", "in": "query", "required": True, "schema": s_("string")}],
+        "responses": {**jok("200", "Versions", arr(ref("CpPriceVersion"))), "403": pr, "default": pr}}}
+    paths[base + "/price-catalogue/items"] = {"post": {"tags": tag, "operationId": "addCpPrice", "x-opes-product": prod, "security": sec, "description": who + "Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.",
+        "requestBody": jbody("CpPriceRequest"), "responses": {**jok("201", "Added", ref("CpPriceVersion")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[base + "/price-catalogue/export"] = {"get": {"tags": tag, "operationId": "exportCpPriceList", "x-opes-product": prod, "security": sec, "description": who + "Every catalogue version and per-tenant override as CSV in the import format. Audited.",
+        "responses": {"200": {"description": "CSV", "content": {"text/csv": {"schema": s_("string")}}}, "403": pr, "default": pr}}}
+    paths[base + "/price-catalogue/import"] = {"post": {"tags": tag, "operationId": "importCpPriceList", "x-opes-product": prod, "security": sec, "description": who + "Dry run (dryRun=true: per-row reasons, nothing written) or apply (all or nothing, idempotent, every created version audited).",
+        "requestBody": jbody("CpPriceCsvRequest"), "responses": {**jok("200", "Result", ref("CpPriceImportResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/price-readiness"] = {"get": {"tags": tag, "operationId": "getCpPriceReadiness", "x-opes-product": prod, "security": sec, "description": who + "Platform items used or metered by a live tenant that have no usable price (UNPRICED).",
+        "responses": {**jok("200", "Readiness", ref("CpPriceReadiness")), "403": pr, "default": pr}}}
+    paths[base + "/tenants/{id}/price-overrides"] = {
+        "get": {"tags": tag, "operationId": "listCpTenantPriceOverrides", "x-opes-product": prod, "security": sec, "description": who + "Every override version of ONE tenant.", "parameters": [pid],
+                "responses": {**jok("200", "Overrides", arr(ref("CpPriceVersion"))), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "addCpTenantPriceOverride", "x-opes-product": prod, "security": sec, "description": who + "A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.", "parameters": [pid],
+                 "requestBody": jbody("CpPriceRequest"), "responses": {**jok("201", "Added", ref("CpPriceVersion")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[base + "/tenants/{id}/items"] = {
+        "get": {"tags": tag, "operationId": "listCpTenantItems", "x-opes-product": prod, "security": sec, "description": who + "Items assigned to ONE tenant (add-ons, support tier, storage, messaging, discounts ...), every version.", "parameters": [pid],
+                "responses": {**jok("200", "Items", arr(ref("CpItemUse"))), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "addCpTenantItem", "x-opes-product": prod, "security": sec, "description": who + "Assigns an item to a tenant from a date (insert-only; quantity 0 ends it). Audited.", "parameters": [pid],
+                 "requestBody": jbody("CpItemRequest"), "responses": {**jok("201", "Added", ref("CpItemUse")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+
+
 def typed_platform_ops_6n(paths, schemas):
     """Pass 6N (D350-D352): per-tenant usage (existing metering only) and tenant health for the platform administrator. Product 'platform' (no API key access).
     Flag api.platform_admin on the caller's tenant (default OFF => 404), then the platform_admin role (403). Ids, counts and times only: no PHI."""
@@ -3061,7 +3134,7 @@ def build():
     typed_ops_remainders_10c(paths, schemas)
     typed_pricing(paths, schemas)
     typed_pricing_config(paths, schemas)
-    typed_pay_config(paths, schemas)
+    typed_platform_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     typed_modules_c(paths, schemas)

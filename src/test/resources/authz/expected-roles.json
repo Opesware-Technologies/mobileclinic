@@ -1241,6 +1241,24 @@
  "GET /api/v1/platform/control-plane/pricing-settings": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/price-catalogue": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/price-catalogue/export": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/price-catalogue/history": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/price-readiness": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/items": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/statutory-parameters": [
   "platform_admin"
  ],
@@ -2597,6 +2615,18 @@
   "admin"
  ],
  "POST /api/v1/platform/control-plane/impersonations/{id}/end": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/price-catalogue/import": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/price-catalogue/items": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/items": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/statutory-parameters": [

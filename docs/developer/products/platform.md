@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 62 operations.
+Product slug: `platform`. 72 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,12 @@ Product slug: `platform`. 62 operations.
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
 | PUT | `/api/v1/platform/control-plane/plans/{id}/entitlements` | setCpPlanEntitlements |
 | PUT | `/api/v1/platform/control-plane/plans/{id}/price` | setCpPlanPrice |
+| GET | `/api/v1/platform/control-plane/price-catalogue` | getCpPriceCatalogue |
+| GET | `/api/v1/platform/control-plane/price-catalogue/export` | exportCpPriceList |
+| GET | `/api/v1/platform/control-plane/price-catalogue/history` | getCpPriceHistory |
+| POST | `/api/v1/platform/control-plane/price-catalogue/import` | importCpPriceList |
+| POST | `/api/v1/platform/control-plane/price-catalogue/items` | addCpPrice |
+| GET | `/api/v1/platform/control-plane/price-readiness` | getCpPriceReadiness |
 | GET | `/api/v1/platform/control-plane/pricing-settings` | getCpPricingSettings |
 | PUT | `/api/v1/platform/control-plane/pricing-settings` | setCpPricingSettings |
 | GET | `/api/v1/platform/control-plane/statutory-parameters` | listCpStatutoryParameters |
@@ -32,6 +38,10 @@ Product slug: `platform`. 62 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/health` | getCpTenantHealth |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/invoice-preview` | previewCpInvoice |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/items` | listCpTenantItems |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/items` | addCpTenantItem |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/price-overrides` | listCpTenantPriceOverrides |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/price-overrides` | addCpTenantPriceOverride |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
@@ -360,6 +370,118 @@ Request body: `CpPlanPriceRequest`
 | 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/price-catalogue`
+
+Operation: `getCpPriceCatalogue`  
+Tag: platform
+
+platform_admin only; role checked before the body. The platform price catalogue as it stands on asOf (default today), one entry per item. Empty until the owner enters prices; nothing is defaulted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (plan, module, addon, storage, data, api_metering, support, licence, research_licence, messaging, discount, tax) |
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Catalogue | CpCatalogue |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/price-catalogue/export`
+
+Operation: `exportCpPriceList`  
+Tag: platform
+
+platform_admin only; role checked before the body. Every catalogue version and per-tenant override as CSV in the import format. Audited.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | CSV | string |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/price-catalogue/history`
+
+Operation: `getCpPriceHistory`  
+Tag: platform
+
+platform_admin only; role checked before the body. Every stored version of one catalogue item, oldest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | yes | string (plan, module, addon, storage, data, api_metering, support, licence, research_licence, messaging, discount, tax) |
+| `code` | query | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Versions | array of CpPriceVersion |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/price-catalogue/import`
+
+Operation: `importCpPriceList`  
+Tag: platform
+
+platform_admin only; role checked before the body. Dry run (dryRun=true: per-row reasons, nothing written) or apply (all or nothing, idempotent, every created version audited).
+
+Request body: `CpPriceCsvRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `csv` | string | yes |
+| `dryRun` | boolean or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | CpPriceImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/price-catalogue/items`
+
+Operation: `addCpPrice`  
+Tag: platform
+
+platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
+
+Request body: `CpPriceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `amount` | integer (int64) | yes |
+| `code` | string | yes |
+| `currency` | string | yes |
+| `effectiveFrom` | string (date) | yes |
+| `kind` | string (plan, module, addon, storage, data, api_metering, support, licence, research_licence, messaging, discount, tax) | yes |
+| `note` | string or null | no |
+| `unit` | string (per_month, per_year, once, per_unit, per_1000, percent_bp) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | CpPriceVersion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/price-readiness`
+
+Operation: `getCpPriceReadiness`  
+Tag: platform
+
+platform_admin only; role checked before the body. Platform items used or metered by a live tenant that have no usable price (UNPRICED).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Readiness | CpPriceReadiness |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/control-plane/pricing-settings`
 
 Operation: `getCpPricingSettings`  
@@ -681,6 +803,107 @@ platform_admin only. Read-only preview of one billing period for the tenant's cu
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/items`
+
+Operation: `listCpTenantItems`  
+Tag: platform
+
+platform_admin only; role checked before the body. Items assigned to ONE tenant (add-ons, support tier, storage, messaging, discounts ...), every version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | array of CpItemUse |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/items`
+
+Operation: `addCpTenantItem`  
+Tag: platform
+
+platform_admin only; role checked before the body. Assigns an item to a tenant from a date (insert-only; quantity 0 ends it). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpItemRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `effectiveFrom` | string (date) | yes |
+| `kind` | string (module, addon, storage, data, support, licence, research_licence, messaging, discount) | yes |
+| `note` | string or null | no |
+| `quantity` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | CpItemUse |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/price-overrides`
+
+Operation: `listCpTenantPriceOverrides`  
+Tag: platform
+
+platform_admin only; role checked before the body. Every override version of ONE tenant.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Overrides | array of CpPriceVersion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/price-overrides`
+
+Operation: `addCpTenantPriceOverride`  
+Tag: platform
+
+platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpPriceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `amount` | integer (int64) | yes |
+| `code` | string | yes |
+| `currency` | string | yes |
+| `effectiveFrom` | string (date) | yes |
+| `kind` | string (plan, module, addon, storage, data, api_metering, support, licence, research_licence, messaging, discount, tax) | yes |
+| `note` | string or null | no |
+| `unit` | string (per_month, per_year, once, per_unit, per_1000, percent_bp) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | CpPriceVersion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `PUT /api/v1/platform/control-plane/tenants/{id}/subscription`

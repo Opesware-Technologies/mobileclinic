@@ -4825,7 +4825,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workforce/pay-scales": {
+    "/api/v1/platform/control-plane/price-catalogue": {
         parameters: {
             query?: never;
             header?: never;
@@ -4833,10 +4833,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * listPayScales
-         * @description Admin and hr_payroll. The clinic's own grades: the scale in force on asOf per grade, or every version with history=true. Empty until the clinic defines grades.
+         * getCpPriceCatalogue
+         * @description platform_admin only; role checked before the body. The platform price catalogue as it stands on asOf (default today), one entry per item. Empty until the owner enters prices; nothing is defaulted.
          */
-        get: operations["listPayScales"];
+        get: operations["getCpPriceCatalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4845,27 +4845,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workforce/pay-scales/{gradeCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * putPayScale
-         * @description Adds a NEW version of a grade (insert-only; the same values again are a no-op). Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
-         */
-        put: operations["putPayScale"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workforce/pay-period-settings": {
+    "/api/v1/platform/control-plane/price-catalogue/history": {
         parameters: {
             query?: never;
             header?: never;
@@ -4873,34 +4853,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * getPayPeriodSettings
-         * @description Admin and hr_payroll. Version 0 and null fields until the clinic saves its settings.
+         * getCpPriceHistory
+         * @description platform_admin only; role checked before the body. Every stored version of one catalogue item, oldest first.
          */
-        get: operations["getPayPeriodSettings"];
-        /**
-         * putPayPeriodSettings
-         * @description Pay day and default payment method (the period is monthly). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion.
-         */
-        put: operations["putPayPeriodSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workforce/pay-configurations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listPayConfigurations
-         * @description Admin and hr_payroll. Every active employee with the configuration in force on asOf (current.config is null where none).
-         */
-        get: operations["listPayConfigurations"];
+        get: operations["getCpPriceHistory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4909,47 +4865,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workforce/pay-configurations/readiness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getPayConfigurationReadiness
-         * @description Admin and hr_payroll. Active employees with no pay configuration (or none that yields a base salary) on asOf, with counts.
-         */
-        get: operations["getPayConfigurationReadiness"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workforce/pay-configurations/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * exportPayConfigurations
-         * @description Admin and hr_payroll. CSV, one row per active employee (header employeeNumber,fullName,effectiveFrom,gradeCode,baseSalaryXaf,onCallAllowanceXaf,clinicalRiskAllowanceXaf,transportHousingAllowanceXaf,otherAllowancesXaf,bonusXaf,fixedDeductionsXaf,overtimeRatePerHourXaf,note); blank cells where unconfigured. Audited (EXPORT_DATA).
-         */
-        get: operations["exportPayConfigurations"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workforce/pay-configurations/import": {
+    "/api/v1/platform/control-plane/price-catalogue/items": {
         parameters: {
             query?: never;
             header?: never;
@@ -4959,17 +4875,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * importPayConfigurations
-         * @description Imports the export format back: employeeNumber and effectiveFrom required; gradeCode or baseSalaryXaf required; blank amount = 0; whole XAF only. dryRun=true lists per-row rejection reasons and writes nothing; apply is all or nothing (any rejected row aborts it, 400) and idempotent; every new version is audited. Writes: admin and hr_payroll. The role is checked before the body is read.
+         * addCpPrice
+         * @description platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
          */
-        post: operations["importPayConfigurations"];
+        post: operations["addCpPrice"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workforce/pay-configurations/me": {
+    "/api/v1/platform/control-plane/price-catalogue/export": {
         parameters: {
             query?: never;
             header?: never;
@@ -4977,10 +4893,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * getMyPayConfiguration
-         * @description The caller's OWN pay record: the employee whose login link names the caller (any staff role). 404 when no employee is linked; never another person's record.
+         * exportCpPriceList
+         * @description platform_admin only; role checked before the body. Every catalogue version and per-tenant override as CSV in the import format. Audited.
          */
-        get: operations["getMyPayConfiguration"];
+        get: operations["exportCpPriceList"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4989,31 +4905,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workforce/pay-configurations/employees/{employeeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getEmployeePayConfiguration
-         * @description Admin and hr_payroll. The configuration in force on asOf and the full version history.
-         */
-        get: operations["getEmployeePayConfiguration"];
-        /**
-         * putEmployeePayConfiguration
-         * @description Adds a NEW version effective from a date (insert-only; the same values for the same date are a no-op, created=false). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.
-         */
-        put: operations["putEmployeePayConfiguration"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workforce/pay-configurations/employees/{employeeId}/login-link": {
+    "/api/v1/platform/control-plane/price-catalogue/import": {
         parameters: {
             query?: never;
             header?: never;
@@ -5021,12 +4913,80 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
         /**
-         * linkEmployeeLogin
-         * @description Names the login subject that IS this employee, so they can read their own record at /pay-configurations/me. Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
+         * importCpPriceList
+         * @description platform_admin only; role checked before the body. Dry run (dryRun=true: per-row reasons, nothing written) or apply (all or nothing, idempotent, every created version audited).
          */
-        put: operations["linkEmployeeLogin"];
+        post: operations["importCpPriceList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/price-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpPriceReadiness
+         * @description platform_admin only; role checked before the body. Platform items used or metered by a live tenant that have no usable price (UNPRICED).
+         */
+        get: operations["getCpPriceReadiness"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/price-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpTenantPriceOverrides
+         * @description platform_admin only; role checked before the body. Every override version of ONE tenant.
+         */
+        get: operations["listCpTenantPriceOverrides"];
+        put?: never;
+        /**
+         * addCpTenantPriceOverride
+         * @description platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
+         */
+        post: operations["addCpTenantPriceOverride"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpTenantItems
+         * @description platform_admin only; role checked before the body. Items assigned to ONE tenant (add-ons, support tier, storage, messaging, discounts ...), every version.
+         */
+        get: operations["listCpTenantItems"];
+        put?: never;
+        /**
+         * addCpTenantItem
+         * @description platform_admin only; role checked before the body. Assigns an item to a tenant from a date (insert-only; quantity 0 ends it). Audited.
+         */
+        post: operations["addCpTenantItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14934,6 +14894,7 @@ export interface components {
             invoice: components["schemas"]["CpInvoice"];
             trial: components["schemas"]["CpTrialHealth"];
             note?: string;
+            charges?: components["schemas"]["CpPlatformCharges"] | null;
         };
         PricingCsvRequest: {
             /** @description The CSV file content (header row required; at most 2000 rows) */
@@ -15059,271 +15020,188 @@ export interface components {
             /** @description The legal source */
             sourceNote: string;
         };
-        PayConfigRequest: {
+        /** @description One new price version. Nothing is defaulted: amount and currency are required. Insert-only: a change is a later effectiveFrom; active=false withdraws the item from that date. Discount and tax use unit percent_bp (basis points, 100 = 1 %). A per-tenant override also needs a note (the reason). */
+        CpPriceRequest: {
+            /** @enum {string} */
+            kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+            /** @description Item code (for kind plan: the plan id; for api_metering: api_calls.<module> or domain_events.<module>; for tax: platform_tax) */
+            code: string;
+            /**
+             * @description per_month (x quantity x months), per_year (x quantity x months / 12), once (when the use starts in the period), per_unit (x quantity), per_1000 (x quantity / 1000), percent_bp
+             * @enum {string}
+             */
+            unit: "per_month" | "per_year" | "once" | "per_unit" | "per_1000" | "percent_bp";
+            /**
+             * Format: int64
+             * @description Whole units of the currency; basis points for percent_bp (0-10000)
+             */
+            amount: number;
+            currency: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** @description default true; false withdraws the item from effectiveFrom */
+            active?: boolean | null;
+            note?: string | null;
+        };
+        CpPriceVersion: {
+            /** Format: int64 */
+            id: number;
+            /** @description null = catalogue; set = per-tenant override */
+            tenantId?: string | null;
+            /** @enum {string} */
+            kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+            code: string;
+            /** @enum {string} */
+            unit: "per_month" | "per_year" | "once" | "per_unit" | "per_1000" | "percent_bp";
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** Format: date */
+            effectiveFrom: string;
+            active: boolean;
+            note?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+        };
+        /** @description The item as it stands on asOf. scheduled = no version has started yet (amount fields null). */
+        CpCatalogueItem: {
+            /** @enum {string} */
+            kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+            code: string;
+            /** @enum {string|null} */
+            unit?: "per_month" | "per_year" | "once" | "per_unit" | "per_1000" | "percent_bp" | null;
+            /** Format: int64 */
+            amount?: number | null;
+            currency?: string | null;
+            /** Format: date */
+            effectiveFrom?: string | null;
+            active?: boolean | null;
+            note?: string | null;
+            /** @enum {string} */
+            state: "in_force" | "withdrawn" | "scheduled";
             /**
              * Format: date
-             * @description The configuration applies to pay periods whose first day is on or after this date
+             * @description effective date of the next later version
              */
-            effectiveFrom: string;
-            /** @description The clinic's own grade code (upper-cased); a grade without baseSalaryXaf takes the scale amount in force on the pay period's first day */
-            gradeCode?: string | null;
-            /**
-             * Format: int64
-             * @description Explicit monthly base; overrides the grade's scale. Give this or gradeCode.
-             */
-            baseSalaryXaf?: number | null;
-            /**
-             * Format: int64
-             * @description Whole XAF (no minor unit)
-             * @default 0
-             */
-            onCallAllowanceXaf: number;
-            /**
-             * Format: int64
-             * @description Whole XAF (no minor unit)
-             * @default 0
-             */
-            clinicalRiskAllowanceXaf: number;
-            /**
-             * Format: int64
-             * @description Whole XAF (no minor unit)
-             * @default 0
-             */
-            transportHousingAllowanceXaf: number;
-            /**
-             * Format: int64
-             * @description Recorded; not part of the statutory payslip calculation (D838)
-             * @default 0
-             */
-            otherAllowancesXaf: number;
-            /**
-             * Format: int64
-             * @description Recorded; not part of the statutory payslip calculation (D838)
-             * @default 0
-             */
-            bonusXaf: number;
-            /**
-             * Format: int64
-             * @description Recorded; not part of the statutory payslip calculation (D838)
-             * @default 0
-             */
-            fixedDeductionsXaf: number;
-            /**
-             * Format: int64
-             * @description Recorded for overtime pay; no overtime hours are computed yet (D838)
-             * @default 0
-             */
-            overtimeRatePerHourXaf: number;
-            note?: string | null;
-            /**
-             * Format: int64
-             * @description Optimistic concurrency: the latest version number you saw (0 when none). 409 when it moved.
-             */
-            expectedVersion?: number | null;
+            nextChangeFrom?: string | null;
         };
-        PayConfig: {
-            id: string;
-            employeeId: string;
-            /** @description 1, 2, 3... per employee; history is insert-only */
-            version: number;
-            /** Format: date */
-            effectiveFrom: string;
-            /** @description The clinic's own grade code (upper-cased); a grade without baseSalaryXaf takes the scale amount in force on the pay period's first day */
-            gradeCode?: string | null;
-            /**
-             * Format: int64
-             * @description Explicit monthly base; overrides the grade's scale. Give this or gradeCode.
-             */
-            baseSalaryXaf?: number | null;
-            /**
-             * Format: int64
-             * @description Whole XAF (no minor unit)
-             * @default 0
-             */
-            onCallAllowanceXaf: number;
-            /**
-             * Format: int64
-             * @description Whole XAF (no minor unit)
-             * @default 0
-             */
-            clinicalRiskAllowanceXaf: number;
-            /**
-             * Format: int64
-             * @description Whole XAF (no minor unit)
-             * @default 0
-             */
-            transportHousingAllowanceXaf: number;
-            /**
-             * Format: int64
-             * @description Recorded; not part of the statutory payslip calculation (D838)
-             * @default 0
-             */
-            otherAllowancesXaf: number;
-            /**
-             * Format: int64
-             * @description Recorded; not part of the statutory payslip calculation (D838)
-             * @default 0
-             */
-            bonusXaf: number;
-            /**
-             * Format: int64
-             * @description Recorded; not part of the statutory payslip calculation (D838)
-             * @default 0
-             */
-            fixedDeductionsXaf: number;
-            /**
-             * Format: int64
-             * @description Recorded for overtime pay; no overtime hours are computed yet (D838)
-             * @default 0
-             */
-            overtimeRatePerHourXaf: number;
-            note?: string | null;
-            /** Format: date-time */
-            createdAt?: string;
-            createdBy?: string;
-        };
-        PayConfigCurrent: {
-            /** @description null when no configuration is in force */
-            config?: components["schemas"]["PayConfig"] | null;
-            /**
-             * Format: int64
-             * @description The base the payslip would use: the explicit base, else the grade's scale amount; null when neither exists
-             */
-            resolvedBaseSalaryXaf?: number | null;
-            baseFromScale: boolean;
-        };
-        EmployeePay: {
-            employeeId: string;
-            employeeNumber: string;
-            fullName: string;
+        CpCatalogue: {
             /** Format: date */
             asOf: string;
-            current: components["schemas"]["PayConfigCurrent"];
-            history: components["schemas"]["PayConfig"][];
+            items: components["schemas"]["CpCatalogueItem"][];
         };
-        EmployeePayItem: {
-            employeeId: string;
-            employeeNumber: string;
-            fullName: string;
-            current: components["schemas"]["PayConfigCurrent"];
-        };
-        EmployeePayList: {
-            /** Format: date */
-            asOf: string;
-            items: components["schemas"]["EmployeePayItem"][];
-        };
-        PayConfigUpsert: {
-            config: components["schemas"]["PayConfig"];
-            /** @description false when the same values already existed for that effective date (idempotent replay) */
-            created: boolean;
-        };
-        PayScaleRequest: {
-            label?: string | null;
-            /** Format: date */
-            effectiveFrom: string;
-            /**
-             * Format: int64
-             * @description Whole XAF (no minor unit)
-             */
-            baseSalaryXaf: number;
-            /**
-             * Format: int64
-             * @description Latest version of this grade you saw (0 when new)
-             */
-            expectedVersion?: number | null;
-        };
-        PayScale: {
-            id: string;
-            gradeCode: string;
-            label?: string | null;
-            /** Format: date */
-            effectiveFrom: string;
-            /**
-             * Format: int64
-             * @description Whole XAF (no minor unit)
-             */
-            baseSalaryXaf: number;
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-            createdBy?: string;
-        };
-        PayScaleList: {
-            /** Format: date */
-            asOf: string;
-            items: components["schemas"]["PayScale"][];
-        };
-        PayScaleUpsert: {
-            scale: components["schemas"]["PayScale"];
-            created: boolean;
-        };
-        PayPeriodSettingsRequest: {
-            payDayOfMonth?: number | null;
-            /** @description Used when a payslip request names no payment method */
-            defaultPaymentMethod?: string | null;
-            /** Format: int64 */
-            expectedVersion?: number | null;
-        };
-        PayPeriodSettings: {
+        /** @description Assign an item to a tenant from a date (insert-only). quantity is a count of units (GB, messages ...) or 1 for a flat item; 0 ends the use. */
+        CpItemRequest: {
             /** @enum {string} */
-            periodType: "monthly";
-            payDayOfMonth?: number | null;
-            defaultPaymentMethod?: string | null;
-            /** Format: date-time */
-            updatedAt?: string | null;
-            updatedBy?: string | null;
-            /**
-             * Format: int64
-             * @description 0 until the clinic saves its settings
-             */
-            version: number;
+            kind: "module" | "addon" | "storage" | "data" | "support" | "licence" | "research_licence" | "messaging" | "discount";
+            code: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: date */
+            effectiveFrom: string;
+            note?: string | null;
         };
-        PayCsvRequest: {
-            /** @description CSV content (header row required; at most 2000 rows) */
+        CpItemUse: {
+            /** Format: int64 */
+            id: number;
+            tenantId: string;
+            /** @enum {string} */
+            kind: "module" | "addon" | "storage" | "data" | "support" | "licence" | "research_licence" | "messaging" | "discount";
+            code: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: date */
+            effectiveFrom: string;
+            note?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+        };
+        CpPriceGap: {
+            /** @enum {string} */
+            kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+            code: string;
+            /** @enum {string} */
+            reason: "NO_PRICE" | "WITHDRAWN" | "CURRENCY_MISMATCH";
+            tenantsAffected: number;
+            tenantIds: string[];
+            /** @description true when more than 20 tenants are affected */
+            tenantIdsTruncated: boolean;
+        };
+        /** @description Platform items used or metered by a live tenant with no usable price. ready = no gaps. */
+        CpPriceReadiness: {
+            /** Format: date */
+            asOf: string;
+            ready: boolean;
+            /** @description true when a platform_tax price is in force */
+            taxConfigured: boolean;
+            tenantsChecked: number;
+            gaps: components["schemas"]["CpPriceGap"][];
+        };
+        CpPriceCsvRequest: {
+            /** @description Header tenantId,kind,code,unit,amount,currency,effectiveFrom,active,note; one row per price version; blank tenantId = catalogue row, filled = per-tenant override (note = reason). At most 2000 rows. */
             csv: string;
-            /** @description true = validate and count only: nothing is written, no audit entry */
+            /** @description true = validate and count only: nothing written, no audit entry */
             dryRun?: boolean | null;
         };
-        PayCsvReject: {
-            /** @description 1-based data row of the file */
-            row: number;
-            reason: string;
-        };
-        PayCsvResult: {
+        /** @description All or nothing: if any row is rejected nothing is written and applied is false. Re-importing the same file creates nothing (created 0, unchanged N). */
+        CpPriceImportResult: {
             dryRun: boolean;
-            /** @description New versions */
+            applied: boolean;
+            /** @description new versions (would be created, on a dry run) */
             created: number;
             unchanged: number;
-            /** @description Rows with no effective date and no amounts (not filled in yet) */
-            skipped: number;
             rejected: number;
-            rejects: components["schemas"]["PayCsvReject"][];
+            rejects: {
+                /** @description 1-based data row */
+                row: number;
+                reason: string;
+            }[];
             rejectsTruncated: boolean;
         };
-        PayGap: {
-            employeeId: string;
-            employeeNumber: string;
-            fullName: string;
-            /** @enum {string} */
-            reason: "NO_PAY_CONFIGURATION" | "NO_BASE_SALARY";
-        };
-        PayReadiness: {
-            /** @description true when there are active employees and every one has a pay configuration with a base salary */
-            ready: boolean;
-            /** Format: date */
-            asOf: string;
-            employees: number;
-            configured: number;
-            unconfigured: number;
-            gaps: components["schemas"]["PayGap"][];
-            /** @description true when more than 500 gaps exist */
-            gapsTruncated: boolean;
-            gradesDefined: number;
-            periodSettingsConfigured: boolean;
-        };
-        EmployeeLoginLinkRequest: {
-            /** @description The login subject (the actor id in the token) */
-            subjectId: string;
+        /** @description Charges beyond the plan fee for one billing period, priced ONLY from the price catalogue and the tenant's overrides. Unpriced items are flagged and left out; complete=false then. */
+        CpPlatformCharges: {
+            currency: string;
+            lines: {
+                kind: string;
+                code: string;
+                unit?: string | null;
+                /** Format: int64 */
+                quantity: number;
+                /** Format: int64 */
+                unitAmount?: number | null;
+                currency?: string | null;
+                /** @enum {string} */
+                source?: "override" | "catalogue" | "none";
+                /**
+                 * Format: int64
+                 * @description negative for a discount line; null when unpriced
+                 */
+                amount?: number | null;
+                unpriced: boolean;
+                /** @description NO_PRICE | WITHDRAWN | CURRENCY_MISMATCH when unpriced */
+                reason?: string | null;
+            }[];
+            /** Format: int64 */
+            chargesXaf: number;
+            /** Format: int64 */
+            cycleDiscountXaf?: number;
+            /** Format: int64 */
+            extraDiscountXaf?: number;
+            /** Format: int64 */
+            taxableXaf?: number;
+            taxBp?: number | null;
+            taxConfigured: boolean;
+            /** Format: int64 */
+            taxXaf?: number;
+            /**
+             * Format: int64
+             * @description plan amount due + charges - discounts + tax
+             */
+            totalDueXaf: number;
+            unpriced: string[];
+            complete: boolean;
         };
         UserMembership: {
             /** @description External identity (Firebase uid); belongs to exactly one tenant */
@@ -27763,12 +27641,11 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listPayScales: {
+    getCpPriceCatalogue: {
         parameters: {
             query?: {
-                /** @description Default: today (UTC) */
+                kind?: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
                 asOf?: string;
-                history?: boolean;
             };
             header?: never;
             path?: never;
@@ -27776,13 +27653,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Scales */
+            /** @description Catalogue */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PayScaleList"];
+                    "application/json": components["schemas"]["CpCatalogue"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -27790,59 +27667,32 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    putPayScale: {
+    getCpPriceHistory: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                gradeCode: string;
+            query: {
+                kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+                code: string;
             };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PayScaleRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayScaleUpsert"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPayPeriodSettings: {
-        parameters: {
-            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Settings */
+            /** @description Versions */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PayPeriodSettings"];
+                    "application/json": components["schemas"]["CpPriceVersion"][];
                 };
             };
             403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    putPayPeriodSettings: {
+    addCpPrice: {
         parameters: {
             query?: never;
             header?: never;
@@ -27851,17 +27701,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PayPeriodSettingsRequest"];
+                "application/json": components["schemas"]["CpPriceRequest"];
             };
         };
         responses: {
-            /** @description Saved */
-            200: {
+            /** @description Added */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PayPeriodSettings"];
+                    "application/json": components["schemas"]["CpPriceVersion"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -27870,64 +27720,9 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listPayConfigurations: {
+    exportCpPriceList: {
         parameters: {
-            query?: {
-                /** @description Default: today (UTC) */
-                asOf?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Employees */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmployeePayList"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getPayConfigurationReadiness: {
-        parameters: {
-            query?: {
-                /** @description Default: today (UTC) */
-                asOf?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Readiness */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PayReadiness"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    exportPayConfigurations: {
-        parameters: {
-            query?: {
-                /** @description Default: today (UTC) */
-                asOf?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -27943,12 +27738,11 @@ export interface operations {
                     "text/csv": string;
                 };
             };
-            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    importPayConfigurations: {
+    importCpPriceList: {
         parameters: {
             query?: never;
             header?: never;
@@ -27957,7 +27751,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PayCsvRequest"];
+                "application/json": components["schemas"]["CpPriceCsvRequest"];
             };
         };
         responses: {
@@ -27967,7 +27761,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PayCsvResult"];
+                    "application/json": components["schemas"]["CpPriceImportResult"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -27975,54 +27769,46 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    getMyPayConfiguration: {
+    getCpPriceReadiness: {
         parameters: {
-            query?: {
-                /** @description Default: today (UTC) */
-                asOf?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Own record */
+            /** @description Readiness */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmployeePay"];
+                    "application/json": components["schemas"]["CpPriceReadiness"];
                 };
             };
-            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    getEmployeePayConfiguration: {
+    listCpTenantPriceOverrides: {
         parameters: {
-            query?: {
-                /** @description Default: today (UTC) */
-                asOf?: string;
-            };
+            query?: never;
             header?: never;
             path: {
-                employeeId: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Record */
+            /** @description Overrides */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmployeePay"];
+                    "application/json": components["schemas"]["CpPriceVersion"][];
                 };
             };
             400: components["responses"]["Problem"];
@@ -28031,28 +27817,28 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    putEmployeePayConfiguration: {
+    addCpTenantPriceOverride: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                employeeId: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PayConfigRequest"];
+                "application/json": components["schemas"]["CpPriceRequest"];
             };
         };
         responses: {
-            /** @description Saved */
-            200: {
+            /** @description Added */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PayConfigUpsert"];
+                    "application/json": components["schemas"]["CpPriceVersion"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -28062,31 +27848,60 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    linkEmployeeLogin: {
+    listCpTenantItems: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpItemUse"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addCpTenantItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmployeeLoginLinkRequest"];
+                "application/json": components["schemas"]["CpItemRequest"];
             };
         };
         responses: {
-            /** @description Linked */
-            204: {
+            /** @description Added */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CpItemUse"];
+                };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
