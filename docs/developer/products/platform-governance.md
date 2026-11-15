@@ -1,9 +1,16 @@
 # Platform governance
 
-Product slug: `platform-governance`. 28 operations.
+Product slug: `platform-governance`. 43 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/data-master/catalogue-entries` | listDataMasterCatalogueEntries |
+| POST | `/api/v1/data-master/catalogue-entries` | createDataMasterCatalogueEntry |
+| GET | `/api/v1/data-master/records` | listDataMasterRecords |
+| POST | `/api/v1/data-master/records` | createDataMasterRecord |
+| GET | `/api/v1/data-master/records/{id}` | getDataMasterRecord |
+| PATCH | `/api/v1/data-master/records/{id}` | updateDataMasterRecord |
+| GET | `/api/v1/data-master/reports/counts` | getDataMasterCounts |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
@@ -28,10 +35,170 @@ Product slug: `platform-governance`. 28 operations.
 | GET | `/api/v1/governance/terminology-concepts` | listTerminologyConcepts |
 | POST | `/api/v1/governance/terminology-concepts` | addTerminologyConcept |
 | GET | `/api/v1/governance/terminology-concepts/{id}` | getTerminologyConcept |
+| POST | `/api/v1/governance/terminology-imports` | importTerminologyCodes |
 | GET | `/api/v1/governance/workflow-rules` | listWorkflowRules |
 | POST | `/api/v1/governance/workflow-rules` | registerWorkflowRule |
 | GET | `/api/v1/governance/workflow-rules/{id}` | getWorkflowRule |
 | POST | `/api/v1/governance/workflow-rules/{id}/toggle` | toggleWorkflowRule |
+| GET | `/api/v1/health-information-mgmt/catalogue-entries` | listHealthInformationMgmtCatalogueEntries |
+| POST | `/api/v1/health-information-mgmt/catalogue-entries` | createHealthInformationMgmtCatalogueEntry |
+| GET | `/api/v1/health-information-mgmt/records` | listHealthInformationMgmtRecords |
+| POST | `/api/v1/health-information-mgmt/records` | createHealthInformationMgmtRecord |
+| GET | `/api/v1/health-information-mgmt/records/{id}` | getHealthInformationMgmtRecord |
+| PATCH | `/api/v1/health-information-mgmt/records/{id}` | updateHealthInformationMgmtRecord |
+| GET | `/api/v1/health-information-mgmt/reports/counts` | getHealthInformationMgmtCounts |
+
+### `GET /api/v1/data-master/catalogue-entries`
+
+Operation: `listDataMasterCatalogueEntries`  
+Tag: data_master
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DataMasterCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/data-master/catalogue-entries`
+
+Operation: `createDataMasterCatalogueEntry`  
+Tag: data_master
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DataMasterCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DataMasterCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/data-master/records`
+
+Operation: `listDataMasterRecords`  
+Tag: data_master
+
+Blueprint module 83. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (generic) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DataMasterRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/data-master/records`
+
+Operation: `createDataMasterRecord`  
+Tag: data_master
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DataMasterRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (generic) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DataMasterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/data-master/records/{id}`
+
+Operation: `getDataMasterRecord`  
+Tag: data_master
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DataMasterRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/data-master/records/{id}`
+
+Operation: `updateDataMasterRecord`  
+Tag: data_master
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `DataMasterRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DataMasterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/data-master/reports/counts`
+
+Operation: `getDataMasterCounts`  
+Tag: data_master
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | DataMasterCounts |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/audit-log-entries`
 
@@ -532,6 +699,36 @@ Tag: governance
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/governance/terminology-imports`
+
+Operation: `importTerminologyCodes`  
+Tag: governance
+
+Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.
+
+Request body: `TerminologyImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `codeColumn` | string | yes |
+| `codeSystem` | string (ICD-10, ICD-11, SNOMED-CT, LOINC, ATC, CENAME-EML) | yes |
+| `csv` | string | yes |
+| `delimiter` | string | no |
+| `displayEnColumn` | string | yes |
+| `displayFrColumn` | string or null | no |
+| `displayFrFallsBackToEn` | boolean | no |
+| `domain` | string (diagnosis, laboratory, medication, procedure) | yes |
+| `dryRun` | boolean | no |
+| `minsanteCategory` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Import result | TerminologyImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/governance/workflow-rules`
 
 Operation: `listWorkflowRules`  
@@ -614,4 +811,156 @@ Admin only. Flips isEnabled.
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/health-information-mgmt/catalogue-entries`
+
+Operation: `listHealthInformationMgmtCatalogueEntries`  
+Tag: health_information_mgmt
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HealthInformationMgmtCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/health-information-mgmt/catalogue-entries`
+
+Operation: `createHealthInformationMgmtCatalogueEntry`  
+Tag: health_information_mgmt
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HealthInformationMgmtCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HealthInformationMgmtCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/health-information-mgmt/records`
+
+Operation: `listHealthInformationMgmtRecords`  
+Tag: health_information_mgmt
+
+Blueprint module 79. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (record_request_chart_tracer, record_amendment_request, completeness_audit, retention_destruction_certificate) |
+| `status` | query | no | string (requested, tracked_out, tracked_in, recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HealthInformationMgmtRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/health-information-mgmt/records`
+
+Operation: `createHealthInformationMgmtRecord`  
+Tag: health_information_mgmt
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HealthInformationMgmtRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (record_request_chart_tracer, record_amendment_request, completeness_audit, retention_destruction_certificate) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HealthInformationMgmtRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/health-information-mgmt/records/{id}`
+
+Operation: `getHealthInformationMgmtRecord`  
+Tag: health_information_mgmt
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HealthInformationMgmtRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/health-information-mgmt/records/{id}`
+
+Operation: `updateHealthInformationMgmtRecord`  
+Tag: health_information_mgmt
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `HealthInformationMgmtRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (requested, tracked_out, tracked_in, recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | HealthInformationMgmtRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/health-information-mgmt/reports/counts`
+
+Operation: `getHealthInformationMgmtCounts`  
+Tag: health_information_mgmt
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | HealthInformationMgmtCounts |
 | default | RFC 9457 problem details | ProblemDetail |

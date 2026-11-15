@@ -136,7 +136,7 @@ Keycloak mode needs nothing from this section. `OPES_SECURITY_MODE` is `keycloak
 
 `OPES_JWT_ISSUER_URI` stays required by the overlay (any https value; it is not used in firebase mode). `OPES_SECURITY_IDENTITY_PLATFORM_ADMIN_TENANT_ID` is also recommended in keycloak mode. SPA build: `VITE_OPES_API_BASE_URL` plus `VITE_OPES_API_AUTH_MODE=firebase` (D264; both A variants and B), and for B additionally `VITE_OPES_IDENTITY_BRIDGE=exchange`; unset = OFF, the SPA behaves as before.
 
-Order for the membership-enforced variants: (a) migrate (V1088, V1230); (b) tenant + facility rows (above); (c) FIRST ADMIN of each tenant by `[owner SQL]`, two-person review (the subject is the user's id in the identity provider, e.g. the Firebase uid; no e-mail is stored):
+Order for the membership-enforced variants: (a) migrate (V1088, V1230); (b) tenant + facility rows (above); (c) FIRST ADMIN of each tenant: with a `platform_admin` token use `POST /api/v1/platform/control-plane/tenants/{id}/first-admin` (D330, migration V1231, audited, refused when the tenant already has an active admin; see docs/CLINIC_PROVISIONING.md and `scripts/provision-clinic.sh`). The `[owner SQL]` below remains the fallback when no `platform_admin` token exists yet, two-person review (the subject is the user's id in the identity provider, e.g. the Firebase uid; no e-mail is stored):
 ```
 begin;
 select set_config('app.tenant_id', '<tenant_id>', true);

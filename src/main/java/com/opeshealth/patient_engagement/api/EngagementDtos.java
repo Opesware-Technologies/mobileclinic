@@ -17,9 +17,15 @@ public final class EngagementDtos {
                                List<String> variables, boolean isVerifiedBilingual, boolean isActive, long version) {}
     public record TemplatePage(List<TemplateView> items, String nextCursor) {}
 
-    public record DispatchRequest(String templateId, String patientId, String channel, String overrideLanguage, String facilityName) {}
+    public record DispatchRequest(String templateId, String patientId, String channel, String overrideLanguage, String facilityName, String scheduledFor) {}
     public record NotificationLogView(String id, String facilityId, String patientId, String phone, String message, String type, String channel, String templateCode, String status, String timestamp) {}
     public record NotificationLogPage(List<NotificationLogView> items, String nextCursor) {}
+
+    public record DeliveryView(String logId, String status, int attempts, String scheduledFor, String nextAttemptAt, String lastError, String providerRef, String updatedAt) {}
+
+    public static DeliveryView view(com.opeshealth.patient_engagement.domain.Delivery.State d) {
+        return new DeliveryView(d.logId(), d.status().db(), d.attempts(), d.scheduledFor() == null ? null : d.scheduledFor().toString(), d.nextAttemptAt().toString(), d.lastError(), d.providerRef(), d.updatedAt().toString());
+    }
 
     public static MessageView view(Message m) { return new MessageView(m.id(), m.facilityId(), m.channelId(), m.senderActor(), m.senderName(), m.text(), m.sentAt().toString()); }
 
