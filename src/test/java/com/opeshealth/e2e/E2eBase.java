@@ -76,7 +76,7 @@ abstract class E2eBase {
                 s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_a','Tenant A'),('ten_b','Tenant B')");
                 for (String f : MODULE_FLAGS) s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_a','" + f + "',true)");
                 // W1: the clinical logic gates are default OFF; tenant A turns ALL FIVE on explicitly (synthetic sign-off), tenant B has none
-                for (String g : List.of("triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose"))
+                for (String g : java.util.Arrays.stream(com.opeshealth.platform.domain.ClinicalGate.values()).map(com.opeshealth.platform.domain.ClinicalGate::key).toList())
                     s.execute("INSERT INTO platform.clinical_gate (tenant_id, gate, enabled, signoff_reference, policy_version, changed_by, changed_at) VALUES ('ten_a','" + g + "',true,'TEST-SIGNOFF','test-policy-1','e2e',now())");
             }
             OWNER = new JdbcTemplate(PG.getPostgresDatabase());
@@ -85,7 +85,7 @@ abstract class E2eBase {
 
     /** W1: the five clinical logic gates are default OFF per tenant; a test tenant that exercises the clinical rules turns them ON explicitly (synthetic sign-off). */
     static void enableClinicalGates(String tenant) {
-        for (String g : List.of("triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose"))
+        for (String g : java.util.Arrays.stream(com.opeshealth.platform.domain.ClinicalGate.values()).map(com.opeshealth.platform.domain.ClinicalGate::key).toList())
             OWNER.update("insert into platform.clinical_gate (tenant_id, gate, enabled, signoff_reference, policy_version, changed_by, changed_at) values (?,?,true,'TEST-SIGNOFF','test-policy-1','e2e',now()) on conflict (tenant_id, gate) do nothing", tenant, g);
     }
 

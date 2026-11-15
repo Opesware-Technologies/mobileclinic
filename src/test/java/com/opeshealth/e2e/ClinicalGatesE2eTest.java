@@ -48,7 +48,7 @@ class ClinicalGatesE2eTest extends E2eBase {
         String triage = "{\"patientId\":\"" + pid + "\",\"reasonForVisit\":\"Fever\",\"symptoms\":[\"fever\"],\"durationValue\":2,\"durationUnit\":\"days\",\"tookPriorMedication\":false,\"painScore\":3,\"vitals\":{\"heartRate\":72,\"temperatureC\":38.5}}";
         // the UI can read the state: five gates, all OFF
         JsonNode gates = json(get("/api/v1/platform/clinical-gates", clinician).andExpect(status().isOk())).get("gates");
-        assertThat(gates).hasSize(5);
+        assertThat(gates).hasSize(com.opeshealth.platform.domain.ClinicalGate.values().length);
         for (JsonNode g : gates) { assertThat(g.get("enabled").asBoolean()).isFalse(); assertThat(g.get("version").asLong()).isZero(); }
         // every gated rule refuses, and nothing was stored
         assertFeatureOff(post("/api/v1/outpatient-clinical/preconsults", clinician, triage, "g-tri-0"), "triage_scoring");
