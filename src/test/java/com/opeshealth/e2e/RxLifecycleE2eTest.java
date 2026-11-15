@@ -34,7 +34,8 @@ class RxLifecycleE2eTest extends RxE2eBase {
     void orderVerifyPartialDispenseSecondDispenseStockAndInvoiceAreExact() throws Exception {
         // the clinic's own tariff and catalogue (the platform seeds none), a patient and a stock lot of 100
         post("/api/v1/revenue-cycle/tariff-prices", admin, "{\"category\":\"pharmacy\",\"minsanteTariffCode\":\"RXE-MED\",\"name\":\"RXE medication tariff\",\"standardPriceXaf\":1200,\"cnpsCoPayPercentage\":0,"
-                + "\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "rxe-tariff").andExpect(status().isCreated());
+                + "\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "rxe-tariff").andExpect(status().isAccepted());
+        approveTariffDrafts(T, login(T, "admin", "u-checker-" + T));
         post("/api/v1/revenue-cycle/catalogue-items", admin, "{\"kind\":\"medication\",\"code\":\"RXE-ACT\",\"name\":\"RXE Synthetic ACT\",\"tariffCode\":\"RXE-MED\"}", "rxe-cat").andExpect(status().isCreated());
         String pid = json(post("/api/v1/patient-access/patients", admin, "{\"facilityId\":\"fac_a\",\"fullName\":\"Rx Patient\",\"age\":40,\"gender\":\"female\",\"phone\":\"+237600000888\",\"village\":\"V\",\"preferredLanguage\":\"fr\"}", "rxe-p")
                 .andExpect(status().isCreated())).get("id").asString();
