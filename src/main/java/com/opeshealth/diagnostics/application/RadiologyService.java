@@ -27,6 +27,25 @@ public class RadiologyService {
     }
 
     public static final long DEFAULT_STUDY_START = 41;
+    /** Only a clinician, who must ALSO be an active radiologist or responsible doctor in the clinic's signer list, can sign a final report (D1058). */
+    public static final Set<String> SIGN_ROLES = Set.of("clinician");
+
+    private com.opeshealth.platform.application.W3Gates gates = com.opeshealth.platform.application.W3Gates.ALL_OFF;
+    private W3DiagnosticsRepository w3;
+
+    /** Wires the W3 signed-report controls (D1058-D1060). Returns this service. */
+    public RadiologyService withControls(com.opeshealth.platform.application.W3Gates gates, W3DiagnosticsRepository w3) {
+        this.gates = java.util.Objects.requireNonNull(gates, "gates"); this.w3 = w3;
+        return this;
+    }
+
+    boolean signedReportsOn(TenantContext ctx) { return w3 != null && gates.isOn(ctx, com.opeshealth.platform.domain.W3Gate.RADIOLOGY_SIGNED_REPORTS); }
+
+    /** Role first, then the tenant gate; the controller calls this before it reads the body. */
+    public void requireSigner(TenantContext ctx) {
+        requireRole(ctx, SIGN_ROLES);
+        gates.require(ctx, com.opeshealth.platform.domain.W3Gate.RADIOLOGY_SIGNED_REPORTS);
+    }
 
     private final TenantScopedTransactions tx;
     private final DiagnosticsRepository repo;
@@ -55,10 +74,19 @@ public class RadiologyService {
             PatientSummary pt = patients.find(ctx, patientId).orElseThrow(() -> new DiagnosticsException(Kind.NOT_FOUND, "patient not found"));
             Instant now = now();
             int year = now.atZone(ZoneOffset.UTC).getYear();
-            long seq = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "radiology", year, start);
+            String number;
+            if (signedReportsOn(ctx)) {                                                  // D1060: RAD-{SITE}-{YYYY}-{NNNNNN}, never invented; cannot collide with an imported number (DB check + unique index)
+                String site = w3.siteCode(ctx.tenantId(), pt.facilityId()).orElseThrow(() -> new DiagnosticsException(Kind.NOT_CONFIGURED, "the facility has no site code yet (UNSET); an administrator sets it before imaging orders are accepted"));
+                long n = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "radiology_site", year, 1);
+                number = "RAD-" + site + "-" + year + "-" + String.format("%06d", n);
+                if (w3.studyNumberTaken(ctx.tenantId(), number)) throw new DiagnosticsException(Kind.VERSION_CONFLICT, "study number collision; nothing was written");
+            } else {
+                long seq = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "radiology", year, start);
+                number = "RAD-" + year + "-" + String.format("%03d", seq);
+            }
             RadiologyStudy s;
             try {
-                s = new RadiologyStudy(UUID.randomUUID().toString(), pt.facilityId(), "RAD-" + year + "-" + String.format("%03d", seq), pt.id(), pt.fullName(), type, bodyPart, now, ctx.actorId(),
+                s = new RadiologyStudy(UUID.randomUUID().toString(), pt.facilityId(), number, pt.id(), pt.fullName(), type, bodyPart, now, ctx.actorId(),
                         RadiologyStudy.Status.ORDERED, null, null, null, null, 1);
             } catch (DiagnosticsValidationException e) {
                 throw new DiagnosticsException(Kind.INVALID, e.getMessage());
@@ -74,6 +102,7 @@ public class RadiologyService {
     public RadiologyStudy complete(TenantContext ctx, String id, String findings, String interpretation) {
         requireRole(ctx, LabService.IMAGING_REPORT_ROLES);
         return tx.execute(ctx, () -> {
+            if (signedReportsOn(ctx)) throw new DiagnosticsException(Kind.INVALID, "with signed reports on, a final report is signed through POST /radiology-studies/{id}/final-report by an authorised radiologist or responsible doctor");
             RadiologyStudy before = load(ctx, id, true);
             RadiologyStudy after;
             try {
@@ -86,6 +115,42 @@ public class RadiologyService {
             audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, "Verified radiology report " + id);
             return load(ctx, id, false);
         });
+    }
+
+    /** The signed final report (D1058): findings and interpretation, signed by an active radiologist or responsible doctor of the clinic's signer list. */
+    public RadiologyStudy finalReport(TenantContext ctx, String id, String findings, String interpretation, long ifMatch, String idempotencyKey) {
+        requireSigner(ctx);
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new DiagnosticsException(Kind.INVALID, "Idempotency-Key header is required");
+        return tx.execute(ctx, () -> {
+            String hash = IdempotencyKeys.sha256("radiology-final|" + id + "|" + ifMatch + "|" + findings + "|" + interpretation);
+            var prior = idempotency == null ? java.util.Optional.<IdempotencyKeys.Prior>empty() : idempotency.find(ctx.tenantId(), idempotencyKey);
+            if (prior.isPresent()) {
+                if (!prior.get().requestHash().equals(hash)) throw new DiagnosticsException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                return load(ctx, prior.get().resultId(), false);
+            }
+            RadiologyStudy before = load(ctx, id, true);
+            if (before.version() != ifMatch) throw new DiagnosticsException(Kind.PRECONDITION_FAILED, "the study changed (version " + before.version() + ")");
+            String kind = w3.activeSignerKind(ctx.tenantId(), java.util.List.of("radiologist", "responsible_doctor"), ctx.actorId())
+                    .orElseThrow(() -> new DiagnosticsException(Kind.FORBIDDEN, "only an authorised radiologist or responsible doctor can sign a final report"));
+            Instant now = now();
+            RadiologyStudy after;
+            try {
+                after = before.completed(findings, interpretation, ctx.actorId(), now);
+            } catch (DiagnosticsValidationException e) {
+                throw new DiagnosticsException(Kind.INVALID, e.getMessage());
+            }
+            if (!repo.saveStudy(ctx.tenantId(), before, after) || !w3.markStudySigned(ctx.tenantId(), id, ctx.actorId(), kind, now)) throw new DiagnosticsException(Kind.VERSION_CONFLICT, "version mismatch");
+            events.publish(ctx, after.facilityId(), id, "radiology_study", "diagnostics.radiology_study.completed", "{\"studyId\":\"" + id + "\",\"patientId\":\"" + after.patientId() + "\",\"type\":\"" + after.type().db() + "\",\"signed\":true}");
+            audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, "Signed final radiology report " + id);
+            idempotency.remember(ctx.tenantId(), idempotencyKey, hash, id);
+            return load(ctx, id, false);
+        });
+    }
+
+    /** Source, original legacy source and signature of a study (D1059). */
+    public W3DiagnosticsRepository.SignedInfo signature(TenantContext ctx, String id) {
+        requireRole(ctx, LabService.IMAGING_READ_ROLES);
+        return tx.execute(ctx, () -> { load(ctx, id, false); return w3 == null ? new W3DiagnosticsRepository.SignedInfo("native", null, null, null, null) : w3.signedInfo(ctx.tenantId(), id).orElseThrow(); });
     }
 
     public RadiologyStudy get(TenantContext ctx, String id) {

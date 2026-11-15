@@ -173,3 +173,4 @@
 
 | 16 G1 re-audit of modules 2, 3, 7, 8, 9, 10, 19, 21, 23 (D900), docs only | agent/16-g1-audit | draft PR | no code; BUILD items in docs/modules/PRODUCTION_READINESS_G1.md |
 | 16 G4 readiness audit (modules 85,86,87,89,90,91,92,95), docs only, D975-D976 | agent/16-g4-readiness-audit | draft PR | none (documentation) | owner/legal items in CLINICAL_REVIEW_TODO "G4" |
+| 17 W3 PR1: lab release/corrections/critical escalation, signed radiology, site-scoped ACC/RAD (D1050-D1061) `platform/V36400`, `diagnostics/V36410` | agent/17-w3-lab-radiology | draft PR | LabRadiologyControlsTest, AuthorizationMatrixE2eTest | site codes, signers, reference intervals and critical limits are clinic data, EMPTY by default; laboratory lead and clinical lead, and radiology lead, sign-offs pending |

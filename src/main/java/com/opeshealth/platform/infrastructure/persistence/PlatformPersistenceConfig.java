@@ -35,6 +35,14 @@ public class PlatformPersistenceConfig {
         return new JdbcTenantFeatureFlags(tx, jdbcTemplate);
     }
 
+    /** Per-tenant W3 record-control gates (D1050), default OFF; the same bean is the {@link com.opeshealth.platform.application.W3Gates} every W3 service consults. */
+    @Bean
+    com.opeshealth.platform.application.W3GateService w3GateService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
+        return new com.opeshealth.platform.application.W3GateService(tx, new JdbcW3GateStore(jdbcTemplate), new JdbcIdempotencyKeys(jdbcTemplate),
+                clock.getIfAvailable(java.time.Clock::systemUTC)).withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
+    }
+
     @Bean
     com.opeshealth.platform.application.RoleCatalogueService roleCatalogueService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
             org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {

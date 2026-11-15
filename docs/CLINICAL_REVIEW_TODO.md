@@ -339,3 +339,12 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - **Terminology licences (90)**: no code system content bundled; licensing is the owner's.
 - **Rule evaluator semantics (91)**: no rule executes until the owner supplies definitions.
 - **Notification consent and quiet hours (92)**: send only with recorded consent; message text is clinic content.
+
+## W3 laboratory and radiology (Q-C11, Q-C12; D1050-D1061): placeholders, nothing is seeded
+- **Reference intervals, units, methods, age/sex applicability and critical limits (D1054)**: per test and parameter, entered by the clinic through `POST /diagnostics/lab-test-references` after the laboratory lead approves them. UNSET until then. Needed from: laboratory lead and clinical lead.
+- **Lab verifiers (D1052)**: the named people allowed to release results and sign corrections (`lab_verifier` signers). Empty. Whether the clinic can staff separate entry and release at each site (`requireSeparateVerifier`, default true) is the laboratory lead's decision.
+- **Critical-result escalation policy (D1055)**: who is called, within what time, and by what means is the clinic's policy; the system only records who was called, how, when and the read-back. No time limit or recipient list is built in.
+- **Site codes (D1056, D1060)**: one short code per facility (2 to 8 letters or digits), chosen by the clinic. UNSET until an admin sets it; lab and imaging orders are refused with `NOT_CONFIGURED` until then while the gates are ON.
+- **Radiology signers (D1058)**: the radiologists and permitted responsible doctors (`radiologist`, `responsible_doctor` signers, with licence number). Empty. A dated re-read of an imported (legacy-import) study by an authorised clinician is a clinical decision of the radiology lead or doctor in charge.
+- **Gates (D1050)**: `lab_release_workflow` and `radiology_signed_reports` stay OFF until the laboratory lead, clinical lead and radiology lead/doctor in charge have signed; turning one ON records the sign-off reference and policy version.
+- **Legacy data (D1056, D1059)**: pre-W3 `ACC-YYYY-NNN` and `RAD-YYYY-NNN` identifiers stay as legacy; imported completed studies have an UNKNOWN completion time. Nobody should back-fill either from the order time.

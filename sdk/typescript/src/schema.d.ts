@@ -699,7 +699,7 @@ export interface paths {
         put?: never;
         /**
          * orderLabTest
-         * @description CLINICAL-RISK. Clinician only. Assigns the accession number atomically.
+         * @description CLINICAL-RISK. Clinician only. Assigns the accession number atomically. With the tenant gate lab_release_workflow ON the accession number is ACC-{SITE}-{YYYY}-{NNNNNN} from the facility's site code (422 NOT_CONFIGURED until the code is set); numbers issued earlier stay ACC-YYYY-NNN and are marked legacy.
          */
         post: operations["orderLabTest"];
         delete?: never;
@@ -759,7 +759,7 @@ export interface paths {
         put?: never;
         /**
          * recordLabResults
-         * @description CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical. Also the lab_technician (D760); a lab technician cannot order or cancel.
+         * @description CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical. With the tenant gate lab_release_workflow ON this is result ENTRY only (lab_technician or clinician, once): the order stays in progress until a separate verifier releases it, and a value beyond a clinic-configured critical limit is flagged critical. Also the lab_technician (D760); a lab technician cannot order or cancel.
          */
         post: operations["recordLabResults"];
         delete?: never;
@@ -801,7 +801,10 @@ export interface paths {
          */
         get: operations["listRadiologyStudies"];
         put?: never;
-        /** orderRadiologyStudy */
+        /**
+         * orderRadiologyStudy
+         * @description  With the tenant gate radiology_signed_reports ON the study number is RAD-{SITE}-{YYYY}-{NNNNNN} (422 NOT_CONFIGURED until the site code is set).
+         */
         post: operations["orderRadiologyStudy"];
         delete?: never;
         options?: never;
@@ -840,7 +843,7 @@ export interface paths {
         put?: never;
         /**
          * completeRadiologyStudy
-         * @description CLINICAL-RISK. Records findings and interpretation. Also the radiographer (D760); a radiographer cannot order.
+         * @description CLINICAL-RISK. Records findings and interpretation. With the tenant gate radiology_signed_reports ON this is refused (400): use final-report. Also the radiographer (D760); a radiographer cannot order.
          */
         post: operations["completeRadiologyStudy"];
         delete?: never;
@@ -5026,6 +5029,340 @@ export interface paths {
          * @description Names the login subject that IS this employee, so they can read their own record at /pay-configurations/me. Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
          */
         put: operations["linkEmployeeLogin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/w3-gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listW3Gates
+         * @description The four per-tenant record-control gates (laboratory release, signed radiology reports, inpatient bed controls, consultation record controls); every gate is OFF until signed. Admin, platform_admin, saas_admin or clinician.
+         */
+        get: operations["listW3Gates"];
+        /**
+         * setW3Gate
+         * @description Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.
+         */
+        put: operations["setW3Gate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/w3-gates/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listW3GateHistory
+         * @description Append-only history of gate changes, newest first. Admin or platform_admin.
+         */
+        get: operations["listW3GateHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/site-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSiteCodes
+         * @description Site codes set so far; empty by default (no code is invented).
+         */
+        get: operations["listSiteCodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/site-codes/{facilityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setSiteCode
+         * @description Admin only; the role is checked before the body. Sets the facility's site code ONCE (a number already issued keeps its code); the same value again is accepted, a different one is 409.
+         */
+        put: operations["setSiteCode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/authorised-signers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listAuthorisedSigners
+         * @description People the clinic authorised to release lab results (lab_verifier) or sign final imaging reports (radiologist, responsible_doctor). Empty by default.
+         */
+        get: operations["listAuthorisedSigners"];
+        put?: never;
+        /**
+         * addAuthorisedSigner
+         * @description Admin only (role before body). Audited.
+         */
+        post: operations["addAuthorisedSigner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/authorised-signers/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeAuthorisedSigner
+         * @description Admin only (role before body). The row is kept; earlier signatures stay valid.
+         */
+        post: operations["revokeAuthorisedSigner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-workflow-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getLabWorkflowSetting */
+        get: operations["getLabWorkflowSetting"];
+        /**
+         * setLabWorkflowSetting
+         * @description Admin only (role before body). If-Match 0 creates it.
+         */
+        put: operations["setLabWorkflowSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-test-references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLabTestReferences
+         * @description Per-test reference intervals, units, methods, age/sex applicability and critical limits. Clinic data; EMPTY by default.
+         */
+        get: operations["listLabTestReferences"];
+        put?: never;
+        /**
+         * addLabTestReference
+         * @description Admin only (role before body). CLINICAL-RISK: the clinic's own approved values; none is built in. A result beyond an applicable critical limit is flagged critical.
+         */
+        post: operations["addLabTestReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-test-references/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * retireLabTestReference
+         * @description Admin only (role before body). Values never change; the replacement is a new reference.
+         */
+        post: operations["retireLabTestReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * releaseLabResults
+         * @description CLINICAL-RISK. lab_technician or clinician who is also an active authorised lab verifier; unless the clinic switched separation off, not the person who entered the results. Completes the order and writes signed result version 1. Idempotent; If-Match is the order version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).
+         */
+        post: operations["releaseLabResults"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * correctLabResults
+         * @description CLINICAL-RISK. A new signed version (correction = the complete corrected results, addendum = a signed comment) of a RELEASED order, with a mandatory reason; earlier versions are kept. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).
+         */
+        post: operations["correctLabResults"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLabResultVersions
+         * @description Every signed result version, oldest first. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).
+         */
+        get: operations["listLabResultVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/critical-escalations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listCriticalEscalations */
+        get: operations["listCriticalEscalations"];
+        put?: never;
+        /**
+         * recordCriticalEscalation
+         * @description CLINICAL-RISK. Records who was called, how, when and whether the read-back was confirmed. Only an order with a critical result can be escalated. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).
+         */
+        post: operations["recordCriticalEscalation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/lab-orders/{id}/workflow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getLabWorkflowState
+         * @description Release state, signed version count, critical result and whether a direct escalation was acknowledged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).
+         */
+        get: operations["getLabWorkflowState"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/radiology-studies/{id}/final-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signRadiologyFinalReport
+         * @description CLINICAL-RISK. A clinician who is also an active authorised radiologist or responsible doctor signs the final report (findings and interpretation). Idempotent; If-Match is the study version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).
+         */
+        post: operations["signRadiologyFinalReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/radiology-studies/{id}/provenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getRadiologyProvenance
+         * @description Source (native or legacy-import), original legacy source and signature of a study.
+         */
+        get: operations["getRadiologyProvenance"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -15497,6 +15834,241 @@ export interface components {
             /** @description The login subject (the actor id in the token) */
             subjectId: string;
         };
+        W3Gate: {
+            /** @enum {string} */
+            gate: "lab_release_workflow" | "radiology_signed_reports" | "inpatient_bed_controls" | "consultation_record_controls";
+            /** @description Owner question id, e.g. Q-C11 */
+            rule: string;
+            /** @description Default false (OFF) for every tenant */
+            enabled: boolean;
+            signoffReference?: string | null;
+            policyVersion?: string | null;
+            changedBy?: string | null;
+            /** Format: date-time */
+            changedAt?: string | null;
+            /**
+             * Format: int64
+             * @description 0 = never set
+             */
+            version: number;
+        };
+        W3GateList: {
+            gates: components["schemas"]["W3Gate"][];
+        };
+        W3GateChangeRequest: {
+            /** @enum {string} */
+            gate: "lab_release_workflow" | "radiology_signed_reports" | "inpatient_bed_controls" | "consultation_record_controls";
+            enabled: boolean;
+            /** @description Required (free text) when enabled=true */
+            signoffReference?: string | null;
+            /** @description Required (free text) when enabled=true */
+            policyVersion?: string | null;
+        };
+        W3GateChange: {
+            id: string;
+            gate: string;
+            fromEnabled: boolean;
+            toEnabled: boolean;
+            signoffReference?: string | null;
+            policyVersion?: string | null;
+            changedBy: string;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        W3GateChangePage: {
+            items: components["schemas"]["W3GateChange"][];
+            nextCursor?: string | null;
+        };
+        SiteCode: {
+            facilityId: string;
+            /** @description The SITE in ACC-{SITE}-{YYYY}-{NNNNNN} and RAD-{SITE}-{YYYY}-{NNNNNN}; clinic data, set once */
+            code: string;
+            setBy: string;
+            /** Format: date-time */
+            setAt: string;
+        };
+        SiteCodeList: {
+            items: components["schemas"]["SiteCode"][];
+        };
+        SiteCodeRequest: {
+            code: string;
+        };
+        AuthorisedSigner: {
+            id: string;
+            /** @enum {string} */
+            kind: "lab_verifier" | "radiologist" | "responsible_doctor";
+            /** @description The login subject of the person */
+            actorId: string;
+            displayName: string;
+            licenceNumber?: string | null;
+            addedBy: string;
+            /** Format: date-time */
+            addedAt: string;
+            active: boolean;
+            revokedBy?: string | null;
+            /** Format: date-time */
+            revokedAt?: string | null;
+            revokeReason?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        AuthorisedSignerList: {
+            items: components["schemas"]["AuthorisedSigner"][];
+        };
+        AuthorisedSignerRequest: {
+            /** @enum {string} */
+            kind: "lab_verifier" | "radiologist" | "responsible_doctor";
+            actorId: string;
+            displayName: string;
+            licenceNumber?: string | null;
+        };
+        ReasonRequest: {
+            reason: string;
+        };
+        LabWorkflowSetting: {
+            /** @description Default true: the person who entered a result cannot release it */
+            requireSeparateVerifier: boolean;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /**
+             * Format: int64
+             * @description 0 = never set (the default applies)
+             */
+            version: number;
+        };
+        LabWorkflowSettingRequest: {
+            requireSeparateVerifier: boolean;
+        };
+        LabTestReference: {
+            id: string;
+            testName: string;
+            parameter: string;
+            unit: string;
+            method?: string | null;
+            /** @enum {string} */
+            sex: "any" | "female" | "male";
+            ageMinYears?: number | null;
+            ageMaxYears?: number | null;
+            low?: number | null;
+            high?: number | null;
+            criticalLow?: number | null;
+            criticalHigh?: number | null;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            active: boolean;
+            /** Format: date-time */
+            retiredAt?: string | null;
+            retireReason?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        LabTestReferenceList: {
+            items: components["schemas"]["LabTestReference"][];
+            /**
+             * @description UNSET while the clinic has entered no reference: nothing is assumed
+             * @enum {string}
+             */
+            status: "UNSET" | "CONFIGURED";
+        };
+        LabTestReferenceRequest: {
+            testName: string;
+            parameter: string;
+            unit: string;
+            method?: string | null;
+            /** @enum {string} */
+            sex?: "any" | "female" | "male";
+            ageMinYears?: number | null;
+            ageMaxYears?: number | null;
+            low?: number | null;
+            high?: number | null;
+            criticalLow?: number | null;
+            criticalHigh?: number | null;
+        };
+        LabResultVersion: {
+            versionNo: number;
+            /** @enum {string} */
+            kind: "original" | "correction" | "addendum";
+            results: components["schemas"]["LabResult"][];
+            interpretation?: string | null;
+            reason: string | null;
+            hasCriticalResult: boolean;
+            signedBy: string;
+            /** Format: date-time */
+            signedAt: string;
+        };
+        LabResultVersionList: {
+            items: components["schemas"]["LabResultVersion"][];
+        };
+        LabCorrectionRequest: {
+            /**
+             * @default correction
+             * @enum {string}
+             */
+            kind: "correction" | "addendum";
+            reason: string;
+            results?: components["schemas"]["LabResult"][];
+            /** @description Required for an addendum */
+            interpretation?: string | null;
+        };
+        CriticalEscalationRequest: {
+            /** @description Who was called */
+            calledPersonName: string;
+            calledPersonRole: string;
+            /** @enum {string} */
+            method: "telephone" | "in_person" | "secure_message";
+            /** Format: date-time */
+            calledAt: string;
+            /** @description true only when the recipient read the result back */
+            readBackConfirmed: boolean;
+            note?: string | null;
+        };
+        CriticalEscalation: {
+            id: string;
+            resultVersionNo: number;
+            recordedBy: string;
+            calledPersonName: string;
+            calledPersonRole: string;
+            method: string;
+            /** Format: date-time */
+            calledAt: string;
+            readBackConfirmed: boolean;
+            note?: string | null;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        CriticalEscalationList: {
+            items: components["schemas"]["CriticalEscalation"][];
+        };
+        LabWorkflowState: {
+            /** @enum {string} */
+            releaseState: "no_results" | "awaiting_release" | "released" | "legacy_completed";
+            /** @description Number of signed result versions */
+            resultVersion: number;
+            hasCriticalResult: boolean;
+            /** @description true only when a direct escalation record with a confirmed read-back exists; an internal event never counts */
+            criticalAcknowledged: boolean;
+            /** @description true for a pre-W3 ACC-YYYY-NNN number */
+            accessionLegacy: boolean;
+        };
+        RadiologyFinalReportRequest: {
+            findings: string;
+            interpretation: string;
+        };
+        RadiologyProvenance: {
+            /** @enum {string} */
+            source: "native" | "legacy-import";
+            /** @description Original source of an imported study */
+            legacySource?: string | null;
+            /** @description false for a legacy-import completed study: its completion time is UNKNOWN (completedAt is null); the order time is never used as a stand-in */
+            completionTimeKnown: boolean;
+            signedBy?: string | null;
+            /** @enum {string|null} */
+            signerKind?: "radiologist" | "responsible_doctor" | null;
+            /** Format: date-time */
+            signedAt?: string | null;
+        };
         /** @description One new price version. Nothing is defaulted: amount and currency are required. Insert-only: a change is a later effectiveFrom; active=false withdraws the item from that date. Discount and tax use unit percent_bp (basis points, 100 = 1 %). A per-tenant override also needs a note (the reason). */
         CpPriceRequest: {
             /** @enum {string} */
@@ -20867,6 +21439,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -21041,6 +21614,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -28440,6 +29014,608 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listW3Gates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All four gates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["W3GateList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setW3Gate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["W3GateChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Gate state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["W3Gate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listW3GateHistory: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["W3GateChangePage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSiteCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteCodeList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setSiteCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Site code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteCode"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAuthorisedSigners: {
+        parameters: {
+            query?: {
+                kind?: "lab_verifier" | "radiologist" | "responsible_doctor";
+                activeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorisedSignerList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addAuthorisedSigner: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorisedSignerRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorisedSigner"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeAuthorisedSigner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorisedSigner"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLabWorkflowSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabWorkflowSetting"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setLabWorkflowSetting: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabWorkflowSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabWorkflowSetting"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabTestReferences: {
+        parameters: {
+            query?: {
+                testName?: string;
+                activeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTestReferenceList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addLabTestReference: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabTestReferenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTestReference"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    retireLabTestReference: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Retired */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTestReference"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    releaseLabResults: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Released */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    correctLabResults: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Order showing the current values */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabResultVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabResultVersionList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCriticalEscalations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriticalEscalationList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordCriticalEscalation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriticalEscalationRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriticalEscalation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLabWorkflowState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabWorkflowState"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signRadiologyFinalReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadiologyFinalReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyStudy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRadiologyProvenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadiologyProvenance"];
+                };
+            };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];

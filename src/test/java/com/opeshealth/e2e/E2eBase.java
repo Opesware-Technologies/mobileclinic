@@ -80,6 +80,12 @@ abstract class E2eBase {
         } catch (Exception e) { throw new ExceptionInInitializerError(e); }
     }
 
+    /** W3: the four record-control gates are default OFF per tenant; a test tenant that exercises them turns them ON explicitly (synthetic sign-off). */
+    static void enableW3Gates(String tenant) {
+        for (String g : List.of("lab_release_workflow", "radiology_signed_reports", "inpatient_bed_controls", "consultation_record_controls"))
+            OWNER.update("insert into platform.w3_gate (tenant_id, gate, enabled, signoff_reference, policy_version, changed_by, changed_at) values (?,?,true,'TEST-SIGNOFF','test-policy-1','e2e',now()) on conflict (tenant_id, gate) do nothing", tenant, g);
+    }
+
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry r) {
         commonProps(r);

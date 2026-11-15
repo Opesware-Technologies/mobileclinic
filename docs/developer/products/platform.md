@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 72 operations.
+Product slug: `platform`. 75 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -67,6 +67,9 @@ Product slug: `platform`. 72 operations.
 | PUT | `/api/v1/platform/user-memberships/{subjectId}/login-roles` | setMembershipLoginRoles |
 | POST | `/api/v1/platform/user-memberships/{subjectId}/reactivation` | reactivateUserMembership |
 | POST | `/api/v1/platform/user-memberships/{subjectId}/suspension` | suspendUserMembership |
+| GET | `/api/v1/platform/w3-gates` | listW3Gates |
+| PUT | `/api/v1/platform/w3-gates` | setW3Gate |
+| GET | `/api/v1/platform/w3-gates/history` | listW3GateHistory |
 | GET | `/api/v1/platform/webhooks/deliveries` | listWebhookDeliveries |
 | GET | `/api/v1/platform/webhooks/deliveries/{id}` | getWebhookDelivery |
 | POST | `/api/v1/platform/webhooks/deliveries/{id}/redeliver` | redeliverWebhook |
@@ -1445,6 +1448,67 @@ Request body: `UserMembershipStatusChange`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/w3-gates`
+
+Operation: `listW3Gates`  
+Tag: platform
+
+The four per-tenant record-control gates (laboratory release, signed radiology reports, inpatient bed controls, consultation record controls); every gate is OFF until signed. Admin, platform_admin, saas_admin or clinician.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | All four gates | W3GateList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/w3-gates`
+
+Operation: `setW3Gate`  
+Tag: platform
+
+Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `W3GateChangeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `enabled` | boolean | yes |
+| `gate` | string (lab_release_workflow, radiology_signed_reports, inpatient_bed_controls, consultation_record_controls) | yes |
+| `policyVersion` | string or null | no |
+| `signoffReference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Gate state | W3Gate |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/w3-gates/history`
+
+Operation: `listW3GateHistory`  
+Tag: platform
+
+Append-only history of gate changes, newest first. Admin or platform_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | W3GateChangePage |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/webhooks/deliveries`

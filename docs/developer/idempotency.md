@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (155)
+## Operations that require the header (162)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -36,12 +36,18 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/data-master/records`
 - `POST /api/v1/dermatology-wound-care/catalogue-entries`
 - `POST /api/v1/dermatology-wound-care/records`
+- `POST /api/v1/diagnostics/authorised-signers`
 - `POST /api/v1/diagnostics/blood-bank/form-records`
 - `POST /api/v1/diagnostics/blood-bank/units`
 - `POST /api/v1/diagnostics/lab-orders`
+- `POST /api/v1/diagnostics/lab-orders/{id}/corrections`
+- `POST /api/v1/diagnostics/lab-orders/{id}/critical-escalations`
+- `POST /api/v1/diagnostics/lab-orders/{id}/release`
+- `POST /api/v1/diagnostics/lab-test-references`
 - `POST /api/v1/diagnostics/pathology-records`
 - `POST /api/v1/diagnostics/procedure-records`
 - `POST /api/v1/diagnostics/radiology-studies`
+- `POST /api/v1/diagnostics/radiology-studies/{id}/final-report`
 - `POST /api/v1/dietary-food-services/catalogue-entries`
 - `POST /api/v1/dietary-food-services/records`
 - `POST /api/v1/document-services/catalogue-entries`
@@ -118,6 +124,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-transport/records`
 - `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
+- `PUT /api/v1/platform/w3-gates`
 - `POST /api/v1/platform/webhooks/subscriptions`
 - `POST /api/v1/public-health/public-health-alerts`
 - `POST /api/v1/research-ctms/deid-exports`

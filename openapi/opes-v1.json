@@ -2639,7 +2639,7 @@
         ],
         "operationId": "orderLabTest",
         "x-opes-product": "lab-imaging-results",
-        "description": "CLINICAL-RISK. Clinician only. Assigns the accession number atomically.",
+        "description": "CLINICAL-RISK. Clinician only. Assigns the accession number atomically. With the tenant gate lab_release_workflow ON the accession number is ACC-{SITE}-{YYYY}-{NNNNNN} from the facility's site code (422 NOT_CONFIGURED until the code is set); numbers issued earlier stay ACC-YYYY-NNN and are marked legacy.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -2676,6 +2676,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
             "$ref": "#/components/responses/Problem"
           }
         },
@@ -2786,7 +2789,7 @@
         ],
         "operationId": "recordLabResults",
         "x-opes-product": "lab-imaging-results",
-        "description": "CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical. Also the lab_technician (D760); a lab technician cannot order or cancel.",
+        "description": "CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical. With the tenant gate lab_release_workflow ON this is result ENTRY only (lab_technician or clinician, once): the order stays in progress until a separate verifier releases it, and a value beyond a clinic-configured critical limit is flagged critical. Also the lab_technician (D760); a lab technician cannot order or cancel.",
         "parameters": [
           {
             "name": "id",
@@ -2995,8 +2998,12 @@
           },
           "default": {
             "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
           }
         },
+        "description": " With the tenant gate radiology_signed_reports ON the study number is RAD-{SITE}-{YYYY}-{NNNNNN} (422 NOT_CONFIGURED until the site code is set).",
         "summary": "orderRadiologyStudy"
       }
     },
@@ -3046,7 +3053,7 @@
         ],
         "operationId": "completeRadiologyStudy",
         "x-opes-product": "lab-imaging-results",
-        "description": "CLINICAL-RISK. Records findings and interpretation. Also the radiographer (D760); a radiographer cannot order.",
+        "description": "CLINICAL-RISK. Records findings and interpretation. With the tenant gate radiology_signed_reports ON this is refused (400): use final-report. Also the radiographer (D760); a radiographer cannot order.",
         "parameters": [
           {
             "name": "id",
@@ -16351,6 +16358,1095 @@
           }
         },
         "summary": "linkEmployeeLogin"
+      }
+    },
+    "/api/v1/platform/w3-gates": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listW3Gates",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The four per-tenant record-control gates (laboratory release, signed radiology reports, inpatient bed controls, consultation record controls); every gate is OFF until signed. Admin, platform_admin, saas_admin or clinician.",
+        "responses": {
+          "200": {
+            "description": "All four gates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/W3GateList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listW3Gates"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setW3Gate",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/W3GateChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Gate state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/W3Gate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setW3Gate"
+      }
+    },
+    "/api/v1/platform/w3-gates/history": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listW3GateHistory",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Append-only history of gate changes, newest first. Admin or platform_admin.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/W3GateChangePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listW3GateHistory"
+      }
+    },
+    "/api/v1/diagnostics/site-codes": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "listSiteCodes",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Site codes set so far; empty by default (no code is invented).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteCodeList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSiteCodes"
+      }
+    },
+    "/api/v1/diagnostics/site-codes/{facilityId}": {
+      "put": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "setSiteCode",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Admin only; the role is checked before the body. Sets the facility's site code ONCE (a number already issued keeps its code); the same value again is accepted, a different one is 409.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Site code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setSiteCode"
+      }
+    },
+    "/api/v1/diagnostics/authorised-signers": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "listAuthorisedSigners",
+        "x-opes-product": "lab-imaging-results",
+        "description": "People the clinic authorised to release lab results (lab_verifier) or sign final imaging reports (radiologist, responsible_doctor). Empty by default.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lab_verifier",
+                "radiologist",
+                "responsible_doctor"
+              ]
+            }
+          },
+          {
+            "name": "activeOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorisedSignerList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listAuthorisedSigners"
+      },
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "addAuthorisedSigner",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Admin only (role before body). Audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorisedSignerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorisedSigner"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addAuthorisedSigner"
+      }
+    },
+    "/api/v1/diagnostics/authorised-signers/{id}/revoke": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "revokeAuthorisedSigner",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Admin only (role before body). The row is kept; earlier signatures stay valid.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorisedSigner"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeAuthorisedSigner"
+      }
+    },
+    "/api/v1/diagnostics/lab-workflow-settings": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "getLabWorkflowSetting",
+        "x-opes-product": "lab-imaging-results",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabWorkflowSetting"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getLabWorkflowSetting"
+      },
+      "put": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "setLabWorkflowSetting",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Admin only (role before body). If-Match 0 creates it.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabWorkflowSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabWorkflowSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setLabWorkflowSetting"
+      }
+    },
+    "/api/v1/diagnostics/lab-test-references": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "listLabTestReferences",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Per-test reference intervals, units, methods, age/sex applicability and critical limits. Clinic data; EMPTY by default.",
+        "parameters": [
+          {
+            "name": "testName",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "activeOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabTestReferenceList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLabTestReferences"
+      },
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "addLabTestReference",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Admin only (role before body). CLINICAL-RISK: the clinic's own approved values; none is built in. A result beyond an applicable critical limit is flagged critical.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabTestReferenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabTestReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addLabTestReference"
+      }
+    },
+    "/api/v1/diagnostics/lab-test-references/{id}/retire": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "retireLabTestReference",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Admin only (role before body). Values never change; the replacement is a new reference.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Retired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabTestReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "retireLabTestReference"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}/release": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "releaseLabResults",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. lab_technician or clinician who is also an active authorised lab verifier; unless the clinic switched separation off, not the person who entered the results. Completes the order and writes signed result version 1. Idempotent; If-Match is the order version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Released",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "releaseLabResults"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}/corrections": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "correctLabResults",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. A new signed version (correction = the complete corrected results, addendum = a signed comment) of a RELEASED order, with a mandatory reason; earlier versions are kept. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabCorrectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order showing the current values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "correctLabResults"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}/versions": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "listLabResultVersions",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Every signed result version, oldest first. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabResultVersionList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLabResultVersions"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}/critical-escalations": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "listCriticalEscalations",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriticalEscalationList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCriticalEscalations"
+      },
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "recordCriticalEscalation",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. Records who was called, how, when and whether the read-back was confirmed. Only an order with a critical result can be escalated. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriticalEscalationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriticalEscalation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordCriticalEscalation"
+      }
+    },
+    "/api/v1/diagnostics/lab-orders/{id}/workflow": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "getLabWorkflowState",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Release state, signed version count, critical result and whether a direct escalation was acknowledged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabWorkflowState"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getLabWorkflowState"
+      }
+    },
+    "/api/v1/diagnostics/radiology-studies/{id}/final-report": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "signRadiologyFinalReport",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. A clinician who is also an active authorised radiologist or responsible doctor signs the final report (findings and interpretation). Idempotent; If-Match is the study version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadiologyFinalReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadiologyStudy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "signRadiologyFinalReport"
+      }
+    },
+    "/api/v1/diagnostics/radiology-studies/{id}/provenance": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "getRadiologyProvenance",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Source (native or legacy-import), original legacy source and signature of a study.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadiologyProvenance"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRadiologyProvenance"
       }
     },
     "/api/v1/platform/control-plane/price-catalogue": {
@@ -54598,6 +55694,914 @@
             "minLength": 1,
             "maxLength": 120,
             "description": "The login subject (the actor id in the token)"
+          }
+        }
+      },
+      "W3Gate": {
+        "type": "object",
+        "required": [
+          "gate",
+          "rule",
+          "enabled",
+          "version"
+        ],
+        "properties": {
+          "gate": {
+            "type": "string",
+            "enum": [
+              "lab_release_workflow",
+              "radiology_signed_reports",
+              "inpatient_bed_controls",
+              "consultation_record_controls"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "description": "Owner question id, e.g. Q-C11"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Default false (OFF) for every tenant"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 = never set"
+          }
+        }
+      },
+      "W3GateList": {
+        "type": "object",
+        "required": [
+          "gates"
+        ],
+        "properties": {
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/W3Gate"
+            }
+          }
+        }
+      },
+      "W3GateChangeRequest": {
+        "type": "object",
+        "required": [
+          "gate",
+          "enabled"
+        ],
+        "properties": {
+          "gate": {
+            "type": "string",
+            "enum": [
+              "lab_release_workflow",
+              "radiology_signed_reports",
+              "inpatient_bed_controls",
+              "consultation_record_controls"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Required (free text) when enabled=true"
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "description": "Required (free text) when enabled=true"
+          }
+        }
+      },
+      "W3GateChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "gate",
+          "fromEnabled",
+          "toEnabled",
+          "changedBy",
+          "changedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "gate": {
+            "type": "string"
+          },
+          "fromEnabled": {
+            "type": "boolean"
+          },
+          "toEnabled": {
+            "type": "boolean"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "W3GateChangePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/W3GateChange"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SiteCode": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "code",
+          "setBy",
+          "setAt"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{2,8}$",
+            "description": "The SITE in ACC-{SITE}-{YYYY}-{NNNNNN} and RAD-{SITE}-{YYYY}-{NNNNNN}; clinic data, set once"
+          },
+          "setBy": {
+            "type": "string"
+          },
+          "setAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SiteCodeList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteCode"
+            }
+          }
+        }
+      },
+      "SiteCodeRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{2,8}$"
+          }
+        }
+      },
+      "AuthorisedSigner": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "actorId",
+          "displayName",
+          "addedBy",
+          "addedAt",
+          "active",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "lab_verifier",
+              "radiologist",
+              "responsible_doctor"
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "description": "The login subject of the person"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "licenceNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "addedBy": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "revokedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokeReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AuthorisedSignerList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthorisedSigner"
+            }
+          }
+        }
+      },
+      "AuthorisedSignerRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "actorId",
+          "displayName"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "lab_verifier",
+              "radiologist",
+              "responsible_doctor"
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "licenceNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          }
+        }
+      },
+      "ReasonRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "LabWorkflowSetting": {
+        "type": "object",
+        "required": [
+          "requireSeparateVerifier",
+          "version"
+        ],
+        "properties": {
+          "requireSeparateVerifier": {
+            "type": "boolean",
+            "description": "Default true: the person who entered a result cannot release it"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 = never set (the default applies)"
+          }
+        }
+      },
+      "LabWorkflowSettingRequest": {
+        "type": "object",
+        "required": [
+          "requireSeparateVerifier"
+        ],
+        "properties": {
+          "requireSeparateVerifier": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LabTestReference": {
+        "type": "object",
+        "required": [
+          "id",
+          "testName",
+          "parameter",
+          "unit",
+          "sex",
+          "active",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "testName": {
+            "type": "string"
+          },
+          "parameter": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "any",
+              "female",
+              "male"
+            ]
+          },
+          "ageMinYears": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ageMaxYears": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "low": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "high": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "criticalLow": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "criticalHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "retiredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "retireReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LabTestReferenceList": {
+        "type": "object",
+        "required": [
+          "items",
+          "status"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabTestReference"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNSET",
+              "CONFIGURED"
+            ],
+            "description": "UNSET while the clinic has entered no reference: nothing is assumed"
+          }
+        }
+      },
+      "LabTestReferenceRequest": {
+        "type": "object",
+        "required": [
+          "testName",
+          "parameter",
+          "unit"
+        ],
+        "properties": {
+          "testName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "parameter": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "any",
+              "female",
+              "male"
+            ]
+          },
+          "ageMinYears": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "ageMaxYears": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "low": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "high": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "criticalLow": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "criticalHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "LabResultVersion": {
+        "type": "object",
+        "required": [
+          "versionNo",
+          "kind",
+          "results",
+          "reason",
+          "hasCriticalResult",
+          "signedBy",
+          "signedAt"
+        ],
+        "properties": {
+          "versionNo": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "original",
+              "correction",
+              "addendum"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabResult"
+            }
+          },
+          "interpretation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasCriticalResult": {
+            "type": "boolean"
+          },
+          "signedBy": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LabResultVersionList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabResultVersion"
+            }
+          }
+        }
+      },
+      "LabCorrectionRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "correction",
+              "addendum"
+            ],
+            "default": "correction"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabResult"
+            }
+          },
+          "interpretation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required for an addendum"
+          }
+        }
+      },
+      "CriticalEscalationRequest": {
+        "type": "object",
+        "required": [
+          "calledPersonName",
+          "calledPersonRole",
+          "method",
+          "calledAt",
+          "readBackConfirmed"
+        ],
+        "properties": {
+          "calledPersonName": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Who was called"
+          },
+          "calledPersonRole": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "telephone",
+              "in_person",
+              "secure_message"
+            ]
+          },
+          "calledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readBackConfirmed": {
+            "type": "boolean",
+            "description": "true only when the recipient read the result back"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          }
+        }
+      },
+      "CriticalEscalation": {
+        "type": "object",
+        "required": [
+          "id",
+          "resultVersionNo",
+          "recordedBy",
+          "calledPersonName",
+          "calledPersonRole",
+          "method",
+          "calledAt",
+          "readBackConfirmed",
+          "recordedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "resultVersionNo": {
+            "type": "integer"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "calledPersonName": {
+            "type": "string"
+          },
+          "calledPersonRole": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "calledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readBackConfirmed": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CriticalEscalationList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriticalEscalation"
+            }
+          }
+        }
+      },
+      "LabWorkflowState": {
+        "type": "object",
+        "required": [
+          "releaseState",
+          "resultVersion",
+          "hasCriticalResult",
+          "criticalAcknowledged",
+          "accessionLegacy"
+        ],
+        "properties": {
+          "releaseState": {
+            "type": "string",
+            "enum": [
+              "no_results",
+              "awaiting_release",
+              "released",
+              "legacy_completed"
+            ]
+          },
+          "resultVersion": {
+            "type": "integer",
+            "description": "Number of signed result versions"
+          },
+          "hasCriticalResult": {
+            "type": "boolean"
+          },
+          "criticalAcknowledged": {
+            "type": "boolean",
+            "description": "true only when a direct escalation record with a confirmed read-back exists; an internal event never counts"
+          },
+          "accessionLegacy": {
+            "type": "boolean",
+            "description": "true for a pre-W3 ACC-YYYY-NNN number"
+          }
+        }
+      },
+      "RadiologyFinalReportRequest": {
+        "type": "object",
+        "required": [
+          "findings",
+          "interpretation"
+        ],
+        "properties": {
+          "findings": {
+            "type": "string"
+          },
+          "interpretation": {
+            "type": "string"
+          }
+        }
+      },
+      "RadiologyProvenance": {
+        "type": "object",
+        "required": [
+          "source",
+          "completionTimeKnown"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "native",
+              "legacy-import"
+            ]
+          },
+          "legacySource": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Original source of an imported study"
+          },
+          "completionTimeKnown": {
+            "type": "boolean",
+            "description": "false for a legacy-import completed study: its completion time is UNKNOWN (completedAt is null); the order time is never used as a stand-in"
+          },
+          "signedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signerKind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "radiologist",
+              "responsible_doctor"
+            ]
+          },
+          "signedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
