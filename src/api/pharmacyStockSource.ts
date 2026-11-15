@@ -35,7 +35,7 @@ export function toInventoryItem(l: StockLot): StockViewItem {
     stockQuantity: l.stockQuantity,
     minThreshold: l.minThreshold ?? 0,
     batchNumber: l.batchNumber,
-    expiryDate: l.expiryDate,
+    expiryDate: l.expiryDate ?? '', // a lot received without an expiry date is quarantined: shown as not recorded, never as a default date
     lowStock: l.lowStock,
     expired: l.expired,
   };

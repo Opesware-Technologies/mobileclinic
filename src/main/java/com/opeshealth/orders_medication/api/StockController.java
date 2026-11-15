@@ -65,6 +65,32 @@ public class StockController {
         return StockDtos.view(service.decrement(ctx, id, in.quantity(), key));
     }
 
+    @GetMapping("/stock-lots/{id}/fefo-recommendation")
+    public FefoRecommendationView recommendation(@PathVariable String id) { return StockDtos.view(service.recommend(gate(), id)); }
+
+    @PostMapping("/stock-lots/{id}/status-transitions")
+    public LotView changeStatus(@PathVariable String id, @RequestBody StatusChangeRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requirePharmacist(ctx);   // the role check runs before any body validation
+        StockLot.Status to;
+        java.time.LocalDate expiry;
+        try {
+            to = in.status() == null ? null : StockLot.Status.fromDb(in.status());
+            expiry = in.expiryDate() == null || in.expiryDate().isBlank() ? null : java.time.LocalDate.parse(in.expiryDate());
+        } catch (IllegalArgumentException | java.time.format.DateTimeParseException e) {
+            throw new StockException(Kind.INVALID, "invalid status or expiryDate");
+        }
+        return StockDtos.view(service.changeStatus(ctx, id, to, in.reason(), expiry, in.expectedVersion(), key));
+    }
+
+    @PostMapping("/stock-dispenses")
+    public DispenseView dispense(@RequestBody DispenseRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requirePharmacist(ctx);
+        if (in.quantity() == null) throw new StockException(Kind.INVALID, "quantity is required");
+        return StockDtos.view(service.dispenseOnRequest(ctx, in.facilityId(), in.medicationRef(), in.quantity(), in.chosenLotId(), in.overrideReason(), key));
+    }
+
     @GetMapping("/stock-lots/{id}/movements")
     public MovementPage movements(@PathVariable String id, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         var page = service.movements(gate(), id, cursor, bounded(limit));

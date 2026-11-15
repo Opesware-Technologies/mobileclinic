@@ -291,20 +291,23 @@ def typed_orders_medication(paths, schemas):
     arr = lambda items: {"type": "array", "items": items}
     cats = ["antibiotic", "analgesic", "antimalarial", "antidiabetic", "antihypertensive", "respiratory", "supplies"]
     forms = ["tablet", "syrup", "injection", "cream", "solution", "kit"]
-    schemas["StockReceiveRequest"] = {"type": "object", "required": ["facilityId", "name", "category", "form", "quantity", "minThreshold", "batchNumber", "expiryDate"], "properties": {
+    schemas["StockReceiveRequest"] = {"type": "object", "required": ["facilityId", "name", "category", "form", "quantity", "minThreshold", "batchNumber"], "properties": {
         "facilityId": s_("string"), "name": s_("string", minLength=1), "genericName": nul("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": nul("string"),
         "quantity": s_("integer", minimum=1), "minThreshold": s_("integer", minimum=0), "batchNumber": s_("string", minLength=1),
-        "expiryDate": s_("string", format="date", description="An existing batch must keep its expiry; a different expiry needs a new batch number")}}
-    schemas["StockLot"] = {"type": "object", "required": ["id", "name", "category", "form", "batchNumber", "expiryDate", "stockQuantity", "lowStock", "expired", "version"], "properties": {
+        "expiryDate": nul("string", format="date", description="An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8).")}}
+    schemas["StockLot"] = {"type": "object", "required": ["id", "name", "category", "form", "batchNumber", "stockQuantity", "lowStock", "expired", "version", "status", "usable"], "properties": {
         "id": s_("string"), "facilityId": nul("string"), "name": s_("string"), "genericName": s_("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": s_("string"),
-        "minThreshold": s_("integer"), "batchNumber": s_("string"), "expiryDate": s_("string", format="date"), "stockQuantity": s_("integer", minimum=0, description="Projection of the ledger; never negative"),
+        "minThreshold": s_("integer"), "batchNumber": s_("string"), "expiryDate": nul("string", format="date"), "stockQuantity": s_("integer", minimum=0, description="Projection of the ledger; never negative"),
+        "status": s_("string", enum=["available", "quarantined", "recalled", "expired"], description="Effective status today: an available lot past its expiry date reads expired"),
+        "usable": s_("boolean", description="True only for an available, unexpired lot; every other lot is a hard dispensing block with no override"),
         "lowStock": s_("boolean", description="stockQuantity <= minThreshold"), "expired": s_("boolean"), "version": s_("integer", format="int64")}}
     schemas["StockLotPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockLot")), "nextCursor": nul("string")}}
     schemas["StockSummary"] = {"type": "object", "required": ["lots", "totalUnits", "lowStockLots"], "properties": {"lots": s_("integer"), "totalUnits": s_("integer", format="int64"), "lowStockLots": s_("integer")}}
     schemas["StockMovement"] = {"type": "object", "required": ["id", "lotId", "kind", "quantity", "balanceAfter", "actor", "occurredAt"], "properties": {
         "id": s_("integer", format="int64"), "lotId": s_("string"), "kind": s_("string", enum=["receipt", "dispense"]), "quantity": s_("integer", description="Receipts positive, dispenses negative"),
-        "balanceAfter": s_("integer"), "reference": nul("string"), "reason": nul("string"), "expiredLot": s_("boolean", description="Dispensed from a lot past its expiry (flagged, never blocked)"),
-        "actor": s_("string"), "occurredAt": s_("string", format="date-time")}}
+        "balanceAfter": s_("integer"), "reference": nul("string"), "reason": nul("string"), "expiredLot": s_("boolean", description="Legacy flag; a lot past its expiry can no longer be dispensed (W2)"),
+        "actor": s_("string"), "occurredAt": s_("string", format="date-time"),
+        "fefoRecommendedLot": nul("string", description="The first-expiring valid lot at the time, when a pharmacist chose a different one"), "fefoOverrideReason": nul("string"), "fefoAuthorisedBy": nul("string")}}
     schemas["StockMovementPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockMovement")), "nextCursor": nul("string")}}
     schemas["StockShortfall"] = {"type": "object", "required": ["id", "medicationRef", "reference", "requested", "deducted", "missing", "reason", "status", "createdAt"], "properties": {
         "id": s_("string"), "facilityId": nul("string"), "lotId": nul("string"), "medicationRef": s_("string"), "reference": s_("string", description="Encounter id"), "requested": s_("integer"),
@@ -321,7 +324,7 @@ def typed_orders_medication(paths, schemas):
     cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
     base = "/api/v1/orders-medication"
     paths[base + "/stock-lots"] = {
-        "get": {"tags": tag, "operationId": "listStockLots", "x-opes-product": prod, "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).",
+        "get": {"tags": tag, "operationId": "listStockLots", "x-opes-product": prod, "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an expiry date last). Dispensing enforces FEFO.",
                 "parameters": [{"name": "q", "in": "query", "schema": s_("string"), "description": "Case-insensitive substring over name, generic name and batch"}, {"name": "category", "in": "query", "schema": s_("string", enum=cats)},
                                {"name": "sort", "in": "query", "schema": s_("string", enum=["name", "fefo"], default="name")}, {"name": "lowOnly", "in": "query", "schema": s_("boolean", default=False)}] + cl,
                 "responses": {**jok("200", "Page", ref("StockLotPage")), **bad, **err}},
@@ -329,7 +332,7 @@ def typed_orders_medication(paths, schemas):
                  "requestBody": jbody("StockReceiveRequest"), "responses": {**jok("201", "Lot after the receipt", ref("StockLot")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/stock-lots/{id}"] = {"get": {"tags": tag, "operationId": "getStockLot", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StockLot")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/stock-lots/{id}/decrements"] = {"post": {"tags": tag, "operationId": "decrementStockLot", "x-opes-product": prod,
-        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.",
+        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key. 409 for an expired, recalled or quarantined lot; 403 when the lot is not the first-expiring valid lot of its item (use POST stock-dispenses with a pharmacist authorisation).",
         "parameters": [pid, idp], "requestBody": jbody("StockDecrementRequest"),
         "responses": {**jok("200", "Lot after the decrement", ref("StockLot")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/stock-lots/{id}/movements"] = {"get": {"tags": tag, "operationId": "listStockMovements", "x-opes-product": prod, "description": "Append-only ledger, newest first.", "parameters": [pid] + cl,
@@ -340,6 +343,39 @@ def typed_orders_medication(paths, schemas):
         "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["open", "resolved"])}] + cl, "responses": {**jok("200", "Page", ref("StockShortfallPage")), **bad, **err}}}
     paths[base + "/stock-shortfalls/{id}/resolve"] = {"post": {"tags": tag, "operationId": "resolveStockShortfall", "x-opes-product": prod, "parameters": [pid], "requestBody": jbody("StockShortfallResolveRequest"),
         "responses": {**jok("200", "Resolved", ref("StockShortfall")), **bad, **err}}}
+
+
+def typed_stock_fefo(paths, schemas):
+    """W2 / PR1 (owner answers Q-C8): FEFO dispensing, pharmacist lot choice with a reason, typed lot status with audited transitions."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    prob = {"$ref": "#/components/responses/Problem"}
+    statuses = ["available", "quarantined", "recalled", "expired"]
+    schemas["StockLotStatusChangeRequest"] = {"type": "object", "required": ["status", "reason", "expectedVersion"], "properties": {
+        "status": s_("string", enum=statuses), "reason": s_("string", minLength=1, maxLength=500), "expectedVersion": s_("integer", format="int64", description="The lot version read; a stale value is refused with 409"),
+        "expiryDate": nul("string", format="date", description="Required to release a lot that was received without an expiry date; an existing expiry cannot be rewritten")}}
+    schemas["StockDispenseRequest"] = {"type": "object", "required": ["facilityId", "medicationRef", "quantity"], "properties": {
+        "facilityId": s_("string"), "medicationRef": s_("string", description="Any lot id of the medication; the item is identified by name at the facility"), "quantity": s_("integer", minimum=1),
+        "chosenLotId": nul("string", description="Omit for automatic FEFO. A lot other than the first-expiring valid lot needs overrideReason"), "overrideReason": nul("string", maxLength=500)}}
+    schemas["StockDispense"] = {"type": "object", "required": ["requested", "deducted", "missing", "replay"], "properties": {
+        "lotId": nul("string"), "name": nul("string"), "unit": nul("string"), "requested": s_("integer"), "deducted": s_("integer"), "missing": s_("integer", description="Recorded as an open shortfall"), "replay": s_("boolean")}}
+    schemas["StockFefoRecommendation"] = {"type": "object", "required": ["lotId", "usableLots"], "properties": {
+        "lotId": s_("string"), "recommended": {"oneOf": [{"$ref": "#/components/schemas/StockLot"}, {"type": "null"}]}, "usableLots": s_("integer")}}
+    tag, prod = ["orders_medication"], "e-prescribing-pharmacy"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    base = "/api/v1/orders-medication"
+    paths[base + "/stock-lots/{id}/fefo-recommendation"] = {"get": {"tags": tag, "operationId": "getStockFefoRecommendation", "x-opes-product": prod,
+        "description": "The first-expiring valid lot with stock for the item that this lot belongs to. Expired, recalled and quarantined lots are never recommended.", "parameters": [pid],
+        "responses": {**jok("200", "Recommendation", ref("StockFefoRecommendation")), "403": prob, "404": prob, "default": prob}}}
+    paths[base + "/stock-lots/{id}/status-transitions"] = {"post": {"tags": tag, "operationId": "changeStockLotStatus", "x-opes-product": prod,
+        "description": "Pharmacist only. Moves a lot between available, quarantined, recalled and expired with a mandatory reason; audited and written to an append-only event table. Recalled and expired are final.",
+        "parameters": [pid, idp], "requestBody": jbody("StockLotStatusChangeRequest"),
+        "responses": {**jok("200", "Lot after the change", ref("StockLot")), "400": prob, "403": prob, "404": prob, "409": prob, "default": prob}}}
+    paths[base + "/stock-dispenses"] = {"post": {"tags": tag, "operationId": "dispenseStockFefo", "x-opes-product": prod,
+        "description": "Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.",
+        "parameters": [idp], "requestBody": jbody("StockDispenseRequest"),
+        "responses": {**jok("200", "Dispensed", ref("StockDispense")), "400": prob, "403": prob, "409": prob, "default": prob}}}
 
 
 def typed_diagnostics(paths, schemas):
@@ -3066,6 +3102,7 @@ def build():
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
     typed_11a_b(paths, schemas)
+    typed_stock_fefo(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

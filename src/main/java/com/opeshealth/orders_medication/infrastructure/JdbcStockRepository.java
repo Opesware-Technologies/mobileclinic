@@ -18,15 +18,15 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 public class JdbcStockRepository implements StockRepository {
-    private static final String LOT = "id, facility_id, name, generic_name, category, form, unit, min_threshold, batch_number, expiry_date, on_hand, version";
+    private static final String LOT = "id, facility_id, name, generic_name, category, form, unit, min_threshold, batch_number, expiry_date, on_hand, version, status";
     private final JdbcTemplate jdbc;
 
     public JdbcStockRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     private static StockLot lot(ResultSet rs) throws SQLException {
         return new StockLot(rs.getString("id"), rs.getString("facility_id"), rs.getString("name"), rs.getString("generic_name"), StockLot.Category.fromDb(rs.getString("category")),
-                StockLot.Form.fromDb(rs.getString("form")), rs.getString("unit"), rs.getInt("min_threshold"), rs.getString("batch_number"), rs.getDate("expiry_date").toLocalDate(),
-                rs.getInt("on_hand"), rs.getLong("version"));
+                StockLot.Form.fromDb(rs.getString("form")), rs.getString("unit"), rs.getInt("min_threshold"), rs.getString("batch_number"), rs.getDate("expiry_date") == null ? null : rs.getDate("expiry_date").toLocalDate(),
+                rs.getInt("on_hand"), rs.getLong("version"), StockLot.Status.fromDb(rs.getString("status")));
     }
 
     @Override
@@ -42,17 +42,37 @@ public class JdbcStockRepository implements StockRepository {
 
     @Override
     public void insertLot(String t, StockLot l) {
-        jdbc.update("insert into orders_medication.stock_lot (tenant_id, id, facility_id, name, generic_name, category, form, unit, min_threshold, batch_number, expiry_date, on_hand, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                t, l.id(), l.facilityId(), l.name(), l.genericName(), l.category().db(), l.form().db(), l.unit(), l.minThreshold(), l.batchNumber(), java.sql.Date.valueOf(l.expiryDate()), l.onHand(), l.version());
+        jdbc.update("insert into orders_medication.stock_lot (tenant_id, id, facility_id, name, generic_name, category, form, unit, min_threshold, batch_number, expiry_date, on_hand, version, status) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, l.id(), l.facilityId(), l.name(), l.genericName(), l.category().db(), l.form().db(), l.unit(), l.minThreshold(), l.batchNumber(), l.expiryDate() == null ? null : java.sql.Date.valueOf(l.expiryDate()), l.onHand(), l.version(), l.status().db());
     }
 
     @Override
-    public int applyMovement(String t, StockLot l, StockMovement.Kind kind, int quantity, String reference, String reason, boolean expiredLot, String actor, Instant at) {
-        Integer balance = jdbc.queryForObject("update orders_medication.stock_lot set on_hand = on_hand + ?, version = version + 1, updated_at = now() where tenant_id = ? and id = ? returning on_hand",
-                Integer.class, quantity, t, l.id());
-        jdbc.update("insert into orders_medication.stock_movement (tenant_id, facility_id, lot_id, kind, quantity, balance_after, reference, reason, expired_lot, actor, occurred_at) values (?,?,?,?,?,?,?,?,?,?,?)",
-                t, l.facilityId(), l.id(), kind.db(), quantity, balance, reference, reason, expiredLot, actor, Timestamp.from(at));
+    public int applyMovement(String t, StockLot l, StockMovement.Kind kind, int quantity, String reference, String reason, boolean expiredLot, String actor, Instant at, FefoAuthorisation fefo) {
+        // the service checks first; this guard plus the on_hand >= 0 constraint make a negative balance impossible even for a caller that forgot
+        Integer balance = jdbc.query("update orders_medication.stock_lot set on_hand = on_hand + ?, version = version + 1, updated_at = now() where tenant_id = ? and id = ? and on_hand + ? >= 0 returning on_hand",
+                (rs, i) -> rs.getInt(1), quantity, t, l.id(), quantity).stream().findFirst().orElseThrow(() -> new StockLot.StockValidationException("stock can never go negative"));
+        jdbc.update("insert into orders_medication.stock_movement (tenant_id, facility_id, lot_id, kind, quantity, balance_after, reference, reason, expired_lot, actor, occurred_at, fefo_recommended_lot, fefo_override_reason, fefo_authorised_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, l.facilityId(), l.id(), kind.db(), quantity, balance, reference, reason, expiredLot, actor, Timestamp.from(at),
+                fefo == null ? null : fefo.recommendedLotId(), fefo == null ? null : fefo.reason(), fefo == null ? null : fefo.authorisedBy());
         return balance;
+    }
+
+    @Override
+    public List<StockLot> itemLots(String t, String facilityId, String name, boolean forUpdate) {
+        return jdbc.query("select " + LOT + " from orders_medication.stock_lot where tenant_id = ? and coalesce(facility_id,'') = ? and lower(name) = lower(?) order by coalesce(expiry_date, date '9999-12-31'), id" + (forUpdate ? " for update" : ""),
+                (rs, i) -> lot(rs), t, facilityId == null ? "" : facilityId, name);
+    }
+
+    @Override
+    public boolean updateStatus(String t, String lotId, long expectedVersion, StockLot.Status status, java.time.LocalDate expiry) {
+        return jdbc.update("update orders_medication.stock_lot set status = ?, expiry_date = coalesce(?, expiry_date), version = version + 1, updated_at = now() where tenant_id = ? and id = ? and version = ?",
+                status.db(), expiry == null ? null : java.sql.Date.valueOf(expiry), t, lotId, expectedVersion) == 1;
+    }
+
+    @Override
+    public void insertStatusEvent(String t, String facilityId, String lotId, StockLot.Status from, StockLot.Status to, String reason, java.time.LocalDate expiry, String actor, Instant at) {
+        jdbc.update("insert into orders_medication.stock_lot_status_event (tenant_id, facility_id, lot_id, from_status, to_status, reason, expiry_date, actor, occurred_at) values (?,?,?,?,?,?,?,?,?)",
+                t, facilityId, lotId, from.db(), to.db(), reason, expiry == null ? null : java.sql.Date.valueOf(expiry), actor, Timestamp.from(at));
     }
 
     @Override
@@ -81,17 +101,17 @@ public class JdbcStockRepository implements StockRepository {
         }
         if (cursor != null && !cursor.isBlank()) {
             String[] c = new String(Base64.getUrlDecoder().decode(cursor)).split("\\|", 2);
-            if (fefo) { sql.append(" and (expiry_date, id) > (?::date, ?)"); args.add(c[0]); } else { sql.append(" and (lower(name), id) > (?, ?)"); args.add(c[0]); }
+            if (fefo) { sql.append(" and (coalesce(expiry_date, date '9999-12-31'), id) > (?::date, ?)"); args.add(c[0]); } else { sql.append(" and (lower(name), id) > (?, ?)"); args.add(c[0]); }
             args.add(c[1]);
         }
-        sql.append(fefo ? " order by expiry_date, id limit ?" : " order by lower(name), id limit ?");
+        sql.append(fefo ? " order by coalesce(expiry_date, date '9999-12-31'), id limit ?" : " order by lower(name), id limit ?");
         args.add(limit + 1);
         List<StockLot> rows = new ArrayList<>(jdbc.query(sql.toString(), (rs, i) -> lot(rs), args.toArray()));
         String next = null;
         if (rows.size() > limit) {
             rows = new ArrayList<>(rows.subList(0, limit));
             StockLot last = rows.get(rows.size() - 1);
-            next = Base64.getUrlEncoder().withoutPadding().encodeToString(((fefo ? last.expiryDate().toString() : last.name().toLowerCase()) + "|" + last.id()).getBytes());
+            next = Base64.getUrlEncoder().withoutPadding().encodeToString(((fefo ? (last.expiryDate() == null ? "9999-12-31" : last.expiryDate().toString()) : last.name().toLowerCase()) + "|" + last.id()).getBytes());
         }
         return new Page<>(rows, next);
     }
@@ -106,13 +126,13 @@ public class JdbcStockRepository implements StockRepository {
 
     @Override
     public Page<StockMovement> movements(String t, String lotId, String cursor, int limit) {
-        StringBuilder sql = new StringBuilder("select id, lot_id, kind, quantity, balance_after, reference, reason, expired_lot, actor, occurred_at from orders_medication.stock_movement where tenant_id = ? and lot_id = ?");
+        StringBuilder sql = new StringBuilder("select id, lot_id, kind, quantity, balance_after, reference, reason, expired_lot, actor, occurred_at, fefo_recommended_lot, fefo_override_reason, fefo_authorised_by from orders_medication.stock_movement where tenant_id = ? and lot_id = ?");
         List<Object> args = new ArrayList<>(List.of(t, lotId));
         if (cursor != null && !cursor.isBlank()) { sql.append(" and id < ?"); args.add(Long.parseLong(cursor)); }
         sql.append(" order by id desc limit ?");
         args.add(limit + 1);
         List<StockMovement> rows = new ArrayList<>(jdbc.query(sql.toString(), (rs, i) -> new StockMovement(rs.getLong(1), rs.getString(2), StockMovement.Kind.fromDb(rs.getString(3)), rs.getInt(4), rs.getInt(5),
-                rs.getString(6), rs.getString(7), rs.getBoolean(8), rs.getString(9), rs.getTimestamp(10).toInstant()), args.toArray()));
+                rs.getString(6), rs.getString(7), rs.getBoolean(8), rs.getString(9), rs.getTimestamp(10).toInstant(), rs.getString(11), rs.getString(12), rs.getString(13)), args.toArray()));
         String next = null;
         if (rows.size() > limit) { rows = new ArrayList<>(rows.subList(0, limit)); next = String.valueOf(rows.get(rows.size() - 1).id()); }
         return new Page<>(rows, next);

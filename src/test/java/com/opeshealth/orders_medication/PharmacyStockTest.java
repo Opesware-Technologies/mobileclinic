@@ -209,18 +209,17 @@ class PharmacyStockTest {
     }
 
     @Test
-    void expiredLotsAreFlaggedNotBlockedAndOtherFacilityLotsBecomeShortfalls() {
+    void expiredLotsAreBlockedAndOtherFacilityLotsBecomeShortfalls() {
         TenantContext c = ctx("ten_s4", "clinician", "*");
         StockLot expired = stock.receive(c, rec("fac_x", "Old Stock", "O-1", LocalDate.now().minusDays(10), 20, 5), "x1");
         StockLot other = stock.receive(c, rec("fac_y", "Other Site", "Y-1", LocalDate.now().plusYears(1), 20, 5), "x2");
         encounterWith(c, "fac_x", List.of(item(expired.id(), 5), item(other.id(), 5)), "enc-x");
         consumer.drain(system("ten_s4"), 50);
-        assertThat(stock.get(c, expired.id()).onHand()).isEqualTo(15);                       // dispensed (it physically happened)
-        assertThat(stock.movements(c, expired.id(), null, 5).items().get(0).expiredLot()).isTrue();   // ...and flagged
+        assertThat(stock.get(c, expired.id()).onHand()).isEqualTo(20);                       // W2 (Q-C8): an expired lot is never deducted
         assertThat(stock.get(c, other.id()).onHand()).isEqualTo(20);                         // another facility's lot is untouched
         var open = stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items();
-        assertThat(open).hasSize(1);
-        assertThat(open.get(0).reason()).contains("another facility");
+        assertThat(open).hasSize(2);
+        assertThat(open).extracting(Shortfall::reason).anyMatch(r -> r.contains("another facility")).anyMatch(r -> r.contains("expired"));
     }
 
     @Test
