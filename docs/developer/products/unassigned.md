@@ -1,6 +1,6 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 22 operations.
+Product slug: `unassigned`. 29 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
@@ -26,6 +26,13 @@ These operations are generic module resources that are not assigned to an API pr
 | POST | `/api/v1/patient-access/appointments` | createAppointment |
 | GET | `/api/v1/patient-access/appointments/{id}` | getAppointment |
 | PUT | `/api/v1/patient-access/appointments/{id}` | updateAppointment |
+| GET | `/api/v1/patient-access/consent-records` | listConsentRecords |
+| POST | `/api/v1/patient-access/consent-records` | createConsentRecord |
+| GET | `/api/v1/patient-access/consent-records/summary` | summarizeConsentRecord |
+| GET | `/api/v1/patient-access/consent-records/{id}` | getConsentRecord |
+| PUT | `/api/v1/patient-access/consent-records/{id}` | updateConsentRecord |
+| POST | `/api/v1/patient-access/consent-records/{id}/advance` | advanceConsentRecord |
+| POST | `/api/v1/patient-access/consent-records/{id}/withdraw` | withdrawConsentRecord |
 | GET | `/api/v1/sync/pull` | syncPull |
 | POST | `/api/v1/sync/push` | syncPush |
 
@@ -455,6 +462,176 @@ Request body: `Appointment`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Updated | Appointment |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/consent-records`
+
+Operation: `listConsentRecords`  
+Tag: consent
+
+Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (advance_directive_living_will, authorization_release_medical_information, clinical_photography_consent, consent_data_research_teaching, consent_telehealth_virtual_consultation, consent_withdrawal_form, contrast_media_consent, cosmetic_before_after_photo_consent, do_not_resuscitate_order, financial_responsibility_agreement, general_consent_to_treat, genetic_testing_consent, hiv_testing_consent, informed_consent_anaesthesia, informed_consent_blood_transfusion, informed_consent_surgery_invasive_procedure, leaving_against_medical_advice_waiver, minor_guardian_proxy_consent, organ_tissue_donation_consent, refusal_of_treatment_procedure) |
+| `stage` | query | no | string (shown, explained, signed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ConsentRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/consent-records`
+
+Operation: `createConsentRecord`  
+Tag: consent
+
+Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Emits an outbox event (ids, form type and stage only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ConsentRecordCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (advance_directive_living_will, authorization_release_medical_information, clinical_photography_consent, consent_data_research_teaching, consent_telehealth_virtual_consultation, consent_withdrawal_form, contrast_media_consent, cosmetic_before_after_photo_consent, do_not_resuscitate_order, financial_responsibility_agreement, general_consent_to_treat, genetic_testing_consent, hiv_testing_consent, informed_consent_anaesthesia, informed_consent_blood_transfusion, informed_consent_surgery_invasive_procedure, leaving_against_medical_advice_waiver, minor_guardian_proxy_consent, organ_tissue_donation_consent, refusal_of_treatment_procedure) | yes |
+| `formVersion` | string or null | no |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ConsentRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/consent-records/summary`
+
+Operation: `summarizeConsentRecord`  
+Tag: consent
+
+Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Counts by form type and stage (no derived figures).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ConsentRecordSummary |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/consent-records/{id}`
+
+Operation: `getConsentRecord`  
+Tag: consent
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ConsentRecordRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-access/consent-records/{id}`
+
+Operation: `updateConsentRecord`  
+Tag: consent
+
+Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Replaces answers and notes; refused (409) once signed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ConsentRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ConsentRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/consent-records/{id}/advance`
+
+Operation: `advanceConsentRecord`  
+Tag: consent
+
+Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Exactly one step forward along: shown -> explained -> signed. Entering the sign stage stamps the verified actor and time.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ConsentRecordAdvanceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `signatories` | array of ConsentRecordSignatory | no |
+| `toStage` | string (shown, explained, signed) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Advanced | ConsentRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/consent-records/{id}/withdraw`
+
+Operation: `withdrawConsentRecord`  
+Tag: consent
+
+Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Withdraws a signed record; stamps the verified actor and time.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ConsentRecordWithdrawRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Withdrawn | ConsentRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

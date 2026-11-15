@@ -57,6 +57,24 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
     }
 
     @Override
+    public String createFirstAdmin(String tenantId, String subjectId, String displayName, List<String> facilityIds, String reason, Instant now) {
+        return jdbc.execute((java.sql.Connection c) -> {
+            try (var ps = c.prepareStatement("select platform.cp_create_first_admin(?, ?, ?, ?, ?, ?::timestamptz)")) {
+                ps.setString(1, tenantId);
+                ps.setString(2, subjectId);
+                ps.setString(3, displayName);
+                ps.setArray(4, c.createArrayOf("text", facilityIds.toArray()));
+                ps.setString(5, reason);
+                ps.setTimestamp(6, Timestamp.from(now));
+                try (var rs = ps.executeQuery()) {
+                    rs.next();
+                    return rs.getString(1);
+                }
+            }
+        });
+    }
+
+    @Override
     public void provision(Provision p) {
         try {
             jdbc.execute((java.sql.Connection c) -> {

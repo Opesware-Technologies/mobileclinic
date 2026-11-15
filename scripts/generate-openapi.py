@@ -28,6 +28,51 @@ READ_ONLY = {"audit-log-entries", "ai-decisions"}
 TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions"), ("research_ctms", "licensing-agreements"), ("research_ctms", "pipelines"), ("research_ctms", "scrubbing-logs"), ("workforce", "staff-shifts")}
 
 
+
+# Register modules (D650): (flag/tag key, blueprint number, path, product, [(formKey, flow-or-None)])
+REGISTER_MODULES = [
+    ("data_master", 83, "data-master", "platform-governance", [("generic", None)]),
+    ("clinical_media", 100, "clinical-media", "clinical-records", [("capture_log", None), ("access_disclosure_log", None)]),
+    ("health_information_mgmt", 79, "health-information-mgmt", "platform-governance", [("record_request_chart_tracer", ["requested", "tracked_out", "tracked_in"]), ("record_amendment_request", None), ("completeness_audit", None), ("retention_destruction_certificate", None)]),
+    ("long_term_care", 96, "long-term-care", "clinical-records", [("resident_admission_assessment", None), ("resident_care_plan_review", None), ("adl_chart", None), ("family_visit_log", None)]),
+    ('school_health', 97, 'school-health', 'clinical-records', [('student_health_screening', None), ('school_clinic_visit_log', None), ('student_immunisation_record', None), ('parent_notification_referral_letter', None)]),
+    ('correctional_health', 98, 'correctional-health', 'clinical-records', [('inmate_intake_screening', None), ('sick_call_request', None), ('supervised_medication_log', None), ('medical_clearance_transfer_court', None)]),
+    ('committees_policies', 77, 'committees-policies', 'platform-governance', [('committee_minutes', None), ('policy_sop_approval', ['draft', 'review', 'approved', 'published'])]),
+    ('patient_relations', 80, 'patient-relations', 'clinical-records', [('grievance_complaint_feedback', ['received', 'acknowledged', 'investigated', 'response', 'closed']), ('interpreter_request_refusal', None), ('charity_care_application', None), ('safeguarding_report', None), ('social_work_discharge_assessment', None), ('chaplaincy_visit_request', None)]),
+    ('infection_control', 75, 'infection-control', 'clinical-records', [('hai_log', ['identified', 'confirmed', 'reported']), ('clabsi_bundle_checklist', None), ('ssi_surveillance', None), ('hand_hygiene_ppe_audit', None), ('needle_stick_exposure_report', None), ('isolation_precaution_entry_log', None)]),
+    ('medico_legal_roi', 78, 'medico-legal-roi', 'clinical-records', [('roi_request_fee_invoice', ['requested', 'authority_checked', 'approved', 'redacted', 'released']), ('subpoena_court_order_log', None), ('police_case_documentation', None)]),
+    ('document_services', 93, 'document-services', 'platform-governance', [('generic', None)]),
+    ('vigilance', 99, 'vigilance', 'clinical-records', [('adr_report', ['reported', 'assessed', 'causality_assessed', 'submitted']), ('adr_authority_notification', None), ('device_incident_report', None), ('product_recall_quarantine', None)]),
+    ('analytics_bi', 82, 'analytics-bi', 'analytics-ai', [('generic', None)]),
+]
+
+
+# MODC-BEGIN
+MODULES_C = [
+    ("linen_laundry", 63, "linen-laundry", "resource-scheduling", [("linen_count_sheet", ["collected", "counted", "washed", "returned", "stock_updated"])]),
+    ("housekeeping", 61, "housekeeping", "resource-scheduling", [("cleaning_request", ["requested", "assigned", "cleaned", "inspected", "available"]), ("terminal_cleaning_signoff", None)]),
+    ("cssd", 60, "cssd", "resource-scheduling", [("sterilisation_cycle_log", None), ("tray_count_defect_tag", None)]),
+    ("budgeting_treasury_assets", 56, "budgeting-treasury-assets", "platform-governance", [("generic", None)]),
+    ("charity_donor_grants", 57, "charity-donor-grants", "platform-governance", [("generic", None)]),
+    ("clinical_coding_cdi", 54, "clinical-coding-cdi", "platform-governance", [("generic", None)]),
+    ("contact_centre", 49, "contact-centre", "clinical-records", [("generic", None)]),
+    ("chw_mobile", 44, "chw-mobile", "public-health-surveillance", [("chw_field_form", None), ("household_registration", None), ("verbal_autopsy", None)]),
+    ("immunisation_cold_chain", 43, "immunisation-cold-chain", "public-health-surveillance", [("vaccination_register", None), ("vaccine_stock_wastage_ledger", None), ("international_vaccination_certificate", None), ("fridge_temperature_log", None)]),
+    ("dermatology_wound_care", 35, "dermatology-wound-care", "clinical-records", [("body_map_lesion", None), ("burn_surface_area_chart", None), ("wound_dressing_chart", None), ("hbot_dive_pressure_log", None)]),
+    ("sports_pain_integrative", 37, "sports-pain-integrative", "clinical-records", [("scat5_concussion", None), ("diabetic_foot_screening", None), ("spinal_manipulation_record", None), ("chronic_pain_body_diagram", None), ("opioid_risk_agreement", None), ("acupuncture_needle_chart", None), ("herbal_formulation_sheet", None)]),
+    ("occupational_health", 40, "occupational-health", "clinical-records", [("pre_employment_exam", None), ("workers_comp_claim", None), ("periodic_workplace_screening", None)]),
+    ("fertility_ivf", 36, "fertility-ivf", "clinical-records", [("stimulation_follicle_sheet", None), ("semen_analysis_report", None), ("embryo_grading_transfer", None), ("cryopreservation_consent", None), ("gamete_disposal_consent", None)]),
+    ("forensic_medico_legal", 41, "forensic-medico-legal", "clinical-records", [("medico_legal_injury_report", None), ("safe_kit_form", None), ("chain_of_custody_specimen", None)]),
+    ("transplant_management", 38, "transplant-management", "clinical-records", [("transplant_compatibility_checklist", None), ("post_transplant_followup", None)]),
+    ("clinical_nutrition", 34, "clinical-nutrition", "clinical-records", [("must_nutritional_assessment", None), ("enteral_parenteral_order_sheet", None), ("diet_order_to_kitchen", None), ("dysphagia_bedside_evaluation", None)]),
+    ("home_health_palliative", 39, "home-health-palliative", "clinical-records", [("caregiver_visit_gps_log", None), ("caregiver_task_checklist", None), ("hospice_care_plan", None), ("bereavement_followup", None)]),
+    ("dietary_food_services", 62, "dietary-food-services", "resource-scheduling", [("meal_service_record", ["diet_order", "meal_plan", "production", "delivered", "intake_noted"])]),
+]
+# MODC-END
+
+MODC_KEYS = [m[0] for m in MODULES_C]
+
+
 def pascal(s):
     return "".join(p.capitalize() for p in s.replace("_", "-").split("-"))
 
@@ -634,6 +679,79 @@ def typed_programs_and_alerts(paths, schemas):
     crud("/api/v1/public-health/public-health-alerts", ["public_health"], "public-health-surveillance", "PublicHealthAlert", "PublicHealthAlerts", "PublicHealthAlertRequest", "PublicHealthAlert", "PublicHealthAlertPage",
          [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}, {"name": "severity", "in": "query", "schema": s_("string", enum=sev)}, {"name": "region", "in": "query", "schema": s_("string")}],
          "Admin only (placeholder). Published once; the published date is set by the server.")
+
+
+def typed_tb_and_emergency(paths, schemas):
+    """Pass 10E (D480-D487): TB DOTS enrolments (specialties, flag api.specialties) and emergency broadcasts (hospital_operations, flag api.hospital_operations), both default OFF; plus their legacy importers."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    # ---- TB DOTS ----
+    phases = ["Intensive (2HRZE)", "Continuation (4HR)"]
+    gx = ["MTB Detected / RIF Sensitive", "Smear Negative / Clinical TB"]
+    ts_ = ["active", "completed"]
+    schemas["TbDotsRequest"] = {"type": "object", "required": ["patientId", "phase", "geneXpertStatus"], "properties": {"patientId": s_("string"), "enrollmentDate": s_("string", format="date", description="Defaults to today (TypeScript)"),
+        "phase": s_("string", enum=phases), "geneXpertStatus": s_("string", enum=gx), "adherencePct": s_("integer", minimum=0, maximum=100, default=100, description="TypeScript default 100"), "status": s_("string", enum=ts_, default="active")}}
+    schemas["TbDotsRecord"] = {"type": "object", "required": ["id", "patientId", "enrollmentDate", "phase", "geneXpertStatus", "adherencePct", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"),
+        "enrollmentDate": s_("string", format="date"), "phase": s_("string", enum=phases), "geneXpertStatus": s_("string", enum=gx), "adherencePct": s_("integer"), "status": s_("string", enum=ts_),
+        "enrolledAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    page("TbDotsRecordPage", "TbDotsRecord")
+    tb = "/api/v1/specialties/tb-dots-records"
+    tag, prod = ["specialties"], "specialty-programs"
+    paths[tb] = {
+        "get": {"tags": tag, "operationId": "listTbDotsRecords", "x-opes-product": prod, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=ts_)}] + cl,
+                "responses": {**jok("200", "Page", ref("TbDotsRecordPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createTbDotsRecord", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no edit, scoring or schedule (phase/GeneXpert/status are its literals verbatim).",
+                 "parameters": [idp], "requestBody": jbody("TbDotsRequest"), "responses": {**jok("201", "Created", ref("TbDotsRecord")), **bad, **forb, **nf, **err}}}
+    paths[tb + "/{id}"] = {"get": {"tags": tag, "operationId": "getTbDotsRecord", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("TbDotsRecord")), **nf, **err}}}
+    schemas["TbDotsMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {"facilityId": s_("string"), "dryRun": s_("boolean", default=False),
+        "data": {"type": "object", "description": "The legacy TB list (localStorage mobileemr_tb_dots_v1) under tbRecords", "additionalProperties": True, "properties": {"tbRecords": arr({"type": "object"}, maxItems=10000)}}}}
+    paths[tb.replace("tb-dots-records", "migrations/tb-dots")] = {"post": {"tags": tag, "operationId": "runTbDotsMigration", "x-opes-product": prod,
+        "description": "Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Patients resolve through patient_access and must belong to facilityId. enrolledAt is the import time.",
+        "requestBody": jbody("TbDotsMigrationRequest"), "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    # ---- emergency broadcasts ----
+    codes = ["code_blue", "code_red", "code_yellow", "code_black", "code_pink", "trauma"]
+    sts = ["active", "acknowledged", "resolved"]
+    schemas["EmergencyTriggerRequest"] = {"type": "object", "required": ["facilityId", "codeType", "title", "location", "initiatorName", "initiatorRole"], "properties": {"facilityId": s_("string"), "codeType": s_("string", enum=codes), "title": s_("string", minLength=1),
+        "location": s_("string", minLength=1), "wardId": nul("string"), "patientId": nul("string"), "patientName": nul("string"), "initiatorName": s_("string", minLength=1), "initiatorRole": s_("string", minLength=1), "notes": nul("string")}}
+    schemas["EmergencyAcknowledgeRequest"] = {"type": "object", "required": ["responderName", "role"], "properties": {"responderName": s_("string", minLength=1), "role": s_("string", minLength=1)}}
+    schemas["EmergencyToggleRequest"] = {"type": "object", "required": ["responderName"], "properties": {"responderName": s_("string", minLength=1)}}
+    schemas["EmergencyStandDownRequest"] = {"type": "object", "required": ["resolverName"], "properties": {"resolverName": s_("string", minLength=1)}}
+    schemas["EmergencyBroadcast"] = {"type": "object", "required": ["id", "codeType", "title", "location", "initiatorName", "initiatorRole", "initiatedAt", "status", "acknowledgedBy", "checklist", "delivery", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "codeType": s_("string", enum=codes), "title": s_("string"), "location": s_("string"), "wardId": nul("string"), "patientId": nul("string"), "patientName": nul("string"),
+        "initiatorName": s_("string"), "initiatorRole": s_("string"), "initiatedAt": s_("string", format="date-time"), "notes": nul("string"), "status": s_("string", enum=sts),
+        "acknowledgedBy": arr({"type": "object", "required": ["name", "role", "timestamp"], "properties": {"name": s_("string"), "role": s_("string"), "timestamp": s_("string", format="date-time")}}),
+        "checklist": arr({"type": "object", "required": ["id", "label", "checked"], "properties": {"id": s_("string"), "label": s_("string"), "checked": s_("boolean"), "checkedBy": nul("string"), "checkedAt": nul("string", format="date-time")}}),
+        "resolvedAt": nul("string", format="date-time"), "resolvedBy": nul("string"),
+        "delivery": s_("string", enum=["queued"], description="Server-owned delivery state. Always 'queued': there is no push channel, so a broadcast is never reported as delivered"), "version": s_("integer", format="int64")}}
+    page("EmergencyBroadcastPage", "EmergencyBroadcast")
+    tag, prod = ["hospital_operations"], "resource-scheduling"
+    eb = "/api/v1/hospital-operations/emergency-broadcasts"
+    paths[eb] = {
+        "get": {"tags": tag, "operationId": "listEmergencyBroadcasts", "x-opes-product": prod, "description": "Newest first (history; the TypeScript kept only the last 30).", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=sts)},
+                {"name": "codeType", "in": "query", "schema": s_("string", enum=codes)}] + cl, "responses": {**jok("200", "Page", ref("EmergencyBroadcastPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "triggerEmergencyBroadcast", "x-opes-product": prod, "description": "Admin or clinician (placeholder). Starts active with the initiator as first acknowledger and the code's default checklist (TypeScript text, CLINICAL-REVIEW). Delivery stays 'queued'. Audited as UPDATE_SYSTEM_CONFIG.",
+                 "parameters": [idp], "requestBody": jbody("EmergencyTriggerRequest"), "responses": {**jok("201", "Triggered", ref("EmergencyBroadcast")), **bad, **forb, **nf, **err}}}
+    paths[eb + "/{id}"] = {"get": {"tags": tag, "operationId": "getEmergencyBroadcast", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("EmergencyBroadcast")), **nf, **err}}}
+    paths[eb + "/{id}/acknowledge"] = {"post": {"tags": tag, "operationId": "acknowledgeEmergencyBroadcast", "x-opes-product": prod, "description": "A responder already listed (same name) changes nothing; a new one is appended and the status becomes acknowledged. 409 when resolved.",
+        "parameters": [pid], "requestBody": jbody("EmergencyAcknowledgeRequest"), "responses": {**jok("200", "OK", ref("EmergencyBroadcast")), **bad, **forb, **nf, **err}}}
+    paths[eb + "/{id}/checklist/{itemId}/toggle"] = {"post": {"tags": tag, "operationId": "toggleEmergencyChecklistItem", "x-opes-product": prod, "description": "Flips the item (checking records who and when). Unknown item: 400 (the TypeScript ignored it). A retried Idempotency-Key does not flip it back.",
+        "parameters": [pid, {"name": "itemId", "in": "path", "required": True, "schema": s_("string")}, idp], "requestBody": jbody("EmergencyToggleRequest"), "responses": {**jok("200", "OK", ref("EmergencyBroadcast")), **bad, **forb, **nf, **err}}}
+    paths[eb + "/{id}/stand-down"] = {"post": {"tags": tag, "operationId": "standDownEmergencyBroadcast", "x-opes-product": prod, "description": "Resolves the broadcast with who and when. 409 when already resolved.",
+        "parameters": [pid], "requestBody": jbody("EmergencyStandDownRequest"), "responses": {**jok("200", "OK", ref("EmergencyBroadcast")), **bad, **forb, **nf, **err}}}
+    schemas["EmergencyMigrationRequest"] = {"type": "object", "required": ["facilityId", "data"], "properties": {"facilityId": s_("string"), "dryRun": s_("boolean", default=False),
+        "data": {"type": "object", "description": "Legacy broadcasts (localStorage mobileemr_emergency_broadcast_history, with the active one) under emergencyBroadcasts", "additionalProperties": True, "properties": {"emergencyBroadcasts": arr({"type": "object"}, maxItems=10000)}}}}
+    paths["/api/v1/hospital-operations/migrations/emergency-broadcasts"] = {"post": {"tags": tag, "operationId": "runEmergencyBroadcastMigration", "x-opes-product": prod,
+        "description": "Admin only; flag api.hospital_operations. Idempotent (existing ids skipped). All records take facilityId; delivery is always queued; patient names and notes are never echoed in rejection reasons.",
+        "requestBody": jbody("EmergencyMigrationRequest"), "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, **err}}}
 
 
 def typed_cash(paths, schemas):
@@ -1916,15 +2034,141 @@ def typed_control_plane(paths, schemas):
     paths[base + "/tenants/{id}/impersonations"] = {"post": {"tags": tag, "operationId": "startCpImpersonation", "x-opes-product": prod, "security": sec,
         "description": who + "Reason required, time-boxed. Writes the platform audit chain (CLINICAL_ACCESS) and the target tenant's own chain (IMPERSONATE_TENANT) before returning; the grant is not yet honoured by the request filter (owner decision).",
         "parameters": [pid], "requestBody": jbody("CpImpersonationRequest"), "responses": {**jok("201", "Started", ref("CpImpersonationGrant")), **bad, **forb, **nf, **err}}}
+    schemas["CpFirstAdminRequest"] = {"type": "object", "required": ["subjectId", "reason"], "properties": {"subjectId": s_("string", maxLength=120, description="The identity provider's subject (uid) of the first administrator; no credential is ever accepted"),
+        "displayName": nul("string", maxLength=160), "facilityIds": arr(s_("string", maxLength=64)), "reason": s_("string", maxLength=500)}}
+    schemas["CpFirstAdmin"] = {"type": "object", "required": ["tenantId", "subjectId", "loginRoles", "facilityIds", "status"], "properties": {"tenantId": s_("string"), "subjectId": s_("string"),
+        "loginRoles": arr(s_("string")), "facilityIds": arr(s_("string")), "status": s_("string", enum=["active"])}}
+    paths[base + "/tenants/{id}/first-admin"] = {"post": {"tags": tag, "operationId": "createCpFirstAdmin", "x-opes-product": prod, "security": sec,
+        "description": who + "Creates the FIRST administrator membership (login role admin) of a tenant, audited (CONFIG_UPDATED); 409 when the tenant already has an active admin or the identity is already provisioned. Role is checked before the body (D330). Facilities default to '*' (the whole tenant).",
+        "parameters": [pid], "requestBody": jbody("CpFirstAdminRequest"), "responses": {**jok("201", "Created", ref("CpFirstAdmin")), **bad, **forb, **nf, **err}}}
     paths[base + "/impersonations/{id}/end"] = {"post": {"tags": tag, "operationId": "endCpImpersonation", "x-opes-product": prod, "security": sec, "description": who + "Idempotent; only the administrator who started it.",
         "parameters": [pid], "responses": {"200": {"description": "Ended"}, **forb, **nf, **err}}}
+
+
+def typed_11a_a(paths, schemas):
+    """Pass 11a group A (D500-D511): blueprint modules with no TypeScript logic. Generic form registers (typed common columns + shape-checked
+    answers object; the blueprint lists form names only) with stages copied verbatim from blueprint Part 13. Each register has its own flag
+    (default OFF => 404). Roles are placeholders (D37). No clinical rule, value or threshold is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    new_modules = []
+
+    def register(name, base, flag, product, tag, form_types, stages, roles, signatory_roles=(), withdrawable=False):
+        new_modules.append(flag[len("api."):])
+        schemas[name + "Signatory"] = {"type": "object", "required": ["role", "name"], "properties": {"role": s_("string", enum=list(signatory_roles) or ["none"]), "name": s_("string", minLength=1, maxLength=200)}}
+        schemas[name + "CreateRequest"] = {"type": "object", "required": ["formType"], "properties": {
+            "patientId": nul("string", description="Resolved through the module's PatientDirectory port; the record takes the patient's facility"),
+            "facilityId": nul("string", description="Only for a form type that is a log without a patient"),
+            "formType": s_("string", enum=sorted(form_types)), "formVersion": nul("string", maxLength=64),
+            "answers": {"type": "object", "additionalProperties": True, "description": "Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB)"},
+            "notes": nul("string", maxLength=4000)}}
+        schemas[name + "UpdateRequest"] = {"type": "object", "properties": {"answers": {"type": "object", "additionalProperties": True}, "notes": nul("string", maxLength=4000)}}
+        schemas[name + "Record"] = {"type": "object", "required": ["id", "formType", "answers", "signatories", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+            "id": s_("string"), "facilityId": nul("string"), "patientId": nul("string"), "formType": s_("string", enum=sorted(form_types)), "formVersion": nul("string"),
+            "stage": nul("string", enum=list(stages) + [None]) if stages else s_("null"), "answers": {"type": "object", "additionalProperties": True}, "notes": nul("string"),
+            "signatories": arr(ref(name + "Signatory")), "signedBy": nul("string", description="Verified actor from the token, never a client value"), "signedAt": nul("string", format="date-time"),
+            "withdrawnBy": nul("string"), "withdrawnAt": nul("string", format="date-time"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"),
+            "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        schemas[name + "Page"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(name + "Record")), "nextCursor": nul("string")}}
+        schemas[name + "Summary"] = {"type": "object", "required": ["counts"], "properties": {"counts": arr({"type": "object", "required": ["formType", "count"], "properties": {
+            "formType": s_("string"), "stage": nul("string"), "count": s_("integer", format="int64")}})}}
+        op = lambda verb: verb + name
+        common = {"tags": [tag], "x-opes-product": product} if product else {"tags": [tag]}
+        flagd = f"Flag {flag} (default OFF => 404). {roles} "
+        filt = [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "formType", "in": "query", "schema": s_("string", enum=sorted(form_types))}]
+        if stages: filt.append({"name": "stage", "in": "query", "schema": s_("string", enum=list(stages))})
+        paths[base] = {
+            "get": {**common, "operationId": op("list") + "s", "description": flagd + "Newest first; facility-scoped.", "parameters": filt + cl, "responses": {**jok("200", "Page", ref(name + "Page")), "400": pr, "403": pr, "404": pr, "default": pr}},
+            "post": {**common, "operationId": op("create"), "description": flagd + "Emits an outbox event (ids, form type and stage only).", "parameters": [idp], "requestBody": jbody(name + "CreateRequest"),
+                     "responses": {**jok("201", "Created", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+        paths[base + "/summary"] = {"get": {**common, "operationId": op("summarize"), "description": flagd + "Counts by form type and stage (no derived figures).",
+            "responses": {**jok("200", "Counts", ref(name + "Summary")), "403": pr, "404": pr, "default": pr}}}
+        paths[base + "/{id}"] = {
+            "get": {**common, "operationId": op("get"), "parameters": [pid], "responses": {**jok("200", "OK", ref(name + "Record")), "403": pr, "404": pr, "default": pr}},
+            "put": {**common, "operationId": op("update"), "description": flagd + "Replaces answers and notes; refused (409) once signed.", "parameters": [pid, ifm], "requestBody": jbody(name + "UpdateRequest"),
+                    "responses": {**jok("200", "Updated", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+        if stages:
+            schemas[name + "AdvanceRequest"] = {"type": "object", "required": ["toStage"], "properties": {"toStage": s_("string", enum=list(stages)),
+                "signatories": arr(ref(name + "Signatory"))}}
+            paths[base + "/{id}/advance"] = {"post": {**common, "operationId": op("advance"), "description": flagd + "Exactly one step forward along: " + " -> ".join(stages)
+                + ". Entering the sign stage stamps the verified actor and time.", "parameters": [pid, ifm], "requestBody": jbody(name + "AdvanceRequest"),
+                "responses": {**jok("200", "Advanced", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+        if withdrawable:
+            schemas[name + "WithdrawRequest"] = {"type": "object", "properties": {"reason": nul("string", maxLength=4000)}}
+            paths[base + "/{id}/withdraw"] = {"post": {**common, "operationId": op("withdraw"), "description": flagd + "Withdraws a signed record; stamps the verified actor and time.",
+                "parameters": [pid, ifm], "requestBody": jbody(name + "WithdrawRequest"),
+                "responses": {**jok("200", "Withdrawn", ref(name + "Record")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+
+    #@@11A_A_REGISTERS@@
+    register("ConsentRecord", "/api/v1/patient-access/consent-records", "api.consent", None, "consent",
+             ["general_consent_to_treat", "financial_responsibility_agreement", "informed_consent_surgery_invasive_procedure", "informed_consent_anaesthesia",
+              "informed_consent_blood_transfusion", "contrast_media_consent", "consent_telehealth_virtual_consultation", "hiv_testing_consent", "genetic_testing_consent",
+              "cosmetic_before_after_photo_consent", "authorization_release_medical_information", "leaving_against_medical_advice_waiver", "refusal_of_treatment_procedure",
+              "advance_directive_living_will", "do_not_resuscitate_order", "organ_tissue_donation_consent", "consent_data_research_teaching", "consent_withdrawal_form",
+              "minor_guardian_proxy_consent", "clinical_photography_consent"],
+             ["shown", "explained", "signed"], "Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys.",
+             signatory_roles=("patient", "guardian", "witness"), withdrawable=True)
+    register("PathologyRecord", "/api/v1/diagnostics/pathology-records", "api.anatomic_pathology", "lab-imaging-results", "anatomic_pathology",
+             ["histopathology_cytology_biopsy_requisition", "microscopic_pathology_report", "grossing_worksheet", "block_slide_archive_log", "frozen_section_report"],
+             ["specimen_received", "grossing", "blocks_and_slides", "microscopy", "report_signed", "archived"], "Read admin|clinician; write and sign clinician.")
+    register("ProcedureRecord", "/api/v1/diagnostics/procedure-records", "api.procedure_diagnostics", "lab-imaging-results", "procedure_diagnostics",
+             ["ecg_holter_interpretation", "echocardiogram_stress_test_report", "spirometry_pft_report", "cardiac_catheterisation_report", "endoscopy_colonoscopy_procedure_sedation_record",
+              "bowel_preparation_instructions_consent", "liver_biopsy_paracentesis_procedure_note", "endoscope_reprocessing_log"],
+             ["ordered", "test_on_device", "data_imported", "interpreted", "report_signed"], "Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient.")
+
+    # module 6 clinician inbox (D505): typed from the TypeScript ClinicianInboxTask; sign = signClinicianInboxTaskRecord with the verified signer
+    new_modules.append("clinician_inbox")
+    ttypes, prios, sts = ["result_sign_off", "resident_cosign", "verbal_order", "shift_handoff"], ["critical", "high", "routine"], ["pending", "signed", "escalated"]
+    schemas["ClinicianInboxTaskCreateRequest"] = {"type": "object", "required": ["patientId", "taskType", "priority", "assignedClinician", "summaryEn", "summaryFr"], "properties": {
+        "patientId": s_("string"), "taskType": s_("string", enum=ttypes), "priority": s_("string", enum=prios), "assignedClinician": s_("string", minLength=1, maxLength=120, description="Assignee's actor id"),
+        "taskCode": nul("string", maxLength=64, description="Optional, unique per tenant; no numbering scheme is generated"),
+        "summaryEn": s_("string", minLength=1, maxLength=1000), "summaryFr": s_("string", minLength=1, maxLength=1000)}}
+    schemas["ClinicianInboxTask"] = {"type": "object", "required": ["id", "taskType", "priority", "patientId", "assignedClinician", "summaryEn", "summaryFr", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "taskCode": nul("string"), "taskType": s_("string", enum=ttypes), "priority": s_("string", enum=prios), "patientId": s_("string"),
+        "assignedClinician": s_("string"), "summaryEn": s_("string"), "summaryFr": s_("string"), "status": s_("string", enum=sts),
+        "signedBy": nul("string", description="Verified actor from the token"), "signedAt": nul("string", format="date-time"), "createdBy": s_("string"),
+        "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ClinicianInboxTaskPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ClinicianInboxTask")), "nextCursor": nul("string")}}
+    schemas["ClinicianInboxSummary"] = {"type": "object", "required": ["counts"], "properties": {"counts": arr({"type": "object", "required": ["taskType", "status", "count"], "properties": {
+        "taskType": s_("string", enum=ttypes), "status": s_("string", enum=sts), "count": s_("integer", format="int64")}})}}
+    ib, ic = "/api/v1/outpatient-clinical/clinician-inbox-tasks", {"tags": ["clinician_inbox"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). "
+    paths[ib] = {
+        "get": {**ic, "operationId": "listClinicianInboxTasks", "description": fl + "Newest first; facility-scoped.", "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")},
+            {"name": "assignedClinician", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=sts)}, {"name": "taskType", "in": "query", "schema": s_("string", enum=ttypes)}] + cl,
+            "responses": {**jok("200", "Page", ref("ClinicianInboxTaskPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {**ic, "operationId": "createClinicianInboxTask", "description": fl + "Always created pending. Which events create tasks automatically is an owner decision (none do yet).", "parameters": [idp],
+            "requestBody": jbody("ClinicianInboxTaskCreateRequest"), "responses": {**jok("201", "Created", ref("ClinicianInboxTask")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ib + "/summary"] = {"get": {**ic, "operationId": "summarizeClinicianInboxTasks", "description": fl + "Counts by task type and status.", "responses": {**jok("200", "Counts", ref("ClinicianInboxSummary")), "403": pr, "404": pr, "default": pr}}}
+    paths[ib + "/{id}"] = {"get": {**ic, "operationId": "getClinicianInboxTask", "parameters": [pid], "responses": {**jok("200", "OK", ref("ClinicianInboxTask")), "403": pr, "404": pr, "default": pr}}}
+    paths[ib + "/{id}/sign"] = {"post": {**ic, "operationId": "signClinicianInboxTask", "description": fl + "Pending or escalated -> signed; signedBy = the verified actor, signedAt = now. 409 when already signed.",
+        "parameters": [pid, ifm], "responses": {**jok("200", "Signed", ref("ClinicianInboxTask")), "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+
+    # the fixed api.<module> flag list grows with these modules (ApiModules.ALL, platform.cp_flag_modules())
+    def extend(node):
+        if isinstance(node, dict):
+            for v in node.values(): extend(v)
+        elif isinstance(node, list):
+            if node and node[-1] != node[0] and "platform_admin" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
+                for m in new_modules:
+                    if m not in node: node.append(m)
+            else:
+                for v in node: extend(v)
+    extend(schemas)
+    extend(paths)
 
 
 def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"]
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS
     schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
         "explicit": s_("boolean", description="false = no row (default OFF)")}}
     schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
@@ -1957,7 +2201,7 @@ def typed_pricing(paths, schemas):
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"]
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS
     cycles = ["monthly", "quarterly", "annual"]
     # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
     schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
@@ -2052,7 +2296,7 @@ REGISTERS = [
 ]
 
 
-def typed_registers(paths, schemas):
+def typed_op_registers(paths, schemas):
     """Configurable operational registers (D600). One contract shape, eleven operations per module; flag api.<module> (default OFF)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
@@ -2118,6 +2362,114 @@ def typed_registers(paths, schemas):
         paths[base + "/records/{id}/history"] = {"get": op("get" + stem + "RecordHistory", parameters=[pid], responses={**jok("200", "OK", ref("RegisterHistory")), **nf, **err})}
         paths[base + "/reports/summary"] = {"get": op("get" + stem + "Summary", "Counts per record type and state (plain sums of recorded quantities per unit); no formula.", parameters=period, responses={**jok("200", "OK", ref("RegisterSummary")), **bad, **err})}
         paths[base + "/reports/status-times"] = {"get": op("list" + stem + "StatusTimes", "Records of the period with the time of each state they passed through.", parameters=period + cl, responses={**jok("200", "Page", ref("RegisterTimedRecordPage")), **bad, **err})}
+
+
+def typed_registers(paths, schemas):
+    """Configurable blueprint register modules (D650, batch 11d). One identical 7-operation contract per module; flag api.<module> default OFF. Forms/states are the blueprint's; no field rules are invented."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    obj = {"type": "object", "additionalProperties": True}
+    for mod, num, path, prod, forms in REGISTER_MODULES:
+        P = "".join(w.capitalize() for w in mod.split("_"))
+        fkeys = [f[0] for f in forms]
+        sts = []
+        for f in forms:
+            for st in (f[1] or ["recorded"]):
+                if st not in sts:
+                    sts.append(st)
+        schemas[P + "RecordRequest"] = {"type": "object", "required": ["formKey", "title"], "properties": {"formKey": s_("string", enum=fkeys), "facilityId": nul("string"), "title": s_("string", minLength=1, maxLength=200),
+            "subjectRef": nul("string", maxLength=120, description="Free reference (e.g. a patient or resident number); not validated against another module"), "data": {**obj, "description": "The form's content as a JSON object (blueprint lists no fields)"}}}
+        schemas[P + "RecordUpdate"] = {"type": "object", "required": ["expectedVersion"], "properties": {"expectedVersion": s_("integer", format="int64"), "title": nul("string"), "data": {**obj, "type": ["object", "null"]},
+            "status": nul("string", enum=sts, description="Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed")}}
+        schemas[P + "Record"] = {"type": "object", "required": ["id", "formKey", "title", "status", "version"], "properties": {"id": s_("string"), "formKey": s_("string", enum=fkeys), "facilityId": nul("string"), "title": s_("string"),
+            "subjectRef": nul("string"), "data": obj, "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        schemas[P + "RecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(P + "Record")), "nextCursor": nul("string")}}
+        schemas[P + "CatalogueRequest"] = {"type": "object", "required": ["catalogueKey", "code", "labelEn"], "properties": {"catalogueKey": s_("string", minLength=1, maxLength=60), "code": s_("string", minLength=1, maxLength=60),
+            "labelEn": s_("string", minLength=1), "labelFr": nul("string")}}
+        schemas[P + "CatalogueEntry"] = {"type": "object", "required": ["id", "catalogueKey", "code", "labelEn", "active"], "properties": {"id": s_("string"), "catalogueKey": s_("string"), "code": s_("string"), "labelEn": s_("string"),
+            "labelFr": nul("string"), "active": s_("boolean"), "createdAt": s_("string", format="date-time")}}
+        schemas[P + "CataloguePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(P + "CatalogueEntry")), "nextCursor": nul("string")}}
+        schemas[P + "Counts"] = {"type": "object", "required": ["module", "items"], "properties": {"module": s_("string"), "items": arr({"type": "object", "required": ["formKey", "status", "count"],
+            "properties": {"formKey": s_("string"), "status": s_("string"), "count": s_("integer", format="int64")}})}}
+        err = {"default": {"$ref": "#/components/responses/Problem"}}
+        bad = {"400": {"$ref": "#/components/responses/Problem"}}
+        nf = {"404": {"$ref": "#/components/responses/Problem"}}
+        forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+        tag = [mod]
+        idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+        pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+        cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+        base = "/api/v1/" + path
+        paths[base + "/records"] = {
+            "get": {"tags": tag, "operationId": "list" + P + "Records", "x-opes-product": prod, "parameters": [{"name": "formKey", "in": "query", "schema": s_("string", enum=fkeys)}, {"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl,
+                    "description": f"Blueprint module {num}. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).", "responses": {**jok("200", "Page", ref(P + "RecordPage")), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + P + "Record", "x-opes-product": prod, "description": "Admin or clinician (placeholder). Idempotent.", "parameters": [idp], "requestBody": jbody(P + "RecordRequest"),
+                     "responses": {**jok("201", "Created", ref(P + "Record")), **bad, **forb, **err}}}
+        paths[base + "/records/{id}"] = {
+            "get": {"tags": tag, "operationId": "get" + P + "Record", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref(P + "Record")), **nf, **err}},
+            "patch": {"tags": tag, "operationId": "update" + P + "Record", "x-opes-product": prod, "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.", "parameters": [pid],
+                      "requestBody": jbody(P + "RecordUpdate"), "responses": {**jok("200", "Updated", ref(P + "Record")), **bad, **forb, **nf, **err}}}
+        paths[base + "/catalogue-entries"] = {
+            "get": {"tags": tag, "operationId": "list" + P + "CatalogueEntries", "x-opes-product": prod, "description": "Clinic-configurable catalogue (nothing is seeded).", "parameters": [{"name": "catalogueKey", "in": "query", "schema": s_("string")}] + cl,
+                    "responses": {**jok("200", "Page", ref(P + "CataloguePage")), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + P + "CatalogueEntry", "x-opes-product": prod, "description": "Admin only. A code is unique per catalogue (case-insensitive).", "parameters": [idp], "requestBody": jbody(P + "CatalogueRequest"),
+                     "responses": {**jok("201", "Created", ref(P + "CatalogueEntry")), **bad, **forb, **err}}}
+        paths[base + "/reports/counts"] = {"get": {"tags": tag, "operationId": "get" + P + "Counts", "x-opes-product": prod, "description": "Record counts per form and status (plain counts, no formulas).", "responses": {**jok("200", "Counts", ref(P + "Counts")), **err}}}
+
+
+def typed_modules_c(paths, schemas):
+    """Configurable blueprint register modules 34-63 (D550, batch 11b). One identical 7-operation contract per module; flag api.<module> default OFF. Forms/states are the blueprint's; no field rules are invented."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    obj = {"type": "object", "additionalProperties": True}
+    for mod, num, path, prod, forms in MODULES_C:
+        P = "".join(w.capitalize() for w in mod.split("_"))
+        fkeys = [f[0] for f in forms]
+        sts = []
+        for f in forms:
+            for st in (f[1] or ["recorded"]):
+                if st not in sts:
+                    sts.append(st)
+        schemas[P + "RecordRequest"] = {"type": "object", "required": ["formKey", "title"], "properties": {"formKey": s_("string", enum=fkeys), "facilityId": nul("string"), "title": s_("string", minLength=1, maxLength=200),
+            "subjectRef": nul("string", maxLength=120, description="Free reference (e.g. a patient or resident number); not validated against another module"), "data": {**obj, "description": "The form's content as a JSON object (blueprint lists no fields)"}}}
+        schemas[P + "RecordUpdate"] = {"type": "object", "required": ["expectedVersion"], "properties": {"expectedVersion": s_("integer", format="int64"), "title": nul("string"), "data": {**obj, "type": ["object", "null"]},
+            "status": nul("string", enum=sts, description="Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed")}}
+        schemas[P + "Record"] = {"type": "object", "required": ["id", "formKey", "title", "status", "version"], "properties": {"id": s_("string"), "formKey": s_("string", enum=fkeys), "facilityId": nul("string"), "title": s_("string"),
+            "subjectRef": nul("string"), "data": obj, "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        schemas[P + "RecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(P + "Record")), "nextCursor": nul("string")}}
+        schemas[P + "CatalogueRequest"] = {"type": "object", "required": ["catalogueKey", "code", "labelEn"], "properties": {"catalogueKey": s_("string", minLength=1, maxLength=60), "code": s_("string", minLength=1, maxLength=60),
+            "labelEn": s_("string", minLength=1), "labelFr": nul("string")}}
+        schemas[P + "CatalogueEntry"] = {"type": "object", "required": ["id", "catalogueKey", "code", "labelEn", "active"], "properties": {"id": s_("string"), "catalogueKey": s_("string"), "code": s_("string"), "labelEn": s_("string"),
+            "labelFr": nul("string"), "active": s_("boolean"), "createdAt": s_("string", format="date-time")}}
+        schemas[P + "CataloguePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(P + "CatalogueEntry")), "nextCursor": nul("string")}}
+        schemas[P + "Counts"] = {"type": "object", "required": ["module", "items"], "properties": {"module": s_("string"), "items": arr({"type": "object", "required": ["formKey", "status", "count"],
+            "properties": {"formKey": s_("string"), "status": s_("string"), "count": s_("integer", format="int64")}})}}
+        err = {"default": {"$ref": "#/components/responses/Problem"}}
+        bad = {"400": {"$ref": "#/components/responses/Problem"}}
+        nf = {"404": {"$ref": "#/components/responses/Problem"}}
+        forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+        tag = [mod]
+        idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+        pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+        cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+        base = "/api/v1/" + path
+        paths[base + "/records"] = {
+            "get": {"tags": tag, "operationId": "list" + P + "Records", "x-opes-product": prod, "parameters": [{"name": "formKey", "in": "query", "schema": s_("string", enum=fkeys)}, {"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl,
+                    "description": f"Blueprint module {num}. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).", "responses": {**jok("200", "Page", ref(P + "RecordPage")), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + P + "Record", "x-opes-product": prod, "description": "Admin or clinician (placeholder). Idempotent.", "parameters": [idp], "requestBody": jbody(P + "RecordRequest"),
+                     "responses": {**jok("201", "Created", ref(P + "Record")), **bad, **forb, **err}}}
+        paths[base + "/records/{id}"] = {
+            "get": {"tags": tag, "operationId": "get" + P + "Record", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref(P + "Record")), **nf, **err}},
+            "patch": {"tags": tag, "operationId": "update" + P + "Record", "x-opes-product": prod, "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.", "parameters": [pid],
+                      "requestBody": jbody(P + "RecordUpdate"), "responses": {**jok("200", "Updated", ref(P + "Record")), **bad, **forb, **nf, **err}}}
+        paths[base + "/catalogue-entries"] = {
+            "get": {"tags": tag, "operationId": "list" + P + "CatalogueEntries", "x-opes-product": prod, "description": "Clinic-configurable catalogue (nothing is seeded).", "parameters": [{"name": "catalogueKey", "in": "query", "schema": s_("string")}] + cl,
+                    "responses": {**jok("200", "Page", ref(P + "CataloguePage")), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + P + "CatalogueEntry", "x-opes-product": prod, "description": "Admin only. A code is unique per catalogue (case-insensitive).", "parameters": [idp], "requestBody": jbody(P + "CatalogueRequest"),
+                     "responses": {**jok("201", "Created", ref(P + "CatalogueEntry")), **bad, **forb, **err}}}
+        paths[base + "/reports/counts"] = {"get": {"tags": tag, "operationId": "get" + P + "Counts", "x-opes-product": prod, "description": "Record counts per form and status (plain counts, no formulas).", "responses": {**jok("200", "Counts", ref(P + "Counts")), **err}}}
 
 
 def build():
@@ -2200,6 +2552,7 @@ def build():
     typed_cash(paths, schemas)
     typed_tariff_ledger(paths, schemas)
     typed_programs_and_alerts(paths, schemas)
+    typed_tb_and_emergency(paths, schemas)
     typed_patient_engagement(paths, schemas)
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
@@ -2232,8 +2585,15 @@ def build():
     typed_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
+    typed_modules_c(paths, schemas)
+    typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
+    for _m in MODULES_C:
+        tags.append({"name": _m[0]})
+    for _m in REGISTER_MODULES:
+        tags.append({"name": _m[0]})
+    typed_11a_a(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -2327,14 +2687,16 @@ def build():
         ("diagnostics.radiology_study.completed", "radiology_study")]]
     events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
-    events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
+    events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record"), ("specialties.tb_dots.enrolled", "tb_dots_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
     events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.sent", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.failed", "aggregateType": "notification", "schemaVersion": 1}]
     events["modules"]["governance"] += [{"eventType": "governance.terminology.imported", "aggregateType": "terminology_import", "schemaVersion": 1}]
     events["modules"]["governance"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("governance.form.published", "form"), ("governance.form.submitted", "form_submission"), ("governance.rule.toggled", "workflow_rule"),
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),
-        ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking")]]
+        ("hospital_operations.booking.confirmed", "booking"), ("hospital_operations.booking.cancelled", "booking"),
+        ("hospital_operations.emergency_broadcast.triggered", "emergency_broadcast"), ("hospital_operations.emergency_broadcast.acknowledged", "emergency_broadcast"),
+        ("hospital_operations.emergency_broadcast.checklist_toggled", "emergency_broadcast"), ("hospital_operations.emergency_broadcast.resolved", "emergency_broadcast")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.worklist.completed", "worklist_item"), ("hospital_operations.worklist.dispensed", "worklist_item"), ("hospital_operations.administration.recorded", "administration")]]
     events["modules"]["inpatient_acute"] += [{"eventType": "inpatient_acute.icu_flowsheet.recorded", "aggregateType": "icu_flowsheet", "schemaVersion": 1}]
     events["modules"]["patient_access"] += [{"eventType": e, "aggregateType": "portal_link", "schemaVersion": 1} for e in ["patient_access.portal_link.created", "patient_access.portal_link.revoked"]]
@@ -2358,10 +2720,19 @@ def build():
     events["modules"]["outpatient_clinical"] += [{"eventType": "outpatient_clinical.remote_consult_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": "research_ctms.migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.cash_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
+    for _m in REGISTER_MODULES:
+        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
+    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.gateway.created", "payment_gateway"), ("revenue_cycle.gateway.updated", "payment_gateway"), ("revenue_cycle.gateway.pinged", "payment_gateway"), ("revenue_cycle.gateway_log.recorded", "gateway_log")]]
     for key, _u, _p, _s in REGISTERS:   # D600
         events["modules"][key] = [{"eventType": f"{key}.{e}", "aggregateType": a, "schemaVersion": 1} for e, a in [("catalogue_item.saved", "register_record_type"), ("record.created", "register_record"),
             ("record.updated", "register_record"), ("record.status_changed", "register_record"), ("record.out_of_range", "register_record")]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.gateway.created", "payment_gateway"), ("revenue_cycle.gateway.updated", "payment_gateway"), ("revenue_cycle.gateway.pinged", "payment_gateway"), ("revenue_cycle.gateway_log.recorded", "gateway_log")]]
+    for _m in MODULES_C:
+        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
+    for _m in REGISTER_MODULES:
+        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
+    for _m in MODULES_C:
+        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
