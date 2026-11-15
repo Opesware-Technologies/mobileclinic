@@ -915,3 +915,6 @@ Create of a patient form records `CREATE_ENCOUNTER` in the tenant chain (same as
 
 ## D527 Module 26 ophthalmology & optometry (2026-11-15, Pass 11a group C)
 `specialties.ophthalmology_form_record` (V22100), flag `api.ophthalmology`, eye-care forms from blueprint 2.23: `visual_acuity_refraction`, `intraocular_pressure_log`, `slit_lamp_exam`, `eyeglass_contact_lens_prescription`, `cataract_surgery_biometry`. All patient forms. No IOP threshold, acuity scale, refraction arithmetic or IOL power formula is implemented. Retinal imaging/visual-field device integration (module 26 feature list) is not built. Tests: OphthalmologyFormsTest (6), SpecialtyFormsContractTest.
+
+## D528 Module 25 dental & oral health (2026-11-15, Pass 11a group C)
+`specialties.dental_form_record` (V22200), flag `api.dental`, forms from blueprint 2.22: `odontogram`, `periodontal_chart`, `endodontic_treatment`, `dental_lab_work_order`, `orthodontic_treatment_plan`. All patient forms. Tooth numbering, per-tooth procedures, treatment phases, the "phased treatment plan with quote" of the Part 16 flow (pricing belongs to revenue_cycle tariffs, none invented here), lab-case tracking states and recall scheduling are NOT built: they need owner-defined fields/states. Tests: DentalFormsTest (6), SpecialtyFormsContractTest.

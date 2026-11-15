@@ -68,6 +68,9 @@
       "name": "ophthalmology"
     },
     {
+      "name": "dental"
+    },
+    {
       "name": "platform"
     }
   ],
@@ -14592,6 +14595,283 @@
         "summary": "getOphthalmologyActivityReport"
       }
     },
+    "/api/v1/specialties/dental/records": {
+      "get": {
+        "tags": [
+          "dental"
+        ],
+        "operationId": "listDentalFormRecords",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician; newest first, in the caller's facility scope.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "odontogram",
+                "periodontal_chart",
+                "endodontic_treatment",
+                "dental_lab_work_order",
+                "orthodontic_treatment_plan"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DentalFormRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDentalFormRecords"
+      },
+      "post": {
+        "tags": [
+          "dental"
+        ],
+        "operationId": "createDentalFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Emits specialties.dental.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DentalFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DentalFormRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDentalFormRecord"
+      }
+    },
+    "/api/v1/specialties/dental/records/{id}": {
+      "get": {
+        "tags": [
+          "dental"
+        ],
+        "operationId": "getDentalFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DentalFormRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDentalFormRecord"
+      },
+      "put": {
+        "tags": [
+          "dental"
+        ],
+        "operationId": "updateDentalFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Revises notes and answers; emits specialties.dental.record_updated. Records are never deleted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency); 412 when stale"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DentalFormRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DentalFormRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateDentalFormRecord"
+      }
+    },
+    "/api/v1/specialties/dental/reports/activity": {
+      "get": {
+        "tags": [
+          "dental"
+        ],
+        "operationId": "getDentalActivityReport",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician. Inclusive dates (UTC), at most 366 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtyActivityReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDentalActivityReport"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -28436,6 +28716,161 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OphthalmologyFormRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DentalFormRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required except for facility-level forms"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Facility-level forms only; patient forms take the patient's facility"
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "odontogram",
+              "periodontal_chart",
+              "endodontic_treatment",
+              "dental_lab_work_order",
+              "orthodontic_treatment_plan"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form."
+          }
+        }
+      },
+      "DentalFormRevision": {
+        "type": "object",
+        "description": "Full replace of notes and answers; the form code and patient never change.",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form."
+          }
+        }
+      },
+      "DentalFormRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "recordedBy",
+          "recordedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "odontogram",
+              "periodontal_chart",
+              "endodontic_treatment",
+              "dental_lab_work_order",
+              "orthodontic_treatment_plan"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "regimenId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Always null for this module"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DentalFormRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DentalFormRecord"
             }
           },
           "nextCursor": {

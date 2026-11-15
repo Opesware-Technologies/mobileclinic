@@ -1910,6 +1910,7 @@ def typed_platform_ops_6n(paths, schemas):
 SPECIALTY_11A_C = {
     "ent": ("Module 27 ENT & audiology (blueprint 2.23)", ["pure_tone_audiogram_tympanometry", "nasal_endoscopy_laryngoscopy", "hearing_aid_fitting"], []),
     "ophthalmology": ("Module 26 ophthalmology & optometry (blueprint 2.23)", ["visual_acuity_refraction", "intraocular_pressure_log", "slit_lamp_exam", "eyeglass_contact_lens_prescription", "cataract_surgery_biometry"], []),
+    "dental": ("Module 25 dental & oral health (blueprint 2.22)", ["odontogram", "periodontal_chart", "endodontic_treatment", "dental_lab_work_order", "orthodontic_treatment_plan"], []),
 }
 
 

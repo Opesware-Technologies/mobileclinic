@@ -230,3 +230,4 @@ All module resources currently store free-form JSON (data). Required before enab
 - 27 ENT: no audiogram thresholds, hearing-loss grading or tympanogram classification is implemented or seeded.
 
 - 26 ophthalmology: no IOP alert threshold, visual-acuity notation/conversion, refraction transposition or cataract biometry (IOL power) formula is implemented or seeded; the eyeglass/contact-lens prescription is a recorded value set only (no validity period rule).
+- 25 dental: no tooth-numbering system (FDI/Universal/Palmer) is imposed, no periodontal pocket-depth threshold or staging, no treatment-plan quote/price (would come from the clinic tariff catalogue), no lab work-order states or recall interval.

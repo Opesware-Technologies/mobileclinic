@@ -275,6 +275,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/tariff-prices` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/tariff-prices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/tariff-prices/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/specialties/dental/records` | specialty-programs | api.dental | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/dental/records` | specialty-programs | api.dental | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/dental/records/{id}` | specialty-programs | api.dental | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/dental/records/{id}` | specialty-programs | api.dental | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/dental/reports/activity` | specialty-programs | api.dental | admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/specialties/ent/records` | specialty-programs | api.ent | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/ent/records` | specialty-programs | api.ent | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/ent/records/{id}` | specialty-programs | api.ent | admin, clinician | scope specialty-programs:read |  |
@@ -316,10 +321,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 298
-- research_officer: 17 of 298
-- admin: 267 of 298
-- clinician: 152 of 298
-- patient: 4 of 298
-- fhir_partner: 4 of 298
-- platform_admin: 22 of 298
+- saas_admin: 93 of 303
+- research_officer: 17 of 303
+- admin: 270 of 303
+- clinician: 157 of 303
+- patient: 4 of 303
+- fhir_partner: 4 of 303
+- platform_admin: 22 of 303

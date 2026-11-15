@@ -1,9 +1,14 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 17 operations.
+Product slug: `specialty-programs`. 22 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/specialties/dental/records` | listDentalFormRecords |
+| POST | `/api/v1/specialties/dental/records` | createDentalFormRecord |
+| GET | `/api/v1/specialties/dental/records/{id}` | getDentalFormRecord |
+| PUT | `/api/v1/specialties/dental/records/{id}` | updateDentalFormRecord |
+| GET | `/api/v1/specialties/dental/reports/activity` | getDentalActivityReport |
 | GET | `/api/v1/specialties/ent/records` | listEntFormRecords |
 | POST | `/api/v1/specialties/ent/records` | createEntFormRecord |
 | GET | `/api/v1/specialties/ent/records/{id}` | getEntFormRecord |
@@ -21,6 +26,124 @@ Product slug: `specialty-programs`. 17 operations.
 | GET | `/api/v1/specialties/pregnancy-records` | listPregnancyRecords |
 | POST | `/api/v1/specialties/pregnancy-records` | createPregnancyRecord |
 | GET | `/api/v1/specialties/pregnancy-records/{id}` | getPregnancyRecord |
+
+### `GET /api/v1/specialties/dental/records`
+
+Operation: `listDentalFormRecords`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (odontogram, periodontal_chart, endodontic_treatment, dental_lab_work_order, orthodontic_treatment_plan) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DentalFormRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/dental/records`
+
+Operation: `createDentalFormRecord`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Emits specialties.dental.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DentalFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (odontogram, periodontal_chart, endodontic_treatment, dental_lab_work_order, orthodontic_treatment_plan) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DentalFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/dental/records/{id}`
+
+Operation: `getDentalFormRecord`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DentalFormRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/dental/records/{id}`
+
+Operation: `updateDentalFormRecord`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Revises notes and answers; emits specialties.dental.record_updated. Records are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `DentalFormRevision`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DentalFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/dental/reports/activity`
+
+Operation: `getDentalActivityReport`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician. Inclusive dates (UTC), at most 366 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | SpecialtyActivityReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/ent/records`
 

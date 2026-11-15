@@ -127,3 +127,4 @@
 | 10D zero-feature-loss parity audit + end-to-end import parity test over the TS seed export (no migration, no new operation; D460-D463) | agent/10d-parity-audit | draft PR | none (docs + tests + generated seed fixture only) |
 | Pass 11a group C, module 27 ENT & audiology on the shared specialty form-record engine (D524-D526) | agent/11a-c-specialties | local commit | specialties V22000 (ent_form_record, RLS, SELECT/INSERT/UPDATE) | EntFormsTest (6), SpecialtyFormsContractTest |
 | Pass 11a group C, module 26 ophthalmology & optometry (D527) | agent/11a-c-specialties | local commit | specialties V22100 (ophthalmology_form_record, RLS, SELECT/INSERT/UPDATE) | OphthalmologyFormsTest (6), SpecialtyFormsContractTest |
+| Pass 11a group C, module 25 dental & oral health (D528) | agent/11a-c-specialties | local commit | specialties V22200 (dental_form_record, RLS, SELECT/INSERT/UPDATE) | DentalFormsTest (6), SpecialtyFormsContractTest |

@@ -562,6 +562,18 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/dental/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/dental/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/dental/reports/activity": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/ent/records": [
   "admin",
   "clinician"
@@ -1013,6 +1025,9 @@
  "POST /api/v1/revenue-cycle/tariff-prices": [
   "admin"
  ],
+ "POST /api/v1/specialties/dental/records": [
+  "clinician"
+ ],
  "POST /api/v1/specialties/ent/records": [
   "clinician"
  ],
@@ -1144,6 +1159,9 @@
  ],
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [
   "admin"
+ ],
+ "PUT /api/v1/specialties/dental/records/{id}": [
+  "clinician"
  ],
  "PUT /api/v1/specialties/ent/records/{id}": [
   "clinician"

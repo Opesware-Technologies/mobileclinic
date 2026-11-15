@@ -4436,6 +4436,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/dental/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDentalFormRecords
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listDentalFormRecords"];
+        put?: never;
+        /**
+         * createDentalFormRecord
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Emits specialties.dental.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+         */
+        post: operations["createDentalFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/dental/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDentalFormRecord
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician.
+         */
+        get: operations["getDentalFormRecord"];
+        /**
+         * updateDentalFormRecord
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Revises notes and answers; emits specialties.dental.record_updated. Records are never deleted.
+         */
+        put: operations["updateDentalFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/dental/reports/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDentalActivityReport
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician. Inclusive dates (UTC), at most 366 days.
+         */
+        get: operations["getDentalActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -8292,6 +8360,52 @@ export interface components {
         };
         OphthalmologyFormRecordPage: {
             items: components["schemas"]["OphthalmologyFormRecord"][];
+            nextCursor?: string | null;
+        };
+        DentalFormRequest: {
+            /** @description Required except for facility-level forms */
+            patientId?: string | null;
+            /** @description Facility-level forms only; patient forms take the patient's facility */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "odontogram" | "periodontal_chart" | "endodontic_treatment" | "dental_lab_work_order" | "orthodontic_treatment_plan";
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Full replace of notes and answers; the form code and patient never change. */
+        DentalFormRevision: {
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        DentalFormRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "odontogram" | "periodontal_chart" | "endodontic_treatment" | "dental_lab_work_order" | "orthodontic_treatment_plan";
+            notes?: string | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            /** @description Always null for this module */
+            regimenId?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        DentalFormRecordPage: {
+            items: components["schemas"]["DentalFormRecord"][];
             nextCursor?: string | null;
         };
         SyncChange: {
@@ -16450,6 +16564,152 @@ export interface operations {
         };
     };
     getOphthalmologyActivityReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyActivityReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDentalFormRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "odontogram" | "periodontal_chart" | "endodontic_treatment" | "dental_lab_work_order" | "orthodontic_treatment_plan";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DentalFormRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDentalFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DentalFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DentalFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDentalFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DentalFormRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDentalFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency); 412 when stale */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DentalFormRevision"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DentalFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDentalActivityReport: {
         parameters: {
             query: {
                 from: string;
