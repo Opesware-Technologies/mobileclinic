@@ -44,7 +44,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "public-health", "public-health-surveillance");
         PREFIXES.put(api + "patient-engagement", "patient-messaging");
         PREFIXES.put(api + "revenue-cycle", "billing-payments");
-        for (String r : new String[] {"bookings", "resources", "migrations", "emergency-broadcasts"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
+        for (String r : new String[] {"bookings", "resources", "migrations", "emergency-broadcasts", "facility-account"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
         // care workflow (D370, D380): the role worklists and the actions on them are clinical records, not resource scheduling
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         // D600 operational registers (one URL segment per module)
