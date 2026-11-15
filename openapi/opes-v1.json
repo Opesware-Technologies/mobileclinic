@@ -1897,6 +1897,54 @@
         "summary": "recordEncounter"
       }
     },
+    "/api/v1/outpatient-clinical/patients/{patientId}/vitals-history": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listPatientVitalsHistory",
+        "x-opes-product": "clinical-records",
+        "description": "Read-only (D1570). Triage and encounter vitals of one patient as recorded, newest first (recordedAt desc, id desc), cursor-paged. A value that was not recorded is null; nothing is defaulted or interpolated. Rows with no value at all are not returned. Facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VitalsHistoryPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientVitalsHistory"
+      }
+    },
     "/api/v1/outpatient-clinical/fhir-bundle": {
       "get": {
         "tags": [
@@ -25031,6 +25079,384 @@
         "summary": "setNews2EscalationLevel"
       }
     },
+    "/api/v1/revenue-cycle/refunds": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listRefunds",
+        "x-opes-product": "billing-payments",
+        "description": "Roles: admin, cashier, clinician, saas_admin.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRefunds"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "requestRefund",
+        "x-opes-product": "billing-payments",
+        "description": "Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refund"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestRefund"
+      }
+    },
+    "/api/v1/revenue-cycle/refunds/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getRefund",
+        "x-opes-product": "billing-payments",
+        "description": "Roles: admin, cashier, clinician, saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refund"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRefund"
+      }
+    },
+    "/api/v1/revenue-cycle/refunds/{id}/decision": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "decideRefund",
+        "x-opes-product": "billing-payments",
+        "description": "Role: admin (supervisor), and never the person who requested it. A written reason is required for approve and reject. Approval reopens the invoice balance by the refunded amount.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refund"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decideRefund"
+      }
+    },
+    "/api/v1/revenue-cycle/payments/{id}/reconciliation": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "reconcilePayment",
+        "x-opes-product": "billing-payments",
+        "description": "Role: admin (finance), not the person who recorded the payment. Marks a manual mobile-money, bank or insurance entry reconciled after the merchant statement was checked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reconciled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReconciliation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "reconcilePayment"
+      }
+    },
+    "/api/v1/revenue-cycle/reconciliations/pending": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listPendingReconciliations",
+        "x-opes-product": "billing-payments",
+        "description": "Role: admin. Non-cash payments not yet reconciled, oldest first.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingReconciliations"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPendingReconciliations"
+      }
+    },
+    "/api/v1/revenue-cycle/money-rules": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getMoneyRules",
+        "x-opes-product": "billing-payments",
+        "description": "Roles: admin, cashier, clinician, saas_admin. Whether the price list and mobile-money proof rules are enforced for this tenant.",
+        "responses": {
+          "200": {
+            "description": "Rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyRules"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMoneyRules"
+      },
+      "put": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "setMoneyRules",
+        "x-opes-product": "billing-payments",
+        "description": "Role: admin. Switches the rules for this tenant with a written reason; audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyRulesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyRules"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setMoneyRules"
+      }
+    },
     "/api/v1/medical-waste/catalogue": {
       "get": {
         "tags": [
@@ -34435,6 +34861,3764 @@
         "summary": "runPrescriptionOrderMigration"
       }
     },
+    "/api/v1/outpatient-clinical/scheduling/settings": {
+      "get": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "listSchedulingSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1FlowSetting"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSchedulingSettings"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/settings/{key}": {
+      "put": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "putSchedulingSetting",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "putSchedulingSetting"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/settings": {
+      "get": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "listPatientQueueSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1FlowSetting"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientQueueSettings"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/settings/{key}": {
+      "put": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "putPatientQueueSetting",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "putPatientQueueSetting"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals/settings": {
+      "get": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "listReferralSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1FlowSetting"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listReferralSettings"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals/settings/{key}": {
+      "put": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "putReferralSetting",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "putReferralSetting"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/visit-types": {
+      "get": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "listVisitTypes",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Clinic-authored catalogue. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1VisitType"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVisitTypes"
+      },
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "createVisitType",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Creates a visit type (code, nameEn, nameFr, colour, defaultMinutes, active). Admin only.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1VisitType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createVisitType"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/visit-types/{code}": {
+      "put": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "updateVisitType",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Updates a visit type. Admin only.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1VisitType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "updateVisitType"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments": {
+      "get": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "listSchedulingAppointments",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Keyset page, newest start first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "providerId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "roomId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSchedulingAppointments"
+      },
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "createSchedulingAppointment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Books a slot (facilityId, patientId, visitTypeCode, providerId, roomId, startsAt, endsAt, channel desk|phone|portal). 409 when the slot is full (overbooking limit UNSET = 0). Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Appointment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createSchedulingAppointment"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments/series": {
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "createSchedulingAppointmentSeries",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Recurring visits (first, intervalDays, occurrences); needs the recurrence_max_occurrences setting; all or none. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1Appointment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createSchedulingAppointmentSeries"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments/{id}": {
+      "get": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "getSchedulingAppointment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). One appointment. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Appointment"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSchedulingAppointment"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions": {
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "transitionSchedulingAppointment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). action confirm|check_in|no_show|cancel (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Appointment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "transitionSchedulingAppointment"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule": {
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "rescheduleSchedulingAppointment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). New slot (startsAt, endsAt, providerId, roomId); the old appointment becomes rescheduled. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Appointment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "rescheduleSchedulingAppointment"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/waitlist": {
+      "get": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "listAppointmentWaitlist",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Waitlist, oldest first. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listAppointmentWaitlist"
+      },
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "addToAppointmentWaitlist",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Adds a patient to the waitlist. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1WaitlistEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "addToAppointmentWaitlist"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions": {
+      "post": {
+        "tags": [
+          "scheduling"
+        ],
+        "operationId": "resolveAppointmentWaitlistEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). action book (+ appointmentId) or cancel. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1WaitlistEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "resolveAppointmentWaitlistEntry"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/service-points": {
+      "get": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "listServicePoints",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service points. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1ServicePoint"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listServicePoints"
+      },
+      "post": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "createServicePoint",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1ServicePoint"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createServicePoint"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/service-points/{code}": {
+      "put": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "updateServicePoint",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1ServicePoint"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "updateServicePoint"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/tickets": {
+      "post": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "checkInQueueTicket",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1QueueTicketView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "checkInQueueTicket"
+      },
+      "get": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "listQueueTickets",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Newest check-in first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "servicePointCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listQueueTickets"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/tickets/summary": {
+      "get": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "summarizeQueueTickets",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Counts by service point and status. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "summarizeQueueTickets"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/tickets/{id}": {
+      "get": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "getQueueTicket",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). One ticket with its location trail. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1QueueTicketView"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getQueueTicket"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions": {
+      "post": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "transitionQueueTicket",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1QueueTicketView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "transitionQueueTicket"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/board": {
+      "get": {
+        "tags": [
+          "patient_queue"
+        ],
+        "operationId": "getQueueBoard",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Waiting-room display feed: token labels only, no patient data. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "servicePointCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1QueueBoardRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getQueueBoard"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals/physicians": {
+      "get": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "listExternalPhysicians",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). External physician directory (q = name prefix). Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "activeOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listExternalPhysicians"
+      },
+      "post": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "createExternalPhysician",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Creates a directory entry. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1ExternalPhysician"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createExternalPhysician"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals/physicians/{id}": {
+      "get": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "getExternalPhysician",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). One directory entry. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1ExternalPhysician"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getExternalPhysician"
+      },
+      "put": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "updateExternalPhysician",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Updates a directory entry. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1ExternalPhysician"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "updateExternalPhysician"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals": {
+      "post": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "createReferral",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Outbound referral from the patient's facility (patientId, externalPhysicianId or destinationFacilityName, careLevel, reasonText, transportRequired, transportDetails). Clinician-authored text only. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Referral"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createReferral"
+      },
+      "get": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "listReferrals",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Newest first; facility-scoped. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listReferrals"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals/worklist": {
+      "get": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "listOpenReferrals",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Closed-loop worklist: referrals not yet closed, oldest first. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1ReferralWorklistRow"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOpenReferrals"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals/{id}": {
+      "get": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "getReferral",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). One referral with its trail. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Referral"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getReferral"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals/{id}/transitions": {
+      "post": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "transitionReferral",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). action send|accept|seen|close (+ note); strictly linear. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Referral"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "transitionReferral"
+      }
+    },
+    "/api/v1/outpatient-clinical/referrals/{id}/counter-referral": {
+      "post": {
+        "tags": [
+          "referrals"
+        ],
+        "operationId": "counterReferReferral",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Clinician-authored counter-referral text (summary); only from seen. Directory writes admin; clinical work admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Referral"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "counterReferReferral"
+      }
+    },
+    "/api/v1/orders-medication/order-sets": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listOrderSets",
+        "x-opes-product": "platform",
+        "description": "Clinic-authored order sets (empty until the clinic writes one). Admin, clinician or saas_admin.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "retired"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSetPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOrderSets"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createOrderSet",
+        "x-opes-product": "platform",
+        "description": "Admin only. Created as draft. The platform ships no order-set content. Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderSetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createOrderSet"
+      }
+    },
+    "/api/v1/orders-medication/order-sets/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getOrderSet",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSet"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getOrderSet"
+      },
+      "put": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "updateOrderSet",
+        "x-opes-product": "platform",
+        "description": "Admin only. Keeps the earlier content as a revision; the set returns to draft.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderSetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateOrderSet"
+      }
+    },
+    "/api/v1/orders-medication/order-sets/{id}/activation": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "activateOrderSet",
+        "x-opes-product": "platform",
+        "description": "Admin only. draft -> active; an empty set is refused (422).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSet"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "activateOrderSet"
+      }
+    },
+    "/api/v1/orders-medication/order-sets/{id}/retirement": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "retireOrderSet",
+        "x-opes-product": "platform",
+        "description": "Admin only. Retires the set.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSet"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "retireOrderSet"
+      }
+    },
+    "/api/v1/orders-medication/verbal-orders": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listVerbalOrders",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician or saas_admin.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded",
+                "cosigned",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerbalOrderPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVerbalOrders"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "recordVerbalOrder",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK. Clinician only. Needs readBack = true and a prescriber other than the recorder. Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerbalOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerbalOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordVerbalOrder"
+      }
+    },
+    "/api/v1/orders-medication/verbal-orders/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getVerbalOrder",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerbalOrder"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getVerbalOrder"
+      }
+    },
+    "/api/v1/orders-medication/verbal-orders/{id}/cosignature": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "cosignVerbalOrder",
+        "x-opes-product": "platform",
+        "description": "Clinician only, and only the prescriber named on the order (never the recorder).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Co-signed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerbalOrder"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cosignVerbalOrder"
+      }
+    },
+    "/api/v1/orders-medication/verbal-orders/{id}/rejection": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "rejectVerbalOrder",
+        "x-opes-product": "platform",
+        "description": "Clinician only, only the named prescriber, with a reason.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerbalOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectVerbalOrder"
+      }
+    },
+    "/api/v1/orders-medication/ordering-settings": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listOrderingSettings",
+        "x-opes-product": "platform",
+        "description": "Only the settings the clinic has set; a setting with no row is UNSET.",
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingSettingList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOrderingSettings"
+      }
+    },
+    "/api/v1/orders-medication/ordering-settings/{key}": {
+      "put": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "putOrderingSetting",
+        "x-opes-product": "platform",
+        "description": "Admin only. If-Match is the current version, 0 while UNSET. Versioned and audited.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "verbal_order_cosign_hours",
+                "refill_request_expiry_days"
+              ]
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderingSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putOrderingSetting"
+      }
+    },
+    "/api/v1/orders-medication/medication-reconciliations": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listMedicationReconciliations",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "completed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationReconciliationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicationReconciliations"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createMedicationReconciliation",
+        "x-opes-product": "platform",
+        "description": "Clinician only. The clinician decides every line; the platform suggests nothing. Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicationReconciliationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationReconciliation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMedicationReconciliation"
+      }
+    },
+    "/api/v1/orders-medication/medication-reconciliations/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getMedicationReconciliation",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationReconciliation"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicationReconciliation"
+      },
+      "put": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "updateMedicationReconciliation",
+        "x-opes-product": "platform",
+        "description": "Clinician only, draft only; replaces the lines.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicationReconciliationLines"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationReconciliation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMedicationReconciliation"
+      }
+    },
+    "/api/v1/orders-medication/medication-reconciliations/{id}/completion": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "completeMedicationReconciliation",
+        "x-opes-product": "platform",
+        "description": "Clinician only. Needs at least one line and no unreviewed line.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationReconciliation"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "completeMedicationReconciliation"
+      }
+    },
+    "/api/v1/orders-medication/refill-requests": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listRefillRequests",
+        "x-opes-product": "platform",
+        "description": "The refill / renewal worklist. Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "approved",
+                "denied"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefillRequestPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRefillRequests"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createRefillRequest",
+        "x-opes-product": "platform",
+        "description": "Admin or clinician. Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefillRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefillRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createRefillRequest"
+      }
+    },
+    "/api/v1/orders-medication/refill-requests/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getRefillRequest",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefillRequest"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRefillRequest"
+      }
+    },
+    "/api/v1/orders-medication/refill-requests/{id}/approval": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "approveRefillRequest",
+        "x-opes-product": "platform",
+        "description": "Clinician only. Creates no prescription and moves no stock.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefillRequest"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveRefillRequest"
+      }
+    },
+    "/api/v1/orders-medication/refill-requests/{id}/denial": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "denyRefillRequest",
+        "x-opes-product": "platform",
+        "description": "Clinician only, with a reason.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderingReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefillRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "denyRefillRequest"
+      }
+    },
+    "/api/v1/orders-medication/cds-rules": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listCdsRules",
+        "x-opes-product": "platform",
+        "description": "Clinic-authored decision-support rules (empty until the clinic writes one). Admin, clinician or saas_admin.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "drug_drug",
+                "drug_allergy",
+                "drug_condition",
+                "critical_value",
+                "preventive_reminder"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active",
+                "retired"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdsRulePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCdsRules"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createCdsRule",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK. Admin only. Created as draft; the platform defines no rule or threshold. Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CdsRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdsRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCdsRule"
+      }
+    },
+    "/api/v1/orders-medication/cds-rules/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getCdsRule",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdsRule"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCdsRule"
+      },
+      "put": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "updateCdsRule",
+        "x-opes-product": "platform",
+        "description": "Admin only. Keeps the earlier version; the rule returns to draft.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CdsRuleUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdsRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateCdsRule"
+      }
+    },
+    "/api/v1/orders-medication/cds-rules/{id}/activation": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "activateCdsRule",
+        "x-opes-product": "platform",
+        "description": "Admin only. draft -> active. A critical_value rule with an UNSET analyte or both bounds UNSET is refused (422).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdsRule"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "activateCdsRule"
+      }
+    },
+    "/api/v1/orders-medication/cds-rules/{id}/retirement": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "retireCdsRule",
+        "x-opes-product": "platform",
+        "description": "Admin only. Retires the rule.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdsRule"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "retireCdsRule"
+      }
+    },
+    "/api/v1/orders-medication/cds-rules/evaluations": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "evaluateCdsCriticalValue",
+        "x-opes-product": "platform",
+        "description": "Admin or clinician. Compares a value with the clinic's OWN active critical-value bounds (strictly below low or above high). Writes nothing. configured=false means no rule exists: it never implies the value is safe.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CdsEvaluationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Evaluation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdsEvaluation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "evaluateCdsCriticalValue"
+      }
+    },
     "/api/v1/patient-access/consent-records": {
       "get": {
         "tags": [
@@ -42990,6 +47174,72 @@
           }
         }
       },
+      "VitalsHistoryPoint": {
+        "type": "object",
+        "required": [
+          "source",
+          "id",
+          "patientId",
+          "recordedAt",
+          "vitals"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "triage",
+              "encounter"
+            ],
+            "description": "triage = pre-consult triage vitals; encounter = vitals taken at the consultation (nurse or doctor, see recordedByRole)"
+          },
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedByRole": {
+            "type": "string",
+            "description": "triage, doctor or nurse"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vitals": {
+            "$ref": "#/components/schemas/Vitals"
+          }
+        }
+      },
+      "VitalsHistoryPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VitalsHistoryPoint"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "StockReceiveRequest": {
         "type": "object",
         "required": [
@@ -44833,6 +49083,14 @@
               "string",
               "null"
             ]
+          },
+          "priceOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "W4: a line whose unit price is not the clinic tariff price is refused (400) unless a supervisor (admin) gives this written reason; the override is recorded append-only"
           }
         }
       },
@@ -44992,6 +49250,14 @@
               "null"
             ],
             "description": "Required for non-cash; unique per method and provider"
+          },
+          "proofReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "W4: proof of a manual mobile-money entry (required for mobile_money while the money rules are enforced); the transaction reference stays in reference and is checked for duplicates"
           }
         }
       },
@@ -64453,6 +68719,14 @@
             "format": "int64",
             "minimum": 1,
             "description": "Whole XAF per unit, supplied by the caller. The server never guesses or looks up a price."
+          },
+          "overrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "W4: while the money rules are enforced a line with no list price is priced only by a supervisor (admin), with this written reason"
           }
         }
       },
@@ -65148,6 +69422,254 @@
           "signoffReference": {
             "type": "string",
             "maxLength": 300
+          }
+        }
+      },
+      "Refund": {
+        "type": "object",
+        "required": [
+          "id",
+          "paymentId",
+          "invoiceId",
+          "amount",
+          "reason",
+          "status",
+          "requestedBy",
+          "requestedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentId": {
+            "type": "string"
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approved",
+              "rejected"
+            ]
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RefundPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Refund"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RefundRequest": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "amount",
+          "reason"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Cannot exceed what is left of the payment after requested and approved refunds"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "RefundDecisionRequest": {
+        "type": "object",
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "ReconcileRequest": {
+        "type": "object",
+        "required": [
+          "statementReference"
+        ],
+        "properties": {
+          "statementReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The merchant statement line that was checked"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "PaymentReconciliation": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "statementReference",
+          "reconciledBy",
+          "reconciledAt"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "statementReference": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reconciledBy": {
+            "type": "string"
+          },
+          "reconciledAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PendingReconciliations": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          }
+        }
+      },
+      "MoneyRules": {
+        "type": "object",
+        "required": [
+          "enforced",
+          "tenantSet"
+        ],
+        "properties": {
+          "enforced": {
+            "type": "boolean"
+          },
+          "tenantSet": {
+            "type": "boolean",
+            "description": "false: the platform default applies"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "MoneyRulesRequest": {
+        "type": "object",
+        "required": [
+          "enforce",
+          "reason"
+        ],
+        "properties": {
+          "enforce": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
           }
         }
       },
@@ -69914,6 +74436,1049 @@
             "type": "boolean",
             "default": false,
             "description": "Validate and report only; writes nothing"
+          }
+        }
+      },
+      "G1FlowSetting": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Clinic setting; value null = UNSET"
+      },
+      "G1VisitType": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Clinic-authored visit type"
+      },
+      "G1Appointment": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Appointment (status requested, confirmed, checked_in, no_show, cancelled, rescheduled)"
+      },
+      "G1WaitlistEntry": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Waitlist entry (waiting, booked, cancelled)"
+      },
+      "G1ServicePoint": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Clinic-authored service point"
+      },
+      "G1QueueTicketView": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Ticket with movements, wait minutes and targetState UNSET|WITHIN|EXCEEDED"
+      },
+      "G1QueueBoardRow": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Token label and status only"
+      },
+      "G1ExternalPhysician": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Directory entry"
+      },
+      "G1Referral": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Referral (created, sent, accepted, seen, counter_referred, closed) with history"
+      },
+      "G1ReferralWorklistRow": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Open referral with ageDays and overdue (null while the follow-up setting is UNSET)"
+      },
+      "G1FlowPage": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Keyset page: items and nextCursor"
+      },
+      "G1FlowRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Request body, see the operation description"
+      },
+      "OrderSetItem": {
+        "type": "object",
+        "required": [
+          "kind",
+          "reference",
+          "label"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "medication",
+              "lab",
+              "imaging",
+              "procedure",
+              "consult",
+              "other"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "OrderSetRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "name"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/OrderSetItem"
+            }
+          }
+        }
+      },
+      "OrderSet": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "name",
+          "status",
+          "items",
+          "contentRev",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderSetItem"
+            }
+          },
+          "contentRev": {
+            "type": "integer"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "OrderSetPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderSet"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VerbalOrderRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "patientId",
+          "channel",
+          "orderText",
+          "prescriberId",
+          "readBack"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "verbal",
+              "telephone"
+            ]
+          },
+          "orderText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "prescriberId": {
+            "type": "string",
+            "description": "The prescriber who gave the order; must differ from the recorder"
+          },
+          "readBack": {
+            "type": "boolean",
+            "description": "Must be true: the order was read back to the prescriber"
+          }
+        }
+      },
+      "VerbalOrder": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "patientId",
+          "channel",
+          "orderText",
+          "prescriberId",
+          "recordedBy",
+          "readBack",
+          "state",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channel": {
+            "type": "string"
+          },
+          "orderText": {
+            "type": "string"
+          },
+          "prescriberId": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "readBack": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "cosigned",
+              "rejected"
+            ]
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "overdue": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "null while the clinic has not set verbal_order_cosign_hours (UNSET)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "VerbalOrderPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerbalOrder"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OrderingReasonRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "OrderingSetting": {
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "version"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "verbal_order_cosign_hours",
+              "refill_request_expiry_days"
+            ]
+          },
+          "value": {
+            "type": "integer"
+          },
+          "setBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "OrderingSettingList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderingSetting"
+            }
+          }
+        }
+      },
+      "OrderingSettingRequest": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          }
+        }
+      },
+      "ReconciliationLineInput": {
+        "type": "object",
+        "required": [
+          "medicationName",
+          "source"
+        ],
+        "properties": {
+          "medicationName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "dose": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frequency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "patient_reported",
+              "prescription",
+              "pharmacy_record",
+              "other"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "unreviewed",
+              "continue",
+              "stop",
+              "change"
+            ],
+            "default": "unreviewed"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "MedicationReconciliationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "patientId",
+          "context"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "outpatient",
+              "admission",
+              "transfer",
+              "discharge"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationLineInput"
+            }
+          }
+        }
+      },
+      "MedicationReconciliationLines": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationLineInput"
+            }
+          }
+        }
+      },
+      "MedicationReconciliation": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "patientId",
+          "context",
+          "state",
+          "lines",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "context": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "completed"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationLineInput"
+            }
+          },
+          "completedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MedicationReconciliationPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedicationReconciliation"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RefillRequestBody": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "patientId",
+          "medicationName",
+          "kind"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "prescriptionOrderId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "medicationName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "refill",
+              "renewal"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "RefillRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "patientId",
+          "medicationName",
+          "kind",
+          "state",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "prescriptionOrderId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "medicationName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approved",
+              "denied"
+            ]
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "denyReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expired": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "null while refill_request_expiry_days is UNSET"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RefillRequestPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefillRequest"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CdsRuleRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "kind",
+          "name",
+          "severity"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "drug_drug",
+              "drug_allergy",
+              "drug_condition",
+              "critical_value",
+              "preventive_reminder"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "description": "A display label chosen by the clinic, not a clinical grading"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": "name -> value; null = UNSET. critical_value uses analyte, low, high (decimal strings)."
+          }
+        }
+      },
+      "CdsRuleUpdateRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "severity"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": "name -> value; null = UNSET. critical_value uses analyte, low, high (decimal strings)."
+          }
+        }
+      },
+      "CdsRule": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "kind",
+          "name",
+          "severity",
+          "params",
+          "status",
+          "contentRev",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "drug_drug",
+              "drug_allergy",
+              "drug_condition",
+              "critical_value",
+              "preventive_reminder"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": "name -> value; null = UNSET. critical_value uses analyte, low, high (decimal strings)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ]
+          },
+          "contentRev": {
+            "type": "integer"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CdsRulePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CdsRule"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CdsEvaluationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "analyte",
+          "value"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "analyte": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "CdsEvaluation": {
+        "type": "object",
+        "required": [
+          "configured",
+          "alerts"
+        ],
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "false when the clinic has no active critical-value rule for the analyte: nothing was checked and nothing is implied"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "ruleId",
+                "name",
+                "severity",
+                "direction"
+              ],
+              "properties": {
+                "ruleId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "below_low",
+                    "above_high"
+                  ]
+                }
+              }
+            }
           }
         }
       },
