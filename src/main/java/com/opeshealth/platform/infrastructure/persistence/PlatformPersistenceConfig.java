@@ -64,4 +64,10 @@ public class PlatformPersistenceConfig {
     com.opeshealth.platform.application.DocumentStore documentStore(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate) {
         return new com.opeshealth.platform.application.DocumentStore(tx, jdbcTemplate);
     }
+
+    /** Store of the Pass 11a generic clinical record tables (D512); one shared adapter, the table comes from each module's spec. */
+    @Bean
+    com.opeshealth.platform.application.records.ClinicalRecordStore clinicalRecordStore(JdbcTemplate jdbcTemplate) {
+        return new JdbcClinicalRecordStore(jdbcTemplate);
+    }
 }
