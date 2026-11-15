@@ -1,0 +1,15 @@
+# SPA build + Caddy (TLS termination, static files, reverse proxy to the app). VITE_* values are baked at build time (they are NOT secrets).
+FROM node:22-alpine AS build
+WORKDIR /w
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+ARG VITE_DEMO_SEED=false
+ARG VITE_OPES_API_BASE_URL=
+ARG VITE_OPES_API_AUTH_MODE=
+ENV VITE_DEMO_SEED=$VITE_DEMO_SEED VITE_OPES_API_BASE_URL=$VITE_OPES_API_BASE_URL VITE_OPES_API_AUTH_MODE=$VITE_OPES_API_AUTH_MODE
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY --from=build /w/dist /srv
+COPY deploy/compose/Caddyfile /etc/caddy/Caddyfile
