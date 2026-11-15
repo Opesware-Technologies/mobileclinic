@@ -19672,10 +19672,10 @@ export interface components {
         };
         StockCountSignRequest: {
             /**
-             * @description pharmacist signs with the pharmacist role, clinic_lead with the admin role
-             * @enum {string}
+             * @description Optional: derived from the caller (pharmacist role signs as pharmacist, admin role as clinic_lead). A value that does not match the caller is refused with 400
+             * @enum {string|null}
              */
-            signerRole: "pharmacist" | "clinic_lead";
+            signerRole?: "pharmacist" | "clinic_lead" | null;
         };
         SyncChange: {
             opId: string;

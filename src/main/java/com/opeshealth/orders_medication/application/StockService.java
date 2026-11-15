@@ -148,6 +148,11 @@ public class StockService {
      */
     public Shortfall resolveShortfall(TenantContext ctx, String id, String resolution) {
         requireRole(ctx, WRITE_ROLES);
+        tx.execute(ctx, () -> {
+            Shortfall s = repo.findShortfall(ctx.tenantId(), id).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "shortfall not found"));
+            if (!ctx.canAccessFacility(s.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            return s;
+        });
         throw new StockException(Kind.RESOLUTION_REFUSED, "a note-only resolution creates no stock and is refused; resolve the shortfall with a typed resolution (verified_receipt, approved_substitution_with_revised_order, transfer or unfulfilled_cancelled)");
     }
 
@@ -511,22 +516,23 @@ public class StockService {
     /** Signs a count as the pharmacist (role pharmacist) or the clinic lead (role admin). The two signers must be two different people; both signatures make the count approved. */
     public StockCount signCount(TenantContext ctx, String countId, StockCount.SignerRole as) {
         requireRole(ctx, COUNT_ROLES);
-        if (as == null) throw new StockException(Kind.INVALID, "signerRole is required");
-        if (as == StockCount.SignerRole.PHARMACIST ? !ctx.hasRole(PHARMACIST) : !ctx.hasRole("admin")) throw new StockException(Kind.FORBIDDEN, "role not permitted to sign as " + as.db());
+        if (as == null) as = ctx.hasRole(PHARMACIST) ? StockCount.SignerRole.PHARMACIST : StockCount.SignerRole.CLINIC_LEAD;   // derived from the caller's own role
+        if (as == StockCount.SignerRole.PHARMACIST ? !ctx.hasRole(PHARMACIST) : !ctx.hasRole("admin")) throw new StockException(Kind.INVALID, "signerRole does not match your role");
+        final StockCount.SignerRole role = as;
         return tx.execute(ctx, () -> {
             StockCount c = repo.findCount(ctx.tenantId(), countId, true).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "count not found"));
             if (!ctx.canAccessFacility(c.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             for (StockCount.Signature sg : c.signatures()) {
-                if (sg.role() == as && sg.signer().equals(ctx.actorId())) return c;   // replay
-                if (sg.role() == as) throw new StockException(Kind.VERSION_CONFLICT, "the count is already signed as " + as.db());
+                if (sg.role() == role && sg.signer().equals(ctx.actorId())) return c;   // replay
+                if (sg.role() == role) throw new StockException(Kind.VERSION_CONFLICT, "the count is already signed as " + role.db());
                 if (sg.signer().equals(ctx.actorId())) throw new StockException(Kind.INVALID, "the two signers must be two different people");
             }
             if (c.status() == StockCount.Status.APPLIED) throw new StockException(Kind.VERSION_CONFLICT, "the count is already applied");
             Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-            repo.insertSignature(ctx.tenantId(), countId, as, ctx.actorId(), at);
+            repo.insertSignature(ctx.tenantId(), countId, role, ctx.actorId(), at);
             StockCount after = repo.findCount(ctx.tenantId(), countId, false).orElseThrow();
             if (after.approved() && after.status() == StockCount.Status.DRAFT) repo.markCountStatus(ctx.tenantId(), countId, StockCount.Status.SIGNED, null);
-            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", countId, "STOCK_COUNT_SIGNED: as " + as.db());
+            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", countId, "STOCK_COUNT_SIGNED: as " + role.db());
             return repo.findCount(ctx.tenantId(), countId, false).orElseThrow();
         });
     }

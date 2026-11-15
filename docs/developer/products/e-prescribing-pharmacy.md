@@ -142,7 +142,7 @@ Request body: `StockCountSignRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `signerRole` | string (pharmacist, clinic_lead) | yes |
+| `signerRole` | string or null (pharmacist, clinic_lead, None) | no |
 
 | Response | Meaning | Schema |
 |---|---|---|

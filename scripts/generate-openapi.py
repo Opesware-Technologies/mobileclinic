@@ -406,7 +406,7 @@ def typed_stock_control(paths, schemas):
         "id": s_("string"), "facilityId": s_("string"), "countedOn": s_("string", format="date"), "status": s_("string", enum=["draft", "signed", "applied"]), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"),
         "appliedAt": nul("string", format="date-time"), "approved": s_("boolean", description="Both the pharmacist and the clinic lead signed and they are two different people"), "lines": arr(ref("StockCountLine")), "signatures": arr(ref("StockCountSignature"))}}
     schemas["StockCountPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockCount")), "nextCursor": nul("string")}}
-    schemas["StockCountSignRequest"] = {"type": "object", "required": ["signerRole"], "properties": {"signerRole": s_("string", enum=["pharmacist", "clinic_lead"], description="pharmacist signs with the pharmacist role, clinic_lead with the admin role")}}
+    schemas["StockCountSignRequest"] = {"type": "object", "properties": {"signerRole": nul("string", enum=["pharmacist", "clinic_lead", None], description="Optional: derived from the caller (pharmacist role signs as pharmacist, admin role as clinic_lead). A value that does not match the caller is refused with 400")}}
     tag, prod = ["orders_medication"], "e-prescribing-pharmacy"
     idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}

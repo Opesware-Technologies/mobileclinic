@@ -150,7 +150,7 @@ class StockControlE2eTest extends E2eBase {
         post(B + "/stock-counts/" + cid + "/signatures", clinician, "{\"signerRole\":\"pharmacist\"}", null).andExpect(status().isForbidden());
         post(B + "/stock-counts/" + cid + "/signatures", pharmacist, "{\"signerRole\":\"pharmacist\"}", null).andExpect(status().isOk());
         post(B + "/stock-counts/" + cid + "/applications", pharmacist, null, null).andExpect(status().isConflict());                  // one signature only
-        post(B + "/stock-counts/" + cid + "/signatures", pharmacist, "{\"signerRole\":\"clinic_lead\"}", null).andExpect(status().isForbidden());
+        post(B + "/stock-counts/" + cid + "/signatures", pharmacist, "{\"signerRole\":\"clinic_lead\"}", null).andExpect(status().isBadRequest());
         JsonNode signed = json(post(B + "/stock-counts/" + cid + "/signatures", admin, "{\"signerRole\":\"clinic_lead\"}", null).andExpect(status().isOk()));
         assertThat(signed.get("approved").asBoolean()).isTrue();
         assertThat(owned("select count(*) from orders_medication.stock_lot where tenant_id = ? and batch_number = 'OP-1'", T)).isZero();

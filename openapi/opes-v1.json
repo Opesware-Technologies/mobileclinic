@@ -69671,17 +69671,18 @@
       },
       "StockCountSignRequest": {
         "type": "object",
-        "required": [
-          "signerRole"
-        ],
         "properties": {
           "signerRole": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "pharmacist",
-              "clinic_lead"
+              "clinic_lead",
+              null
             ],
-            "description": "pharmacist signs with the pharmacist role, clinic_lead with the admin role"
+            "description": "Optional: derived from the caller (pharmacist role signs as pharmacist, admin role as clinic_lead). A value that does not match the caller is refused with 400"
           }
         }
       },

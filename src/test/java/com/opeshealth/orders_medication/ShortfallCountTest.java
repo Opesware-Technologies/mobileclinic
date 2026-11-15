@@ -199,8 +199,8 @@ class ShortfallCountTest {
         assertThat(stock.createCount(p1, "fac_1", TODAY, lines(), "c1").id()).isEqualTo(c.id());   // idempotent
         kind(() -> stock.applyCount(p1, c.id()), Kind.COUNT_REQUIRED);                              // nothing signed
         kind(() -> stock.signCount(ctx(t, "clinician", "u-c", "*"), c.id(), SignerRole.PHARMACIST), Kind.FORBIDDEN);
-        kind(() -> stock.signCount(lead, c.id(), SignerRole.PHARMACIST), Kind.FORBIDDEN);          // admin cannot sign as pharmacist
-        kind(() -> stock.signCount(p1, c.id(), SignerRole.CLINIC_LEAD), Kind.FORBIDDEN);           // pharmacist cannot sign as clinic lead
+        kind(() -> stock.signCount(lead, c.id(), SignerRole.PHARMACIST), Kind.INVALID);          // admin cannot sign as pharmacist
+        kind(() -> stock.signCount(p1, c.id(), SignerRole.CLINIC_LEAD), Kind.INVALID);           // pharmacist cannot sign as clinic lead
         stock.signCount(p1, c.id(), SignerRole.PHARMACIST);
         assertThat(stock.signCount(p1, c.id(), SignerRole.PHARMACIST).signatures()).hasSize(1);    // replay
         kind(() -> stock.applyCount(p1, c.id()), Kind.COUNT_REQUIRED);                              // one signature is not enough

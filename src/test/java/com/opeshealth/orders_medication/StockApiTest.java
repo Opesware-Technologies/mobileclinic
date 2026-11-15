@@ -122,7 +122,7 @@ class StockApiTest {
         mvc.perform(get(B + "/stock-summaries/other")).andExpect(status().isNotFound());
         mvc.perform(get(B + "/stock-shortfalls").param("status", "open")).andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
         mvc.perform(get(B + "/stock-shortfalls").param("status", "bogus")).andExpect(status().isBadRequest());
-        send(B + "/stock-shortfalls/none/resolve", "{\"resolution\":\"x\"}", null).andExpect(status().isUnprocessableContent());   // W2: a note-only resolution is refused
+        send(B + "/stock-shortfalls/none/resolve", "{\"resolution\":\"x\"}", null).andExpect(status().isNotFound());
         as("ten_sa", "patient");
         mvc.perform(get(B + "/stock-lots")).andExpect(status().isForbidden());
         as("ten_sa", "saas_admin");
