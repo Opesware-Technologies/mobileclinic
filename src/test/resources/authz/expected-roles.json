@@ -750,6 +750,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/news2/escalation-levels": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/theatre/cases": [
   "admin",
   "clinician"
@@ -951,6 +955,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/orders-medication/dosing/regimen-map": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/orders-medication/medication-orders": [
   "saas_admin",
   "admin",
@@ -981,6 +989,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
  "GET /api/v1/orders-medication/stock-lots/{id}/movements": [
   "saas_admin",
   "admin",
@@ -990,6 +1004,20 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/orders-medication/stock-shortfalls/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "GET /api/v1/orders-medication/stock-counts": [
+  "admin",
+  "pharmacist"
+ ],
+ "GET /api/v1/orders-medication/stock-counts/{id}": [
+  "admin",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/stock-summaries/{id}": [
   "saas_admin",
@@ -1239,6 +1267,16 @@
  ],
  "GET /api/v1/platform/api-usage": [
   "admin"
+ ],
+ "GET /api/v1/platform/clinical-gates": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/clinical-gates/history": [
+  "admin",
+  "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/metrics": [
   "platform_admin"
@@ -2368,6 +2406,10 @@
  "POST /api/v1/inpatient-acute/neonatal/form-records": [
   "clinician"
  ],
+ "POST /api/v1/inpatient-acute/news2/evaluations": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/theatre/cases": [
   "clinician"
  ],
@@ -2448,6 +2490,14 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/orders-medication/dosing/paediatric-doses": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/dosing/suggestions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/orders-medication/medication-orders": [
   "admin",
   "clinician"
@@ -2466,6 +2516,28 @@
  "POST /api/v1/orders-medication/stock-lots/{id}/decrements": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/orders-medication/stock-lots/{id}/status-transitions": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-dispenses": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-shortfalls/{id}/resolutions": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-item-thresholds": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-counts": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-counts/{id}/signatures": [
+  "admin",
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-counts/{id}/applications": [
+  "pharmacist"
  ],
  "POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve": [
   "admin",
@@ -3019,6 +3091,9 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/orders-medication/dosing/regimen-map/{drugId}": [
+  "admin"
+ ],
  "PUT /api/v1/orders-medication/medication-orders/{id}": [
   "admin",
   "clinician"
@@ -3165,6 +3240,13 @@
   "hr_payroll"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/platform/clinical-gates": [
+  "admin",
+  "platform_admin"
+ ],
+ "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
  ]
 }

@@ -75,9 +75,18 @@ abstract class E2eBase {
                 s.execute("CREATE ROLE e2e_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
                 s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_a','Tenant A'),('ten_b','Tenant B')");
                 for (String f : MODULE_FLAGS) s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_a','" + f + "',true)");
+                // W1: the clinical logic gates are default OFF; tenant A turns ALL FIVE on explicitly (synthetic sign-off), tenant B has none
+                for (String g : List.of("triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose"))
+                    s.execute("INSERT INTO platform.clinical_gate (tenant_id, gate, enabled, signoff_reference, policy_version, changed_by, changed_at) VALUES ('ten_a','" + g + "',true,'TEST-SIGNOFF','test-policy-1','e2e',now())");
             }
             OWNER = new JdbcTemplate(PG.getPostgresDatabase());
         } catch (Exception e) { throw new ExceptionInInitializerError(e); }
+    }
+
+    /** W1: the five clinical logic gates are default OFF per tenant; a test tenant that exercises the clinical rules turns them ON explicitly (synthetic sign-off). */
+    static void enableClinicalGates(String tenant) {
+        for (String g : List.of("triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose"))
+            OWNER.update("insert into platform.clinical_gate (tenant_id, gate, enabled, signoff_reference, policy_version, changed_by, changed_at) values (?,?,true,'TEST-SIGNOFF','test-policy-1','e2e',now()) on conflict (tenant_id, gate) do nothing", tenant, g);
     }
 
     @DynamicPropertySource
@@ -115,6 +124,15 @@ abstract class E2eBase {
         Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").subject("u-" + role + "-" + tenant).claim("tenant_id", tenant)
                 .claim("realm_access", Map.of("roles", List.of(role))).claim("allowed_facility_ids", List.of("*")).build();
         return authentication(new JwtAuthenticationToken(jwt, KeycloakJwtConverter.authorities(jwt)));
+    }
+
+    /** A write with an If-Match header (optimistic concurrency). */
+    ResultActions sendMatch(String method, String url, RequestPostProcessor who, String body, String idemKey, long ifMatch) throws Exception {
+        MockHttpServletRequestBuilder r = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(org.springframework.http.HttpMethod.valueOf(method), url).header("If-Match", ifMatch);
+        if (body != null) r.contentType(MediaType.APPLICATION_JSON).content(body);
+        if (idemKey != null) r.header("Idempotency-Key", idemKey);
+        if (who != null) r.with(who);
+        return mvc.perform(r);
     }
 
     ResultActions send(String method, String url, RequestPostProcessor who, String body, String idemKey) throws Exception {

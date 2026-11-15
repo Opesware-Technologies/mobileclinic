@@ -1723,7 +1723,7 @@
         ],
         "operationId": "recordTriage",
         "x-opes-product": "clinical-records",
-        "description": "CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.",
+        "description": "CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -1773,7 +1773,7 @@
         ],
         "operationId": "evaluateClinicalAlerts",
         "x-opes-product": "clinical-records",
-        "description": "CLINICAL-RISK. Stateless; nothing is stored.",
+        "description": "CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).",
         "requestBody": {
           "required": true,
           "content": {
@@ -1799,6 +1799,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
             "$ref": "#/components/responses/Problem"
           }
         },
@@ -2168,7 +2171,7 @@
         ],
         "operationId": "listStockLots",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).",
+        "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an expiry date last). Dispensing enforces FEFO.",
         "parameters": [
           {
             "name": "q",
@@ -2335,7 +2338,7 @@
         ],
         "operationId": "decrementStockLot",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.",
+        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key. 409 for an expired, recalled or quarantined lot; 403 when the lot is not the first-expiring valid lot of its item (use POST stock-dispenses with a pharmacist authorisation).",
         "parameters": [
           {
             "name": "id",
@@ -10626,7 +10629,7 @@
         ],
         "operationId": "runStockMigration",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.",
+        "description": "Admin only. W2: a real run needs countId of a signed count record (409 otherwise); a dry run writes nothing. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.",
         "requestBody": {
           "required": true,
           "content": {
@@ -15542,7 +15545,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).",
+        "description": "platform_admin only. Price band, cycle discounts and trial length (all UNCONFIGURED until a platform admin sets them; W5 D1076).",
         "responses": {
           "200": {
             "description": "Settings",
@@ -23626,6 +23629,469 @@
           }
         },
         "summary": "priceInvoiceLine"
+      }
+    },
+    "/api/v1/platform/clinical-gates": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listClinicalGates",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The five per-tenant clinical logic gates (BR-001, BR-002, BR-003, BR-008, BR-009); every gate is OFF until signed. For the UI. Admin, platform_admin, saas_admin or clinician.",
+        "responses": {
+          "200": {
+            "description": "All five gates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalGateList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listClinicalGates"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setClinicalGate",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited (who, when, from/to, reference) and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version (0 = never set); 412 or 409 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalGateChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Gate state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalGate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setClinicalGate"
+      }
+    },
+    "/api/v1/platform/clinical-gates/history": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listClinicalGateHistory",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Append-only history of gate changes, newest first. Admin or platform_admin.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalGateChangePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listClinicalGateHistory"
+      }
+    },
+    "/api/v1/orders-medication/dosing/suggestions": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "suggestDosing",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK (BR-008). Refused with FEATURE_NOT_ENABLED while dosing_suggestions is OFF (also paediatric_auto_dose for patients under 12 years or under 40 kg). 422 NOT_CONFIGURED when the clinic has not mapped this drug identifier (empty by default). Admin or clinician. Decision support only; guard is NOT_CONFIGURED.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DosingSuggestionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggestion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DosingSuggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "suggestDosing"
+      }
+    },
+    "/api/v1/orders-medication/dosing/paediatric-doses": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "calculatePaediatricDose",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK (BR-009). Weight x mg/kg arithmetic only, no limits. Refused with FEATURE_NOT_ENABLED while paediatric_auto_dose is OFF. Admin or clinician.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaediatricDoseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dose",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaediatricDose"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculatePaediatricDose"
+      }
+    },
+    "/api/v1/orders-medication/dosing/regimen-map": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listRegimenMap",
+        "x-opes-product": "platform",
+        "description": "The clinic's drug identifier to regimen mapping; empty by default (UNSET). Admin or clinician.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenMapPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRegimenMap"
+      }
+    },
+    "/api/v1/orders-medication/dosing/regimen-map/{drugId}": {
+      "put": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "setRegimenMapEntry",
+        "x-opes-product": "platform",
+        "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
+        "parameters": [
+          {
+            "name": "drugId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version (0 = never set); 412 or 409 on mismatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegimenMapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenMapEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setRegimenMapEntry"
+      }
+    },
+    "/api/v1/inpatient-acute/news2/evaluations": {
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "evaluateNews2",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "CLINICAL-RISK (BR-003). Stateless, adults only. Refused with FEATURE_NOT_ENABLED while news2_scoring is OFF. Reports the published single-parameter red score; the responder per trigger comes from the clinic's configured levels (UNSET by default). Admin or clinician.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/News2Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Score",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "evaluateNews2"
+      }
+    },
+    "/api/v1/inpatient-acute/news2/escalation-levels": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "listNews2EscalationLevels",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "At most four rows (one per trigger); empty by default (UNSET).",
+        "responses": {
+          "200": {
+            "description": "Configured levels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2EscalationLevelList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNews2EscalationLevels"
+      },
+      "put": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "setNews2EscalationLevel",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version (0 = never set); 412 or 409 on mismatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/News2EscalationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Level",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2EscalationLevel"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setNews2EscalationLevel"
       }
     },
     "/api/v1/medical-waste/catalogue": {
@@ -38185,6 +38651,535 @@
         "summary": "transitionEmergencyVisit"
       }
     },
+    "/api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockFefoRecommendation",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "The first-expiring valid lot with stock for the item that this lot belongs to. Expired, recalled and quarantined lots are never recommended.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recommendation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockFefoRecommendation"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockFefoRecommendation"
+      }
+    },
+    "/api/v1/orders-medication/stock-lots/{id}/status-transitions": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "changeStockLotStatus",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Moves a lot between available, quarantined, recalled and expired with a mandatory reason; audited and written to an append-only event table. Recalled and expired are final.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockLotStatusChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lot after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "changeStockLotStatus"
+      }
+    },
+    "/api/v1/orders-medication/stock-dispenses": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "dispenseStockFefo",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockDispenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dispensed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockDispense"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dispenseStockFefo"
+      }
+    },
+    "/api/v1/orders-medication/stock-shortfalls/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockShortfall",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockShortfall"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockShortfall"
+      }
+    },
+    "/api/v1/orders-medication/stock-shortfalls/{id}/resolutions": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "resolveStockShortfallTyped",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. A typed resolution with a mandatory reason and reference. verified_receipt and transfer create stock on the ledger (a transfer deducts the source lot, never below zero); the others carry the revised order or cancellation reference. The old note-only resolve is refused with 422.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockShortfallResolutionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockShortfall"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "resolveStockShortfallTyped"
+      }
+    },
+    "/api/v1/orders-medication/stock-item-thresholds": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "setStockItemThreshold",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Sets the minimum threshold of one item at one site (replaces the previous value). No threshold is seeded: an item without one is UNSET and never reported low.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockItemThresholdRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Threshold",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockItemThreshold"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setStockItemThreshold"
+      }
+    },
+    "/api/v1/orders-medication/stock-counts": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listStockCounts",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Opening count records, newest first. Admin or pharmacist.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCountPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStockCounts"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createStockCount",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Records a lot-level opening count as a draft (item, lot, expiry, unit, shelf, quantity, variance). Only for lots not yet in the ledger.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Draft count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createStockCount"
+      }
+    },
+    "/api/v1/orders-medication/stock-counts/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockCount",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCount"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockCount"
+      }
+    },
+    "/api/v1/orders-medication/stock-counts/{id}/signatures": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "signStockCount",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "The pharmacist signs as pharmacist, the clinic lead (admin role) as clinic_lead. The two signers must be two different authenticated people; both signatures approve the count.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCountSignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Count with the signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "signStockCount"
+      }
+    },
+    "/api/v1/orders-medication/stock-counts/{id}/applications": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "applyStockCount",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Takes opening stock from an approved count: a lot per line (quarantined without an expiry date) and one opening receipt. 409 unless both signatures are in. Once only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Applied count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCount"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "applyStockCount"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -39604,7 +40599,8 @@
           "title",
           "message",
           "recommendation",
-          "triggeredBy"
+          "triggeredBy",
+          "notice"
         ],
         "properties": {
           "type": {
@@ -39638,6 +40634,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "notice": {
+            "type": "string",
+            "description": "Always says clinician review is required; an alert is decision support, never an automatic treatment order"
           }
         }
       },
@@ -39767,7 +40767,8 @@
         "required": [
           "preconsult",
           "score",
-          "alerts"
+          "alerts",
+          "alertsEnabled"
         ],
         "properties": {
           "preconsult": {
@@ -39784,6 +40785,10 @@
             "items": {
               "$ref": "#/components/schemas/ClinicalAlert"
             }
+          },
+          "alertsEnabled": {
+            "type": "boolean",
+            "description": "false: the gate decision_support_alerts is OFF, alerts is empty because the rule did not run"
           }
         }
       },
@@ -39824,18 +40829,18 @@
       "AlertRequest": {
         "type": "object",
         "required": [
-          "vitals"
+          "vitals",
+          "age"
         ],
         "properties": {
           "vitals": {
             "$ref": "#/components/schemas/Vitals"
           },
           "age": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "description": "Defaults to 30 as in the TypeScript app"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150,
+            "description": "Required: the age is never assumed"
           }
         }
       },
@@ -40386,9 +41391,7 @@
           "category",
           "form",
           "quantity",
-          "minThreshold",
-          "batchNumber",
-          "expiryDate"
+          "batchNumber"
         ],
         "properties": {
           "facilityId": {
@@ -40438,17 +41441,24 @@
             "minimum": 1
           },
           "minThreshold": {
-            "type": "integer",
-            "minimum": 0
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Optional. Written as the item threshold for the site only when none exists yet; never overwrites one set by the pharmacist"
           },
           "batchNumber": {
             "type": "string",
             "minLength": 1
           },
           "expiryDate": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date",
-            "description": "An existing batch must keep its expiry; a different expiry needs a new batch number"
+            "description": "An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8)."
           }
         }
       },
@@ -40460,11 +41470,12 @@
           "category",
           "form",
           "batchNumber",
-          "expiryDate",
           "stockQuantity",
           "lowStock",
           "expired",
-          "version"
+          "version",
+          "status",
+          "usable"
         ],
         "properties": {
           "id": {
@@ -40509,19 +41520,47 @@
             "type": "string"
           },
           "minThreshold": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Per item per site; null = UNSET (never defaulted, such an item is never reported low)"
+          },
+          "thresholdState": {
+            "type": "string",
+            "enum": [
+              "set",
+              "UNSET"
+            ]
           },
           "batchNumber": {
             "type": "string"
           },
           "expiryDate": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "stockQuantity": {
             "type": "integer",
             "minimum": 0,
             "description": "Projection of the ledger; never negative"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "quarantined",
+              "recalled",
+              "expired"
+            ],
+            "description": "Effective status today: an available lot past its expiry date reads expired"
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "True only for an available, unexpired lot; every other lot is a hard dispensing block with no override"
           },
           "lowStock": {
             "type": "boolean",
@@ -40623,7 +41662,7 @@
           },
           "expiredLot": {
             "type": "boolean",
-            "description": "Dispensed from a lot past its expiry (flagged, never blocked)"
+            "description": "Legacy flag; a lot past its expiry can no longer be dispensed (W2)"
           },
           "actor": {
             "type": "string"
@@ -40631,6 +41670,25 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "fefoRecommendedLot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The first-expiring valid lot at the time, when a pharmacist chose a different one"
+          },
+          "fefoOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fefoAuthorisedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -40731,6 +41789,36 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "resolutionType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "verified_receipt",
+              "approved_substitution_with_revised_order",
+              "transfer",
+              "unfulfilled_cancelled"
+            ]
+          },
+          "resolutionRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolutionQuantity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "resolutionLotId": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -48537,6 +49625,13 @@
                 "maxItems": 10000
               }
             }
+          },
+          "countId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "W2: the signed lot-level count record. A real run without it is refused (409); a lot is imported only when the count has the same item, batch, expiry and quantity"
           }
         }
       },
@@ -53492,27 +54587,42 @@
         ],
         "properties": {
           "minMonthlyFeeXaf": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
             "minimum": 0
           },
           "maxMonthlyFeeXaf": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
             "minimum": 0
           },
           "quarterlyDiscountPct": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0,
             "maximum": 100
           },
           "annualDiscountPct": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0,
             "maximum": 100
           },
           "trialMonths": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0,
             "maximum": 24
           }
@@ -53539,6 +54649,13 @@
               "string",
               "null"
             ]
+          },
+          "unconfigured": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of settings nobody has configured (UNCONFIGURED)."
           }
         }
       },
@@ -53717,6 +54834,12 @@
           },
           "note": {
             "type": "string"
+          },
+          "unconfigured": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "charges": {
             "anyOf": [
@@ -61127,6 +62250,664 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "ClinicalGate": {
+        "type": "object",
+        "required": [
+          "gate",
+          "rule",
+          "enabled",
+          "version"
+        ],
+        "properties": {
+          "gate": {
+            "type": "string",
+            "enum": [
+              "triage_scoring",
+              "decision_support_alerts",
+              "news2_scoring",
+              "dosing_suggestions",
+              "paediatric_auto_dose"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "description": "Business rule id, e.g. BR-001"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Default false (OFF) for every tenant"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 = never set"
+          }
+        }
+      },
+      "ClinicalGateList": {
+        "type": "object",
+        "required": [
+          "gates"
+        ],
+        "properties": {
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalGate"
+            }
+          }
+        }
+      },
+      "ClinicalGateChangeRequest": {
+        "type": "object",
+        "required": [
+          "gate",
+          "enabled"
+        ],
+        "properties": {
+          "gate": {
+            "type": "string",
+            "enum": [
+              "triage_scoring",
+              "decision_support_alerts",
+              "news2_scoring",
+              "dosing_suggestions",
+              "paediatric_auto_dose"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Required (free text) when enabled=true"
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "description": "Required (free text) when enabled=true"
+          }
+        }
+      },
+      "ClinicalGateChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "gate",
+          "fromEnabled",
+          "toEnabled",
+          "changedBy",
+          "changedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "gate": {
+            "type": "string"
+          },
+          "fromEnabled": {
+            "type": "boolean"
+          },
+          "toEnabled": {
+            "type": "boolean"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ClinicalGateChangePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalGateChange"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DosingSuggestionRequest": {
+        "type": "object",
+        "required": [
+          "drugId",
+          "weightKg",
+          "ageYears",
+          "form",
+          "unit",
+          "freqTds",
+          "contraindicatedChild"
+        ],
+        "properties": {
+          "drugId": {
+            "type": "string",
+            "description": "Drug identifier (stock item id). Mapped to a regimen by the clinic; never matched by name"
+          },
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The MEASURED weight; never estimated from age or sex"
+          },
+          "ageYears": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150
+          },
+          "form": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "freqTds": {
+            "type": "string",
+            "description": "Translated label supplied by the UI"
+          },
+          "contraindicatedChild": {
+            "type": "string",
+            "description": "Translated label supplied by the UI"
+          }
+        }
+      },
+      "DosingSuggestion": {
+        "type": "object",
+        "required": [
+          "suitable",
+          "dosage",
+          "frequency",
+          "durationDays",
+          "quantityDispensed",
+          "instructions",
+          "formulaReason",
+          "pediatricRegimen",
+          "regimen",
+          "pediatric",
+          "guard",
+          "notice"
+        ],
+        "properties": {
+          "suitable": {
+            "type": "boolean"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "durationDays": {
+            "type": "integer"
+          },
+          "quantityDispensed": {
+            "type": "integer"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "formulaReason": {
+            "type": "string"
+          },
+          "warningNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pediatricRegimen": {
+            "type": "boolean"
+          },
+          "regimen": {
+            "type": "string",
+            "enum": [
+              "ARTEMETHER_LUMEFANTRINE",
+              "PARACETAMOL",
+              "AMOXICILLIN",
+              "ORS",
+              "METFORMIN",
+              "AMLODIPINE",
+              "SALBUTAMOL",
+              "GENERIC"
+            ]
+          },
+          "pediatric": {
+            "type": "boolean"
+          },
+          "guard": {
+            "type": "string",
+            "enum": [
+              "NOT_CONFIGURED"
+            ],
+            "description": "No prescribing safety guard is active; this is never a safety check"
+          },
+          "notice": {
+            "type": "string",
+            "description": "Clinician review required"
+          }
+        }
+      },
+      "PaediatricDoseRequest": {
+        "type": "object",
+        "required": [
+          "weightKg",
+          "mgPerKg"
+        ],
+        "properties": {
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "mgPerKg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Chosen by the prescriber; no default"
+          },
+          "concentrationMgPerMl": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          }
+        }
+      },
+      "PaediatricDose": {
+        "type": "object",
+        "required": [
+          "mg",
+          "guard",
+          "notice"
+        ],
+        "properties": {
+          "mg": {
+            "type": "number"
+          },
+          "ml": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "guard": {
+            "type": "string",
+            "enum": [
+              "NOT_CONFIGURED"
+            ]
+          },
+          "notice": {
+            "type": "string"
+          }
+        }
+      },
+      "RegimenMapRequest": {
+        "type": "object",
+        "required": [
+          "regimen",
+          "signoffReference"
+        ],
+        "properties": {
+          "regimen": {
+            "type": "string",
+            "enum": [
+              "ARTEMETHER_LUMEFANTRINE",
+              "PARACETAMOL",
+              "AMOXICILLIN",
+              "ORS",
+              "METFORMIN",
+              "AMLODIPINE",
+              "SALBUTAMOL",
+              "GENERIC"
+            ]
+          },
+          "signoffReference": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "RegimenMapEntry": {
+        "type": "object",
+        "required": [
+          "drugId",
+          "regimen",
+          "signoffReference",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "drugId": {
+            "type": "string"
+          },
+          "regimen": {
+            "type": "string",
+            "enum": [
+              "ARTEMETHER_LUMEFANTRINE",
+              "PARACETAMOL",
+              "AMOXICILLIN",
+              "ORS",
+              "METFORMIN",
+              "AMLODIPINE",
+              "SALBUTAMOL",
+              "GENERIC"
+            ]
+          },
+          "signoffReference": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RegimenMapPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegimenMapEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "News2Request": {
+        "type": "object",
+        "required": [
+          "ageYears",
+          "respiratoryRate",
+          "spo2Pct",
+          "spo2Scale",
+          "onSupplementalO2",
+          "systolicBp",
+          "heartRate",
+          "temperatureCelsius",
+          "avpu"
+        ],
+        "properties": {
+          "ageYears": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 150,
+            "description": "Adults only (18 and over); no paediatric reuse"
+          },
+          "respiratoryRate": {
+            "type": "number",
+            "minimum": 0
+          },
+          "spo2Pct": {
+            "type": "number",
+            "minimum": 0
+          },
+          "spo2Scale": {
+            "type": "string",
+            "enum": [
+              "SCALE_1",
+              "SCALE_2"
+            ],
+            "description": "Chosen explicitly by the clinician; SCALE_2 returns 422 until the clinical lead supplies its thresholds"
+          },
+          "onSupplementalO2": {
+            "type": "boolean"
+          },
+          "systolicBp": {
+            "type": "number",
+            "minimum": 0
+          },
+          "heartRate": {
+            "type": "number",
+            "minimum": 0
+          },
+          "temperatureCelsius": {
+            "type": "number",
+            "minimum": 0
+          },
+          "avpu": {
+            "type": "string",
+            "enum": [
+              "A",
+              "V",
+              "P",
+              "U"
+            ]
+          }
+        }
+      },
+      "News2EscalationLevel": {
+        "type": "object",
+        "required": [
+          "triggerCode",
+          "responder",
+          "responseTime",
+          "signoffReference",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "triggerCode": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "RED_SINGLE_PARAMETER",
+              "MEDIUM",
+              "HIGH"
+            ]
+          },
+          "responder": {
+            "type": "string"
+          },
+          "responseTime": {
+            "type": "string"
+          },
+          "signoffReference": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "News2Result": {
+        "type": "object",
+        "required": [
+          "score",
+          "riskLevel",
+          "sepsisScreeningRequired",
+          "singleParameterRed",
+          "redParameters",
+          "parameterScores",
+          "triggerCode",
+          "responseConfigured",
+          "notice"
+        ],
+        "properties": {
+          "score": {
+            "type": "integer"
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "sepsisScreeningRequired": {
+            "type": "boolean"
+          },
+          "singleParameterRed": {
+            "type": "boolean",
+            "description": "Any single parameter scored 3 (published red-score trigger)"
+          },
+          "redParameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parameterScores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "triggerCode": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "RED_SINGLE_PARAMETER",
+              "MEDIUM",
+              "HIGH"
+            ]
+          },
+          "responseConfigured": {
+            "type": "boolean",
+            "description": "false = the clinic has not set the responder for this trigger (UNSET)"
+          },
+          "response": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/News2EscalationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice": {
+            "type": "string"
+          }
+        }
+      },
+      "News2EscalationLevelList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/News2EscalationLevel"
+            }
+          }
+        }
+      },
+      "News2EscalationRequest": {
+        "type": "object",
+        "required": [
+          "triggerCode",
+          "responder",
+          "responseTime",
+          "signoffReference"
+        ],
+        "properties": {
+          "triggerCode": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "RED_SINGLE_PARAMETER",
+              "MEDIUM",
+              "HIGH"
+            ]
+          },
+          "responder": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "responseTime": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "signoffReference": {
+            "type": "string",
+            "maxLength": 300
           }
         }
       },
@@ -68808,6 +70589,535 @@
               "null"
             ],
             "maxLength": 4000
+          }
+        }
+      },
+      "StockLotStatusChangeRequest": {
+        "type": "object",
+        "required": [
+          "status",
+          "reason",
+          "expectedVersion"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "quarantined",
+              "recalled",
+              "expired"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The lot version read; a stale value is refused with 409"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Required to release a lot that was received without an expiry date; an existing expiry cannot be rewritten"
+          }
+        }
+      },
+      "StockDispenseRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "medicationRef",
+          "quantity"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "medicationRef": {
+            "type": "string",
+            "description": "Any lot id of the medication; the item is identified by name at the facility"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "chosenLotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Omit for automatic FEFO. A lot other than the first-expiring valid lot needs overrideReason"
+          },
+          "overrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "StockDispense": {
+        "type": "object",
+        "required": [
+          "requested",
+          "deducted",
+          "missing",
+          "replay"
+        ],
+        "properties": {
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requested": {
+            "type": "integer"
+          },
+          "deducted": {
+            "type": "integer"
+          },
+          "missing": {
+            "type": "integer",
+            "description": "Recorded as an open shortfall"
+          },
+          "replay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StockFefoRecommendation": {
+        "type": "object",
+        "required": [
+          "lotId",
+          "usableLots"
+        ],
+        "properties": {
+          "lotId": {
+            "type": "string"
+          },
+          "recommended": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StockLot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usableLots": {
+            "type": "integer"
+          }
+        }
+      },
+      "StockShortfallResolutionRequest": {
+        "type": "object",
+        "required": [
+          "type",
+          "reason",
+          "reference"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "verified_receipt",
+              "approved_substitution_with_revised_order",
+              "transfer",
+              "unfulfilled_cancelled"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Receipt, transfer, revised order or cancellation reference"
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "verified_receipt and transfer: units that create stock"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "verified_receipt and transfer: the lot that receives the stock"
+          },
+          "sourceLotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "transfer: the lot at another site the stock leaves (never below zero)"
+          }
+        }
+      },
+      "StockItemThresholdRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "itemName",
+          "minThreshold"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minThreshold": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StockItemThreshold": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "itemName",
+          "minThreshold"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "minThreshold": {
+            "type": "integer"
+          }
+        }
+      },
+      "StockCountLineRequest": {
+        "type": "object",
+        "required": [
+          "itemName",
+          "category",
+          "form",
+          "unit",
+          "batchNumber",
+          "shelf",
+          "countedQuantity"
+        ],
+        "properties": {
+          "itemName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "genericName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "antibiotic",
+              "analgesic",
+              "antimalarial",
+              "antidiabetic",
+              "antihypertensive",
+              "respiratory",
+              "supplies"
+            ]
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "syrup",
+              "injection",
+              "cream",
+              "solution",
+              "kit"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "batchNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Null: the lot is received quarantined"
+          },
+          "shelf": {
+            "type": "string",
+            "minLength": 1
+          },
+          "countedQuantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StockCountRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "countedOn",
+          "lines"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "countedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCountLineRequest"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          }
+        }
+      },
+      "StockCountLine": {
+        "type": "object",
+        "required": [
+          "lineNo",
+          "itemName",
+          "category",
+          "form",
+          "unit",
+          "batchNumber",
+          "shelf",
+          "countedQuantity",
+          "expectedQuantity",
+          "variance"
+        ],
+        "properties": {
+          "lineNo": {
+            "type": "integer"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "genericName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "antibiotic",
+              "analgesic",
+              "antimalarial",
+              "antidiabetic",
+              "antihypertensive",
+              "respiratory",
+              "supplies"
+            ]
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "syrup",
+              "injection",
+              "cream",
+              "solution",
+              "kit"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "batchNumber": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "shelf": {
+            "type": "string"
+          },
+          "countedQuantity": {
+            "type": "integer"
+          },
+          "expectedQuantity": {
+            "type": "integer",
+            "description": "System balance when counted (0 for a lot not yet in the ledger)"
+          },
+          "variance": {
+            "type": "integer",
+            "description": "counted minus expected"
+          }
+        }
+      },
+      "StockCountSignature": {
+        "type": "object",
+        "required": [
+          "signerRole",
+          "signer",
+          "signedAt"
+        ],
+        "properties": {
+          "signerRole": {
+            "type": "string",
+            "enum": [
+              "pharmacist",
+              "clinic_lead"
+            ]
+          },
+          "signer": {
+            "type": "string",
+            "description": "Authenticated identity"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StockCount": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "countedOn",
+          "status",
+          "createdBy",
+          "createdAt",
+          "approved",
+          "lines",
+          "signatures"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "countedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "signed",
+              "applied"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appliedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approved": {
+            "type": "boolean",
+            "description": "Both the pharmacist and the clinic lead signed and they are two different people"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCountLine"
+            }
+          },
+          "signatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCountSignature"
+            }
+          }
+        }
+      },
+      "StockCountPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCount"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StockCountSignRequest": {
+        "type": "object",
+        "properties": {
+          "signerRole": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pharmacist",
+              "clinic_lead",
+              null
+            ],
+            "description": "Optional: derived from the caller (pharmacist role signs as pharmacist, admin role as clinic_lead). A value that does not match the caller is refused with 400"
           }
         }
       },

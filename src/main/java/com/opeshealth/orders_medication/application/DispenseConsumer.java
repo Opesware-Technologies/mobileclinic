@@ -20,8 +20,7 @@ import java.util.UUID;
  * Consumes {@code outpatient_clinical.encounter.recorded} and deducts the prescribed items from stock (the deduction TypeScript did inside
  * createEncounter, BR-006/BR-007). Idempotent (processed-event table + a database guard per lot and encounter), ordered (consumer offset) and
  * atomic per event. Per item: the deducted amount is {@code min(onHand, quantity)} exactly as TypeScript; the difference is that a shortfall is
- * recorded for the pharmacist instead of being discarded, and dispensing from an expired lot is flagged on the ledger, never blocked
- * (the medication has physically been dispensed). Lines for the same lot in one encounter are summed.
+ * recorded for the pharmacist instead of being discarded, and an expired, recalled or quarantined lot is NEVER deducted (W2, Q-C8: it becomes a shortfall) Lines for the same lot in one encounter are summed.
  *
  * <p>Nothing schedules {@link #drain} yet: it needs the tenant enumeration source that the outbox relay also lacks (docs/BLOCKERS.md).
  */
@@ -90,9 +89,11 @@ public class DispenseConsumer {
                 counts[1]++;
                 continue;
             }
+            String blocked = lot.blockReason(day);   // W2 (Q-C8): an expired, recalled or quarantined lot is never deducted, there is no override
+            if (blocked != null) { shortfall(ctx, e, lot, ref, requested, 0, blocked); counts[1]++; continue; }
             Dispensing.Plan plan = Dispensing.plan(lot.onHand(), requested);
             if (plan.deduct() > 0) {
-                repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.DISPENSE, -plan.deduct(), e.encounterId(), "encounter " + e.encounterId(), lot.isExpiredOn(day), ctx.actorId(), at);
+                repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.DISPENSE, -plan.deduct(), e.encounterId(), "encounter " + e.encounterId(), false, ctx.actorId(), at);
                 audit.record(ctx, lot.facilityId(), "DISPENSE_INVENTORY", lot.id(), "Dispensed " + plan.deduct() + " " + lot.unit() + " from lot " + lot.id() + " for encounter " + e.encounterId());
                 counts[0]++;
             }

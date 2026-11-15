@@ -2572,19 +2572,20 @@ Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; 
 Operation: `evaluateClinicalAlerts`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. Stateless; nothing is stored.
+CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
 
 Request body: `AlertRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `age` | integer or null | no |
+| `age` | integer | yes |
 | `vitals` | Vitals | yes |
 
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Alerts raised by the vitals | AlertList |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/emergency/form-records`
@@ -3080,7 +3081,7 @@ Waiting triage queue, newest first, with each visit's latest vitals.
 Operation: `recordTriage`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.
+CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

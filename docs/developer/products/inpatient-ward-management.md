@@ -1,6 +1,6 @@
 # Inpatient and ward management
 
-Product slug: `inpatient-ward-management`. 28 operations.
+Product slug: `inpatient-ward-management`. 31 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -20,6 +20,9 @@ Product slug: `inpatient-ward-management`. 28 operations.
 | POST | `/api/v1/inpatient-acute/neonatal/form-records` | createNeonatalFormRecord |
 | GET | `/api/v1/inpatient-acute/neonatal/form-records/{id}` | getNeonatalFormRecord |
 | PUT | `/api/v1/inpatient-acute/neonatal/form-records/{id}` | updateNeonatalFormRecord |
+| GET | `/api/v1/inpatient-acute/news2/escalation-levels` | listNews2EscalationLevels |
+| PUT | `/api/v1/inpatient-acute/news2/escalation-levels` | setNews2EscalationLevel |
+| POST | `/api/v1/inpatient-acute/news2/evaluations` | evaluateNews2 |
 | GET | `/api/v1/inpatient-acute/theatre/cases` | listTheatreCases |
 | POST | `/api/v1/inpatient-acute/theatre/cases` | createTheatreCase |
 | GET | `/api/v1/inpatient-acute/theatre/cases/{id}` | getTheatreCase |
@@ -401,6 +404,76 @@ Request body: `ClinicalRecordUpdateRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/news2/escalation-levels`
+
+Operation: `listNews2EscalationLevels`  
+Tag: inpatient_acute
+
+At most four rows (one per trigger); empty by default (UNSET).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Configured levels | News2EscalationLevelList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/news2/escalation-levels`
+
+Operation: `setNews2EscalationLevel`  
+Tag: inpatient_acute
+
+Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `News2EscalationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `responder` | string | yes |
+| `responseTime` | string | yes |
+| `signoffReference` | string | yes |
+| `triggerCode` | string (LOW, RED_SINGLE_PARAMETER, MEDIUM, HIGH) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Level | News2EscalationLevel |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/news2/evaluations`
+
+Operation: `evaluateNews2`  
+Tag: inpatient_acute
+
+CLINICAL-RISK (BR-003). Stateless, adults only. Refused with FEATURE_NOT_ENABLED while news2_scoring is OFF. Reports the published single-parameter red score; the responder per trigger comes from the clinic's configured levels (UNSET by default). Admin or clinician.
+
+Request body: `News2Request`
+
+| Field | Type | Required |
+|---|---|---|
+| `ageYears` | integer | yes |
+| `avpu` | string (A, V, P, U) | yes |
+| `heartRate` | number | yes |
+| `onSupplementalO2` | boolean | yes |
+| `respiratoryRate` | number | yes |
+| `spo2Pct` | number | yes |
+| `spo2Scale` | string (SCALE_1, SCALE_2) | yes |
+| `systolicBp` | number | yes |
+| `temperatureCelsius` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Score | News2Result |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/theatre/cases`

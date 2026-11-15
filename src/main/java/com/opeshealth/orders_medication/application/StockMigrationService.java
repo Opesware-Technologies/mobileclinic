@@ -52,10 +52,26 @@ public class StockMigrationService {
         this.tx = tx; this.repo = repo; this.events = events; this.runs = runs; this.clock = clock;
     }
 
-    public Reconciliation.Report run(TenantContext ctx, String facilityId, LegacyExport export, boolean dryRun) {
+    public Reconciliation.Report run(TenantContext ctx, String facilityId, LegacyExport export, boolean dryRun) { return run(ctx, facilityId, export, dryRun, null); }
+
+    /**
+     * W2 (Q-C10): opening stock from browser data needs an approved count record. A real run without {@code countId} of a SIGNED (or applied) count of this facility is refused; a dry run may be
+     * made without one (it writes nothing) but, when a count is given, every legacy lot is checked against its lines. A lot is imported only when the signed count has the same item, batch,
+     * expiry and quantity.
+     */
+    public Reconciliation.Report run(TenantContext ctx, String facilityId, LegacyExport export, boolean dryRun, String countId) {
         if (!ctx.hasRole("admin")) throw new StockException(Kind.FORBIDDEN, "role not permitted");
         if (facilityId == null || facilityId.isBlank()) throw new StockException(Kind.INVALID, "facilityId is required");
         if (!ctx.canAccessFacility(facilityId)) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        com.opeshealth.orders_medication.domain.StockCount count = null;
+        if (countId != null && !countId.isBlank()) {
+            count = tx.execute(ctx, () -> repo.findCount(ctx.tenantId(), countId, false)).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "count not found"));
+            if (!facilityId.equals(count.facilityId())) throw new StockException(Kind.INVALID, "the count belongs to another facility");
+            if (!count.approved() || count.status() == com.opeshealth.orders_medication.domain.StockCount.Status.DRAFT) throw new StockException(Kind.COUNT_REQUIRED, "the count is not signed by both the pharmacist and the clinic lead");
+        } else if (!dryRun) {
+            throw new StockException(Kind.COUNT_REQUIRED, "opening stock needs an approved, signed lot-level count record (countId); run a dry run first, then import with the count");
+        }
+        final var signed = count;
         List<LegacyItem> src = nz(export == null ? null : export.inventory());
         try {
             Reconciliation.checkSizes(src);
@@ -78,6 +94,11 @@ public class StockMigrationService {
                     if (keys.contains(key) || repo.findLotByNameAndBatch(ctx.tenantId(), facilityId, lot.name(), lot.batchNumber(), false).isPresent()) {
                         er.reject(id, "a lot with this name and batch number already exists");
                         continue;
+                    }
+                    if (signed != null) {
+                        var line = signed.lines().stream().filter(l -> l.itemName().equalsIgnoreCase(lot.name()) && l.batchNumber().equals(lot.batchNumber())).findFirst();
+                        if (line.isEmpty()) { er.reject(id, "not in the signed count record"); continue; }
+                        if (!java.util.Objects.equals(line.get().expiryDate(), lot.expiryDate()) || line.get().countedQuantity() != lot.onHand()) { er.reject(id, "differs from the signed count record (expiry or quantity)"); continue; }
                     }
                     ids.add(lot.id());
                     keys.add(key);
@@ -128,7 +149,7 @@ public class StockMigrationService {
 
     /** Full line, used for newly written lots (the balance is the opening receipt). */
     static String line(StockLot l) {
-        return String.join("|", "LOT", l.id(), l.name(), n(l.genericName()), l.category().db(), l.form().db(), n(l.unit()), String.valueOf(l.minThreshold()), l.batchNumber(), l.expiryDate().toString(), String.valueOf(l.onHand()));
+        return String.join("|", "LOT", l.id(), l.name(), n(l.genericName()), l.category().db(), l.form().db(), n(l.unit()), "UNSET", l.batchNumber(), l.expiryDate().toString(), String.valueOf(l.onHand()));
     }
 
     /** Skipped lots compare identity only: a balance legitimately moves after the import (dispenses), so it must not make a re-run look unreconciled. */

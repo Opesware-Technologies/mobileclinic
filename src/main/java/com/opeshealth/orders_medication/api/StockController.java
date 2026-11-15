@@ -65,6 +65,32 @@ public class StockController {
         return StockDtos.view(service.decrement(ctx, id, in.quantity(), key));
     }
 
+    @GetMapping("/stock-lots/{id}/fefo-recommendation")
+    public FefoRecommendationView recommendation(@PathVariable String id) { return StockDtos.view(service.recommend(gate(), id)); }
+
+    @PostMapping("/stock-lots/{id}/status-transitions")
+    public LotView changeStatus(@PathVariable String id, @RequestBody StatusChangeRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requirePharmacist(ctx);   // the role check runs before any body validation
+        StockLot.Status to;
+        java.time.LocalDate expiry;
+        try {
+            to = in.status() == null ? null : StockLot.Status.fromDb(in.status());
+            expiry = in.expiryDate() == null || in.expiryDate().isBlank() ? null : java.time.LocalDate.parse(in.expiryDate());
+        } catch (IllegalArgumentException | java.time.format.DateTimeParseException e) {
+            throw new StockException(Kind.INVALID, "invalid status or expiryDate");
+        }
+        return StockDtos.view(service.changeStatus(ctx, id, to, in.reason(), expiry, in.expectedVersion(), key));
+    }
+
+    @PostMapping("/stock-dispenses")
+    public DispenseView dispense(@RequestBody DispenseRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requirePharmacist(ctx);
+        if (in.quantity() == null) throw new StockException(Kind.INVALID, "quantity is required");
+        return StockDtos.view(service.dispenseOnRequest(ctx, in.facilityId(), in.medicationRef(), in.quantity(), in.chosenLotId(), in.overrideReason(), key));
+    }
+
     @GetMapping("/stock-lots/{id}/movements")
     public MovementPage movements(@PathVariable String id, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         var page = service.movements(gate(), id, cursor, bounded(limit));
@@ -89,6 +115,68 @@ public class StockController {
         }
         var page = service.shortfalls(gate(), st, cursor, bounded(limit));
         return new ShortfallPage(page.items().stream().map(StockDtos::view).toList(), page.nextCursor());
+    }
+
+    @GetMapping("/stock-shortfalls/{id}")
+    public ShortfallView shortfall(@PathVariable String id) { return StockDtos.view(service.shortfall(gate(), id)); }
+
+    @PostMapping("/stock-shortfalls/{id}/resolutions")
+    public ShortfallView resolveTyped(@PathVariable String id, @RequestBody ResolutionRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requirePharmacist(ctx);
+        return StockDtos.view(service.resolveShortfallTyped(ctx, id, StockDtos.resolution(in), key));
+    }
+
+    @PostMapping("/stock-item-thresholds")
+    public ThresholdView setThreshold(@RequestBody ThresholdRequest in) {
+        var ctx = gate();
+        service.requirePharmacist(ctx);
+        return StockDtos.view(service.setThreshold(ctx, in.facilityId(), in.itemName(), in.minThreshold()));
+    }
+
+    private static java.time.LocalDate day(String s) {
+        try { return s == null ? null : java.time.LocalDate.parse(s); } catch (java.time.format.DateTimeParseException e) { throw new StockException(Kind.INVALID, "invalid date"); }
+    }
+
+    @PostMapping("/stock-counts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CountView createCount(@RequestBody CountRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requirePharmacist(ctx);
+        try {
+            var lines = in.lines() == null ? null : in.lines().stream().map(l -> l == null ? null : new StockService.CountLineInput(l.itemName(), l.genericName(), l.category() == null ? null : StockLot.Category.fromDb(l.category()),
+                    l.form() == null ? null : StockLot.Form.fromDb(l.form()), l.unit(), l.batchNumber(), l.expiryDate() == null || l.expiryDate().isBlank() ? null : day(l.expiryDate()), l.shelf(), l.countedQuantity())).toList();
+            return StockDtos.view(service.createCount(ctx, in.facilityId(), day(in.countedOn()), lines, key));
+        } catch (IllegalArgumentException e) {
+            throw new StockException(Kind.INVALID, "invalid category or form");
+        }
+    }
+
+    @GetMapping("/stock-counts")
+    public CountPage counts(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+        var page = service.counts(gate(), cursor, bounded(limit));
+        return new CountPage(page.items().stream().map(StockDtos::view).toList(), page.nextCursor());
+    }
+
+    @GetMapping("/stock-counts/{id}")
+    public CountView count(@PathVariable String id) { return StockDtos.view(service.getCount(gate(), id)); }
+
+    @PostMapping("/stock-counts/{id}/signatures")
+    public CountView sign(@PathVariable String id, @RequestBody CountSignRequest in) {
+        var ctx = gate();
+        service.requireAny(ctx, StockService.COUNT_ROLES);
+        try {
+            return StockDtos.view(service.signCount(ctx, id, in.signerRole() == null ? null : com.opeshealth.orders_medication.domain.StockCount.SignerRole.fromDb(in.signerRole())));
+        } catch (IllegalArgumentException e) {
+            throw new StockException(Kind.INVALID, "invalid signerRole");
+        }
+    }
+
+    @PostMapping("/stock-counts/{id}/applications")
+    public CountView apply(@PathVariable String id) {
+        var ctx = gate();
+        service.requirePharmacist(ctx);
+        return StockDtos.view(service.applyCount(ctx, id));
     }
 
     @PostMapping("/stock-shortfalls/{id}/resolve")

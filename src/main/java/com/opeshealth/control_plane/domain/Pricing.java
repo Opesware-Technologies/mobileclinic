@@ -9,7 +9,7 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Pure SaaS pricing rules (D360-D369). NO price, limit or discount is defined here: the allowed band, cycle discounts and trial length are database settings
+ * Pure SaaS pricing rules (D360-D369, W5 policy D1075). NO price, limit or discount is defined here: the allowed band, cycle discounts and trial length are database settings
  * ({@code platform.cp_pricing_settings}, owner-configurable), plan limits and modules are per-plan database rows. Whole XAF only (long arithmetic, no float).
  */
 public final class Pricing {
@@ -20,23 +20,45 @@ public final class Pricing {
         public PriceBandException(String m) { super(m); }
     }
 
-    /** The owner-configurable settings row. */
-    public record Settings(long minMonthlyFeeXaf, long maxMonthlyFeeXaf, int quarterlyDiscountPct, int annualDiscountPct, int trialMonths) {
+    /**
+     * The owner-configurable settings row. A null component is UNCONFIGURED (W5 policy: never a guessed number): no band is enforced, no cycle discount is applied and no
+     * trial end is computed until a platform admin sets it. {@link #unconfigured()} names what is missing so previews and readiness can show it.
+     */
+    public record Settings(Long minMonthlyFeeXaf, Long maxMonthlyFeeXaf, Integer quarterlyDiscountPct, Integer annualDiscountPct, Integer trialMonths) {
         public Settings {
-            if (minMonthlyFeeXaf < 0) throw new ControlPlaneValidationException("minMonthlyFeeXaf must not be negative (whole XAF)");
-            if (maxMonthlyFeeXaf < minMonthlyFeeXaf) throw new ControlPlaneValidationException("maxMonthlyFeeXaf must be at least minMonthlyFeeXaf");
-            if (quarterlyDiscountPct < 0 || quarterlyDiscountPct > 100) throw new ControlPlaneValidationException("quarterlyDiscountPct must be 0-100");
-            if (annualDiscountPct < 0 || annualDiscountPct > 100) throw new ControlPlaneValidationException("annualDiscountPct must be 0-100");
-            if (trialMonths < 0 || trialMonths > 24) throw new ControlPlaneValidationException("trialMonths must be 0-24");
+            if (minMonthlyFeeXaf != null && minMonthlyFeeXaf < 0) throw new ControlPlaneValidationException("minMonthlyFeeXaf must not be negative (whole XAF)");
+            if (maxMonthlyFeeXaf != null && minMonthlyFeeXaf != null && maxMonthlyFeeXaf < minMonthlyFeeXaf) throw new ControlPlaneValidationException("maxMonthlyFeeXaf must be at least minMonthlyFeeXaf");
+            if ((maxMonthlyFeeXaf == null) != (minMonthlyFeeXaf == null)) throw new ControlPlaneValidationException("the price band needs both minMonthlyFeeXaf and maxMonthlyFeeXaf");
+            if (quarterlyDiscountPct != null && (quarterlyDiscountPct < 0 || quarterlyDiscountPct > 100)) throw new ControlPlaneValidationException("quarterlyDiscountPct must be 0-100");
+            if (annualDiscountPct != null && (annualDiscountPct < 0 || annualDiscountPct > 100)) throw new ControlPlaneValidationException("annualDiscountPct must be 0-100");
+            if (trialMonths != null && (trialMonths < 0 || trialMonths > 24)) throw new ControlPlaneValidationException("trialMonths must be 0-24");
         }
 
+        public Settings(long min, long max, int quarterly, int annual, int trial) {
+            this(Long.valueOf(min), Long.valueOf(max), Integer.valueOf(quarterly), Integer.valueOf(annual), Integer.valueOf(trial));
+        }
+
+        public static Settings unconfigured() { return new Settings(null, null, null, null, null); }
+
+        /** Names of the settings nobody has configured yet (empty when everything is set). */
+        public List<String> missing() {
+            List<String> l = new java.util.ArrayList<>();
+            if (minMonthlyFeeXaf == null || maxMonthlyFeeXaf == null) l.add("priceBand");
+            if (quarterlyDiscountPct == null) l.add("quarterlyDiscountPct");
+            if (annualDiscountPct == null) l.add("annualDiscountPct");
+            if (trialMonths == null) l.add("trialMonths");
+            return List.copyOf(l);
+        }
+
+        /** Discount for a cycle; an UNCONFIGURED discount applies nothing (and is reported by {@link #missing()}). */
         public int discountPct(BillingCycle c) {
-            return switch (c) { case MONTHLY -> 0; case QUARTERLY -> quarterlyDiscountPct; case ANNUAL -> annualDiscountPct; };
+            return switch (c) { case MONTHLY -> 0; case QUARTERLY -> quarterlyDiscountPct == null ? 0 : quarterlyDiscountPct; case ANNUAL -> annualDiscountPct == null ? 0 : annualDiscountPct; };
         }
     }
 
-    /** Rejects (never clamps) a monthly fee outside {@code [min, max]}. */
+    /** Rejects (never clamps) a monthly fee outside the configured band. With no band configured nothing is enforced (the band is UNCONFIGURED). */
     public static long inBand(long fee, Settings s) {
+        if (s.minMonthlyFeeXaf() == null || s.maxMonthlyFeeXaf() == null) return fee;
         if (fee < s.minMonthlyFeeXaf() || fee > s.maxMonthlyFeeXaf())
             throw new PriceBandException("monthlyFeeXaf " + fee + " is outside the allowed price band " + s.minMonthlyFeeXaf() + ".." + s.maxMonthlyFeeXaf() + " XAF");
         return fee;
@@ -61,9 +83,9 @@ public final class Pricing {
         return new Invoice(cycle.db(), m, monthlyFeeXaf, gross, pct, discount, gross - discount, "XAF");
     }
 
-    /** Trial end = start + trialMonths calendar months (UTC). */
-    public static Instant trialEnd(Instant start, int trialMonths) {
-        return start.atZone(ZoneOffset.UTC).plusMonths(trialMonths).toInstant();
+    /** Trial end = start + trialMonths calendar months (UTC); null when the trial length is UNCONFIGURED (no end date is invented). */
+    public static Instant trialEnd(Instant start, Integer trialMonths) {
+        return trialMonths == null ? null : start.atZone(ZoneOffset.UTC).plusMonths(trialMonths).toInstant();
     }
 
     public enum TrialState { NONE, ACTIVE, EXPIRED, CONVERTED }

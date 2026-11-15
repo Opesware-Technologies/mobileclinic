@@ -15,8 +15,13 @@ public class StockProblemAdvice {
         HttpStatus s = switch (e.kind()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case FORBIDDEN, FACILITY_FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case IDEMPOTENCY_CONFLICT -> HttpStatus.CONFLICT;
+            case IDEMPOTENCY_CONFLICT, LOT_BLOCKED, VERSION_CONFLICT -> HttpStatus.CONFLICT;
+            case FEFO_OVERRIDE_REQUIRED -> HttpStatus.FORBIDDEN;
+            case RESOLUTION_REFUSED -> HttpStatus.UNPROCESSABLE_CONTENT;
+            case COUNT_REQUIRED -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
+            case NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;      // clinic data not set (UNSET): never defaulted
+            case CONFLICT -> HttpStatus.CONFLICT;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

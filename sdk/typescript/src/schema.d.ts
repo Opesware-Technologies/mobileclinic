@@ -388,7 +388,7 @@ export interface paths {
         put?: never;
         /**
          * recordTriage
-         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.
+         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
          */
         post: operations["recordTriage"];
         delete?: never;
@@ -408,7 +408,7 @@ export interface paths {
         put?: never;
         /**
          * evaluateClinicalAlerts
-         * @description CLINICAL-RISK. Stateless; nothing is stored.
+         * @description CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
          */
         post: operations["evaluateClinicalAlerts"];
         delete?: never;
@@ -558,7 +558,7 @@ export interface paths {
         };
         /**
          * listStockLots
-         * @description Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).
+         * @description Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an expiry date last). Dispensing enforces FEFO.
          */
         get: operations["listStockLots"];
         put?: never;
@@ -601,7 +601,7 @@ export interface paths {
         put?: never;
         /**
          * decrementStockLot
-         * @description Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.
+         * @description Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key. 409 for an expired, recalled or quarantined lot; 403 when the lot is not the first-expiring valid lot of its item (use POST stock-dispenses with a pharmacist authorisation).
          */
         post: operations["decrementStockLot"];
         delete?: never;
@@ -3055,7 +3055,7 @@ export interface paths {
         put?: never;
         /**
          * runStockMigration
-         * @description Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
+         * @description Admin only. W2: a real run needs countId of a signed count record (409 otherwise); a dry run writes nothing. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
          */
         post: operations["runStockMigration"];
         delete?: never;
@@ -4723,7 +4723,7 @@ export interface paths {
         };
         /**
          * getCpPricingSettings
-         * @description platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).
+         * @description platform_admin only. Price band, cycle discounts and trial length (all UNCONFIGURED until a platform admin sets them; W5 D1076).
          */
         get: operations["getCpPricingSettings"];
         /**
@@ -7126,6 +7126,174 @@ export interface paths {
          * @description CLINICAL-RISK (billing). Admin or cashier. Prices ONE unpriced charge line (the clinic had no tariff for it) of an open invoice (draft, unpaid or partial) at the unit price supplied; subtotal, total and balance are recalculated from the lines in whole XAF. Locks the invoice; a paid or void invoice is refused (400); a line that is already priced is refused (400), pricing it again at the SAME price is a replay (nothing changes), at another price is 409. Audited; the pricing (who, when, price) is stored insert-only.
          */
         post: operations["priceInvoiceLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/clinical-gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicalGates
+         * @description The five per-tenant clinical logic gates (BR-001, BR-002, BR-003, BR-008, BR-009); every gate is OFF until signed. For the UI. Admin, platform_admin, saas_admin or clinician.
+         */
+        get: operations["listClinicalGates"];
+        /**
+         * setClinicalGate
+         * @description Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited (who, when, from/to, reference) and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.
+         */
+        put: operations["setClinicalGate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/clinical-gates/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicalGateHistory
+         * @description Append-only history of gate changes, newest first. Admin or platform_admin.
+         */
+        get: operations["listClinicalGateHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/dosing/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * suggestDosing
+         * @description CLINICAL-RISK (BR-008). Refused with FEATURE_NOT_ENABLED while dosing_suggestions is OFF (also paediatric_auto_dose for patients under 12 years or under 40 kg). 422 NOT_CONFIGURED when the clinic has not mapped this drug identifier (empty by default). Admin or clinician. Decision support only; guard is NOT_CONFIGURED.
+         */
+        post: operations["suggestDosing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/dosing/paediatric-doses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculatePaediatricDose
+         * @description CLINICAL-RISK (BR-009). Weight x mg/kg arithmetic only, no limits. Refused with FEATURE_NOT_ENABLED while paediatric_auto_dose is OFF. Admin or clinician.
+         */
+        post: operations["calculatePaediatricDose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/dosing/regimen-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRegimenMap
+         * @description The clinic's drug identifier to regimen mapping; empty by default (UNSET). Admin or clinician.
+         */
+        get: operations["listRegimenMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/dosing/regimen-map/{drugId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setRegimenMapEntry
+         * @description Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.
+         */
+        put: operations["setRegimenMapEntry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/news2/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * evaluateNews2
+         * @description CLINICAL-RISK (BR-003). Stateless, adults only. Refused with FEATURE_NOT_ENABLED while news2_scoring is OFF. Reports the published single-parameter red score; the responder per trigger comes from the clinic's configured levels (UNSET by default). Admin or clinician.
+         */
+        post: operations["evaluateNews2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/news2/escalation-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNews2EscalationLevels
+         * @description At most four rows (one per trigger); empty by default (UNSET).
+         */
+        get: operations["listNews2EscalationLevels"];
+        /**
+         * setNews2EscalationLevel
+         * @description Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.
+         */
+        put: operations["setNews2EscalationLevel"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10961,6 +11129,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getStockFefoRecommendation
+         * @description The first-expiring valid lot with stock for the item that this lot belongs to. Expired, recalled and quarantined lots are never recommended.
+         */
+        get: operations["getStockFefoRecommendation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-lots/{id}/status-transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * changeStockLotStatus
+         * @description Pharmacist only. Moves a lot between available, quarantined, recalled and expired with a mandatory reason; audited and written to an append-only event table. Recalled and expired are final.
+         */
+        post: operations["changeStockLotStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-dispenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * dispenseStockFefo
+         * @description Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.
+         */
+        post: operations["dispenseStockFefo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-shortfalls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStockShortfall */
+        get: operations["getStockShortfall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-shortfalls/{id}/resolutions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * resolveStockShortfallTyped
+         * @description Pharmacist only. A typed resolution with a mandatory reason and reference. verified_receipt and transfer create stock on the ledger (a transfer deducts the source lot, never below zero); the others carry the revised order or cancellation reference. The old note-only resolve is refused with 422.
+         */
+        post: operations["resolveStockShortfallTyped"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-item-thresholds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * setStockItemThreshold
+         * @description Pharmacist only. Sets the minimum threshold of one item at one site (replaces the previous value). No threshold is seeded: an item without one is UNSET and never reported low.
+         */
+        post: operations["setStockItemThreshold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStockCounts
+         * @description Opening count records, newest first. Admin or pharmacist.
+         */
+        get: operations["listStockCounts"];
+        put?: never;
+        /**
+         * createStockCount
+         * @description Pharmacist only. Records a lot-level opening count as a draft (item, lot, expiry, unit, shelf, quantity, variance). Only for lots not yet in the ledger.
+         */
+        post: operations["createStockCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-counts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStockCount */
+        get: operations["getStockCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-counts/{id}/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signStockCount
+         * @description The pharmacist signs as pharmacist, the clinic lead (admin role) as clinic_lead. The two signers must be two different authenticated people; both signatures approve the count.
+         */
+        post: operations["signStockCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-counts/{id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * applyStockCount
+         * @description Pharmacist only. Takes opening stock from an approved count: a lot per line (quarantined without an expiry date) and one opening receipt. 409 unless both signatures are in. Once only.
+         */
+        post: operations["applyStockCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -11347,6 +11713,8 @@ export interface components {
             message: string;
             recommendation: string;
             triggeredBy: string[];
+            /** @description Always says clinician review is required; an alert is decision support, never an automatic treatment order */
+            notice: string;
         };
         Preconsult: {
             id: string;
@@ -11384,6 +11752,8 @@ export interface components {
             vitals?: components["schemas"]["TriageVitals"];
             score: components["schemas"]["TriageScore"];
             alerts: components["schemas"]["ClinicalAlert"][];
+            /** @description false: the gate decision_support_alerts is OFF, alerts is empty because the rule did not run */
+            alertsEnabled: boolean;
         };
         QueueEntry: {
             preconsult: components["schemas"]["Preconsult"];
@@ -11395,8 +11765,8 @@ export interface components {
         };
         AlertRequest: {
             vitals: components["schemas"]["Vitals"];
-            /** @description Defaults to 30 as in the TypeScript app */
-            age?: number | null;
+            /** @description Required: the age is never assumed */
+            age: number;
         };
         AlertList: {
             alerts: components["schemas"]["ClinicalAlert"][];
@@ -11538,13 +11908,14 @@ export interface components {
             form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
             unit?: string | null;
             quantity: number;
-            minThreshold: number;
+            /** @description Optional. Written as the item threshold for the site only when none exists yet; never overwrites one set by the pharmacist */
+            minThreshold?: number | null;
             batchNumber: string;
             /**
              * Format: date
-             * @description An existing batch must keep its expiry; a different expiry needs a new batch number
+             * @description An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8).
              */
-            expiryDate: string;
+            expiryDate?: string | null;
         };
         StockLot: {
             id: string;
@@ -11556,12 +11927,22 @@ export interface components {
             /** @enum {string} */
             form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
             unit?: string;
-            minThreshold?: number;
+            /** @description Per item per site; null = UNSET (never defaulted, such an item is never reported low) */
+            minThreshold?: number | null;
+            /** @enum {string} */
+            thresholdState?: "set" | "UNSET";
             batchNumber: string;
             /** Format: date */
-            expiryDate: string;
+            expiryDate?: string | null;
             /** @description Projection of the ledger; never negative */
             stockQuantity: number;
+            /**
+             * @description Effective status today: an available lot past its expiry date reads expired
+             * @enum {string}
+             */
+            status: "available" | "quarantined" | "recalled" | "expired";
+            /** @description True only for an available, unexpired lot; every other lot is a hard dispensing block with no override */
+            usable: boolean;
             /** @description stockQuantity <= minThreshold */
             lowStock: boolean;
             expired: boolean;
@@ -11589,11 +11970,15 @@ export interface components {
             balanceAfter: number;
             reference?: string | null;
             reason?: string | null;
-            /** @description Dispensed from a lot past its expiry (flagged, never blocked) */
+            /** @description Legacy flag; a lot past its expiry can no longer be dispensed (W2) */
             expiredLot?: boolean;
             actor: string;
             /** Format: date-time */
             occurredAt: string;
+            /** @description The first-expiring valid lot at the time, when a pharmacist chose a different one */
+            fefoRecommendedLot?: string | null;
+            fefoOverrideReason?: string | null;
+            fefoAuthorisedBy?: string | null;
         };
         StockMovementPage: {
             items: components["schemas"]["StockMovement"][];
@@ -11618,6 +12003,11 @@ export interface components {
             resolvedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** @enum {string|null} */
+            resolutionType?: "verified_receipt" | "approved_substitution_with_revised_order" | "transfer" | "unfulfilled_cancelled" | null;
+            resolutionRef?: string | null;
+            resolutionQuantity?: number | null;
+            resolutionLotId?: string | null;
         };
         StockShortfallPage: {
             items: components["schemas"]["StockShortfall"][];
@@ -13783,6 +14173,8 @@ export interface components {
             } & {
                 [key: string]: unknown;
             };
+            /** @description W2: the signed lot-level count record. A real run without it is refused (409); a lot is imported only when the count has the same item, batch, expiry and quantity */
+            countId?: string | null;
         };
         BillingMigrationRequest: {
             /** @description Facility the exported browser data belongs to */
@@ -15128,18 +15520,20 @@ export interface components {
         };
         CpPricingSettings: {
             /** Format: int64 */
-            minMonthlyFeeXaf: number;
+            minMonthlyFeeXaf: number | null;
             /** Format: int64 */
-            maxMonthlyFeeXaf: number;
-            quarterlyDiscountPct: number;
-            annualDiscountPct: number;
-            trialMonths: number;
+            maxMonthlyFeeXaf: number | null;
+            quarterlyDiscountPct: number | null;
+            annualDiscountPct: number | null;
+            trialMonths: number | null;
         };
         CpPricingView: {
             settings: components["schemas"]["CpPricingSettings"];
             /** Format: date-time */
             updatedAt?: string | null;
             updatedBy?: string | null;
+            /** @description Names of settings nobody has configured (UNCONFIGURED). */
+            unconfigured?: string[];
         };
         /** @description Null/absent fields keep the current value. Existing subscription fees are not re-validated; the band applies to every later set-fee, provisioning and subscription change. */
         CpPricingRequest: {
@@ -15188,6 +15582,7 @@ export interface components {
             invoice: components["schemas"]["CpInvoice"];
             trial: components["schemas"]["CpTrialHealth"];
             note?: string;
+            unconfigured?: string[];
             charges?: components["schemas"]["CpPlatformCharges"] | null;
         };
         PricingCsvRequest: {
@@ -17308,6 +17703,175 @@ export interface components {
             row: number;
             reason: string;
         };
+        ClinicalGate: {
+            /** @enum {string} */
+            gate: "triage_scoring" | "decision_support_alerts" | "news2_scoring" | "dosing_suggestions" | "paediatric_auto_dose";
+            /** @description Business rule id, e.g. BR-001 */
+            rule: string;
+            /** @description Default false (OFF) for every tenant */
+            enabled: boolean;
+            signoffReference?: string | null;
+            policyVersion?: string | null;
+            changedBy?: string | null;
+            /** Format: date-time */
+            changedAt?: string | null;
+            /**
+             * Format: int64
+             * @description 0 = never set
+             */
+            version: number;
+        };
+        ClinicalGateList: {
+            gates: components["schemas"]["ClinicalGate"][];
+        };
+        ClinicalGateChangeRequest: {
+            /** @enum {string} */
+            gate: "triage_scoring" | "decision_support_alerts" | "news2_scoring" | "dosing_suggestions" | "paediatric_auto_dose";
+            enabled: boolean;
+            /** @description Required (free text) when enabled=true */
+            signoffReference?: string | null;
+            /** @description Required (free text) when enabled=true */
+            policyVersion?: string | null;
+        };
+        ClinicalGateChange: {
+            id: string;
+            gate: string;
+            fromEnabled: boolean;
+            toEnabled: boolean;
+            signoffReference?: string | null;
+            policyVersion?: string | null;
+            changedBy: string;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        ClinicalGateChangePage: {
+            items: components["schemas"]["ClinicalGateChange"][];
+            nextCursor?: string | null;
+        };
+        DosingSuggestionRequest: {
+            /** @description Drug identifier (stock item id). Mapped to a regimen by the clinic; never matched by name */
+            drugId: string;
+            /** @description The MEASURED weight; never estimated from age or sex */
+            weightKg: number;
+            ageYears: number;
+            form: string;
+            unit: string;
+            /** @description Translated label supplied by the UI */
+            freqTds: string;
+            /** @description Translated label supplied by the UI */
+            contraindicatedChild: string;
+        };
+        DosingSuggestion: {
+            suitable: boolean;
+            dosage: string;
+            frequency: string;
+            durationDays: number;
+            quantityDispensed: number;
+            instructions: string;
+            formulaReason: string;
+            warningNote?: string | null;
+            pediatricRegimen: boolean;
+            /** @enum {string} */
+            regimen: "ARTEMETHER_LUMEFANTRINE" | "PARACETAMOL" | "AMOXICILLIN" | "ORS" | "METFORMIN" | "AMLODIPINE" | "SALBUTAMOL" | "GENERIC";
+            pediatric: boolean;
+            /**
+             * @description No prescribing safety guard is active; this is never a safety check
+             * @enum {string}
+             */
+            guard: "NOT_CONFIGURED";
+            /** @description Clinician review required */
+            notice: string;
+        };
+        PaediatricDoseRequest: {
+            weightKg: number;
+            /** @description Chosen by the prescriber; no default */
+            mgPerKg: number;
+            concentrationMgPerMl?: number | null;
+        };
+        PaediatricDose: {
+            mg: number;
+            ml?: number | null;
+            /** @enum {string} */
+            guard: "NOT_CONFIGURED";
+            notice: string;
+        };
+        RegimenMapRequest: {
+            /** @enum {string} */
+            regimen: "ARTEMETHER_LUMEFANTRINE" | "PARACETAMOL" | "AMOXICILLIN" | "ORS" | "METFORMIN" | "AMLODIPINE" | "SALBUTAMOL" | "GENERIC";
+            signoffReference: string;
+        };
+        RegimenMapEntry: {
+            drugId: string;
+            /** @enum {string} */
+            regimen: "ARTEMETHER_LUMEFANTRINE" | "PARACETAMOL" | "AMOXICILLIN" | "ORS" | "METFORMIN" | "AMLODIPINE" | "SALBUTAMOL" | "GENERIC";
+            signoffReference: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        RegimenMapPage: {
+            items: components["schemas"]["RegimenMapEntry"][];
+            nextCursor?: string | null;
+        };
+        News2Request: {
+            /** @description Adults only (18 and over); no paediatric reuse */
+            ageYears: number;
+            respiratoryRate: number;
+            spo2Pct: number;
+            /**
+             * @description Chosen explicitly by the clinician; SCALE_2 returns 422 until the clinical lead supplies its thresholds
+             * @enum {string}
+             */
+            spo2Scale: "SCALE_1" | "SCALE_2";
+            onSupplementalO2: boolean;
+            systolicBp: number;
+            heartRate: number;
+            temperatureCelsius: number;
+            /** @enum {string} */
+            avpu: "A" | "V" | "P" | "U";
+        };
+        News2EscalationLevel: {
+            /** @enum {string} */
+            triggerCode: "LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH";
+            responder: string;
+            responseTime: string;
+            signoffReference: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        News2Result: {
+            score: number;
+            /** @enum {string} */
+            riskLevel: "low" | "medium" | "high";
+            sepsisScreeningRequired: boolean;
+            /** @description Any single parameter scored 3 (published red-score trigger) */
+            singleParameterRed: boolean;
+            redParameters: string[];
+            parameterScores: {
+                [key: string]: number;
+            };
+            /** @enum {string} */
+            triggerCode: "LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH";
+            /** @description false = the clinic has not set the responder for this trigger (UNSET) */
+            responseConfigured: boolean;
+            response?: components["schemas"]["News2EscalationLevel"] | null;
+            notice: string;
+        };
+        News2EscalationLevelList: {
+            items: components["schemas"]["News2EscalationLevel"][];
+        };
+        News2EscalationRequest: {
+            /** @enum {string} */
+            triggerCode: "LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH";
+            responder: string;
+            responseTime: string;
+            signoffReference: string;
+        };
         RegisterField: {
             name: string;
             /** @enum {string} */
@@ -19400,6 +19964,146 @@ export interface components {
             };
             notes?: string | null;
         };
+        StockLotStatusChangeRequest: {
+            /** @enum {string} */
+            status: "available" | "quarantined" | "recalled" | "expired";
+            reason: string;
+            /**
+             * Format: int64
+             * @description The lot version read; a stale value is refused with 409
+             */
+            expectedVersion: number;
+            /**
+             * Format: date
+             * @description Required to release a lot that was received without an expiry date; an existing expiry cannot be rewritten
+             */
+            expiryDate?: string | null;
+        };
+        StockDispenseRequest: {
+            facilityId: string;
+            /** @description Any lot id of the medication; the item is identified by name at the facility */
+            medicationRef: string;
+            quantity: number;
+            /** @description Omit for automatic FEFO. A lot other than the first-expiring valid lot needs overrideReason */
+            chosenLotId?: string | null;
+            overrideReason?: string | null;
+        };
+        StockDispense: {
+            lotId?: string | null;
+            name?: string | null;
+            unit?: string | null;
+            requested: number;
+            deducted: number;
+            /** @description Recorded as an open shortfall */
+            missing: number;
+            replay: boolean;
+        };
+        StockFefoRecommendation: {
+            lotId: string;
+            recommended?: components["schemas"]["StockLot"] | null;
+            usableLots: number;
+        };
+        StockShortfallResolutionRequest: {
+            /** @enum {string} */
+            type: "verified_receipt" | "approved_substitution_with_revised_order" | "transfer" | "unfulfilled_cancelled";
+            reason: string;
+            /** @description Receipt, transfer, revised order or cancellation reference */
+            reference: string;
+            /** @description verified_receipt and transfer: units that create stock */
+            quantity?: number | null;
+            /** @description verified_receipt and transfer: the lot that receives the stock */
+            lotId?: string | null;
+            /** @description transfer: the lot at another site the stock leaves (never below zero) */
+            sourceLotId?: string | null;
+        };
+        StockItemThresholdRequest: {
+            facilityId: string;
+            itemName: string;
+            minThreshold: number;
+        };
+        StockItemThreshold: {
+            facilityId: string;
+            itemName: string;
+            minThreshold: number;
+        };
+        StockCountLineRequest: {
+            itemName: string;
+            genericName?: string | null;
+            /** @enum {string} */
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            /** @enum {string} */
+            form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
+            unit: string;
+            batchNumber: string;
+            /**
+             * Format: date
+             * @description Null: the lot is received quarantined
+             */
+            expiryDate?: string | null;
+            shelf: string;
+            countedQuantity: number;
+        };
+        StockCountRequest: {
+            facilityId: string;
+            /** Format: date */
+            countedOn: string;
+            lines: components["schemas"]["StockCountLineRequest"][];
+        };
+        StockCountLine: {
+            lineNo: number;
+            itemName: string;
+            genericName?: string;
+            /** @enum {string} */
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            /** @enum {string} */
+            form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
+            unit: string;
+            batchNumber: string;
+            /** Format: date */
+            expiryDate?: string | null;
+            shelf: string;
+            countedQuantity: number;
+            /** @description System balance when counted (0 for a lot not yet in the ledger) */
+            expectedQuantity: number;
+            /** @description counted minus expected */
+            variance: number;
+        };
+        StockCountSignature: {
+            /** @enum {string} */
+            signerRole: "pharmacist" | "clinic_lead";
+            /** @description Authenticated identity */
+            signer: string;
+            /** Format: date-time */
+            signedAt: string;
+        };
+        StockCount: {
+            id: string;
+            facilityId: string;
+            /** Format: date */
+            countedOn: string;
+            /** @enum {string} */
+            status: "draft" | "signed" | "applied";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            appliedAt?: string | null;
+            /** @description Both the pharmacist and the clinic lead signed and they are two different people */
+            approved: boolean;
+            lines: components["schemas"]["StockCountLine"][];
+            signatures: components["schemas"]["StockCountSignature"][];
+        };
+        StockCountPage: {
+            items: components["schemas"]["StockCount"][];
+            nextCursor?: string | null;
+        };
+        StockCountSignRequest: {
+            /**
+             * @description Optional: derived from the caller (pharmacist role signs as pharmacist, admin role as clinic_lead). A value that does not match the caller is refused with 400
+             * @enum {string|null}
+             */
+            signerRole?: "pharmacist" | "clinic_lead" | null;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -20461,6 +21165,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -32726,6 +33431,280 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listClinicalGates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All five gates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalGateList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setClinicalGate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 = never set); 412 or 409 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalGateChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Gate state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalGate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicalGateHistory: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalGateChangePage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    suggestDosing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DosingSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Suggestion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DosingSuggestion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculatePaediatricDose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaediatricDoseRequest"];
+            };
+        };
+        responses: {
+            /** @description Dose */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricDose"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRegimenMap: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegimenMapPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setRegimenMapEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 = never set); 412 or 409 on mismatch */
+                "If-Match": number;
+            };
+            path: {
+                drugId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegimenMapRequest"];
+            };
+        };
+        responses: {
+            /** @description Mapping */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegimenMapEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    evaluateNews2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["News2Request"];
+            };
+        };
+        responses: {
+            /** @description Score */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["News2Result"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNews2EscalationLevels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configured levels */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["News2EscalationLevelList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setNews2EscalationLevel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 = never set); 412 or 409 on mismatch */
+                "If-Match": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["News2EscalationRequest"];
+            };
+        };
+        responses: {
+            /** @description Level */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["News2EscalationLevel"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listMedicalWasteTypes: {
         parameters: {
             query?: {
@@ -40722,6 +41701,317 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockFefoRecommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recommendation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockFefoRecommendation"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeStockLotStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLotStatusChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Lot after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLot"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dispenseStockFefo: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockDispenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Dispensed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockDispense"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockShortfall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockShortfall"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resolveStockShortfallTyped: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockShortfallResolutionRequest"];
+            };
+        };
+        responses: {
+            /** @description Resolved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockShortfall"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setStockItemThreshold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockItemThresholdRequest"];
+            };
+        };
+        responses: {
+            /** @description Threshold */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockItemThreshold"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStockCounts: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createStockCount: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft count */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signStockCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountSignRequest"];
+            };
+        };
+        responses: {
+            /** @description Count with the signature */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    applyStockCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Applied count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

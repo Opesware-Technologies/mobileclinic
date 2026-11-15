@@ -1,0 +1,130 @@
+# Single-VPS production-style stack: Caddy (TLS) -> app (Spring Boot, profile prod) -> Postgres 16, plus Flyway migrate and nightly pg_dump backups.
+# NOT STARTED by anyone yet. Review deploy/compose/RUNBOOK.md first. All values come from .env (copy .env.example; never commit .env).
+#   docker compose --env-file .env -f docker-compose.yml up -d --build
+name: opes-pilot
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${OPES_DB_NAME}
+      POSTGRES_USER: ${OPES_DB_OWNER_USER}
+      POSTGRES_PASSWORD: ${OPES_DB_OWNER_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${OPES_DB_OWNER_USER} -d ${OPES_DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  # Flyway as the OWNER role, per-module folders only (never the folder root, never db/demo). Runs to completion before the app starts.
+  migrate:
+    image: flyway/flyway:11-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ../../src/main/resources/db/migration:/migrations:ro
+    command: >
+      -url=jdbc:postgresql://db:5432/${OPES_DB_NAME} -user=${OPES_DB_OWNER_USER} -password=${OPES_DB_OWNER_PASSWORD}
+      -locations=filesystem:/migrations/analytics_ai,filesystem:/migrations/diagnostics,filesystem:/migrations/governance,filesystem:/migrations/hospital_operations,filesystem:/migrations/inpatient_acute,filesystem:/migrations/orders_medication,filesystem:/migrations/outpatient_clinical,filesystem:/migrations/patient_access,filesystem:/migrations/patient_engagement,filesystem:/migrations/platform,filesystem:/migrations/public_health,filesystem:/migrations/research_ctms,filesystem:/migrations/revenue_cycle,filesystem:/migrations/specialties,filesystem:/migrations/workforce
+      -connectRetries=5 migrate
+    networks: [internal]
+
+  # Creates the non-owner runtime login role and makes it a member of opes_app (NOBYPASSRLS). Idempotent.
+  roles:
+    image: postgres:16-alpine
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: ${OPES_DB_OWNER_PASSWORD}
+      APP_USER: ${OPES_DB_USER}
+      APP_PW: ${OPES_DB_PASSWORD}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        psql -h db -U "${OPES_DB_OWNER_USER}" -d "${OPES_DB_NAME}" -v ON_ERROR_STOP=1 \
+          -v app_user="$$APP_USER" -v app_pw="$$APP_PW" <<'SQL'
+        SELECT format('CREATE ROLE %I LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD %L', :'app_user', :'app_pw')
+          WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'app_user') \gexec
+        SELECT format('ALTER ROLE %I PASSWORD %L', :'app_user', :'app_pw') \gexec
+        SELECT format('GRANT opes_app TO %I', :'app_user') \gexec
+        SQL
+    networks: [internal]
+
+  app:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      roles:
+        condition: service_completed_successfully
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      OPES_DB_URL: jdbc:postgresql://db:5432/${OPES_DB_NAME}
+      OPES_DB_USER: ${OPES_DB_USER}
+      OPES_DB_PASSWORD: ${OPES_DB_PASSWORD}
+      OPES_JWT_ISSUER_URI: ${OPES_JWT_ISSUER_URI}
+      OPES_SECURITY_MODE: ${OPES_SECURITY_MODE}
+      OPES_FIREBASE_PROJECT_ID: ${OPES_FIREBASE_PROJECT_ID}
+      OPES_SECURITY_STEP_UP_SECRET: ${OPES_SECURITY_STEP_UP_SECRET}
+      EXPORT_HMAC_MASTER_SECRET: ${EXPORT_HMAC_MASTER_SECRET}
+      OPES_CORS_ALLOWED_ORIGINS: ${OPES_CORS_ALLOWED_ORIGINS}
+      OPES_TRUSTED_PROXY_HOPS: "1"
+      OPES_JOBS_ENABLED: "false"
+    networks: [internal]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile.web
+      args:
+        VITE_DEMO_SEED: "false"
+        VITE_OPES_API_BASE_URL: ${VITE_OPES_API_BASE_URL}
+        VITE_OPES_API_AUTH_MODE: ${VITE_OPES_API_AUTH_MODE}
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      OPES_DOMAIN: ${OPES_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${OPES_DB_OWNER_PASSWORD}
+      PGHOST: db
+      PGUSER: ${OPES_DB_OWNER_USER}
+      PGDATABASE: ${OPES_DB_NAME}
+      RETENTION_DAYS: "30"
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_SECONDS: "86400"
+    volumes:
+      - ./backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c", "while true; do /bin/sh /usr/local/bin/backup.sh; sleep \"$$BACKUP_INTERVAL_SECONDS\"; done"]
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,9 +1,13 @@
 # Platform
 
-Product slug: `platform`. 72 operations.
+Product slug: `platform`. 79 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| POST | `/api/v1/orders-medication/dosing/paediatric-doses` | calculatePaediatricDose |
+| GET | `/api/v1/orders-medication/dosing/regimen-map` | listRegimenMap |
+| PUT | `/api/v1/orders-medication/dosing/regimen-map/{drugId}` | setRegimenMapEntry |
+| POST | `/api/v1/orders-medication/dosing/suggestions` | suggestDosing |
 | GET | `/api/v1/platform/api-clients` | listApiClients |
 | POST | `/api/v1/platform/api-clients` | createApiClient |
 | GET | `/api/v1/platform/api-clients/{id}/keys` | listApiKeys |
@@ -13,6 +17,9 @@ Product slug: `platform`. 72 operations.
 | POST | `/api/v1/platform/api-keys/{id}/revoke` | revokeApiKey |
 | POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
 | GET | `/api/v1/platform/api-usage` | getApiUsage |
+| GET | `/api/v1/platform/clinical-gates` | listClinicalGates |
+| PUT | `/api/v1/platform/clinical-gates` | setClinicalGate |
+| GET | `/api/v1/platform/clinical-gates/history` | listClinicalGateHistory |
 | POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
 | GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
@@ -76,6 +83,100 @@ Product slug: `platform`. 72 operations.
 | GET | `/api/v1/platform/webhooks/subscriptions/{id}` | getWebhookSubscription |
 | PUT | `/api/v1/platform/webhooks/subscriptions/{id}` | updateWebhookSubscription |
 | POST | `/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | rotateWebhookSecret |
+
+### `POST /api/v1/orders-medication/dosing/paediatric-doses`
+
+Operation: `calculatePaediatricDose`  
+Tag: orders_medication
+
+CLINICAL-RISK (BR-009). Weight x mg/kg arithmetic only, no limits. Refused with FEATURE_NOT_ENABLED while paediatric_auto_dose is OFF. Admin or clinician.
+
+Request body: `PaediatricDoseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `concentrationMgPerMl` | number or null | no |
+| `mgPerKg` | number | yes |
+| `weightKg` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dose | PaediatricDose |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/dosing/regimen-map`
+
+Operation: `listRegimenMap`  
+Tag: orders_medication
+
+The clinic's drug identifier to regimen mapping; empty by default (UNSET). Admin or clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegimenMapPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/dosing/regimen-map/{drugId}`
+
+Operation: `setRegimenMapEntry`  
+Tag: orders_medication
+
+Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `drugId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RegimenMapRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `regimen` | string (ARTEMETHER_LUMEFANTRINE, PARACETAMOL, AMOXICILLIN, ORS, METFORMIN, AMLODIPINE, SALBUTAMOL, GENERIC) | yes |
+| `signoffReference` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Mapping | RegimenMapEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/dosing/suggestions`
+
+Operation: `suggestDosing`  
+Tag: orders_medication
+
+CLINICAL-RISK (BR-008). Refused with FEATURE_NOT_ENABLED while dosing_suggestions is OFF (also paediatric_auto_dose for patients under 12 years or under 40 kg). 422 NOT_CONFIGURED when the clinic has not mapped this drug identifier (empty by default). Admin or clinician. Decision support only; guard is NOT_CONFIGURED.
+
+Request body: `DosingSuggestionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `ageYears` | integer | yes |
+| `contraindicatedChild` | string | yes |
+| `drugId` | string | yes |
+| `form` | string | yes |
+| `freqTds` | string | yes |
+| `unit` | string | yes |
+| `weightKg` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Suggestion | DosingSuggestion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/api-clients`
 
@@ -266,6 +367,67 @@ The caller's own tenant, aggregated per day, key and product (UTC days, at most 
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/clinical-gates`
+
+Operation: `listClinicalGates`  
+Tag: platform
+
+The five per-tenant clinical logic gates (BR-001, BR-002, BR-003, BR-008, BR-009); every gate is OFF until signed. For the UI. Admin, platform_admin, saas_admin or clinician.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | All five gates | ClinicalGateList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/clinical-gates`
+
+Operation: `setClinicalGate`  
+Tag: platform
+
+Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited (who, when, from/to, reference) and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalGateChangeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `enabled` | boolean | yes |
+| `gate` | string (triage_scoring, decision_support_alerts, news2_scoring, dosing_suggestions, paediatric_auto_dose) | yes |
+| `policyVersion` | string or null | no |
+| `signoffReference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Gate state | ClinicalGate |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/clinical-gates/history`
+
+Operation: `listClinicalGateHistory`  
+Tag: platform
+
+Append-only history of gate changes, newest first. Admin or platform_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalGateChangePage |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/platform/control-plane/impersonations/{id}/end`
@@ -487,7 +649,7 @@ platform_admin only; role checked before the body. Platform items used or metere
 Operation: `getCpPricingSettings`  
 Tag: platform
 
-platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).
+platform_admin only. Price band, cycle discounts and trial length (all UNCONFIGURED until a platform admin sets them; W5 D1076).
 
 | Response | Meaning | Schema |
 |---|---|---|
