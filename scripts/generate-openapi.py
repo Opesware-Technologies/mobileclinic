@@ -1332,6 +1332,34 @@ def typed_staff_shifts(paths, schemas):
         paths[base + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("StaffShift")), **bad, **forb, **nf, **err}}}
 
 
+def typed_ops_remainders_10c(paths, schemas):
+    """Pass 10C (D440-D459): notification delivery engine (module 92) and the generic terminology importer (module 90). Extends NotificationDispatchRequest; adds 2 operations."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    schemas["NotificationDispatchRequest"]["properties"]["scheduledFor"] = nul("string", format="date-time", description="Optional. Not in the past. The delivery engine does not send before this time")
+    schemas["NotificationDelivery"] = {"type": "object", "required": ["logId", "status", "attempts", "nextAttemptAt", "updatedAt"], "properties": {"logId": s_("string"), "status": s_("string", enum=["queued", "sent", "failed"], description="sent only with a provider reference; never delivered without a provider receipt"),
+        "attempts": s_("integer"), "scheduledFor": nul("string", format="date-time"), "nextAttemptAt": s_("string", format="date-time"), "lastError": nul("string", description="Machine code only, never message content"), "providerRef": nul("string"), "updatedAt": s_("string", format="date-time")}}
+    schemas["TerminologyImportRequest"] = {"type": "object", "required": ["codeSystem", "domain", "minsanteCategory", "codeColumn", "displayEnColumn", "csv"], "properties": {"codeSystem": s_("string", enum=["ICD-10", "ICD-11", "SNOMED-CT", "LOINC", "ATC", "CENAME-EML"]),
+        "domain": s_("string", enum=["diagnosis", "laboratory", "medication", "procedure"]), "minsanteCategory": s_("string", minLength=1, description="Applied to every imported concept; supplied by the owner, never guessed"),
+        "codeColumn": s_("string", description="Header name of the code column (case-insensitive)"), "displayEnColumn": s_("string"), "displayFrColumn": nul("string", description="Omit only together with displayFrFallsBackToEn"),
+        "displayFrFallsBackToEn": s_("boolean", default=False, description="Explicit owner choice: use the English display when there is no French one"), "delimiter": s_("string", default=",", description="One character, or \\t for tab"),
+        "csv": s_("string", description="The owner-supplied file content with a header row. Licensed code sets are never bundled with the platform"), "dryRun": s_("boolean", default=False)}}
+    schemas["TerminologyImportReject"] = {"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer", description="Spreadsheet-style row number (header = 1)"), "reason": s_("string")}}
+    schemas["TerminologyImportResult"] = {"type": "object", "required": ["dryRun", "rowsRead", "created", "skippedExisting", "rejected", "rejects", "rejectsTruncated"], "properties": {"dryRun": s_("boolean"), "rowsRead": s_("integer"), "created": s_("integer"),
+        "skippedExisting": s_("integer", description="Already present (code system + code): left unchanged, so repeating a file is safe"), "rejected": s_("integer"), "rejects": arr(ref("TerminologyImportReject")), "rejectsTruncated": s_("boolean", description="Only the first 100 rejects are listed")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    paths["/api/v1/patient-engagement/notifications/{id}/delivery"] = {"get": {"tags": ["patient_engagement"], "operationId": "getNotificationDelivery", "x-opes-product": "patient-messaging", "parameters": [pid],
+        "description": "Admin only. Delivery state of a dispatch. No messaging provider ships: until the owner supplies one for the channel the dispatch stays queued.", "responses": {**jok("200", "OK", ref("NotificationDelivery")), **forb, **nf, **err}}}
+    paths["/api/v1/governance/terminology-imports"] = {"post": {"tags": ["governance"], "operationId": "importTerminologyCodes", "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.",
+        "requestBody": jbody("TerminologyImportRequest"), "responses": {**jok("200", "Import result", ref("TerminologyImportResult")), **bad, **forb, **err}}}
+
+
 def typed_migrations_5b(paths, schemas):
     """Legacy-export importers (Pass 5B): diagnostics (lab orders, radiology) and inpatient_acute (wards, beds, admissions, nursing notes). Reuses the shared ReconciliationReport."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -2120,6 +2148,7 @@ def build():
     typed_control_plane(paths, schemas)
     typed_tenant_flag_admin(paths, schemas)
     typed_platform_ops_6n(paths, schemas)
+    typed_ops_remainders_10c(paths, schemas)
     typed_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
@@ -2218,7 +2247,8 @@ def build():
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
-    events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}]
+    events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.sent", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.failed", "aggregateType": "notification", "schemaVersion": 1}]
+    events["modules"]["governance"] += [{"eventType": "governance.terminology.imported", "aggregateType": "terminology_import", "schemaVersion": 1}]
     events["modules"]["governance"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("governance.form.published", "form"), ("governance.form.submitted", "form_submission"), ("governance.rule.toggled", "workflow_rule"),
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.resource.created", "resource"), ("hospital_operations.resource.updated", "resource"),

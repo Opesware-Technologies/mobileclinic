@@ -337,6 +337,9 @@
  "GET /api/v1/patient-engagement/notifications/{id}": [
   "admin"
  ],
+ "GET /api/v1/patient-engagement/notifications/{id}/delivery": [
+  "admin"
+ ],
  "GET /api/v1/platform/api-clients": [
   "admin"
  ],
@@ -696,6 +699,9 @@
   "saas_admin"
  ],
  "POST /api/v1/governance/terminology-concepts": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology-imports": [
   "admin"
  ],
  "POST /api/v1/governance/workflow-rules": [

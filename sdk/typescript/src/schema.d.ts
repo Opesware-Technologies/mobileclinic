@@ -4219,6 +4219,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-engagement/notifications/{id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNotificationDelivery
+         * @description Admin only. Delivery state of a dispatch. No messaging provider ships: until the owner supplies one for the channel the dispatch stays queued.
+         */
+        get: operations["getNotificationDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/terminology-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * importTerminologyCodes
+         * @description Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.
+         */
+        post: operations["importTerminologyCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/control-plane/plans/{id}/entitlements": {
         parameters: {
             query?: never;
@@ -6114,6 +6154,11 @@ export interface components {
             overrideLanguage?: "en" | "fr" | null;
             /** @description Facility profile is not converted yet, so the caller supplies it */
             facilityName: string;
+            /**
+             * Format: date-time
+             * @description Optional. Not in the past. The delivery engine does not send before this time
+             */
+            scheduledFor?: string | null;
         };
         NotificationLog: {
             id: string;
@@ -8279,6 +8324,67 @@ export interface components {
             planId?: string | null;
             status?: string | null;
             trial?: components["schemas"]["CpTrialHealth"];
+        };
+        NotificationDelivery: {
+            logId: string;
+            /**
+             * @description sent only with a provider reference; never delivered without a provider receipt
+             * @enum {string}
+             */
+            status: "queued" | "sent" | "failed";
+            attempts: number;
+            /** Format: date-time */
+            scheduledFor?: string | null;
+            /** Format: date-time */
+            nextAttemptAt: string;
+            /** @description Machine code only, never message content */
+            lastError?: string | null;
+            providerRef?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TerminologyImportRequest: {
+            /** @enum {string} */
+            codeSystem: "ICD-10" | "ICD-11" | "SNOMED-CT" | "LOINC" | "ATC" | "CENAME-EML";
+            /** @enum {string} */
+            domain: "diagnosis" | "laboratory" | "medication" | "procedure";
+            /** @description Applied to every imported concept; supplied by the owner, never guessed */
+            minsanteCategory: string;
+            /** @description Header name of the code column (case-insensitive) */
+            codeColumn: string;
+            displayEnColumn: string;
+            /** @description Omit only together with displayFrFallsBackToEn */
+            displayFrColumn?: string | null;
+            /**
+             * @description Explicit owner choice: use the English display when there is no French one
+             * @default false
+             */
+            displayFrFallsBackToEn: boolean;
+            /**
+             * @description One character, or \t for tab
+             * @default ,
+             */
+            delimiter: string;
+            /** @description The owner-supplied file content with a header row. Licensed code sets are never bundled with the platform */
+            csv: string;
+            /** @default false */
+            dryRun: boolean;
+        };
+        TerminologyImportReject: {
+            /** @description Spreadsheet-style row number (header = 1) */
+            row: number;
+            reason: string;
+        };
+        TerminologyImportResult: {
+            dryRun: boolean;
+            rowsRead: number;
+            created: number;
+            /** @description Already present (code system + code): left unchanged, so repeating a file is safe */
+            skippedExisting: number;
+            rejected: number;
+            rejects: components["schemas"]["TerminologyImportReject"][];
+            /** @description Only the first 100 rejects are listed */
+            rejectsTruncated: boolean;
         };
         /** @description Full replace. A null limit means unlimited; empty apiModules means none. */
         CpPlanEntitlementRequest: {
@@ -16294,6 +16400,60 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNotificationDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDelivery"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importTerminologyCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerminologyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Import result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminologyImportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

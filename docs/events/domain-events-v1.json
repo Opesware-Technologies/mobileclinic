@@ -278,6 +278,16 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "patient_engagement.notification.sent",
+        "aggregateType": "notification",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.notification.failed",
+        "aggregateType": "notification",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "patient_engagement.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
@@ -465,6 +475,11 @@
       }
     ],
     "governance": [
+      {
+        "eventType": "governance.terminology.imported",
+        "aggregateType": "terminology_import",
+        "schemaVersion": 1
+      },
       {
         "eventType": "governance.form.published",
         "aggregateType": "form",
