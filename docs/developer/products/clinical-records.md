@@ -1,9 +1,16 @@
 # Clinical records
 
-Product slug: `clinical-records`. 24 operations.
+Product slug: `clinical-records`. 38 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/clinical-media/catalogue-entries` | listClinicalMediaCatalogueEntries |
+| POST | `/api/v1/clinical-media/catalogue-entries` | createClinicalMediaCatalogueEntry |
+| GET | `/api/v1/clinical-media/records` | listClinicalMediaRecords |
+| POST | `/api/v1/clinical-media/records` | createClinicalMediaRecord |
+| GET | `/api/v1/clinical-media/records/{id}` | getClinicalMediaRecord |
+| PATCH | `/api/v1/clinical-media/records/{id}` | updateClinicalMediaRecord |
+| GET | `/api/v1/clinical-media/reports/counts` | getClinicalMediaCounts |
 | POST | `/api/v1/hospital-operations/administrations` | recordAdministration |
 | POST | `/api/v1/hospital-operations/admission-requests` | requestAdmission |
 | POST | `/api/v1/hospital-operations/check-ins` | checkInPatient |
@@ -11,6 +18,13 @@ Product slug: `clinical-records`. 24 operations.
 | GET | `/api/v1/hospital-operations/worklist-items/{id}` | getWorkItem |
 | POST | `/api/v1/hospital-operations/worklist-items/{id}/complete` | completeWorkItem |
 | POST | `/api/v1/hospital-operations/worklist-items/{id}/dispense` | dispenseWorkItem |
+| GET | `/api/v1/long-term-care/catalogue-entries` | listLongTermCareCatalogueEntries |
+| POST | `/api/v1/long-term-care/catalogue-entries` | createLongTermCareCatalogueEntry |
+| GET | `/api/v1/long-term-care/records` | listLongTermCareRecords |
+| POST | `/api/v1/long-term-care/records` | createLongTermCareRecord |
+| GET | `/api/v1/long-term-care/records/{id}` | getLongTermCareRecord |
+| PATCH | `/api/v1/long-term-care/records/{id}` | updateLongTermCareRecord |
+| GET | `/api/v1/long-term-care/reports/counts` | getLongTermCareCounts |
 | POST | `/api/v1/outpatient-clinical/decision-support/alerts` | evaluateClinicalAlerts |
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
@@ -28,6 +42,158 @@ Product slug: `clinical-records`. 24 operations.
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
 | POST | `/api/v1/outpatient-clinical/remote-consults/{id}/status` | updateRemoteConsultStatus |
+
+### `GET /api/v1/clinical-media/catalogue-entries`
+
+Operation: `listClinicalMediaCatalogueEntries`  
+Tag: clinical_media
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalMediaCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-media/catalogue-entries`
+
+Operation: `createClinicalMediaCatalogueEntry`  
+Tag: clinical_media
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalMediaCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalMediaCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-media/records`
+
+Operation: `listClinicalMediaRecords`  
+Tag: clinical_media
+
+Blueprint module 100. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (capture_log, access_disclosure_log) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalMediaRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-media/records`
+
+Operation: `createClinicalMediaRecord`  
+Tag: clinical_media
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalMediaRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (capture_log, access_disclosure_log) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalMediaRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-media/records/{id}`
+
+Operation: `getClinicalMediaRecord`  
+Tag: clinical_media
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalMediaRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/clinical-media/records/{id}`
+
+Operation: `updateClinicalMediaRecord`  
+Tag: clinical_media
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ClinicalMediaRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalMediaRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-media/reports/counts`
+
+Operation: `getClinicalMediaCounts`  
+Tag: clinical_media
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ClinicalMediaCounts |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/hospital-operations/administrations`
 
@@ -191,6 +357,158 @@ CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (mo
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/long-term-care/catalogue-entries`
+
+Operation: `listLongTermCareCatalogueEntries`  
+Tag: long_term_care
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LongTermCareCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/long-term-care/catalogue-entries`
+
+Operation: `createLongTermCareCatalogueEntry`  
+Tag: long_term_care
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `LongTermCareCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | LongTermCareCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/long-term-care/records`
+
+Operation: `listLongTermCareRecords`  
+Tag: long_term_care
+
+Blueprint module 96. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (resident_admission_assessment, resident_care_plan_review, adl_chart, family_visit_log) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LongTermCareRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/long-term-care/records`
+
+Operation: `createLongTermCareRecord`  
+Tag: long_term_care
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `LongTermCareRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (resident_admission_assessment, resident_care_plan_review, adl_chart, family_visit_log) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | LongTermCareRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/long-term-care/records/{id}`
+
+Operation: `getLongTermCareRecord`  
+Tag: long_term_care
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LongTermCareRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/long-term-care/records/{id}`
+
+Operation: `updateLongTermCareRecord`  
+Tag: long_term_care
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `LongTermCareRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | LongTermCareRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/long-term-care/reports/counts`
+
+Operation: `getLongTermCareCounts`  
+Tag: long_term_care
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | LongTermCareCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/outpatient-clinical/decision-support/alerts`

@@ -91,4 +91,26 @@ public class OperationsConfig {
             com.opeshealth.platform.application.TenantFeatureFlags flags, @org.springframework.beans.factory.annotation.Value("${opes.jobs.batch-size:100}") int batchSize) {
         return new com.opeshealth.hospital_operations.application.WorkflowJob(consumer, bedDays, flags, batchSize);
     }
+
+    // ---- emergency broadcasts (D483-D487) ---------------------------------------------------------------------------------------
+    @Bean com.opeshealth.hospital_operations.application.EmergencyRepository emergencyRepository(JdbcTemplate jdbc) { return new JdbcEmergencyRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.hospital_operations.application.EmergencyService emergencyService(TenantScopedTransactions tx, com.opeshealth.hospital_operations.application.EmergencyRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir,
+            OperationsEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.hospital_operations.application.EmergencyService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.hospital_operations.application.EmergencyMigrationService emergencyMigrationService(TenantScopedTransactions tx, com.opeshealth.hospital_operations.application.EmergencyRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir,
+            OperationsEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.hospital_operations.application.EmergencyMigrationService(tx, repo, dir, events, runs, clock);
+    }
+
+    @Bean com.opeshealth.platform.application.EntitySyncHandler emergencySyncHandler(com.opeshealth.hospital_operations.application.EmergencyRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir, OperationsEvents events, IdempotencyKeys idem, Clock clock,
+                                                                                    tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return new com.opeshealth.hospital_operations.infrastructure.sync.EmergencySyncHandler(new com.opeshealth.hospital_operations.application.EmergencyService(joined, repo, dir, events, idem, clock).withAudit(auditRecorder), mapper,
+                new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
+    }
 }

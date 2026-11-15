@@ -1520,6 +1520,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/tb-dots-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listTbDotsRecords */
+        get: operations["listTbDotsRecords"];
+        put?: never;
+        /**
+         * createTbDotsRecord
+         * @description CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no edit, scoring or schedule (phase/GeneXpert/status are its literals verbatim).
+         */
+        post: operations["createTbDotsRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/tb-dots-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getTbDotsRecord */
+        get: operations["getTbDotsRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/migrations/tb-dots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runTbDotsMigration
+         * @description Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Patients resolve through patient_access and must belong to facilityId. enrolledAt is the import time.
+         */
+        post: operations["runTbDotsMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyBroadcasts
+         * @description Newest first (history; the TypeScript kept only the last 30).
+         */
+        get: operations["listEmergencyBroadcasts"];
+        put?: never;
+        /**
+         * triggerEmergencyBroadcast
+         * @description Admin or clinician (placeholder). Starts active with the initiator as first acknowledger and the code's default checklist (TypeScript text, CLINICAL-REVIEW). Delivery stays 'queued'. Audited as UPDATE_SYSTEM_CONFIG.
+         */
+        post: operations["triggerEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getEmergencyBroadcast */
+        get: operations["getEmergencyBroadcast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * acknowledgeEmergencyBroadcast
+         * @description A responder already listed (same name) changes nothing; a new one is appended and the status becomes acknowledged. 409 when resolved.
+         */
+        post: operations["acknowledgeEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * toggleEmergencyChecklistItem
+         * @description Flips the item (checking records who and when). Unknown item: 400 (the TypeScript ignored it). A retried Idempotency-Key does not flip it back.
+         */
+        post: operations["toggleEmergencyChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * standDownEmergencyBroadcast
+         * @description Resolves the broadcast with who and when. 409 when already resolved.
+         */
+        post: operations["standDownEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/migrations/emergency-broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * runEmergencyBroadcastMigration
+         * @description Admin only; flag api.hospital_operations. Idempotent (existing ids skipped). All records take facilityId; delivery is always queued; patient names and notes are never echoed in rejection reasons.
+         */
+        post: operations["runEmergencyBroadcastMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-engagement/messages": {
         parameters: {
             query?: never;
@@ -4115,6 +4294,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/control-plane/tenants/{id}/first-admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * createCpFirstAdmin
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates the FIRST administrator membership (login role admin) of a tenant, audited (CONFIG_UPDATED); 409 when the tenant already has an active admin or the identity is already provisioned. Role is checked before the body (D330). Facilities default to '*' (the whole tenant).
+         */
+        post: operations["createCpFirstAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/control-plane/impersonations/{id}/end": {
         parameters: {
             query?: never;
@@ -4551,118 +4750,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical-waste/catalogue": {
+    "/api/v1/data-master/records": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** listMedicalWasteTypes */
-        get: operations["listMedicalWasteTypes"];
+        /**
+         * listDataMasterRecords
+         * @description Blueprint module 83. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listDataMasterRecords"];
         put?: never;
         /**
-         * createMedicalWasteType
-         * @description Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+         * createDataMasterRecord
+         * @description Admin or clinician (placeholder). Idempotent.
          */
-        post: operations["createMedicalWasteType"];
+        post: operations["createDataMasterRecord"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical-waste/catalogue/{id}": {
+    "/api/v1/data-master/records/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /**
-         * updateMedicalWasteType
-         * @description Admin only. The code never changes; the flow cannot change once records of the type exist.
-         */
-        put: operations["updateMedicalWasteType"];
+        /** getDataMasterRecord */
+        get: operations["getDataMasterRecord"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * updateDataMasterRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateDataMasterRecord"];
         trace?: never;
     };
-    "/api/v1/medical-waste/records": {
+    "/api/v1/data-master/catalogue-entries": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** listMedicalWasteRecords */
-        get: operations["listMedicalWasteRecords"];
+        /**
+         * listDataMasterCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listDataMasterCatalogueEntries"];
         put?: never;
         /**
-         * createMedicalWasteRecord
-         * @description Admin or clinician (placeholder). Starts in the first state of the record type's flow.
+         * createDataMasterCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
          */
-        post: operations["createMedicalWasteRecord"];
+        post: operations["createDataMasterCatalogueEntry"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical-waste/records/{id}": {
+    "/api/v1/data-master/reports/counts": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** getMedicalWasteRecord */
-        get: operations["getMedicalWasteRecord"];
         /**
-         * updateMedicalWasteRecord
-         * @description Replaces the editable content; refused once the last state of the flow is reached.
+         * getDataMasterCounts
+         * @description Record counts per form and status (plain counts, no formulas).
          */
-        put: operations["updateMedicalWasteRecord"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-waste/records/{id}/transitions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * moveMedicalWasteRecord
-         * @description Moves the record to a later state of its flow; the time and actor are kept in the history.
-         */
-        post: operations["moveMedicalWasteRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-waste/records/{id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getMedicalWasteRecordHistory */
-        get: operations["getMedicalWasteRecordHistory"];
+        get: operations["getDataMasterCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4671,7 +4839,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical-waste/reports/summary": {
+    "/api/v1/clinical-media/records": {
         parameters: {
             query?: never;
             header?: never;
@@ -4679,10 +4847,79 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * getMedicalWasteSummary
-         * @description Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+         * listClinicalMediaRecords
+         * @description Blueprint module 100. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
          */
-        get: operations["getMedicalWasteSummary"];
+        get: operations["listClinicalMediaRecords"];
+        put?: never;
+        /**
+         * createClinicalMediaRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createClinicalMediaRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-media/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getClinicalMediaRecord */
+        get: operations["getClinicalMediaRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateClinicalMediaRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateClinicalMediaRecord"];
+        trace?: never;
+    };
+    "/api/v1/clinical-media/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicalMediaCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listClinicalMediaCatalogueEntries"];
+        put?: never;
+        /**
+         * createClinicalMediaCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createClinicalMediaCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-media/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalMediaCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getClinicalMediaCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4691,7 +4928,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medical-waste/reports/status-times": {
+    "/api/v1/health-information-mgmt/records": {
         parameters: {
             query?: never;
             header?: never;
@@ -4699,10 +4936,79 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * listMedicalWasteStatusTimes
-         * @description Records of the period with the time of each state they passed through.
+         * listHealthInformationMgmtRecords
+         * @description Blueprint module 79. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
          */
-        get: operations["listMedicalWasteStatusTimes"];
+        get: operations["listHealthInformationMgmtRecords"];
+        put?: never;
+        /**
+         * createHealthInformationMgmtRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createHealthInformationMgmtRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health-information-mgmt/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getHealthInformationMgmtRecord */
+        get: operations["getHealthInformationMgmtRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateHealthInformationMgmtRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateHealthInformationMgmtRecord"];
+        trace?: never;
+    };
+    "/api/v1/health-information-mgmt/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listHealthInformationMgmtCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listHealthInformationMgmtCatalogueEntries"];
+        put?: never;
+        /**
+         * createHealthInformationMgmtCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createHealthInformationMgmtCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health-information-mgmt/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getHealthInformationMgmtCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getHealthInformationMgmtCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4711,127 +5017,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/facility-preparedness/catalogue": {
+    "/api/v1/long-term-care/records": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** listFacilityPreparednessTypes */
-        get: operations["listFacilityPreparednessTypes"];
+        /**
+         * listLongTermCareRecords
+         * @description Blueprint module 96. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listLongTermCareRecords"];
         put?: never;
         /**
-         * createFacilityPreparednessType
-         * @description Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+         * createLongTermCareRecord
+         * @description Admin or clinician (placeholder). Idempotent.
          */
-        post: operations["createFacilityPreparednessType"];
+        post: operations["createLongTermCareRecord"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/facility-preparedness/catalogue/{id}": {
+    "/api/v1/long-term-care/records/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /**
-         * updateFacilityPreparednessType
-         * @description Admin only. The code never changes; the flow cannot change once records of the type exist.
-         */
-        put: operations["updateFacilityPreparednessType"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/facility-preparedness/records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listFacilityPreparednessRecords */
-        get: operations["listFacilityPreparednessRecords"];
-        put?: never;
-        /**
-         * createFacilityPreparednessRecord
-         * @description Admin or clinician (placeholder). Starts in the first state of the record type's flow.
-         */
-        post: operations["createFacilityPreparednessRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/facility-preparedness/records/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getFacilityPreparednessRecord */
-        get: operations["getFacilityPreparednessRecord"];
-        /**
-         * updateFacilityPreparednessRecord
-         * @description Replaces the editable content; refused once the last state of the flow is reached.
-         */
-        put: operations["updateFacilityPreparednessRecord"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/facility-preparedness/records/{id}/transitions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * moveFacilityPreparednessRecord
-         * @description Moves the record to a later state of its flow; the time and actor are kept in the history.
-         */
-        post: operations["moveFacilityPreparednessRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/facility-preparedness/records/{id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getFacilityPreparednessRecordHistory */
-        get: operations["getFacilityPreparednessRecordHistory"];
+        /** getLongTermCareRecord */
+        get: operations["getLongTermCareRecord"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * updateLongTermCareRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateLongTermCareRecord"];
         trace?: never;
     };
-    "/api/v1/facility-preparedness/reports/summary": {
+    "/api/v1/long-term-care/catalogue-entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -4839,159 +5070,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * getFacilityPreparednessSummary
-         * @description Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+         * listLongTermCareCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
          */
-        get: operations["getFacilityPreparednessSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/facility-preparedness/reports/status-times": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listFacilityPreparednessStatusTimes
-         * @description Records of the period with the time of each state they passed through.
-         */
-        get: operations["listFacilityPreparednessStatusTimes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/staff-learning/catalogue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listStaffLearningTypes */
-        get: operations["listStaffLearningTypes"];
+        get: operations["listLongTermCareCatalogueEntries"];
         put?: never;
         /**
-         * createStaffLearningType
-         * @description Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+         * createLongTermCareCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
          */
-        post: operations["createStaffLearningType"];
+        post: operations["createLongTermCareCatalogueEntry"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff-learning/catalogue/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * updateStaffLearningType
-         * @description Admin only. The code never changes; the flow cannot change once records of the type exist.
-         */
-        put: operations["updateStaffLearningType"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/staff-learning/records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listStaffLearningRecords */
-        get: operations["listStaffLearningRecords"];
-        put?: never;
-        /**
-         * createStaffLearningRecord
-         * @description Admin or clinician (placeholder). Starts in the first state of the record type's flow.
-         */
-        post: operations["createStaffLearningRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/staff-learning/records/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getStaffLearningRecord */
-        get: operations["getStaffLearningRecord"];
-        /**
-         * updateStaffLearningRecord
-         * @description Replaces the editable content; refused once the last state of the flow is reached.
-         */
-        put: operations["updateStaffLearningRecord"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/staff-learning/records/{id}/transitions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * moveStaffLearningRecord
-         * @description Moves the record to a later state of its flow; the time and actor are kept in the history.
-         */
-        post: operations["moveStaffLearningRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/staff-learning/records/{id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getStaffLearningRecordHistory */
-        get: operations["getStaffLearningRecordHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/staff-learning/reports/summary": {
+    "/api/v1/long-term-care/reports/counts": {
         parameters: {
             query?: never;
             header?: never;
@@ -4999,190 +5094,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * getStaffLearningSummary
-         * @description Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+         * getLongTermCareCounts
+         * @description Record counts per form and status (plain counts, no formulas).
          */
-        get: operations["getStaffLearningSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/staff-learning/reports/status-times": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listStaffLearningStatusTimes
-         * @description Records of the period with the time of each state they passed through.
-         */
-        get: operations["listStaffLearningStatusTimes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-education/catalogue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listMedicalEducationTypes */
-        get: operations["listMedicalEducationTypes"];
-        put?: never;
-        /**
-         * createMedicalEducationType
-         * @description Admin only (placeholder). Defines a record type of this module; nothing is seeded.
-         */
-        post: operations["createMedicalEducationType"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-education/catalogue/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * updateMedicalEducationType
-         * @description Admin only. The code never changes; the flow cannot change once records of the type exist.
-         */
-        put: operations["updateMedicalEducationType"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-education/records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** listMedicalEducationRecords */
-        get: operations["listMedicalEducationRecords"];
-        put?: never;
-        /**
-         * createMedicalEducationRecord
-         * @description Admin or clinician (placeholder). Starts in the first state of the record type's flow.
-         */
-        post: operations["createMedicalEducationRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-education/records/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getMedicalEducationRecord */
-        get: operations["getMedicalEducationRecord"];
-        /**
-         * updateMedicalEducationRecord
-         * @description Replaces the editable content; refused once the last state of the flow is reached.
-         */
-        put: operations["updateMedicalEducationRecord"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-education/records/{id}/transitions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * moveMedicalEducationRecord
-         * @description Moves the record to a later state of its flow; the time and actor are kept in the history.
-         */
-        post: operations["moveMedicalEducationRecord"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-education/records/{id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** getMedicalEducationRecordHistory */
-        get: operations["getMedicalEducationRecordHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-education/reports/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getMedicalEducationSummary
-         * @description Counts per record type and state (plain sums of recorded quantities per unit); no formula.
-         */
-        get: operations["getMedicalEducationSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/medical-education/reports/status-times": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listMedicalEducationStatusTimes
-         * @description Records of the period with the time of each state they passed through.
-         */
-        get: operations["listMedicalEducationStatusTimes"];
+        get: operations["getLongTermCareCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6718,6 +6633,141 @@ export interface components {
         PublicHealthAlertPage: {
             items: components["schemas"]["PublicHealthAlert"][];
             nextCursor?: string | null;
+        };
+        TbDotsRequest: {
+            patientId: string;
+            /**
+             * Format: date
+             * @description Defaults to today (TypeScript)
+             */
+            enrollmentDate?: string;
+            /** @enum {string} */
+            phase: "Intensive (2HRZE)" | "Continuation (4HR)";
+            /** @enum {string} */
+            geneXpertStatus: "MTB Detected / RIF Sensitive" | "Smear Negative / Clinical TB";
+            /**
+             * @description TypeScript default 100
+             * @default 100
+             */
+            adherencePct: number;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "completed";
+        };
+        TbDotsRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** Format: date */
+            enrollmentDate: string;
+            /** @enum {string} */
+            phase: "Intensive (2HRZE)" | "Continuation (4HR)";
+            /** @enum {string} */
+            geneXpertStatus: "MTB Detected / RIF Sensitive" | "Smear Negative / Clinical TB";
+            adherencePct: number;
+            /** @enum {string} */
+            status: "active" | "completed";
+            /** Format: date-time */
+            enrolledAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        TbDotsRecordPage: {
+            items: components["schemas"]["TbDotsRecord"][];
+            nextCursor?: string | null;
+        };
+        TbDotsMigrationRequest: {
+            facilityId: string;
+            /** @default false */
+            dryRun: boolean;
+            /** @description The legacy TB list (localStorage mobileemr_tb_dots_v1) under tbRecords */
+            data: {
+                tbRecords?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
+        };
+        EmergencyTriggerRequest: {
+            facilityId: string;
+            /** @enum {string} */
+            codeType: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+            title: string;
+            location: string;
+            wardId?: string | null;
+            patientId?: string | null;
+            patientName?: string | null;
+            initiatorName: string;
+            initiatorRole: string;
+            notes?: string | null;
+        };
+        EmergencyAcknowledgeRequest: {
+            responderName: string;
+            role: string;
+        };
+        EmergencyToggleRequest: {
+            responderName: string;
+        };
+        EmergencyStandDownRequest: {
+            resolverName: string;
+        };
+        EmergencyBroadcast: {
+            id: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            codeType: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+            title: string;
+            location: string;
+            wardId?: string | null;
+            patientId?: string | null;
+            patientName?: string | null;
+            initiatorName: string;
+            initiatorRole: string;
+            /** Format: date-time */
+            initiatedAt: string;
+            notes?: string | null;
+            /** @enum {string} */
+            status: "active" | "acknowledged" | "resolved";
+            acknowledgedBy: {
+                name: string;
+                role: string;
+                /** Format: date-time */
+                timestamp: string;
+            }[];
+            checklist: {
+                id: string;
+                label: string;
+                checked: boolean;
+                checkedBy?: string | null;
+                /** Format: date-time */
+                checkedAt?: string | null;
+            }[];
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolvedBy?: string | null;
+            /**
+             * @description Server-owned delivery state. Always 'queued': there is no push channel, so a broadcast is never reported as delivered
+             * @enum {string}
+             */
+            delivery: "queued";
+            /** Format: int64 */
+            version: number;
+        };
+        EmergencyBroadcastPage: {
+            items: components["schemas"]["EmergencyBroadcast"][];
+            nextCursor?: string | null;
+        };
+        EmergencyMigrationRequest: {
+            facilityId: string;
+            /** @default false */
+            dryRun: boolean;
+            /** @description Legacy broadcasts (localStorage mobileemr_emergency_broadcast_history, with the active one) under emergencyBroadcasts */
+            data: {
+                emergencyBroadcasts?: Record<string, never>[];
+            } & {
+                [key: string]: unknown;
+            };
         };
         ChatMessageRequest: {
             /** @description Omit for a tenant-wide channel */
@@ -8859,7 +8909,7 @@ export interface components {
             maxActiveStaffUsers?: number | null;
             /** @description null = unlimited */
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -8895,9 +8945,24 @@ export interface components {
             expiresAt: string;
             grantedRoles: string[];
         };
+        CpFirstAdminRequest: {
+            /** @description The identity provider's subject (uid) of the first administrator; no credential is ever accepted */
+            subjectId: string;
+            displayName?: string | null;
+            facilityIds?: string[];
+            reason: string;
+        };
+        CpFirstAdmin: {
+            tenantId: string;
+            subjectId: string;
+            loginRoles: string[];
+            facilityIds: string[];
+            /** @enum {string} */
+            status: "active";
+        };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -9031,7 +9096,7 @@ export interface components {
             maxBeds?: number | null;
             maxActiveStaffUsers?: number | null;
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care")[];
         };
         CpPricingSettings: {
             /** Format: int64 */
@@ -9199,114 +9264,44 @@ export interface components {
             /** @description Seconds */
             expiresIn: number;
         };
-        RegisterField: {
-            name: string;
+        DataMasterRecordRequest: {
             /** @enum {string} */
-            type: "text" | "number" | "date" | "boolean" | "choice";
-            /** @default false */
-            required: boolean;
-            choices?: string[];
-        };
-        /** @description A clinic-defined record type. flow = an ordered subset of the module's blueprint states (default: all). minValue/maxValue = optional limits on a record's quantity; none is seeded. */
-        RegisterTypeRequest: {
-            code: string;
-            name: string;
-            /** @default true */
-            active: boolean;
-            flow?: string[];
-            fields?: components["schemas"]["RegisterField"][];
-            minValue?: number | null;
-            maxValue?: number | null;
-            /** @default false */
-            requiresReleaseCheck: boolean;
-            /**
-             * Format: int64
-             * @description Required on update (optimistic concurrency)
-             */
-            version?: number | null;
-        };
-        RegisterType: {
-            id: string;
-            code: string;
-            name: string;
-            /** @default true */
-            active: boolean;
-            flow: string[];
-            fields: components["schemas"]["RegisterField"][];
-            minValue?: number | null;
-            maxValue?: number | null;
-            /** @default false */
-            requiresReleaseCheck: boolean;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        RegisterTypePage: {
-            items: components["schemas"]["RegisterType"][];
-            nextCursor?: string | null;
-        };
-        RegisterRecordRequest: {
+            formKey: "generic";
             facilityId?: string | null;
-            /** @description Code of an active record type */
-            kind: string;
             title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
             subjectRef?: string | null;
-            /**
-             * Format: date-time
-             * @description Defaults to now
-             */
-            occurredAt?: string | null;
-            quantity?: number | null;
-            /** @description Required with a quantity */
-            unit?: string | null;
-            /** @description Form content; keys and types must match the record type's field definitions */
-            payload?: {
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
                 [key: string]: unknown;
             };
-            /** @description visitor_security only: the mortuary record a visitor exit is checked against */
-            linkedRecordId?: string | null;
         };
-        RegisterRecordUpdate: {
-            title: string;
-            subjectRef?: string | null;
-            /**
-             * Format: date-time
-             * @description Defaults to now
-             */
-            occurredAt?: string | null;
-            quantity?: number | null;
-            /** @description Required with a quantity */
-            unit?: string | null;
-            /** @description Form content; keys and types must match the record type's field definitions */
-            payload?: {
-                [key: string]: unknown;
-            };
+        DataMasterRecordUpdate: {
             /** Format: int64 */
-            version: number;
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "recorded" | null;
         };
-        RegisterTransitionRequest: {
-            /** @description A later state of the record type's flow; skipped states must be optional in the blueprint flow */
-            to: string;
-            note?: string | null;
-        };
-        RegisterRecord: {
+        DataMasterRecord: {
             id: string;
+            /** @enum {string} */
+            formKey: "generic";
             facilityId?: string | null;
-            kind: string;
-            status: string;
             title: string;
             subjectRef?: string | null;
-            /** Format: date-time */
-            occurredAt: string;
-            quantity?: number | null;
-            unit?: string | null;
-            payload: {
+            data?: {
                 [key: string]: unknown;
             };
-            /** @description quantity is outside the limits configured on the record type */
-            flagged: boolean;
-            linkedRecordId?: string | null;
+            /** @enum {string} */
+            status: "recorded";
+            createdBy?: string;
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
@@ -9314,46 +9309,272 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        RegisterRecordPage: {
-            items: components["schemas"]["RegisterRecord"][];
+        DataMasterRecordPage: {
+            items: components["schemas"]["DataMasterRecord"][];
             nextCursor?: string | null;
         };
-        RegisterStatusEvent: {
-            fromStatus?: string | null;
-            toStatus: string;
+        DataMasterCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        DataMasterCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
             /** Format: date-time */
-            at: string;
-            actor: string;
-            note?: string | null;
+            createdAt?: string;
         };
-        RegisterHistory: {
-            items: components["schemas"]["RegisterStatusEvent"][];
+        DataMasterCataloguePage: {
+            items: components["schemas"]["DataMasterCatalogueEntry"][];
+            nextCursor?: string | null;
         };
-        RegisterSummary: {
+        DataMasterCounts: {
             module: string;
-            groups: {
-                kind: string;
+            items: {
+                formKey: string;
                 status: string;
-                unit?: string | null;
                 /** Format: int64 */
                 count: number;
-                /** @description Plain sum of the recorded quantities in that unit */
-                totalQuantity?: number | null;
-                /** Format: int64 */
-                flaggedCount: number;
             }[];
         };
-        RegisterTimedRecord: {
-            recordId: string;
-            kind: string;
-            status: string;
-            /** Format: date-time */
-            occurredAt: string;
-            transitions: components["schemas"]["RegisterStatusEvent"][];
+        ClinicalMediaRecordRequest: {
+            /** @enum {string} */
+            formKey: "capture_log" | "access_disclosure_log";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
         };
-        RegisterTimedRecordPage: {
-            items: components["schemas"]["RegisterTimedRecord"][];
+        ClinicalMediaRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "recorded" | null;
+        };
+        ClinicalMediaRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "capture_log" | "access_disclosure_log";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "recorded";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ClinicalMediaRecordPage: {
+            items: components["schemas"]["ClinicalMediaRecord"][];
             nextCursor?: string | null;
+        };
+        ClinicalMediaCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        ClinicalMediaCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ClinicalMediaCataloguePage: {
+            items: components["schemas"]["ClinicalMediaCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        ClinicalMediaCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        HealthInformationMgmtRecordRequest: {
+            /** @enum {string} */
+            formKey: "record_request_chart_tracer" | "record_amendment_request" | "completeness_audit" | "retention_destruction_certificate";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        HealthInformationMgmtRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "requested" | "tracked_out" | "tracked_in" | "recorded" | null;
+        };
+        HealthInformationMgmtRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "record_request_chart_tracer" | "record_amendment_request" | "completeness_audit" | "retention_destruction_certificate";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "requested" | "tracked_out" | "tracked_in" | "recorded";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        HealthInformationMgmtRecordPage: {
+            items: components["schemas"]["HealthInformationMgmtRecord"][];
+            nextCursor?: string | null;
+        };
+        HealthInformationMgmtCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        HealthInformationMgmtCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        HealthInformationMgmtCataloguePage: {
+            items: components["schemas"]["HealthInformationMgmtCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        HealthInformationMgmtCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        LongTermCareRecordRequest: {
+            /** @enum {string} */
+            formKey: "resident_admission_assessment" | "resident_care_plan_review" | "adl_chart" | "family_visit_log";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        LongTermCareRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "recorded" | null;
+        };
+        LongTermCareRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "resident_admission_assessment" | "resident_care_plan_review" | "adl_chart" | "family_visit_log";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "recorded";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        LongTermCareRecordPage: {
+            items: components["schemas"]["LongTermCareRecord"][];
+            nextCursor?: string | null;
+        };
+        LongTermCareCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        LongTermCareCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        LongTermCareCataloguePage: {
+            items: components["schemas"]["LongTermCareCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        LongTermCareCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
         };
         SyncChange: {
             opId: string;
@@ -12541,6 +12762,318 @@ export interface operations {
                 };
             };
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTbDotsRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "active" | "completed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TbDotsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTbDotsRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TbDotsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TbDotsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTbDotsRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TbDotsRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runTbDotsMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TbDotsMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyBroadcasts: {
+        parameters: {
+            query?: {
+                status?: "active" | "acknowledged" | "resolved";
+                codeType?: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcastPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    triggerEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyTriggerRequest"];
+            };
+        };
+        responses: {
+            /** @description Triggered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyAcknowledgeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    toggleEmergencyChecklistItem: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyToggleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    standDownEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyStandDownRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    runEmergencyBroadcastMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyMigrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciliation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationReport"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -17030,6 +17563,37 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    createCpFirstAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpFirstAdminRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpFirstAdmin"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     endCpImpersonation: {
         parameters: {
             query?: never;
@@ -17087,7 +17651,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care";
             };
             cookie?: never;
         };
@@ -17121,7 +17685,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care";
             };
             cookie?: never;
         };
@@ -17717,10 +18281,11 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listMedicalWasteTypes: {
+    listDataMasterRecords: {
         parameters: {
             query?: {
-                active?: boolean;
+                formKey?: "generic";
+                status?: "recorded";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -17736,14 +18301,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterTypePage"];
+                    "application/json": components["schemas"]["DataMasterRecordPage"];
                 };
             };
             400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    createMedicalWasteType: {
+    createDataMasterRecord: {
         parameters: {
             query?: never;
             header: {
@@ -17754,7 +18319,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterTypeRequest"];
+                "application/json": components["schemas"]["DataMasterRecordRequest"];
             };
         };
         responses: {
@@ -17764,7 +18329,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterType"];
+                    "application/json": components["schemas"]["DataMasterRecord"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -17773,7 +18338,31 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    updateMedicalWasteType: {
+    getDataMasterRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataMasterRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDataMasterRecord: {
         parameters: {
             query?: never;
             header?: never;
@@ -17784,7 +18373,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterTypeRequest"];
+                "application/json": components["schemas"]["DataMasterRecordUpdate"];
             };
         };
         responses: {
@@ -17794,7 +18383,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterType"];
+                    "application/json": components["schemas"]["DataMasterRecord"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -17804,15 +18393,10 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listMedicalWasteRecords: {
+    listDataMasterCatalogueEntries: {
         parameters: {
             query?: {
-                kind?: string;
-                status?: string;
-                flagged?: boolean;
-                subjectRef?: string;
-                from?: string;
-                to?: string;
+                catalogueKey?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -17828,14 +18412,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterRecordPage"];
+                    "application/json": components["schemas"]["DataMasterCataloguePage"];
                 };
             };
             400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    createMedicalWasteRecord: {
+    createDataMasterCatalogueEntry: {
         parameters: {
             query?: never;
             header: {
@@ -17846,7 +18430,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterRecordRequest"];
+                "application/json": components["schemas"]["DataMasterCatalogueRequest"];
             };
         };
         responses: {
@@ -17856,156 +18440,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
+                    "application/json": components["schemas"]["DataMasterCatalogueEntry"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    getMedicalWasteRecord: {
+    getDataMasterCounts: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateMedicalWasteRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRecordUpdate"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    moveMedicalWasteRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterTransitionRequest"];
-            };
-        };
-        responses: {
-            /** @description Moved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getMedicalWasteRecordHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterHistory"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getMedicalWasteSummary: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Counts */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterSummary"];
+                    "application/json": components["schemas"]["DataMasterCounts"];
                 };
             };
-            400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    listMedicalWasteStatusTimes: {
+    listClinicalMediaRecords: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                formKey?: "capture_log" | "access_disclosure_log";
+                status?: "recorded";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -18021,40 +18490,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterTimedRecordPage"];
+                    "application/json": components["schemas"]["ClinicalMediaRecordPage"];
                 };
             };
             400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    listFacilityPreparednessTypes: {
-        parameters: {
-            query?: {
-                active?: boolean;
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterTypePage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    createFacilityPreparednessType: {
+    createClinicalMediaRecord: {
         parameters: {
             query?: never;
             header: {
@@ -18065,7 +18508,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterTypeRequest"];
+                "application/json": components["schemas"]["ClinicalMediaRecordRequest"];
             };
         };
         responses: {
@@ -18075,7 +18518,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterType"];
+                    "application/json": components["schemas"]["ClinicalMediaRecord"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -18084,7 +18527,31 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    updateFacilityPreparednessType: {
+    getClinicalMediaRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalMediaRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateClinicalMediaRecord: {
         parameters: {
             query?: never;
             header?: never;
@@ -18095,7 +18562,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterTypeRequest"];
+                "application/json": components["schemas"]["ClinicalMediaRecordUpdate"];
             };
         };
         responses: {
@@ -18105,7 +18572,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterType"];
+                    "application/json": components["schemas"]["ClinicalMediaRecord"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -18115,15 +18582,10 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listFacilityPreparednessRecords: {
+    listClinicalMediaCatalogueEntries: {
         parameters: {
             query?: {
-                kind?: string;
-                status?: string;
-                flagged?: boolean;
-                subjectRef?: string;
-                from?: string;
-                to?: string;
+                catalogueKey?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -18139,14 +18601,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterRecordPage"];
+                    "application/json": components["schemas"]["ClinicalMediaCataloguePage"];
                 };
             };
             400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    createFacilityPreparednessRecord: {
+    createClinicalMediaCatalogueEntry: {
         parameters: {
             query?: never;
             header: {
@@ -18157,7 +18619,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterRecordRequest"];
+                "application/json": components["schemas"]["ClinicalMediaCatalogueRequest"];
             };
         };
         responses: {
@@ -18167,156 +18629,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
+                    "application/json": components["schemas"]["ClinicalMediaCatalogueEntry"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    getFacilityPreparednessRecord: {
+    getClinicalMediaCounts: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateFacilityPreparednessRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRecordUpdate"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    moveFacilityPreparednessRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterTransitionRequest"];
-            };
-        };
-        responses: {
-            /** @description Moved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getFacilityPreparednessRecordHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterHistory"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getFacilityPreparednessSummary: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Counts */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterSummary"];
+                    "application/json": components["schemas"]["ClinicalMediaCounts"];
                 };
             };
-            400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    listFacilityPreparednessStatusTimes: {
+    listHealthInformationMgmtRecords: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                formKey?: "record_request_chart_tracer" | "record_amendment_request" | "completeness_audit" | "retention_destruction_certificate";
+                status?: "requested" | "tracked_out" | "tracked_in" | "recorded";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -18332,40 +18679,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterTimedRecordPage"];
+                    "application/json": components["schemas"]["HealthInformationMgmtRecordPage"];
                 };
             };
             400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    listStaffLearningTypes: {
-        parameters: {
-            query?: {
-                active?: boolean;
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterTypePage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    createStaffLearningType: {
+    createHealthInformationMgmtRecord: {
         parameters: {
             query?: never;
             header: {
@@ -18376,7 +18697,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterTypeRequest"];
+                "application/json": components["schemas"]["HealthInformationMgmtRecordRequest"];
             };
         };
         responses: {
@@ -18386,7 +18707,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterType"];
+                    "application/json": components["schemas"]["HealthInformationMgmtRecord"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -18395,7 +18716,31 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    updateStaffLearningType: {
+    getHealthInformationMgmtRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthInformationMgmtRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateHealthInformationMgmtRecord: {
         parameters: {
             query?: never;
             header?: never;
@@ -18406,7 +18751,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterTypeRequest"];
+                "application/json": components["schemas"]["HealthInformationMgmtRecordUpdate"];
             };
         };
         responses: {
@@ -18416,7 +18761,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterType"];
+                    "application/json": components["schemas"]["HealthInformationMgmtRecord"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -18426,15 +18771,10 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listStaffLearningRecords: {
+    listHealthInformationMgmtCatalogueEntries: {
         parameters: {
             query?: {
-                kind?: string;
-                status?: string;
-                flagged?: boolean;
-                subjectRef?: string;
-                from?: string;
-                to?: string;
+                catalogueKey?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -18450,14 +18790,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterRecordPage"];
+                    "application/json": components["schemas"]["HealthInformationMgmtCataloguePage"];
                 };
             };
             400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    createStaffLearningRecord: {
+    createHealthInformationMgmtCatalogueEntry: {
         parameters: {
             query?: never;
             header: {
@@ -18468,7 +18808,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterRecordRequest"];
+                "application/json": components["schemas"]["HealthInformationMgmtCatalogueRequest"];
             };
         };
         responses: {
@@ -18478,156 +18818,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
+                    "application/json": components["schemas"]["HealthInformationMgmtCatalogueEntry"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    getStaffLearningRecord: {
+    getHealthInformationMgmtCounts: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateStaffLearningRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRecordUpdate"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    moveStaffLearningRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterTransitionRequest"];
-            };
-        };
-        responses: {
-            /** @description Moved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getStaffLearningRecordHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterHistory"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getStaffLearningSummary: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Counts */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterSummary"];
+                    "application/json": components["schemas"]["HealthInformationMgmtCounts"];
                 };
             };
-            400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    listStaffLearningStatusTimes: {
+    listLongTermCareRecords: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                formKey?: "resident_admission_assessment" | "resident_care_plan_review" | "adl_chart" | "family_visit_log";
+                status?: "recorded";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -18643,40 +18868,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterTimedRecordPage"];
+                    "application/json": components["schemas"]["LongTermCareRecordPage"];
                 };
             };
             400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    listMedicalEducationTypes: {
-        parameters: {
-            query?: {
-                active?: boolean;
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterTypePage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    createMedicalEducationType: {
+    createLongTermCareRecord: {
         parameters: {
             query?: never;
             header: {
@@ -18687,7 +18886,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterTypeRequest"];
+                "application/json": components["schemas"]["LongTermCareRecordRequest"];
             };
         };
         responses: {
@@ -18697,7 +18896,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterType"];
+                    "application/json": components["schemas"]["LongTermCareRecord"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -18706,7 +18905,31 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    updateMedicalEducationType: {
+    getLongTermCareRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LongTermCareRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateLongTermCareRecord: {
         parameters: {
             query?: never;
             header?: never;
@@ -18717,7 +18940,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterTypeRequest"];
+                "application/json": components["schemas"]["LongTermCareRecordUpdate"];
             };
         };
         responses: {
@@ -18727,7 +18950,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterType"];
+                    "application/json": components["schemas"]["LongTermCareRecord"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -18737,15 +18960,10 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listMedicalEducationRecords: {
+    listLongTermCareCatalogueEntries: {
         parameters: {
             query?: {
-                kind?: string;
-                status?: string;
-                flagged?: boolean;
-                subjectRef?: string;
-                from?: string;
-                to?: string;
+                catalogueKey?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -18761,14 +18979,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterRecordPage"];
+                    "application/json": components["schemas"]["LongTermCareCataloguePage"];
                 };
             };
             400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    createMedicalEducationRecord: {
+    createLongTermCareCatalogueEntry: {
         parameters: {
             query?: never;
             header: {
@@ -18779,7 +18997,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterRecordRequest"];
+                "application/json": components["schemas"]["LongTermCareCatalogueRequest"];
             };
         };
         responses: {
@@ -18789,175 +19007,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
+                    "application/json": components["schemas"]["LongTermCareCatalogueEntry"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    getMedicalEducationRecord: {
+    getLongTermCareCounts: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateMedicalEducationRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRecordUpdate"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    moveMedicalEducationRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterTransitionRequest"];
-            };
-        };
-        responses: {
-            /** @description Moved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterRecord"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getMedicalEducationRecordHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterHistory"];
-                };
-            };
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getMedicalEducationSummary: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Counts */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisterSummary"];
+                    "application/json": components["schemas"]["LongTermCareCounts"];
                 };
             };
-            400: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listMedicalEducationStatusTimes: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegisterTimedRecordPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
