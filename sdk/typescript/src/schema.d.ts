@@ -8149,6 +8149,362 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/consent-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listConsentRecords
+         * @description Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Newest first; facility-scoped.
+         */
+        get: operations["listConsentRecords"];
+        put?: never;
+        /**
+         * createConsentRecord
+         * @description Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Emits an outbox event (ids, form type and stage only).
+         */
+        post: operations["createConsentRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/consent-records/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * summarizeConsentRecord
+         * @description Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Counts by form type and stage (no derived figures).
+         */
+        get: operations["summarizeConsentRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/consent-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getConsentRecord */
+        get: operations["getConsentRecord"];
+        /**
+         * updateConsentRecord
+         * @description Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Replaces answers and notes; refused (409) once signed.
+         */
+        put: operations["updateConsentRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/consent-records/{id}/advance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * advanceConsentRecord
+         * @description Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Exactly one step forward along: shown -> explained -> signed. Entering the sign stage stamps the verified actor and time.
+         */
+        post: operations["advanceConsentRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/consent-records/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * withdrawConsentRecord
+         * @description Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Withdraws a signed record; stamps the verified actor and time.
+         */
+        post: operations["withdrawConsentRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/pathology-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPathologyRecords
+         * @description Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Newest first; facility-scoped.
+         */
+        get: operations["listPathologyRecords"];
+        put?: never;
+        /**
+         * createPathologyRecord
+         * @description Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Emits an outbox event (ids, form type and stage only).
+         */
+        post: operations["createPathologyRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/pathology-records/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * summarizePathologyRecord
+         * @description Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Counts by form type and stage (no derived figures).
+         */
+        get: operations["summarizePathologyRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/pathology-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPathologyRecord */
+        get: operations["getPathologyRecord"];
+        /**
+         * updatePathologyRecord
+         * @description Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Replaces answers and notes; refused (409) once signed.
+         */
+        put: operations["updatePathologyRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/pathology-records/{id}/advance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * advancePathologyRecord
+         * @description Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Exactly one step forward along: specimen_received -> grossing -> blocks_and_slides -> microscopy -> report_signed -> archived. Entering the sign stage stamps the verified actor and time.
+         */
+        post: operations["advancePathologyRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/procedure-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listProcedureRecords
+         * @description Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Newest first; facility-scoped.
+         */
+        get: operations["listProcedureRecords"];
+        put?: never;
+        /**
+         * createProcedureRecord
+         * @description Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Emits an outbox event (ids, form type and stage only).
+         */
+        post: operations["createProcedureRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/procedure-records/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * summarizeProcedureRecord
+         * @description Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Counts by form type and stage (no derived figures).
+         */
+        get: operations["summarizeProcedureRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/procedure-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getProcedureRecord */
+        get: operations["getProcedureRecord"];
+        /**
+         * updateProcedureRecord
+         * @description Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Replaces answers and notes; refused (409) once signed.
+         */
+        put: operations["updateProcedureRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/procedure-records/{id}/advance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * advanceProcedureRecord
+         * @description Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Exactly one step forward along: ordered -> test_on_device -> data_imported -> interpreted -> report_signed. Entering the sign stage stamps the verified actor and time.
+         */
+        post: operations["advanceProcedureRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicianInboxTasks
+         * @description Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Newest first; facility-scoped.
+         */
+        get: operations["listClinicianInboxTasks"];
+        put?: never;
+        /**
+         * createClinicianInboxTask
+         * @description Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Always created pending. Which events create tasks automatically is an owner decision (none do yet).
+         */
+        post: operations["createClinicianInboxTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * summarizeClinicianInboxTasks
+         * @description Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Counts by task type and status.
+         */
+        get: operations["summarizeClinicianInboxTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getClinicianInboxTask */
+        get: operations["getClinicianInboxTask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signClinicianInboxTask
+         * @description Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Pending or escalated -> signed; signedBy = the verified actor, signedAt = now. 409 when already signed.
+         */
+        post: operations["signClinicianInboxTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -11952,7 +12308,7 @@ export interface components {
             maxActiveStaffUsers?: number | null;
             /** @description null = unlimited */
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -12005,7 +12361,7 @@ export interface components {
         };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -12139,7 +12495,7 @@ export interface components {
             maxBeds?: number | null;
             maxActiveStaffUsers?: number | null;
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
         };
         CpPricingSettings: {
             /** Format: int64 */
@@ -14877,6 +15233,275 @@ export interface components {
             items: {
                 formKey: string;
                 status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        ConsentRecordSignatory: {
+            /** @enum {string} */
+            role: "patient" | "guardian" | "witness";
+            name: string;
+        };
+        ConsentRecordCreateRequest: {
+            /** @description Resolved through the module's PatientDirectory port; the record takes the patient's facility */
+            patientId?: string | null;
+            /** @description Only for a form type that is a log without a patient */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "advance_directive_living_will" | "authorization_release_medical_information" | "clinical_photography_consent" | "consent_data_research_teaching" | "consent_telehealth_virtual_consultation" | "consent_withdrawal_form" | "contrast_media_consent" | "cosmetic_before_after_photo_consent" | "do_not_resuscitate_order" | "financial_responsibility_agreement" | "general_consent_to_treat" | "genetic_testing_consent" | "hiv_testing_consent" | "informed_consent_anaesthesia" | "informed_consent_blood_transfusion" | "informed_consent_surgery_invasive_procedure" | "leaving_against_medical_advice_waiver" | "minor_guardian_proxy_consent" | "organ_tissue_donation_consent" | "refusal_of_treatment_procedure";
+            formVersion?: string | null;
+            /** @description Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        ConsentRecordUpdateRequest: {
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        ConsentRecordRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "advance_directive_living_will" | "authorization_release_medical_information" | "clinical_photography_consent" | "consent_data_research_teaching" | "consent_telehealth_virtual_consultation" | "consent_withdrawal_form" | "contrast_media_consent" | "cosmetic_before_after_photo_consent" | "do_not_resuscitate_order" | "financial_responsibility_agreement" | "general_consent_to_treat" | "genetic_testing_consent" | "hiv_testing_consent" | "informed_consent_anaesthesia" | "informed_consent_blood_transfusion" | "informed_consent_surgery_invasive_procedure" | "leaving_against_medical_advice_waiver" | "minor_guardian_proxy_consent" | "organ_tissue_donation_consent" | "refusal_of_treatment_procedure";
+            formVersion?: string | null;
+            /** @enum {string|null} */
+            stage?: "shown" | "explained" | "signed" | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+            signatories: components["schemas"]["ConsentRecordSignatory"][];
+            /** @description Verified actor from the token, never a client value */
+            signedBy?: string | null;
+            /** Format: date-time */
+            signedAt?: string | null;
+            withdrawnBy?: string | null;
+            /** Format: date-time */
+            withdrawnAt?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ConsentRecordPage: {
+            items: components["schemas"]["ConsentRecordRecord"][];
+            nextCursor?: string | null;
+        };
+        ConsentRecordSummary: {
+            counts: {
+                formType: string;
+                stage?: string | null;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        ConsentRecordAdvanceRequest: {
+            /** @enum {string} */
+            toStage: "shown" | "explained" | "signed";
+            signatories?: components["schemas"]["ConsentRecordSignatory"][];
+        };
+        ConsentRecordWithdrawRequest: {
+            reason?: string | null;
+        };
+        PathologyRecordSignatory: {
+            /** @enum {string} */
+            role: "none";
+            name: string;
+        };
+        PathologyRecordCreateRequest: {
+            /** @description Resolved through the module's PatientDirectory port; the record takes the patient's facility */
+            patientId?: string | null;
+            /** @description Only for a form type that is a log without a patient */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "block_slide_archive_log" | "frozen_section_report" | "grossing_worksheet" | "histopathology_cytology_biopsy_requisition" | "microscopic_pathology_report";
+            formVersion?: string | null;
+            /** @description Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        PathologyRecordUpdateRequest: {
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        PathologyRecordRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "block_slide_archive_log" | "frozen_section_report" | "grossing_worksheet" | "histopathology_cytology_biopsy_requisition" | "microscopic_pathology_report";
+            formVersion?: string | null;
+            /** @enum {string|null} */
+            stage?: "specimen_received" | "grossing" | "blocks_and_slides" | "microscopy" | "report_signed" | "archived" | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+            signatories: components["schemas"]["PathologyRecordSignatory"][];
+            /** @description Verified actor from the token, never a client value */
+            signedBy?: string | null;
+            /** Format: date-time */
+            signedAt?: string | null;
+            withdrawnBy?: string | null;
+            /** Format: date-time */
+            withdrawnAt?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PathologyRecordPage: {
+            items: components["schemas"]["PathologyRecordRecord"][];
+            nextCursor?: string | null;
+        };
+        PathologyRecordSummary: {
+            counts: {
+                formType: string;
+                stage?: string | null;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        PathologyRecordAdvanceRequest: {
+            /** @enum {string} */
+            toStage: "specimen_received" | "grossing" | "blocks_and_slides" | "microscopy" | "report_signed" | "archived";
+            signatories?: components["schemas"]["PathologyRecordSignatory"][];
+        };
+        ProcedureRecordSignatory: {
+            /** @enum {string} */
+            role: "none";
+            name: string;
+        };
+        ProcedureRecordCreateRequest: {
+            /** @description Resolved through the module's PatientDirectory port; the record takes the patient's facility */
+            patientId?: string | null;
+            /** @description Only for a form type that is a log without a patient */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "bowel_preparation_instructions_consent" | "cardiac_catheterisation_report" | "ecg_holter_interpretation" | "echocardiogram_stress_test_report" | "endoscope_reprocessing_log" | "endoscopy_colonoscopy_procedure_sedation_record" | "liver_biopsy_paracentesis_procedure_note" | "spirometry_pft_report";
+            formVersion?: string | null;
+            /** @description Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        ProcedureRecordUpdateRequest: {
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        ProcedureRecordRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "bowel_preparation_instructions_consent" | "cardiac_catheterisation_report" | "ecg_holter_interpretation" | "echocardiogram_stress_test_report" | "endoscope_reprocessing_log" | "endoscopy_colonoscopy_procedure_sedation_record" | "liver_biopsy_paracentesis_procedure_note" | "spirometry_pft_report";
+            formVersion?: string | null;
+            /** @enum {string|null} */
+            stage?: "ordered" | "test_on_device" | "data_imported" | "interpreted" | "report_signed" | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+            signatories: components["schemas"]["ProcedureRecordSignatory"][];
+            /** @description Verified actor from the token, never a client value */
+            signedBy?: string | null;
+            /** Format: date-time */
+            signedAt?: string | null;
+            withdrawnBy?: string | null;
+            /** Format: date-time */
+            withdrawnAt?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ProcedureRecordPage: {
+            items: components["schemas"]["ProcedureRecordRecord"][];
+            nextCursor?: string | null;
+        };
+        ProcedureRecordSummary: {
+            counts: {
+                formType: string;
+                stage?: string | null;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        ProcedureRecordAdvanceRequest: {
+            /** @enum {string} */
+            toStage: "ordered" | "test_on_device" | "data_imported" | "interpreted" | "report_signed";
+            signatories?: components["schemas"]["ProcedureRecordSignatory"][];
+        };
+        ClinicianInboxTaskCreateRequest: {
+            patientId: string;
+            /** @enum {string} */
+            taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            /** @description Assignee's actor id */
+            assignedClinician: string;
+            /** @description Optional, unique per tenant; no numbering scheme is generated */
+            taskCode?: string | null;
+            summaryEn: string;
+            summaryFr: string;
+        };
+        ClinicianInboxTask: {
+            id: string;
+            facilityId?: string | null;
+            taskCode?: string | null;
+            /** @enum {string} */
+            taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            patientId: string;
+            assignedClinician: string;
+            summaryEn: string;
+            summaryFr: string;
+            /** @enum {string} */
+            status: "pending" | "signed" | "escalated";
+            /** @description Verified actor from the token */
+            signedBy?: string | null;
+            /** Format: date-time */
+            signedAt?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ClinicianInboxTaskPage: {
+            items: components["schemas"]["ClinicianInboxTask"][];
+            nextCursor?: string | null;
+        };
+        ClinicianInboxSummary: {
+            counts: {
+                /** @enum {string} */
+                taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+                /** @enum {string} */
+                status: "pending" | "signed" | "escalated";
                 /** Format: int64 */
                 count: number;
             }[];
@@ -22956,7 +23581,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             };
             cookie?: never;
         };
@@ -22990,7 +23615,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             };
             cookie?: never;
         };
@@ -30686,6 +31311,718 @@ export interface operations {
                     "application/json": components["schemas"]["AnalyticsBiCounts"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listConsentRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "advance_directive_living_will" | "authorization_release_medical_information" | "clinical_photography_consent" | "consent_data_research_teaching" | "consent_telehealth_virtual_consultation" | "consent_withdrawal_form" | "contrast_media_consent" | "cosmetic_before_after_photo_consent" | "do_not_resuscitate_order" | "financial_responsibility_agreement" | "general_consent_to_treat" | "genetic_testing_consent" | "hiv_testing_consent" | "informed_consent_anaesthesia" | "informed_consent_blood_transfusion" | "informed_consent_surgery_invasive_procedure" | "leaving_against_medical_advice_waiver" | "minor_guardian_proxy_consent" | "organ_tissue_donation_consent" | "refusal_of_treatment_procedure";
+                stage?: "shown" | "explained" | "signed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createConsentRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRecordCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    summarizeConsentRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRecordSummary"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getConsentRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRecordRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateConsentRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    advanceConsentRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRecordAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Advanced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    withdrawConsentRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRecordWithdrawRequest"];
+            };
+        };
+        responses: {
+            /** @description Withdrawn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPathologyRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "block_slide_archive_log" | "frozen_section_report" | "grossing_worksheet" | "histopathology_cytology_biopsy_requisition" | "microscopic_pathology_report";
+                stage?: "specimen_received" | "grossing" | "blocks_and_slides" | "microscopy" | "report_signed" | "archived";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathologyRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPathologyRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathologyRecordCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathologyRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    summarizePathologyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathologyRecordSummary"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPathologyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathologyRecordRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePathologyRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathologyRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathologyRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    advancePathologyRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathologyRecordAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Advanced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathologyRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listProcedureRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "bowel_preparation_instructions_consent" | "cardiac_catheterisation_report" | "ecg_holter_interpretation" | "echocardiogram_stress_test_report" | "endoscope_reprocessing_log" | "endoscopy_colonoscopy_procedure_sedation_record" | "liver_biopsy_paracentesis_procedure_note" | "spirometry_pft_report";
+                stage?: "ordered" | "test_on_device" | "data_imported" | "interpreted" | "report_signed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcedureRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createProcedureRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcedureRecordCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcedureRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    summarizeProcedureRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcedureRecordSummary"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getProcedureRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcedureRecordRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateProcedureRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcedureRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcedureRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    advanceProcedureRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcedureRecordAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Advanced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcedureRecordRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicianInboxTasks: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                assignedClinician?: string;
+                status?: "pending" | "signed" | "escalated";
+                taskType?: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTaskPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createClinicianInboxTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicianInboxTaskCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    summarizeClinicianInboxTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxSummary"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicianInboxTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signClinicianInboxTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

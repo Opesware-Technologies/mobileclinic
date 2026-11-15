@@ -57,7 +57,8 @@ abstract class E2eBase {
             "api.budgeting_treasury_assets", "api.charity_donor_grants", "api.clinical_coding_cdi", "api.contact_centre",
             "api.chw_mobile", "api.immunisation_cold_chain", "api.dermatology_wound_care", "api.sports_pain_integrative",
             "api.occupational_health", "api.fertility_ivf", "api.forensic_medico_legal", "api.transplant_management",
-            "api.clinical_nutrition", "api.home_health_palliative", "api.dietary_food_services");
+            "api.clinical_nutrition", "api.home_health_palliative", "api.dietary_food_services", "api.anatomic_pathology",
+            "api.procedure_diagnostics", "api.consent", "api.clinician_inbox");
 
     static {
         try {

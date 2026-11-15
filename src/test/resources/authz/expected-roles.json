@@ -278,6 +278,30 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/diagnostics/pathology-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/pathology-records/summary": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/pathology-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/procedure-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/procedure-records/summary": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/procedure-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/diagnostics/radiology-studies": [
   "saas_admin",
   "admin",
@@ -843,6 +867,18 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/clinician-inbox-tasks": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/clinician-inbox-tasks/summary": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/clinician-inbox-tasks/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/encounters": [
   "saas_admin",
   "admin",
@@ -885,6 +921,18 @@
  ],
  "GET /api/v1/patient-access/appointments/{id}": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/consent-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/consent-records/summary": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-access/consent-records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1633,6 +1681,18 @@
  "POST /api/v1/diagnostics/migrations": [
   "admin"
  ],
+ "POST /api/v1/diagnostics/pathology-records": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/pathology-records/{id}/advance": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/procedure-records": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/procedure-records/{id}/advance": [
+  "clinician"
+ ],
  "POST /api/v1/diagnostics/radiology-studies": [
   "clinician"
  ],
@@ -1916,6 +1976,13 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/clinician-inbox-tasks": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/clinician-inbox-tasks/{id}/sign": [
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/decision-support/alerts": [
   "saas_admin",
   "admin",
@@ -1954,6 +2021,18 @@
   "clinician"
  ],
  "POST /api/v1/patient-access/appointments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/consent-records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/consent-records/{id}/advance": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-access/consent-records/{id}/withdraw": [
   "admin",
   "clinician"
  ],
@@ -2269,6 +2348,12 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/diagnostics/pathology-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/procedure-records/{id}": [
+  "clinician"
+ ],
  "PUT /api/v1/facility-preparedness/catalogue/{id}": [
   "admin"
  ],
@@ -2310,6 +2395,10 @@
   "clinician"
  ],
  "PUT /api/v1/patient-access/appointments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/patient-access/consent-records/{id}": [
   "admin",
   "clinician"
  ],

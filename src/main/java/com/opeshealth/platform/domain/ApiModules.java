@@ -16,7 +16,8 @@ public final class ApiModules {
             "cssd", "budgeting_treasury_assets", "charity_donor_grants", "clinical_coding_cdi",
             "contact_centre", "chw_mobile", "immunisation_cold_chain", "dermatology_wound_care",
             "sports_pain_integrative", "occupational_health", "fertility_ivf", "forensic_medico_legal",
-            "transplant_management", "clinical_nutrition", "home_health_palliative", "dietary_food_services");
+            "transplant_management", "clinical_nutrition", "home_health_palliative", "dietary_food_services",
+            "anatomic_pathology", "procedure_diagnostics", "consent", "clinician_inbox");
 
     private ApiModules() {}
 

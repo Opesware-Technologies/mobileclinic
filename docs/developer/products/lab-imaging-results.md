@@ -1,6 +1,6 @@
 # Lab and imaging results
 
-Product slug: `lab-imaging-results`. 11 operations.
+Product slug: `lab-imaging-results`. 23 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -11,6 +11,18 @@ Product slug: `lab-imaging-results`. 11 operations.
 | POST | `/api/v1/diagnostics/lab-orders/{id}/results` | recordLabResults |
 | POST | `/api/v1/diagnostics/lab-orders/{id}/specimen` | updateLabSpecimen |
 | POST | `/api/v1/diagnostics/migrations` | runDiagnosticsMigration |
+| GET | `/api/v1/diagnostics/pathology-records` | listPathologyRecords |
+| POST | `/api/v1/diagnostics/pathology-records` | createPathologyRecord |
+| GET | `/api/v1/diagnostics/pathology-records/summary` | summarizePathologyRecord |
+| GET | `/api/v1/diagnostics/pathology-records/{id}` | getPathologyRecord |
+| PUT | `/api/v1/diagnostics/pathology-records/{id}` | updatePathologyRecord |
+| POST | `/api/v1/diagnostics/pathology-records/{id}/advance` | advancePathologyRecord |
+| GET | `/api/v1/diagnostics/procedure-records` | listProcedureRecords |
+| POST | `/api/v1/diagnostics/procedure-records` | createProcedureRecord |
+| GET | `/api/v1/diagnostics/procedure-records/summary` | summarizeProcedureRecord |
+| GET | `/api/v1/diagnostics/procedure-records/{id}` | getProcedureRecord |
+| PUT | `/api/v1/diagnostics/procedure-records/{id}` | updateProcedureRecord |
+| POST | `/api/v1/diagnostics/procedure-records/{id}/advance` | advanceProcedureRecord |
 | GET | `/api/v1/diagnostics/radiology-studies` | listRadiologyStudies |
 | POST | `/api/v1/diagnostics/radiology-studies` | orderRadiologyStudy |
 | GET | `/api/v1/diagnostics/radiology-studies/{id}` | getRadiologyStudy |
@@ -182,6 +194,290 @@ Request body: `DiagnosticsMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/pathology-records`
+
+Operation: `listPathologyRecords`  
+Tag: anatomic_pathology
+
+Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (block_slide_archive_log, frozen_section_report, grossing_worksheet, histopathology_cytology_biopsy_requisition, microscopic_pathology_report) |
+| `stage` | query | no | string (specimen_received, grossing, blocks_and_slides, microscopy, report_signed, archived) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PathologyRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/pathology-records`
+
+Operation: `createPathologyRecord`  
+Tag: anatomic_pathology
+
+Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Emits an outbox event (ids, form type and stage only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PathologyRecordCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (block_slide_archive_log, frozen_section_report, grossing_worksheet, histopathology_cytology_biopsy_requisition, microscopic_pathology_report) | yes |
+| `formVersion` | string or null | no |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | PathologyRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/pathology-records/summary`
+
+Operation: `summarizePathologyRecord`  
+Tag: anatomic_pathology
+
+Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Counts by form type and stage (no derived figures).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | PathologyRecordSummary |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/pathology-records/{id}`
+
+Operation: `getPathologyRecord`  
+Tag: anatomic_pathology
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PathologyRecordRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/diagnostics/pathology-records/{id}`
+
+Operation: `updatePathologyRecord`  
+Tag: anatomic_pathology
+
+Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Replaces answers and notes; refused (409) once signed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PathologyRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | PathologyRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/pathology-records/{id}/advance`
+
+Operation: `advancePathologyRecord`  
+Tag: anatomic_pathology
+
+Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Exactly one step forward along: specimen_received -> grossing -> blocks_and_slides -> microscopy -> report_signed -> archived. Entering the sign stage stamps the verified actor and time.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PathologyRecordAdvanceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `signatories` | array of PathologyRecordSignatory | no |
+| `toStage` | string (specimen_received, grossing, blocks_and_slides, microscopy, report_signed, archived) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Advanced | PathologyRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/procedure-records`
+
+Operation: `listProcedureRecords`  
+Tag: procedure_diagnostics
+
+Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (bowel_preparation_instructions_consent, cardiac_catheterisation_report, ecg_holter_interpretation, echocardiogram_stress_test_report, endoscope_reprocessing_log, endoscopy_colonoscopy_procedure_sedation_record, liver_biopsy_paracentesis_procedure_note, spirometry_pft_report) |
+| `stage` | query | no | string (ordered, test_on_device, data_imported, interpreted, report_signed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ProcedureRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/procedure-records`
+
+Operation: `createProcedureRecord`  
+Tag: procedure_diagnostics
+
+Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Emits an outbox event (ids, form type and stage only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ProcedureRecordCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (bowel_preparation_instructions_consent, cardiac_catheterisation_report, ecg_holter_interpretation, echocardiogram_stress_test_report, endoscope_reprocessing_log, endoscopy_colonoscopy_procedure_sedation_record, liver_biopsy_paracentesis_procedure_note, spirometry_pft_report) | yes |
+| `formVersion` | string or null | no |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ProcedureRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/procedure-records/summary`
+
+Operation: `summarizeProcedureRecord`  
+Tag: procedure_diagnostics
+
+Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Counts by form type and stage (no derived figures).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ProcedureRecordSummary |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/procedure-records/{id}`
+
+Operation: `getProcedureRecord`  
+Tag: procedure_diagnostics
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ProcedureRecordRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/diagnostics/procedure-records/{id}`
+
+Operation: `updateProcedureRecord`  
+Tag: procedure_diagnostics
+
+Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Replaces answers and notes; refused (409) once signed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ProcedureRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ProcedureRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/procedure-records/{id}/advance`
+
+Operation: `advanceProcedureRecord`  
+Tag: procedure_diagnostics
+
+Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Exactly one step forward along: ordered -> test_on_device -> data_imported -> interpreted -> report_signed. Entering the sign stage stamps the verified actor and time.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ProcedureRecordAdvanceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `signatories` | array of ProcedureRecordSignatory | no |
+| `toStage` | string (ordered, test_on_device, data_imported, interpreted, report_signed) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Advanced | ProcedureRecordRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/diagnostics/radiology-studies`

@@ -14389,7 +14389,11 @@
                 "transplant_management",
                 "clinical_nutrition",
                 "home_health_palliative",
-                "dietary_food_services"
+                "dietary_food_services",
+                "consent",
+                "anatomic_pathology",
+                "procedure_diagnostics",
+                "clinician_inbox"
               ]
             }
           },
@@ -14511,7 +14515,11 @@
                 "transplant_management",
                 "clinical_nutrition",
                 "home_health_palliative",
-                "dietary_food_services"
+                "dietary_food_services",
+                "consent",
+                "anatomic_pathology",
+                "procedure_diagnostics",
+                "clinician_inbox"
               ]
             }
           },
@@ -27837,6 +27845,1377 @@
           }
         },
         "summary": "getAnalyticsBiCounts"
+      }
+    },
+    "/api/v1/patient-access/consent-records": {
+      "get": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "listConsentRecords",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "advance_directive_living_will",
+                "authorization_release_medical_information",
+                "clinical_photography_consent",
+                "consent_data_research_teaching",
+                "consent_telehealth_virtual_consultation",
+                "consent_withdrawal_form",
+                "contrast_media_consent",
+                "cosmetic_before_after_photo_consent",
+                "do_not_resuscitate_order",
+                "financial_responsibility_agreement",
+                "general_consent_to_treat",
+                "genetic_testing_consent",
+                "hiv_testing_consent",
+                "informed_consent_anaesthesia",
+                "informed_consent_blood_transfusion",
+                "informed_consent_surgery_invasive_procedure",
+                "leaving_against_medical_advice_waiver",
+                "minor_guardian_proxy_consent",
+                "organ_tissue_donation_consent",
+                "refusal_of_treatment_procedure"
+              ]
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "shown",
+                "explained",
+                "signed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listConsentRecords"
+      },
+      "post": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "createConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Emits an outbox event (ids, form type and stage only).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createConsentRecord"
+      }
+    },
+    "/api/v1/patient-access/consent-records/summary": {
+      "get": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "summarizeConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Counts by form type and stage (no derived figures).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "summarizeConsentRecord"
+      }
+    },
+    "/api/v1/patient-access/consent-records/{id}": {
+      "get": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "getConsentRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getConsentRecord"
+      },
+      "put": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "updateConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Replaces answers and notes; refused (409) once signed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateConsentRecord"
+      }
+    },
+    "/api/v1/patient-access/consent-records/{id}/advance": {
+      "post": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "advanceConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Exactly one step forward along: shown -> explained -> signed. Entering the sign stage stamps the verified actor and time.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordAdvanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advanced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "advanceConsentRecord"
+      }
+    },
+    "/api/v1/patient-access/consent-records/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "consent"
+        ],
+        "operationId": "withdrawConsentRecord",
+        "description": "Flag api.consent (default OFF => 404). Read, write and sign admin|clinician (placeholders). Signing names at least one signatory (patient, guardian, witness). Not exposed to API keys. Withdraws a signed record; stamps the verified actor and time.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRecordWithdrawRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "withdrawConsentRecord"
+      }
+    },
+    "/api/v1/diagnostics/pathology-records": {
+      "get": {
+        "tags": [
+          "anatomic_pathology"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "listPathologyRecords",
+        "description": "Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "block_slide_archive_log",
+                "frozen_section_report",
+                "grossing_worksheet",
+                "histopathology_cytology_biopsy_requisition",
+                "microscopic_pathology_report"
+              ]
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "specimen_received",
+                "grossing",
+                "blocks_and_slides",
+                "microscopy",
+                "report_signed",
+                "archived"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathologyRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPathologyRecords"
+      },
+      "post": {
+        "tags": [
+          "anatomic_pathology"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "createPathologyRecord",
+        "description": "Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Emits an outbox event (ids, form type and stage only).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathologyRecordCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathologyRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPathologyRecord"
+      }
+    },
+    "/api/v1/diagnostics/pathology-records/summary": {
+      "get": {
+        "tags": [
+          "anatomic_pathology"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "summarizePathologyRecord",
+        "description": "Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Counts by form type and stage (no derived figures).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathologyRecordSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "summarizePathologyRecord"
+      }
+    },
+    "/api/v1/diagnostics/pathology-records/{id}": {
+      "get": {
+        "tags": [
+          "anatomic_pathology"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "getPathologyRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathologyRecordRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPathologyRecord"
+      },
+      "put": {
+        "tags": [
+          "anatomic_pathology"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "updatePathologyRecord",
+        "description": "Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Replaces answers and notes; refused (409) once signed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathologyRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathologyRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updatePathologyRecord"
+      }
+    },
+    "/api/v1/diagnostics/pathology-records/{id}/advance": {
+      "post": {
+        "tags": [
+          "anatomic_pathology"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "advancePathologyRecord",
+        "description": "Flag api.anatomic_pathology (default OFF => 404). Read admin|clinician; write and sign clinician. Exactly one step forward along: specimen_received -> grossing -> blocks_and_slides -> microscopy -> report_signed -> archived. Entering the sign stage stamps the verified actor and time.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathologyRecordAdvanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advanced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathologyRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "advancePathologyRecord"
+      }
+    },
+    "/api/v1/diagnostics/procedure-records": {
+      "get": {
+        "tags": [
+          "procedure_diagnostics"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "listProcedureRecords",
+        "description": "Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bowel_preparation_instructions_consent",
+                "cardiac_catheterisation_report",
+                "ecg_holter_interpretation",
+                "echocardiogram_stress_test_report",
+                "endoscope_reprocessing_log",
+                "endoscopy_colonoscopy_procedure_sedation_record",
+                "liver_biopsy_paracentesis_procedure_note",
+                "spirometry_pft_report"
+              ]
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ordered",
+                "test_on_device",
+                "data_imported",
+                "interpreted",
+                "report_signed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcedureRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listProcedureRecords"
+      },
+      "post": {
+        "tags": [
+          "procedure_diagnostics"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "createProcedureRecord",
+        "description": "Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Emits an outbox event (ids, form type and stage only).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcedureRecordCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcedureRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createProcedureRecord"
+      }
+    },
+    "/api/v1/diagnostics/procedure-records/summary": {
+      "get": {
+        "tags": [
+          "procedure_diagnostics"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "summarizeProcedureRecord",
+        "description": "Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Counts by form type and stage (no derived figures).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcedureRecordSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "summarizeProcedureRecord"
+      }
+    },
+    "/api/v1/diagnostics/procedure-records/{id}": {
+      "get": {
+        "tags": [
+          "procedure_diagnostics"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "getProcedureRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcedureRecordRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getProcedureRecord"
+      },
+      "put": {
+        "tags": [
+          "procedure_diagnostics"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "updateProcedureRecord",
+        "description": "Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Replaces answers and notes; refused (409) once signed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcedureRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcedureRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateProcedureRecord"
+      }
+    },
+    "/api/v1/diagnostics/procedure-records/{id}/advance": {
+      "post": {
+        "tags": [
+          "procedure_diagnostics"
+        ],
+        "x-opes-product": "lab-imaging-results",
+        "operationId": "advanceProcedureRecord",
+        "description": "Flag api.procedure_diagnostics (default OFF => 404). Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient. Exactly one step forward along: ordered -> test_on_device -> data_imported -> interpreted -> report_signed. Entering the sign stage stamps the verified actor and time.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcedureRecordAdvanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advanced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcedureRecordRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "advanceProcedureRecord"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks": {
+      "get": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "listClinicianInboxTasks",
+        "description": "Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignedClinician",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "signed",
+                "escalated"
+              ]
+            }
+          },
+          {
+            "name": "taskType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "result_sign_off",
+                "resident_cosign",
+                "verbal_order",
+                "shift_handoff"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxTaskPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listClinicianInboxTasks"
+      },
+      "post": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "createClinicianInboxTask",
+        "description": "Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Always created pending. Which events create tasks automatically is an owner decision (none do yet).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicianInboxTaskCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createClinicianInboxTask"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/summary": {
+      "get": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "summarizeClinicianInboxTasks",
+        "description": "Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Counts by task type and status.",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "summarizeClinicianInboxTasks"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}": {
+      "get": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "getClinicianInboxTask",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxTask"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicianInboxTask"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}/sign": {
+      "post": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "signClinicianInboxTask",
+        "description": "Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Pending or escalated -> signed; signedBy = the verified actor, signedAt = now. 409 when already signed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxTask"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "signClinicianInboxTask"
       }
     },
     "/api/v1/sync/push": {
@@ -41552,7 +42931,11 @@
                 "transplant_management",
                 "clinical_nutrition",
                 "home_health_palliative",
-                "dietary_food_services"
+                "dietary_food_services",
+                "consent",
+                "anatomic_pathology",
+                "procedure_diagnostics",
+                "clinician_inbox"
               ]
             }
           }
@@ -41789,7 +43172,11 @@
               "transplant_management",
               "clinical_nutrition",
               "home_health_palliative",
-              "dietary_food_services"
+              "dietary_food_services",
+              "consent",
+              "anatomic_pathology",
+              "procedure_diagnostics",
+              "clinician_inbox"
             ]
           },
           "enabled": {
@@ -42291,7 +43678,11 @@
                 "transplant_management",
                 "clinical_nutrition",
                 "home_health_palliative",
-                "dietary_food_services"
+                "dietary_food_services",
+                "consent",
+                "anatomic_pathology",
+                "procedure_diagnostics",
+                "clinician_inbox"
               ]
             }
           }
@@ -52268,6 +53659,1119 @@
                 },
                 "status": {
                   "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ConsentRecordSignatory": {
+        "type": "object",
+        "required": [
+          "role",
+          "name"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "guardian",
+              "witness"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "ConsentRecordCreateRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Resolved through the module's PatientDirectory port; the record takes the patient's facility"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for a form type that is a log without a patient"
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "advance_directive_living_will",
+              "authorization_release_medical_information",
+              "clinical_photography_consent",
+              "consent_data_research_teaching",
+              "consent_telehealth_virtual_consultation",
+              "consent_withdrawal_form",
+              "contrast_media_consent",
+              "cosmetic_before_after_photo_consent",
+              "do_not_resuscitate_order",
+              "financial_responsibility_agreement",
+              "general_consent_to_treat",
+              "genetic_testing_consent",
+              "hiv_testing_consent",
+              "informed_consent_anaesthesia",
+              "informed_consent_blood_transfusion",
+              "informed_consent_surgery_invasive_procedure",
+              "leaving_against_medical_advice_waiver",
+              "minor_guardian_proxy_consent",
+              "organ_tissue_donation_consent",
+              "refusal_of_treatment_procedure"
+            ]
+          },
+          "formVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "ConsentRecordUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "ConsentRecordRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "signatories",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "advance_directive_living_will",
+              "authorization_release_medical_information",
+              "clinical_photography_consent",
+              "consent_data_research_teaching",
+              "consent_telehealth_virtual_consultation",
+              "consent_withdrawal_form",
+              "contrast_media_consent",
+              "cosmetic_before_after_photo_consent",
+              "do_not_resuscitate_order",
+              "financial_responsibility_agreement",
+              "general_consent_to_treat",
+              "genetic_testing_consent",
+              "hiv_testing_consent",
+              "informed_consent_anaesthesia",
+              "informed_consent_blood_transfusion",
+              "informed_consent_surgery_invasive_procedure",
+              "leaving_against_medical_advice_waiver",
+              "minor_guardian_proxy_consent",
+              "organ_tissue_donation_consent",
+              "refusal_of_treatment_procedure"
+            ]
+          },
+          "formVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "shown",
+              "explained",
+              "signed",
+              null
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signatories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordSignatory"
+            }
+          },
+          "signedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Verified actor from the token, never a client value"
+          },
+          "signedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "withdrawnBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withdrawnAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ConsentRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ConsentRecordSummary": {
+        "type": "object",
+        "required": [
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string"
+                },
+                "stage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ConsentRecordAdvanceRequest": {
+        "type": "object",
+        "required": [
+          "toStage"
+        ],
+        "properties": {
+          "toStage": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "explained",
+              "signed"
+            ]
+          },
+          "signatories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordSignatory"
+            }
+          }
+        }
+      },
+      "ConsentRecordWithdrawRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "PathologyRecordSignatory": {
+        "type": "object",
+        "required": [
+          "role",
+          "name"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "PathologyRecordCreateRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Resolved through the module's PatientDirectory port; the record takes the patient's facility"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for a form type that is a log without a patient"
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "block_slide_archive_log",
+              "frozen_section_report",
+              "grossing_worksheet",
+              "histopathology_cytology_biopsy_requisition",
+              "microscopic_pathology_report"
+            ]
+          },
+          "formVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "PathologyRecordUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "PathologyRecordRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "signatories",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "block_slide_archive_log",
+              "frozen_section_report",
+              "grossing_worksheet",
+              "histopathology_cytology_biopsy_requisition",
+              "microscopic_pathology_report"
+            ]
+          },
+          "formVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "specimen_received",
+              "grossing",
+              "blocks_and_slides",
+              "microscopy",
+              "report_signed",
+              "archived",
+              null
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signatories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PathologyRecordSignatory"
+            }
+          },
+          "signedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Verified actor from the token, never a client value"
+          },
+          "signedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "withdrawnBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withdrawnAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PathologyRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PathologyRecordRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PathologyRecordSummary": {
+        "type": "object",
+        "required": [
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string"
+                },
+                "stage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PathologyRecordAdvanceRequest": {
+        "type": "object",
+        "required": [
+          "toStage"
+        ],
+        "properties": {
+          "toStage": {
+            "type": "string",
+            "enum": [
+              "specimen_received",
+              "grossing",
+              "blocks_and_slides",
+              "microscopy",
+              "report_signed",
+              "archived"
+            ]
+          },
+          "signatories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PathologyRecordSignatory"
+            }
+          }
+        }
+      },
+      "ProcedureRecordSignatory": {
+        "type": "object",
+        "required": [
+          "role",
+          "name"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "ProcedureRecordCreateRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Resolved through the module's PatientDirectory port; the record takes the patient's facility"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for a form type that is a log without a patient"
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "bowel_preparation_instructions_consent",
+              "cardiac_catheterisation_report",
+              "ecg_holter_interpretation",
+              "echocardiogram_stress_test_report",
+              "endoscope_reprocessing_log",
+              "endoscopy_colonoscopy_procedure_sedation_record",
+              "liver_biopsy_paracentesis_procedure_note",
+              "spirometry_pft_report"
+            ]
+          },
+          "formVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form body; the blueprint lists no fields, so it is checked for shape only (object, max 64 KiB)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "ProcedureRecordUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "ProcedureRecordRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "signatories",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "bowel_preparation_instructions_consent",
+              "cardiac_catheterisation_report",
+              "ecg_holter_interpretation",
+              "echocardiogram_stress_test_report",
+              "endoscope_reprocessing_log",
+              "endoscopy_colonoscopy_procedure_sedation_record",
+              "liver_biopsy_paracentesis_procedure_note",
+              "spirometry_pft_report"
+            ]
+          },
+          "formVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ordered",
+              "test_on_device",
+              "data_imported",
+              "interpreted",
+              "report_signed",
+              null
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signatories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureRecordSignatory"
+            }
+          },
+          "signedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Verified actor from the token, never a client value"
+          },
+          "signedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "withdrawnBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withdrawnAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ProcedureRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureRecordRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ProcedureRecordSummary": {
+        "type": "object",
+        "required": [
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formType",
+                "count"
+              ],
+              "properties": {
+                "formType": {
+                  "type": "string"
+                },
+                "stage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ProcedureRecordAdvanceRequest": {
+        "type": "object",
+        "required": [
+          "toStage"
+        ],
+        "properties": {
+          "toStage": {
+            "type": "string",
+            "enum": [
+              "ordered",
+              "test_on_device",
+              "data_imported",
+              "interpreted",
+              "report_signed"
+            ]
+          },
+          "signatories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureRecordSignatory"
+            }
+          }
+        }
+      },
+      "ClinicianInboxTaskCreateRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "taskType",
+          "priority",
+          "assignedClinician",
+          "summaryEn",
+          "summaryFr"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "result_sign_off",
+              "resident_cosign",
+              "verbal_order",
+              "shift_handoff"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "routine"
+            ]
+          },
+          "assignedClinician": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Assignee's actor id"
+          },
+          "taskCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "Optional, unique per tenant; no numbering scheme is generated"
+          },
+          "summaryEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "summaryFr": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "ClinicianInboxTask": {
+        "type": "object",
+        "required": [
+          "id",
+          "taskType",
+          "priority",
+          "patientId",
+          "assignedClinician",
+          "summaryEn",
+          "summaryFr",
+          "status",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taskCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "result_sign_off",
+              "resident_cosign",
+              "verbal_order",
+              "shift_handoff"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "routine"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "assignedClinician": {
+            "type": "string"
+          },
+          "summaryEn": {
+            "type": "string"
+          },
+          "summaryFr": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "signed",
+              "escalated"
+            ]
+          },
+          "signedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Verified actor from the token"
+          },
+          "signedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ClinicianInboxTaskPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicianInboxTask"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ClinicianInboxSummary": {
+        "type": "object",
+        "required": [
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "taskType",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "taskType": {
+                  "type": "string",
+                  "enum": [
+                    "result_sign_off",
+                    "resident_cosign",
+                    "verbal_order",
+                    "shift_handoff"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "signed",
+                    "escalated"
+                  ]
                 },
                 "count": {
                   "type": "integer",

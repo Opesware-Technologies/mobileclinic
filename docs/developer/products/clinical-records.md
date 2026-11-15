@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 143 operations.
+Product slug: `clinical-records`. 148 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -95,6 +95,11 @@ Product slug: `clinical-records`. 143 operations.
 | GET | `/api/v1/occupational-health/records/{id}` | getOccupationalHealthRecord |
 | PATCH | `/api/v1/occupational-health/records/{id}` | updateOccupationalHealthRecord |
 | GET | `/api/v1/occupational-health/reports/counts` | getOccupationalHealthCounts |
+| GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks` | listClinicianInboxTasks |
+| POST | `/api/v1/outpatient-clinical/clinician-inbox-tasks` | createClinicianInboxTask |
+| GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | summarizeClinicianInboxTasks |
+| GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}` | getClinicianInboxTask |
+| POST | `/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}/sign` | signClinicianInboxTask |
 | POST | `/api/v1/outpatient-clinical/decision-support/alerts` | evaluateClinicalAlerts |
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
@@ -2134,6 +2139,113 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | OccupationalHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/clinician-inbox-tasks`
+
+Operation: `listClinicianInboxTasks`  
+Tag: clinician_inbox
+
+Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `assignedClinician` | query | no | string |
+| `status` | query | no | string (pending, signed, escalated) |
+| `taskType` | query | no | string (result_sign_off, resident_cosign, verbal_order, shift_handoff) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicianInboxTaskPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinician-inbox-tasks`
+
+Operation: `createClinicianInboxTask`  
+Tag: clinician_inbox
+
+Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Always created pending. Which events create tasks automatically is an owner decision (none do yet).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicianInboxTaskCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assignedClinician` | string | yes |
+| `patientId` | string | yes |
+| `priority` | string (critical, high, routine) | yes |
+| `summaryEn` | string | yes |
+| `summaryFr` | string | yes |
+| `taskCode` | string or null | no |
+| `taskType` | string (result_sign_off, resident_cosign, verbal_order, shift_handoff) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicianInboxTask |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/clinician-inbox-tasks/summary`
+
+Operation: `summarizeClinicianInboxTasks`  
+Tag: clinician_inbox
+
+Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Counts by task type and status.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | ClinicianInboxSummary |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/clinician-inbox-tasks/{id}`
+
+Operation: `getClinicianInboxTask`  
+Tag: clinician_inbox
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicianInboxTask |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinician-inbox-tasks/{id}/sign`
+
+Operation: `signClinicianInboxTask`  
+Tag: clinician_inbox
+
+Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Pending or escalated -> signed; signedBy = the verified actor, signedAt = now. 409 when already signed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Signed | ClinicianInboxTask |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/outpatient-clinical/decision-support/alerts`
