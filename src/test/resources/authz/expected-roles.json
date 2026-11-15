@@ -2734,6 +2734,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-engagement/notifications/{id}/receipt": [
+  "admin",
+  "system"
+ ],
  "POST /api/v1/patient-relations/catalogue-entries": [
   "admin"
  ],

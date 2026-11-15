@@ -69,8 +69,9 @@ public class EngagementConfig {
             @org.springframework.beans.factory.annotation.Value("${opes.notifications.retry.max-attempts:5}") int maxAttempts,
             @org.springframework.beans.factory.annotation.Value("${opes.notifications.retry.base-seconds:60}") long baseSeconds,
             @org.springframework.beans.factory.annotation.Value("${opes.notifications.retry.max-seconds:3600}") long maxSeconds) {
-        return new com.opeshealth.patient_engagement.application.DeliveryService(tx, delivery, repo, events, providers.orderedStream().toList(),
+        var svc = new com.opeshealth.patient_engagement.application.DeliveryService(tx, delivery, repo, events, providers.orderedStream().toList(),
                 new com.opeshealth.patient_engagement.domain.Delivery.Policy(maxAttempts, java.time.Duration.ofSeconds(baseSeconds), java.time.Duration.ofSeconds(maxSeconds)), clock);
+        return auditRecorder == null ? svc : svc.withAudit(auditRecorder);
     }
 
     @Bean

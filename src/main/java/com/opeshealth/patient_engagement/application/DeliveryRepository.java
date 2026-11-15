@@ -17,4 +17,6 @@ public interface DeliveryRepository {
     List<Due> due(String tenantId, Instant now, int limit);
     void save(String tenantId, String logId, Next next, Instant now);
     Optional<State> find(String tenantId, String logId);
+    /** Applies a receipt to a SENT delivery (status delivered/failed, receipt time and actor); mirrors the status to the dispatch log. */
+    void saveReceipt(String tenantId, String logId, Status status, String reason, Instant now, String actor);
 }

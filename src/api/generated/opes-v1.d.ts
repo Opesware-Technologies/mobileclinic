@@ -4774,6 +4774,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-engagement/notifications/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * recordNotificationReceipt
+         * @description Admin or system; flag api.patient_engagement and gate messaging. Records a provider delivery receipt for a SENT message (sent -> delivered | failed). The receipt must quote the stored provider reference (400 otherwise). Replaying the same outcome returns the stored state; a different outcome after a final one is 409. Audited; outbox event patient_engagement.notification.delivered|failed.
+         */
+        post: operations["recordNotificationReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/terminology-imports": {
         parameters: {
             query?: never;
@@ -15979,10 +15999,10 @@ export interface components {
         NotificationDelivery: {
             logId: string;
             /**
-             * @description sent only with a provider reference; never delivered without a provider receipt
+             * @description sent only with a provider reference; delivered only through a provider receipt (POST .../receipt, D1480)
              * @enum {string}
              */
-            status: "queued" | "sent" | "failed";
+            status: "queued" | "sent" | "failed" | "delivered";
             attempts: number;
             /** Format: date-time */
             scheduledFor?: string | null;
@@ -15993,6 +16013,19 @@ export interface components {
             providerRef?: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Set when a provider receipt was recorded
+             */
+            receiptAt?: string | null;
+        };
+        NotificationReceiptRequest: {
+            /** @enum {string} */
+            outcome: "delivered" | "failed";
+            /** @description Must equal the reference stored when the message was sent */
+            providerRef: string;
+            /** @description Machine code for a failed receipt; never message content */
+            reason?: string | null;
         };
         TerminologyImportRequest: {
             /** @enum {string} */
@@ -29603,6 +29636,39 @@ export interface operations {
                     "application/json": components["schemas"]["NotificationDelivery"];
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordNotificationReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description Receipt recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDelivery"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];

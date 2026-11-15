@@ -1,7 +1,7 @@
 package com.opeshealth.patient_engagement.application;
 
 public class EngagementException extends RuntimeException {
-    public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT }
+    public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT, CONFLICT }
 
     private final Kind kind;
 

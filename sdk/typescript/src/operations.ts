@@ -640,6 +640,7 @@ export const OPERATIONS = {
   recordIcuFlowsheet: { method: "post", path: "/api/v1/inpatient-acute/icu-flowsheets", product: "inpatient-ward-management", idempotencyRequired: true },
   recordJournalEntry: { method: "post", path: "/api/v1/revenue-cycle/journal-entries", product: "billing-payments", idempotencyRequired: true },
   recordLabResults: { method: "post", path: "/api/v1/diagnostics/lab-orders/{id}/results", product: "lab-imaging-results", idempotencyRequired: false },
+  recordNotificationReceipt: { method: "post", path: "/api/v1/patient-engagement/notifications/{id}/receipt", product: "patient-messaging", idempotencyRequired: true },
   recordPayment: { method: "post", path: "/api/v1/revenue-cycle/invoices/{id}/payments", product: "billing-payments", idempotencyRequired: true },
   recordScrubbingLog: { method: "post", path: "/api/v1/research-ctms/scrubbing-logs", product: "de-identified-research-data", idempotencyRequired: false },
   recordTriage: { method: "post", path: "/api/v1/outpatient-clinical/preconsults", product: "clinical-records", idempotencyRequired: true },

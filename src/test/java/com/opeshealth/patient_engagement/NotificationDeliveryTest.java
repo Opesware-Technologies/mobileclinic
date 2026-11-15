@@ -261,4 +261,56 @@ class NotificationDeliveryTest {
         TenantContextHolder.set(ctx("ten_d1", "admin"));   // flag OFF
         mvc.perform(get("/api/v1/patient-engagement/notifications/" + id + "/delivery")).andExpect(status().isNotFound());
     }
+
+    // ---- D1480-D1483: provider delivery receipts
+    @Test
+    void receiptMovesSentToDeliveredOnlyWithTheStoredReferenceAndIsIdempotent() {
+        String id = queued(svc, "ten_d11", null);
+        var admin = ctx("ten_d11", "admin");
+        assertThat(fail(() -> withProvider.receipt(admin, id, "prov-1", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.INVALID);   // still queued: no provider reference stored
+        behaviour.set(() -> new Accepted("prov-7"));
+        withProvider.run(admin, 50);
+        assertThat(fail(() -> withProvider.receipt(admin, id, "other-ref", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> withProvider.receipt(ctx("ten_d11", "clinician"), id, "prov-7", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.FORBIDDEN);
+        CLOCK.now = CLOCK.now.plusSeconds(5);
+        var st = withProvider.receipt(admin, id, "prov-7", ReceiptOutcome.DELIVERED, null);
+        assertThat(st.status()).isEqualTo(Status.DELIVERED);
+        assertThat(st.receiptAt()).isEqualTo(CLOCK.now);
+        assertThat(logStatus("ten_d11", id)).isEqualTo("delivered");
+        assertThat(withProvider.receipt(admin, id, "prov-7", ReceiptOutcome.DELIVERED, null).status()).isEqualTo(Status.DELIVERED);   // replay
+        assertThat(fail(() -> withProvider.receipt(admin, id, "prov-7", ReceiptOutcome.FAILED, "x")).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(tx.execute(admin, () -> app.queryForObject("select count(*) from platform.outbox_events where event_type = 'patient_engagement.notification.delivered'", Integer.class))).isEqualTo(1);
+        assertThat(withProvider.run(admin, 50).attempted()).isZero();
+    }
+
+    @Test
+    void failedReceiptAndUnsentMessagesAndTenantIsolation() {
+        String id = queued(svc, "ten_d12", null);
+        var admin = ctx("ten_d12", "admin");
+        assertThat(fail(() -> withProvider.receipt(admin, id, "p", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.INVALID);   // queued, no provider reference
+        behaviour.set(() -> new Accepted("prov-9"));
+        withProvider.run(admin, 50);
+        assertThat(fail(() -> withProvider.receipt(ctx("ten_d1", "admin"), id, "prov-9", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.NOT_FOUND);   // RLS
+        var st = withProvider.receipt(admin, id, "prov-9", ReceiptOutcome.FAILED, "handset_off");
+        assertThat(st.status()).isEqualTo(Status.FAILED);
+        assertThat(st.lastError()).isEqualTo("handset_off");
+        assertThat(logStatus("ten_d12", id)).isEqualTo("failed");
+        assertThatThrownBy(() -> tx.execute(admin, () -> app.update("update patient_engagement.notification_delivery set status = 'delivered', receipt_at = null where log_id = ?", id))).hasMessageContaining("delivery_delivered_needs_receipt");
+    }
+
+    @Test
+    void httpReceiptNeedsKeyRoleAndFlag() throws Exception {
+        String id = queued(svc, "ten_d9", null);
+        behaviour.set(() -> new Accepted("prov-h"));
+        withProvider.run(ctx("ten_d9", "admin"), 50);
+        String body = "{\"outcome\":\"delivered\",\"providerRef\":\"prov-h\"}";
+        java.util.function.Supplier<org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder> post = () -> org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/patient-engagement/notifications/" + id + "/receipt").contentType("application/json").content(body);
+        TenantContextHolder.set(ctx("ten_d9", "clinician"));
+        mvc.perform(post.get().header("Idempotency-Key", "k1")).andExpect(status().isForbidden());
+        TenantContextHolder.set(ctx("ten_d9", "admin"));
+        mvc.perform(post.get()).andExpect(status().isBadRequest());   // key required
+        mvc.perform(post.get().header("Idempotency-Key", "k1")).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("delivered"));
+        TenantContextHolder.set(ctx("ten_d1", "admin"));   // flag OFF
+        mvc.perform(post.get().header("Idempotency-Key", "k1")).andExpect(status().isNotFound());
+    }
 }
