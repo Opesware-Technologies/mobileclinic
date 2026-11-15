@@ -1,6 +1,6 @@
 # Inpatient and ward management
 
-Product slug: `inpatient-ward-management`. 15 operations.
+Product slug: `inpatient-ward-management`. 28 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -16,6 +16,19 @@ Product slug: `inpatient-ward-management`. 15 operations.
 | POST | `/api/v1/inpatient-acute/icu-flowsheets` | recordIcuFlowsheet |
 | GET | `/api/v1/inpatient-acute/icu-flowsheets/{id}` | getIcuFlowsheet |
 | POST | `/api/v1/inpatient-acute/migrations` | runInpatientMigration |
+| GET | `/api/v1/inpatient-acute/neonatal/form-records` | listNeonatalFormRecords |
+| POST | `/api/v1/inpatient-acute/neonatal/form-records` | createNeonatalFormRecord |
+| GET | `/api/v1/inpatient-acute/neonatal/form-records/{id}` | getNeonatalFormRecord |
+| PUT | `/api/v1/inpatient-acute/neonatal/form-records/{id}` | updateNeonatalFormRecord |
+| GET | `/api/v1/inpatient-acute/theatre/cases` | listTheatreCases |
+| POST | `/api/v1/inpatient-acute/theatre/cases` | createTheatreCase |
+| GET | `/api/v1/inpatient-acute/theatre/cases/{id}` | getTheatreCase |
+| PUT | `/api/v1/inpatient-acute/theatre/cases/{id}` | updateTheatreCase |
+| POST | `/api/v1/inpatient-acute/theatre/cases/{id}/transition` | transitionTheatreCase |
+| GET | `/api/v1/inpatient-acute/theatre/form-records` | listTheatreFormRecords |
+| POST | `/api/v1/inpatient-acute/theatre/form-records` | createTheatreFormRecord |
+| GET | `/api/v1/inpatient-acute/theatre/form-records/{id}` | getTheatreFormRecord |
+| PUT | `/api/v1/inpatient-acute/theatre/form-records/{id}` | updateTheatreFormRecord |
 | GET | `/api/v1/inpatient-acute/wards` | listWards |
 | POST | `/api/v1/inpatient-acute/wards` | createWard |
 | POST | `/api/v1/inpatient-acute/wards/{id}/beds` | addBed |
@@ -286,6 +299,340 @@ Request body: `InpatientMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/neonatal/form-records`
+
+Operation: `listNeonatalFormRecords`  
+Tag: inpatient_acute
+
+Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (newborn_assessment_apgar, birth_notification, live_birth_certificate, newborn_discharge_exam, immunisation_record, growth_curve, developmental_milestones, imci_sick_child, perinatal_death_notification, nicu_flow_sheet, phototherapy_bilirubin_chart, kangaroo_mother_care_log, neonatal_feeding_chart) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/neonatal/form-records`
+
+Operation: `createNeonatalFormRecord`  
+Tag: inpatient_acute
+
+Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `NeonatalFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (newborn_assessment_apgar, birth_notification, live_birth_certificate, newborn_discharge_exam, immunisation_record, growth_curve, developmental_milestones, imci_sick_child, perinatal_death_notification, nicu_flow_sheet, phototherapy_bilirubin_chart, kangaroo_mother_care_log, neonatal_feeding_chart) | yes |
+| `linkedPatientId` | string or null | no |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/neonatal/form-records/{id}`
+
+Operation: `getNeonatalFormRecord`  
+Tag: inpatient_acute
+
+Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/neonatal/form-records/{id}`
+
+Operation: `updateNeonatalFormRecord`  
+Tag: inpatient_acute
+
+Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/theatre/cases`
+
+Operation: `listTheatreCases`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists). Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (theatre_case) |
+| `patientId` | query | no | string |
+| `status` | query | no | string (booked, pre_op, safety_checklist, operation, pacu, transferred) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/theatre/cases`
+
+Operation: `createTheatreCase`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TheatreCaseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (theatre_case) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/theatre/cases/{id}`
+
+Operation: `getTheatreCase`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/theatre/cases/{id}`
+
+Operation: `updateTheatreCase`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/theatre/cases/{id}/transition`
+
+Operation: `transitionTheatreCase`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Forward only, to the next state of: booked -> pre_op -> safety_checklist -> operation -> pacu -> transferred. Final state requires outcome (ward, home) and records its time.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string or null | no |
+| `outcomeAt` | string or null (date-time) | no |
+| `to` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Moved | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/theatre/form-records`
+
+Operation: `listTheatreFormRecords`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (preop_anaesthesia_airway_assessment, preop_nursing_checklist, surgical_site_marking, who_surgical_safety_checklist, intraop_anaesthesia_chart, intraop_nursing_count_sheet, operative_procedure_report, implant_prosthesis_log, pacu_aldrete_recovery, day_surgery_discharge) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/theatre/form-records`
+
+Operation: `createTheatreFormRecord`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TheatreFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (preop_anaesthesia_airway_assessment, preop_nursing_checklist, surgical_site_marking, who_surgical_safety_checklist, intraop_anaesthesia_chart, intraop_nursing_count_sheet, operative_procedure_report, implant_prosthesis_log, pacu_aldrete_recovery, day_surgery_discharge) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/theatre/form-records/{id}`
+
+Operation: `getTheatreFormRecord`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/theatre/form-records/{id}`
+
+Operation: `updateTheatreFormRecord`  
+Tag: inpatient_acute
+
+Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/wards`

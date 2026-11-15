@@ -44,7 +44,7 @@ class ApiFlagsControllerTest {
     void unknownTenantIsAllOffAndAllModulesListed() {
         as("ten_none");
         var f = new ApiFlagsController(flags).get().flags();
-        assertThat(f).hasSize(com.opeshealth.platform.domain.ApiModules.ALL.size()).doesNotContainValue(true);
+        assertThat(f).hasSize(com.opeshealth.platform.domain.ApiModules.ALL.size()).containsOnlyKeys(com.opeshealth.platform.domain.ApiModules.ALL).doesNotContainValue(true);   // 17 + the five 11a clinic-forms modules (D541)
     }
 
     @Test
