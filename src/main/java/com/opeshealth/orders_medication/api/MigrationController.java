@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/orders-medication/migrations")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class MigrationController {
-    public record MigrationRequest(String facilityId, boolean dryRun, StockMigrationService.LegacyExport data) {}
+    public record MigrationRequest(String facilityId, boolean dryRun, String countId, StockMigrationService.LegacyExport data) {}
 
     private final StockMigrationService service;
     private final TenantFeatureFlags flags;
@@ -26,6 +26,6 @@ public class MigrationController {
     public Reconciliation.Report run(@RequestBody MigrationRequest in) {
         TenantContext ctx = TenantContextHolder.require();
         if (!flags.isEnabled(ctx, StockController.FLAG)) throw new StockException(Kind.NOT_FOUND, "module API not enabled for this tenant");
-        return service.run(ctx, in.facilityId(), in.data(), in.dryRun());
+        return service.run(ctx, in.facilityId(), in.data(), in.dryRun(), in.countId());
     }
 }

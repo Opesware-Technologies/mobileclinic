@@ -291,13 +291,13 @@ def typed_orders_medication(paths, schemas):
     arr = lambda items: {"type": "array", "items": items}
     cats = ["antibiotic", "analgesic", "antimalarial", "antidiabetic", "antihypertensive", "respiratory", "supplies"]
     forms = ["tablet", "syrup", "injection", "cream", "solution", "kit"]
-    schemas["StockReceiveRequest"] = {"type": "object", "required": ["facilityId", "name", "category", "form", "quantity", "minThreshold", "batchNumber"], "properties": {
+    schemas["StockReceiveRequest"] = {"type": "object", "required": ["facilityId", "name", "category", "form", "quantity", "batchNumber"], "properties": {
         "facilityId": s_("string"), "name": s_("string", minLength=1), "genericName": nul("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": nul("string"),
-        "quantity": s_("integer", minimum=1), "minThreshold": s_("integer", minimum=0), "batchNumber": s_("string", minLength=1),
+        "quantity": s_("integer", minimum=1), "minThreshold": nul("integer", minimum=0, description="Optional. Written as the item threshold for the site only when none exists yet; never overwrites one set by the pharmacist"), "batchNumber": s_("string", minLength=1),
         "expiryDate": nul("string", format="date", description="An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8).")}}
     schemas["StockLot"] = {"type": "object", "required": ["id", "name", "category", "form", "batchNumber", "stockQuantity", "lowStock", "expired", "version", "status", "usable"], "properties": {
         "id": s_("string"), "facilityId": nul("string"), "name": s_("string"), "genericName": s_("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": s_("string"),
-        "minThreshold": s_("integer"), "batchNumber": s_("string"), "expiryDate": nul("string", format="date"), "stockQuantity": s_("integer", minimum=0, description="Projection of the ledger; never negative"),
+        "minThreshold": nul("integer", description="Per item per site; null = UNSET (never defaulted, such an item is never reported low)"), "thresholdState": s_("string", enum=["set", "UNSET"]), "batchNumber": s_("string"), "expiryDate": nul("string", format="date"), "stockQuantity": s_("integer", minimum=0, description="Projection of the ledger; never negative"),
         "status": s_("string", enum=["available", "quarantined", "recalled", "expired"], description="Effective status today: an available lot past its expiry date reads expired"),
         "usable": s_("boolean", description="True only for an available, unexpired lot; every other lot is a hard dispensing block with no override"),
         "lowStock": s_("boolean", description="stockQuantity <= minThreshold"), "expired": s_("boolean"), "version": s_("integer", format="int64")}}
@@ -312,7 +312,8 @@ def typed_orders_medication(paths, schemas):
     schemas["StockShortfall"] = {"type": "object", "required": ["id", "medicationRef", "reference", "requested", "deducted", "missing", "reason", "status", "createdAt"], "properties": {
         "id": s_("string"), "facilityId": nul("string"), "lotId": nul("string"), "medicationRef": s_("string"), "reference": s_("string", description="Encounter id"), "requested": s_("integer"),
         "deducted": s_("integer"), "missing": s_("integer"), "reason": s_("string"), "status": s_("string", enum=["open", "resolved"]), "resolution": nul("string"), "resolvedBy": nul("string"),
-        "resolvedAt": nul("string", format="date-time"), "createdAt": s_("string", format="date-time")}}
+        "resolvedAt": nul("string", format="date-time"), "createdAt": s_("string", format="date-time"),
+        "resolutionType": nul("string", enum=["verified_receipt", "approved_substitution_with_revised_order", "transfer", "unfulfilled_cancelled"]), "resolutionRef": nul("string"), "resolutionQuantity": nul("integer"), "resolutionLotId": nul("string")}}
     schemas["StockShortfallPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockShortfall")), "nextCursor": nul("string")}}
     schemas["StockShortfallResolveRequest"] = {"type": "object", "required": ["resolution"], "properties": {"resolution": s_("string", minLength=1, maxLength=500)}}
     schemas["StockDecrementRequest"] = {"type": "object", "required": ["quantity"], "properties": {"quantity": s_("integer", minimum=1)}}
@@ -376,6 +377,59 @@ def typed_stock_fefo(paths, schemas):
         "description": "Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.",
         "parameters": [idp], "requestBody": jbody("StockDispenseRequest"),
         "responses": {**jok("200", "Dispensed", ref("StockDispense")), "400": prob, "403": prob, "409": prob, "default": prob}}}
+
+
+def typed_stock_control(paths, schemas):
+    """W2 / PR2 (owner answers Q-C9, Q-C10): typed shortfall resolution, per item per site thresholds, signed lot-level opening count."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    prob = {"$ref": "#/components/responses/Problem"}
+    cats = ["antibiotic", "analgesic", "antimalarial", "antidiabetic", "antihypertensive", "respiratory", "supplies"]
+    forms = ["tablet", "syrup", "injection", "cream", "solution", "kit"]
+    schemas["StockShortfallResolutionRequest"] = {"type": "object", "required": ["type", "reason", "reference"], "properties": {
+        "type": s_("string", enum=["verified_receipt", "approved_substitution_with_revised_order", "transfer", "unfulfilled_cancelled"]),
+        "reason": s_("string", minLength=1, maxLength=500), "reference": s_("string", minLength=1, maxLength=120, description="Receipt, transfer, revised order or cancellation reference"),
+        "quantity": nul("integer", minimum=1, description="verified_receipt and transfer: units that create stock"), "lotId": nul("string", description="verified_receipt and transfer: the lot that receives the stock"),
+        "sourceLotId": nul("string", description="transfer: the lot at another site the stock leaves (never below zero)")}}
+    schemas["StockItemThresholdRequest"] = {"type": "object", "required": ["facilityId", "itemName", "minThreshold"], "properties": {"facilityId": s_("string"), "itemName": s_("string", minLength=1), "minThreshold": s_("integer", minimum=0)}}
+    schemas["StockItemThreshold"] = {"type": "object", "required": ["facilityId", "itemName", "minThreshold"], "properties": {"facilityId": s_("string"), "itemName": s_("string"), "minThreshold": s_("integer")}}
+    schemas["StockCountLineRequest"] = {"type": "object", "required": ["itemName", "category", "form", "unit", "batchNumber", "shelf", "countedQuantity"], "properties": {
+        "itemName": s_("string", minLength=1), "genericName": nul("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": s_("string", minLength=1), "batchNumber": s_("string", minLength=1),
+        "expiryDate": nul("string", format="date", description="Null: the lot is received quarantined"), "shelf": s_("string", minLength=1), "countedQuantity": s_("integer", minimum=0)}}
+    schemas["StockCountRequest"] = {"type": "object", "required": ["facilityId", "countedOn", "lines"], "properties": {"facilityId": s_("string"), "countedOn": s_("string", format="date"), "lines": {**arr(ref("StockCountLineRequest")), "minItems": 1, "maxItems": 500}}}
+    schemas["StockCountLine"] = {"type": "object", "required": ["lineNo", "itemName", "category", "form", "unit", "batchNumber", "shelf", "countedQuantity", "expectedQuantity", "variance"], "properties": {
+        "lineNo": s_("integer"), "itemName": s_("string"), "genericName": s_("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": s_("string"), "batchNumber": s_("string"),
+        "expiryDate": nul("string", format="date"), "shelf": s_("string"), "countedQuantity": s_("integer"), "expectedQuantity": s_("integer", description="System balance when counted (0 for a lot not yet in the ledger)"), "variance": s_("integer", description="counted minus expected")}}
+    schemas["StockCountSignature"] = {"type": "object", "required": ["signerRole", "signer", "signedAt"], "properties": {"signerRole": s_("string", enum=["pharmacist", "clinic_lead"]), "signer": s_("string", description="Authenticated identity"), "signedAt": s_("string", format="date-time")}}
+    schemas["StockCount"] = {"type": "object", "required": ["id", "facilityId", "countedOn", "status", "createdBy", "createdAt", "approved", "lines", "signatures"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "countedOn": s_("string", format="date"), "status": s_("string", enum=["draft", "signed", "applied"]), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"),
+        "appliedAt": nul("string", format="date-time"), "approved": s_("boolean", description="Both the pharmacist and the clinic lead signed and they are two different people"), "lines": arr(ref("StockCountLine")), "signatures": arr(ref("StockCountSignature"))}}
+    schemas["StockCountPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockCount")), "nextCursor": nul("string")}}
+    schemas["StockCountSignRequest"] = {"type": "object", "required": ["signerRole"], "properties": {"signerRole": s_("string", enum=["pharmacist", "clinic_lead"], description="pharmacist signs with the pharmacist role, clinic_lead with the admin role")}}
+    tag, prod = ["orders_medication"], "e-prescribing-pharmacy"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/orders-medication"
+    paths[base + "/stock-shortfalls/{id}"] = {"get": {"tags": tag, "operationId": "getStockShortfall", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StockShortfall")), "403": prob, "404": prob, "default": prob}}}
+    paths[base + "/stock-shortfalls/{id}/resolutions"] = {"post": {"tags": tag, "operationId": "resolveStockShortfallTyped", "x-opes-product": prod,
+        "description": "Pharmacist only. A typed resolution with a mandatory reason and reference. verified_receipt and transfer create stock on the ledger (a transfer deducts the source lot, never below zero); the others carry the revised order or cancellation reference. The old note-only resolve is refused with 422.",
+        "parameters": [pid, idp], "requestBody": jbody("StockShortfallResolutionRequest"), "responses": {**jok("200", "Resolved", ref("StockShortfall")), "400": prob, "403": prob, "404": prob, "409": prob, "default": prob}}}
+    paths[base + "/stock-item-thresholds"] = {"post": {"tags": tag, "operationId": "setStockItemThreshold", "x-opes-product": prod,
+        "description": "Pharmacist only. Sets the minimum threshold of one item at one site (replaces the previous value). No threshold is seeded: an item without one is UNSET and never reported low.",
+        "requestBody": jbody("StockItemThresholdRequest"), "responses": {**jok("200", "Threshold", ref("StockItemThreshold")), "400": prob, "403": prob, "404": prob, "default": prob}}}
+    paths[base + "/stock-counts"] = {
+        "get": {"tags": tag, "operationId": "listStockCounts", "x-opes-product": prod, "description": "Opening count records, newest first. Admin or pharmacist.", "parameters": cl, "responses": {**jok("200", "Page", ref("StockCountPage")), "403": prob, "default": prob}},
+        "post": {"tags": tag, "operationId": "createStockCount", "x-opes-product": prod, "description": "Pharmacist only. Records a lot-level opening count as a draft (item, lot, expiry, unit, shelf, quantity, variance). Only for lots not yet in the ledger.",
+                 "parameters": [idp], "requestBody": jbody("StockCountRequest"), "responses": {**jok("201", "Draft count", ref("StockCount")), "400": prob, "403": prob, "409": prob, "default": prob}}}
+    paths[base + "/stock-counts/{id}"] = {"get": {"tags": tag, "operationId": "getStockCount", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StockCount")), "403": prob, "404": prob, "default": prob}}}
+    paths[base + "/stock-counts/{id}/signatures"] = {"post": {"tags": tag, "operationId": "signStockCount", "x-opes-product": prod,
+        "description": "The pharmacist signs as pharmacist, the clinic lead (admin role) as clinic_lead. The two signers must be two different authenticated people; both signatures approve the count.",
+        "parameters": [pid], "requestBody": jbody("StockCountSignRequest"), "responses": {**jok("200", "Count with the signature", ref("StockCount")), "400": prob, "403": prob, "404": prob, "409": prob, "default": prob}}}
+    paths[base + "/stock-counts/{id}/applications"] = {"post": {"tags": tag, "operationId": "applyStockCount", "x-opes-product": prod,
+        "description": "Pharmacist only. Takes opening stock from an approved count: a lot per line (quarantined without an expiry date) and one opening receipt. 409 unless both signatures are in. Once only.",
+        "parameters": [pid], "responses": {**jok("200", "Applied count", ref("StockCount")), "403": prob, "404": prob, "409": prob, "default": prob}}}
 
 
 def typed_diagnostics(paths, schemas):
@@ -1425,6 +1479,7 @@ def typed_migrations(paths, schemas):
             "data": {"type": "object", "description": desc, "additionalProperties": True, "properties": {k: arr({"type": "object"}, maxItems=10000) for k in keys}}}}
     req("OutpatientMigrationRequest", ["preconsults", "vitals", "encounters", "followups"], "The legacy offline state (exportJson()); only preconsults, vitals, encounters and followups are read, other keys are ignored")
     req("StockMigrationRequest", ["inventory"], "The legacy offline state; only inventory is read")
+    schemas["StockMigrationRequest"]["properties"]["countId"] = {"type": ["string", "null"], "description": "W2: the signed lot-level count record. A real run without it is refused (409); a lot is imported only when the count has the same item, batch, expiry and quantity"}
     req("BillingMigrationRequest", ["invoices", "payments"], "The legacy offline state; only invoices and payments are read. Money must be whole XAF")
     forbid = {"$ref": "#/components/responses/Problem"}
     def route(path, op, tag, prod, reqname, desc):
@@ -1433,7 +1488,7 @@ def typed_migrations(paths, schemas):
     route("/api/v1/outpatient-clinical/migrations", "runOutpatientMigration", "outpatient_clinical", "clinical-records", "OutpatientMigrationRequest",
           "Admin only. Idempotent (existing ids skipped, never overwritten). CLINICAL-RISK: historical triage acuity is the stored legacy value, not re-scored; imported encounters raise NO stock event; patients resolve through patient_access only.")
     route("/api/v1/orders-medication/migrations", "runStockMigration", "orders_medication", "e-prescribing-pharmacy", "StockMigrationRequest",
-          "Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.")
+          "Admin only. W2: a real run needs countId of a signed count record (409 otherwise); a dry run writes nothing. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.")
     route("/api/v1/revenue-cycle/migrations", "runBillingMigration", "revenue_cycle", "billing-payments", "BillingMigrationRequest",
           "Admin only. Money is whole XAF: a fraction is rejected, never rounded. Totals are checked, not recomputed. Numbering counters are raised past the imported numbers.")
 
@@ -3189,6 +3244,7 @@ def build():
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
     typed_11a_b(paths, schemas)
     typed_stock_fefo(paths, schemas)
+    typed_stock_control(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
