@@ -833,6 +833,28 @@
         "schemaVersion": 1
       }
     ],
+    "analytics_bi": [
+      {
+        "eventType": "analytics_bi.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "analytics_bi.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "analytics_bi.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "analytics_bi.catalogue_entry.created",
+        "aggregateType": "register_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

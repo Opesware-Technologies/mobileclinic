@@ -4,6 +4,15 @@ Event types that domain modules publish through the transactional outbox; the su
 
 Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersion`, `occurredAt`, `aggregateType`, `aggregateId`, `payload`.
 
+## analytics_bi
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `analytics_bi.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `analytics_bi.record.created` | register_record | 1 |
+| `analytics_bi.record.status_changed` | register_record | 1 |
+| `analytics_bi.record.updated` | register_record | 1 |
+
 ## clinical_media
 
 | Event type | Aggregate | Schema version |

@@ -77,7 +77,10 @@ public final class RegisterModules {
                     flow("adr_report", "Adverse Drug Reaction (ADR) Report (internal)", "reported", "assessed", "causality_assessed", "submitted"),
                     plain("adr_authority_notification", "ADR Notification to National Pharmacovigilance Authority"),
                     plain("device_incident_report", "Medical Device Incident Report"),
-                    plain("product_recall_quarantine", "Product Recall & Quarantine Record"))));
+                    plain("product_recall_quarantine", "Product Recall & Quarantine Record"))),
+            // module 82 Analytics, BI & Population Health
+            new RegisterModule("analytics_bi", 82, "Analytics, BI & Population Health", "analytics-ai", List.of(
+                    plain("generic", "Dashboard / report definition record"))));
 
     public static Optional<RegisterModule> byKey(String key) { return ALL.stream().filter(m -> m.key().equals(key)).findFirst(); }
 

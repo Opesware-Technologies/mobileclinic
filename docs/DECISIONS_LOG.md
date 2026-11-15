@@ -942,3 +942,5 @@ Flag `api.revenue_cycle` (default OFF => 404). Placeholder roles: configure/ping
 `openCashierShift/closeCashierShift` (variance = counted - (float + cash - refunds), supervisor sign-off) are already in `CashService` (BR-016). TS has no gateway settlement reconciliation, so none is added. Frontend: unchanged (the app keeps refusing gateway actions with the API on, D158); switching `PaymentGatewayManager` to this API is a follow-up.
 
 Note (D405): `RevenueContractTest` operation count 33 -> 40 and `PaymentGatewaysController` added to its route list: an intentional contract extension, not a weakened expectation.
+## D653 Register module batch 11d part 4: analytics_bi (82) (2026-11-15)
+Last and most cross-module module, so built as the thinnest register: one generic form for dashboard/report definitions plus the clinic catalogue and own counts (flag via V1801, product analytics-ai). Executive dashboards, productivity/utilisation, A/R analytics, CQMs and predictive no-show/readmission/bed-demand models are NOT built: they need read models of other modules, formulas and thresholds the owner has not defined (Q-B49). No formula invented.

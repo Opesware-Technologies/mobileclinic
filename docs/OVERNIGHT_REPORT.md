@@ -1,3 +1,4 @@
+11D-2..4: register modules 97, 98, 77, 80 (D651), 75, 78, 93, 99 (D652), 82 (D653) on the D650 engine; flows only where the blueprint states states.
 11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).
 10B: clinical remainders: ICU/NICU flowsheet entity from the TS seed shape + safe patient-portal account link (a patient token reads only linked records); telehealth/RPM, maternity partograph/ANC schedule and surveillance reporting audited as no TS (D420-D423, docs/CLINICAL_REMAINDERS_MAP.md).
 10D: zero-feature-loss parity audit (docs/PARITY_AUDIT.md: 66 screens, 65 entities, importer matrix) + ImportParityE2eTest over the TypeScript seed export through all 20 importers; found TB DOTS and emergency broadcast with no Java home, seed-vs-Java rejections (D460-D463).

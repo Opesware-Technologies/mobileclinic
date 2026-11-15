@@ -62,6 +62,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "medico-legal-roi", "clinical-records");
         PREFIXES.put(api + "document-services", "platform-governance");
         PREFIXES.put(api + "vigilance", "clinical-records");
+        PREFIXES.put(api + "analytics-bi", "analytics-ai");
     }
 
     private ApiProducts() {}
