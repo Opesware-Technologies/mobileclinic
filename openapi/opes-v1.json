@@ -86,6 +86,12 @@
       "name": "visitor_security"
     },
     {
+      "name": "biomedical_equipment"
+    },
+    {
+      "name": "inventory_procurement"
+    },
+    {
       "name": "linen_laundry"
     },
     {
@@ -15652,6 +15658,8 @@
                 "document_services",
                 "vigilance",
                 "analytics_bi",
+                "biomedical_equipment",
+                "inventory_procurement",
                 "linen_laundry",
                 "housekeeping",
                 "cssd",
@@ -15791,6 +15799,8 @@
                 "document_services",
                 "vigilance",
                 "analytics_bi",
+                "biomedical_equipment",
+                "inventory_procurement",
                 "linen_laundry",
                 "housekeeping",
                 "cssd",
@@ -19011,6 +19021,659 @@
           }
         },
         "summary": "exchangeIdentityToken"
+      }
+    },
+    "/api/v1/biomedical-equipment/records": {
+      "get": {
+        "tags": [
+          "biomedical_equipment"
+        ],
+        "operationId": "listBiomedicalEquipmentRecords",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "equipment_registry_record",
+                "preventive_maintenance_schedule",
+                "calibration_record",
+                "breakdown_ticket"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded",
+                "reported",
+                "triaged",
+                "repaired",
+                "back_in_service"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 59. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiomedicalEquipmentRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listBiomedicalEquipmentRecords"
+      },
+      "post": {
+        "tags": [
+          "biomedical_equipment"
+        ],
+        "operationId": "createBiomedicalEquipmentRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiomedicalEquipmentRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiomedicalEquipmentRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createBiomedicalEquipmentRecord"
+      }
+    },
+    "/api/v1/biomedical-equipment/records/{id}": {
+      "get": {
+        "tags": [
+          "biomedical_equipment"
+        ],
+        "operationId": "getBiomedicalEquipmentRecord",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiomedicalEquipmentRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getBiomedicalEquipmentRecord"
+      },
+      "patch": {
+        "tags": [
+          "biomedical_equipment"
+        ],
+        "operationId": "updateBiomedicalEquipmentRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiomedicalEquipmentRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiomedicalEquipmentRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateBiomedicalEquipmentRecord"
+      }
+    },
+    "/api/v1/biomedical-equipment/catalogue-entries": {
+      "get": {
+        "tags": [
+          "biomedical_equipment"
+        ],
+        "operationId": "listBiomedicalEquipmentCatalogueEntries",
+        "x-opes-product": "resource-scheduling",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiomedicalEquipmentCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listBiomedicalEquipmentCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "biomedical_equipment"
+        ],
+        "operationId": "createBiomedicalEquipmentCatalogueEntry",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiomedicalEquipmentCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiomedicalEquipmentCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createBiomedicalEquipmentCatalogueEntry"
+      }
+    },
+    "/api/v1/biomedical-equipment/reports/counts": {
+      "get": {
+        "tags": [
+          "biomedical_equipment"
+        ],
+        "operationId": "getBiomedicalEquipmentCounts",
+        "x-opes-product": "resource-scheduling",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiomedicalEquipmentCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getBiomedicalEquipmentCounts"
+      }
+    },
+    "/api/v1/inventory-procurement/records": {
+      "get": {
+        "tags": [
+          "inventory_procurement"
+        ],
+        "operationId": "listInventoryProcurementRecords",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "supplier_record",
+                "requisition",
+                "purchase_order",
+                "reorder_level"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded",
+                "requested",
+                "approved",
+                "quoted",
+                "ordered",
+                "goods_received",
+                "draft",
+                "sent",
+                "received",
+                "closed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 58. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryProcurementRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listInventoryProcurementRecords"
+      },
+      "post": {
+        "tags": [
+          "inventory_procurement"
+        ],
+        "operationId": "createInventoryProcurementRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryProcurementRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryProcurementRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createInventoryProcurementRecord"
+      }
+    },
+    "/api/v1/inventory-procurement/records/{id}": {
+      "get": {
+        "tags": [
+          "inventory_procurement"
+        ],
+        "operationId": "getInventoryProcurementRecord",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryProcurementRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getInventoryProcurementRecord"
+      },
+      "patch": {
+        "tags": [
+          "inventory_procurement"
+        ],
+        "operationId": "updateInventoryProcurementRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryProcurementRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryProcurementRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateInventoryProcurementRecord"
+      }
+    },
+    "/api/v1/inventory-procurement/catalogue-entries": {
+      "get": {
+        "tags": [
+          "inventory_procurement"
+        ],
+        "operationId": "listInventoryProcurementCatalogueEntries",
+        "x-opes-product": "resource-scheduling",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryProcurementCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listInventoryProcurementCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "inventory_procurement"
+        ],
+        "operationId": "createInventoryProcurementCatalogueEntry",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryProcurementCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryProcurementCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createInventoryProcurementCatalogueEntry"
+      }
+    },
+    "/api/v1/inventory-procurement/reports/counts": {
+      "get": {
+        "tags": [
+          "inventory_procurement"
+        ],
+        "operationId": "getInventoryProcurementCounts",
+        "x-opes-product": "resource-scheduling",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryProcurementCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getInventoryProcurementCounts"
       }
     },
     "/api/v1/linen-laundry/records": {
@@ -56017,6 +56680,8 @@
                 "document_services",
                 "vigilance",
                 "analytics_bi",
+                "biomedical_equipment",
+                "inventory_procurement",
                 "linen_laundry",
                 "housekeeping",
                 "cssd",
@@ -56271,6 +56936,8 @@
               "document_services",
               "vigilance",
               "analytics_bi",
+              "biomedical_equipment",
+              "inventory_procurement",
               "linen_laundry",
               "housekeeping",
               "cssd",
@@ -56790,6 +57457,8 @@
                 "document_services",
                 "vigilance",
                 "analytics_bi",
+                "biomedical_equipment",
+                "inventory_procurement",
                 "linen_laundry",
                 "housekeeping",
                 "cssd",
@@ -59812,6 +60481,598 @@
           "expiresIn": {
             "type": "integer",
             "description": "Seconds"
+          }
+        }
+      },
+      "BiomedicalEquipmentRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "equipment_registry_record",
+              "preventive_maintenance_schedule",
+              "calibration_record",
+              "breakdown_ticket"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "BiomedicalEquipmentRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "recorded",
+              "reported",
+              "triaged",
+              "repaired",
+              "back_in_service"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "BiomedicalEquipmentRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "equipment_registry_record",
+              "preventive_maintenance_schedule",
+              "calibration_record",
+              "breakdown_ticket"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "reported",
+              "triaged",
+              "repaired",
+              "back_in_service"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BiomedicalEquipmentRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BiomedicalEquipmentRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "BiomedicalEquipmentCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "BiomedicalEquipmentCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BiomedicalEquipmentCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BiomedicalEquipmentCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "BiomedicalEquipmentCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "InventoryProcurementRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "supplier_record",
+              "requisition",
+              "purchase_order",
+              "reorder_level"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "InventoryProcurementRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "recorded",
+              "requested",
+              "approved",
+              "quoted",
+              "ordered",
+              "goods_received",
+              "draft",
+              "sent",
+              "received",
+              "closed"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "InventoryProcurementRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "supplier_record",
+              "requisition",
+              "purchase_order",
+              "reorder_level"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "requested",
+              "approved",
+              "quoted",
+              "ordered",
+              "goods_received",
+              "draft",
+              "sent",
+              "received",
+              "closed"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "InventoryProcurementRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InventoryProcurementRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "InventoryProcurementCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "InventoryProcurementCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "InventoryProcurementCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InventoryProcurementCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "InventoryProcurementCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
           }
         }
       },

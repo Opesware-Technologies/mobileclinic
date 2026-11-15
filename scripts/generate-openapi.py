@@ -49,6 +49,8 @@ REGISTER_MODULES = [
 
 # MODC-BEGIN
 MODULES_C = [
+    ("biomedical_equipment", 59, "biomedical-equipment", "resource-scheduling", [("equipment_registry_record", None), ("preventive_maintenance_schedule", None), ("calibration_record", None), ("breakdown_ticket", ["reported", "triaged", "repaired", "back_in_service"])]),
+    ("inventory_procurement", 58, "inventory-procurement", "resource-scheduling", [("supplier_record", None), ("requisition", ["requested", "approved", "quoted", "ordered", "goods_received"]), ("purchase_order", ["draft", "approved", "sent", "received", "closed"]), ("reorder_level", None)]),
     ("linen_laundry", 63, "linen-laundry", "resource-scheduling", [("linen_count_sheet", ["collected", "counted", "washed", "returned", "stock_updated"])]),
     ("housekeeping", 61, "housekeeping", "resource-scheduling", [("cleaning_request", ["requested", "assigned", "cleaned", "inspected", "available"]), ("terminal_cleaning_signoff", None)]),
     ("cssd", 60, "cssd", "resource-scheduling", [("sterilisation_cycle_log", None), ("tray_count_defect_tag", None)]),

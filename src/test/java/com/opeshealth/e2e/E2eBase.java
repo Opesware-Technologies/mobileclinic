@@ -53,7 +53,7 @@ abstract class E2eBase {
             "api.data_master", "api.clinical_media", "api.health_information_mgmt", "api.long_term_care",
             "api.school_health", "api.correctional_health", "api.committees_policies", "api.patient_relations",
             "api.infection_control", "api.medico_legal_roi", "api.document_services", "api.vigilance",
-            "api.analytics_bi", "api.linen_laundry", "api.housekeeping", "api.cssd",
+            "api.biomedical_equipment", "api.inventory_procurement", "api.analytics_bi", "api.linen_laundry", "api.housekeeping", "api.cssd",
             "api.budgeting_treasury_assets", "api.charity_donor_grants", "api.clinical_coding_cdi", "api.contact_centre",
             "api.chw_mobile", "api.immunisation_cold_chain", "api.dermatology_wound_care", "api.sports_pain_integrative",
             "api.occupational_health", "api.fertility_ivf", "api.forensic_medico_legal", "api.transplant_management",

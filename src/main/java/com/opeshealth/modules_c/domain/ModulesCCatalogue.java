@@ -17,6 +17,18 @@ public final class ModulesCCatalogue {
     public static final String GENERIC = "generic";
 
     public static final List<ModuleC> ALL = List.of(
+            // module 59 (G3, D1391): clinic-entered registers; no schedules, intervals or tolerances are built in
+            new ModuleC("biomedical_equipment", 59, "Biomedical Asset & Equipment Maintenance", "resource-scheduling", List.of(
+                    plain("equipment_registry_record", "Equipment Registry & Warranty Record"),
+                    plain("preventive_maintenance_schedule", "Preventive Maintenance Schedule"),
+                    plain("calibration_record", "Calibration Record"),
+                    flow("breakdown_ticket", "Breakdown Ticket", "reported", "triaged", "repaired", "back_in_service"))),
+            // module 58 (G3, D1391): suppliers, requisitions, purchase orders and reorder levels are clinic-entered data; no prices or quantities are built in
+            new ModuleC("inventory_procurement", 58, "Inventory, Procurement & Supply Chain", "resource-scheduling", List.of(
+                    plain("supplier_record", "Supplier Record"),
+                    flow("requisition", "Requisition", "requested", "approved", "quoted", "ordered", "goods_received"),
+                    flow("purchase_order", "Purchase Order", "draft", "approved", "sent", "received", "closed"),
+                    plain("reorder_level", "Reorder Level"))),
             new ModuleC("linen_laundry", 63, "Linen & Laundry", "resource-scheduling", List.of(
                     flow("linen_count_sheet", "Linen Soiled / Clean Count Sheet", "collected", "counted", "washed", "returned", "stock_updated"))),
             new ModuleC("housekeeping", 61, "Housekeeping & Environmental Services", "resource-scheduling", List.of(
