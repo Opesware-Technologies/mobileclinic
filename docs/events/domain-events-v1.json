@@ -278,6 +278,16 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "patient_engagement.notification.sent",
+        "aggregateType": "notification",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.notification.failed",
+        "aggregateType": "notification",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "patient_engagement.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
@@ -347,6 +357,26 @@
       {
         "eventType": "revenue_cycle.cash_migration.completed",
         "aggregateType": "migration_run",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.created",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.updated",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway.pinged",
+        "aggregateType": "payment_gateway",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "revenue_cycle.gateway_log.recorded",
+        "aggregateType": "gateway_log",
         "schemaVersion": 1
       }
     ],
@@ -445,6 +475,11 @@
       }
     ],
     "governance": [
+      {
+        "eventType": "governance.terminology.imported",
+        "aggregateType": "terminology_import",
+        "schemaVersion": 1
+      },
       {
         "eventType": "governance.form.published",
         "aggregateType": "form",

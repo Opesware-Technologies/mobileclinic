@@ -48,7 +48,7 @@ public final class ApiProducts {
         // care workflow (D370, D380): the role worklists and the actions on them are clinical records, not resource scheduling
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
-        for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         /*MODC*/
         // configurable blueprint modules 34-63 (D552): one product per module, whole module prefix
         PREFIXES.put(api + "linen-laundry", "resource-scheduling");

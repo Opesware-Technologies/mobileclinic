@@ -47,6 +47,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.form.submitted` | form_submission | 1 |
 | `governance.migration.completed` | migration_run | 1 |
 | `governance.rule.toggled` | workflow_rule | 1 |
+| `governance.terminology.imported` | terminology_import | 1 |
 
 ## hospital_operations
 
@@ -142,7 +143,9 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `patient_engagement.migration.completed` | migration_run | 1 |
+| `patient_engagement.notification.failed` | notification | 1 |
 | `patient_engagement.notification.queued` | notification | 1 |
+| `patient_engagement.notification.sent` | notification | 1 |
 
 ## platform
 
@@ -181,6 +184,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `revenue_cycle.cash_migration.completed` | migration_run | 1 |
 | `revenue_cycle.charge.posted` | invoice | 1 |
 | `revenue_cycle.convention.registered` | payer_convention | 1 |
+| `revenue_cycle.gateway.created` | payment_gateway | 1 |
+| `revenue_cycle.gateway.pinged` | payment_gateway | 1 |
+| `revenue_cycle.gateway.updated` | payment_gateway | 1 |
+| `revenue_cycle.gateway_log.recorded` | gateway_log | 1 |
 | `revenue_cycle.invoice.issued` | invoice | 1 |
 | `revenue_cycle.journal.recorded` | journal_entry | 1 |
 | `revenue_cycle.migration.completed` | migration_run | 1 |
