@@ -54,6 +54,7 @@ class StaffServiceTest {
     private static JdbcTemplate app;
     private static RlsTenantScopedTransactions tx;
         private static StaffService svc;
+        private static com.opeshealth.workforce.application.PayConfigService payCfg;
         private static MockMvc mvc;
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Clock CLOCK = Clock.systemUTC();
@@ -76,7 +77,9 @@ class StaffServiceTest {
         var flags = new JdbcTenantFeatureFlags(tx, app);
         var idem = new JdbcIdempotencyKeys(app);
         var repo = new JdbcWorkforceRepository(app);
-        svc = new StaffService(tx, repo, new OutboxWorkforceEvents(app), idem, CLOCK).withPayrollParameters(PayrollFixtures.port());
+        var payRepo = new com.opeshealth.workforce.infrastructure.JdbcPayConfigRepository(app);
+        svc = new StaffService(tx, repo, new OutboxWorkforceEvents(app), idem, CLOCK).withPayrollParameters(PayrollFixtures.port()).withPayConfig(payRepo);
+        payCfg = new com.opeshealth.workforce.application.PayConfigService(tx, payRepo, CLOCK);
         mvc = MockMvcBuilders.standaloneSetup(new StaffEmployeesController(svc, flags), new PayslipsController(svc, flags)).setControllerAdvice(new WorkforceProblemAdvice()).build();
     }
 
@@ -234,7 +237,10 @@ class StaffServiceTest {
         send("/api/v1/workforce/staff-employees", emp.replace("Triage Nurse", "Wizard"), "h2").andExpect(status().isBadRequest());
         send("/api/v1/workforce/staff-employees", emp.replace("2025-01-01", "yesterday"), "h3").andExpect(status().isBadRequest());
         mvc.perform(put("/api/v1/workforce/staff-employees/" + e.get("id").asString()).contentType(MediaType.APPLICATION_JSON).content(emp.replace("Http Staff", "Renamed"))).andExpect(status().isOk());
-        JsonNode p = body(send("/api/v1/workforce/payslips", "{\"employeeId\":\"" + e.get("id").asString() + "\",\"periodMonth\":\"2026-11\",\"baseSalaryXaf\":200000,\"paymentMethod\":\"MTN MoMo Corporate\"}", "h4").andExpect(status().isCreated()));
+        send("/api/v1/workforce/payslips", "{\"employeeId\":\"" + e.get("id").asString() + "\",\"periodMonth\":\"2026-11\",\"paymentMethod\":\"MTN MoMo Corporate\"}", "h3b").andExpect(status().isUnprocessableEntity());   // no pay configuration yet: fails closed
+        payCfg.upsert(ctx("ten_w9", "admin", "u-admin-http"), e.get("id").asString(), new com.opeshealth.workforce.application.PayConfigService.ConfigInput(LocalDate.of(2026, 1, 1),
+                new com.opeshealth.workforce.domain.PayConfig.Components(null, 200_000L, 0, 0, 0, 0, 0, 0, 0), null, null));
+        JsonNode p = body(send("/api/v1/workforce/payslips", "{\"employeeId\":\"" + e.get("id").asString() + "\",\"periodMonth\":\"2026-11\",\"paymentMethod\":\"MTN MoMo Corporate\"}", "h4").andExpect(status().isCreated()));
         assertThat(p.get("grossSalaryXaf").asLong()).isEqualTo(200_000);
         assertThat(p.get("netPayableXaf").asLong()).isGreaterThan(0);
         assertThat(p.get("cnpsMatricule").asString()).isEqualTo("CN-9");

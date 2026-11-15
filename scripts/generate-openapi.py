@@ -1061,8 +1061,8 @@ def typed_staff_payslips(paths, schemas):
     schemas["StaffEmployeeRequest"] = {"type": "object", "required": ["fullName", "role", "systemAppRole", "department", "contractType", "onmcLicenseNumber", "hireDate", "phone", "email"], "properties": props}
     schemas["StaffEmployee"] = {"type": "object", "required": ["id", "employeeNumber", "fullName", "role", "status", "version"], "properties": {**props, "id": s_("string"), "employeeNumber": s_("string", description="EMP-YYYY-NNN, tenant-wide from 1"), "version": s_("integer", format="int64")}}
     page("StaffEmployeePage", "StaffEmployee")
-    schemas["PayslipRequest"] = {"type": "object", "required": ["employeeId", "periodMonth", "baseSalaryXaf", "paymentMethod"], "properties": {"employeeId": s_("string"), "periodMonth": s_("string", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), "baseSalaryXaf": xaf(),
-        "onCallAllowanceXaf": {**xaf(), "default": 0}, "clinicalRiskAllowanceXaf": {**xaf(), "default": 0}, "transportHousingAllowanceXaf": {**xaf(), "default": 0}, "paymentMethod": s_("string", minLength=1)}}
+    schemas["PayslipRequest"] = {"type": "object", "required": ["employeeId", "periodMonth"], "description": "WHO and WHICH month only (D834). Every figure comes from the employee's pay configuration in force on the first day of the month; a salary or allowance sent here is ignored.",
+        "properties": {"employeeId": s_("string"), "periodMonth": s_("string", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), "paymentMethod": s_("string", minLength=1, description="Optional: the default payment method of the pay period settings is used when absent")}}
     fields = ["baseSalaryXaf", "onCallAllowanceXaf", "clinicalRiskAllowanceXaf", "transportHousingAllowanceXaf", "grossSalaryXaf", "cnpsPvidEmployeeXaf", "irppTaxXaf", "cacSurtaxXaf", "creditFoncierEmployeeXaf", "ravTaxXaf", "tdlTaxXaf",
               "totalEmployeeDeductionsXaf", "cnpsFamilyAllowanceEmployerXaf", "cnpsPvidEmployerXaf", "cnpsWorkInjuryEmployerXaf", "totalEmployerCnpsXaf", "netPayableXaf"]
     schemas["Payslip"] = {"type": "object", "required": ["id", "payslipNumber", "employeeId", "periodMonth", "netPayableXaf", "status", "dipeDeclared", "version"], "properties": {"id": s_("string"),
@@ -1093,12 +1093,97 @@ def typed_staff_payslips(paths, schemas):
     paths[base + "/payslips"] = {
         "get": {"tags": tag, "operationId": "listPayslips", "x-opes-product": prod, "description": "Admin only.", "parameters": [{"name": "employeeId", "in": "query", "schema": s_("string")}, {"name": "periodMonth", "in": "query", "schema": s_("string")},
                 {"name": "status", "in": "query", "schema": s_("string", enum=["draft", "approved", "paid"])}] + cl, "responses": {**jok("200", "Page", ref("PayslipPage")), **bad, **err}},
-        "post": {"tags": tag, "operationId": "generatePayslip", "x-opes-product": prod, "description": "FINANCE/LEGAL-RISK. Computes a DRAFT payslip with the ported statutory rule (figures NOT validated against current law). One payslip per employee and month.",
-                 "parameters": [idp], "requestBody": jbody("PayslipRequest"), "responses": {**jok("201", "Draft generated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+        "post": {"tags": tag, "operationId": "generatePayslip", "x-opes-product": prod, "description": "FINANCE/LEGAL-RISK. Computes a DRAFT payslip from the employee's OWN pay configuration in force on the first day of the month (D834) and the statutory parameter set in force that day (statutory figures NOT validated against current law). 422 when no pay configuration or no base salary exists (nothing is written). The payslip records the pay-configuration version and statutory set it used (GET /payslips/{id}/pay-source). One payslip per employee and month.",
+                 "parameters": [idp], "requestBody": jbody("PayslipRequest"), "responses": {**jok("201", "Draft generated", ref("Payslip")), **bad, **forb, **nf, "422": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/payslips/{id}"] = {"get": {"tags": tag, "operationId": "getPayslip", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Payslip")), **nf, **err}}}
+    schemas["PaySource"] = {"type": "object", "required": ["payslipId", "payConfigId", "payConfigVersion", "payConfigEffectiveFrom", "baseFromScale", "statutorySetId", "notApplied"], "properties": {"payslipId": s_("string"), "payConfigId": s_("string"),
+        "payConfigVersion": s_("integer", description="Version number of the employee's pay configuration the payslip used"), "payConfigEffectiveFrom": s_("string", format="date"), "gradeCode": nul("string"), "baseFromScale": s_("boolean", description="true when the base salary came from the grade's scale"),
+        "statutorySetId": s_("integer", format="int64", description="platform.statutory_parameter_set id used for the deductions"), "otherAllowancesXaf": xaf(), "bonusXaf": xaf(), "fixedDeductionsXaf": xaf(), "overtimeRatePerHourXaf": xaf(),
+        "notApplied": arr(s_("string", description="A configured component that is recorded but NOT part of the statutory calculation (D838)")), "createdAt": s_("string", format="date-time")}}
+    paths[base + "/payslips/{id}/pay-source"] = {"get": {"tags": tag, "operationId": "getPayslipPaySource", "x-opes-product": prod, "description": "Admin only. Which pay-configuration version and statutory parameter set produced the payslip. 404 for a payslip generated by a legacy path.",
+        "parameters": [pid], "responses": {**jok("200", "OK", ref("PaySource")), **nf, **err}}}
     for seg, op, desc in [("approval", "approvePayslip", "draft -> approved; the approver must differ from the person who generated it."), ("payment", "markPayslipPaid", "approved -> paid."),
                           ("dipe-declaration", "declarePayslipDipe", "Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).")]:
         paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+
+
+def typed_pay_config(paths, schemas):
+    """Clinic salary configuration (D830-D839): grades/scales, per-employee pay components (versioned), pay period settings, readiness, CSV tools. Flag api.workforce (default OFF => 404). No salary, rate or grade is defined here: the clinic enters every figure."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    xaf = lambda **k: s_("integer", **{"format": "int64", "minimum": 0, "maximum": 9999999999, "description": "Whole XAF (no minor unit)", **k})
+    xafn = lambda **k: {**xaf(**k), "type": ["integer", "null"]}
+    pr = {"$ref": "#/components/responses/Problem"}
+    comp = {"gradeCode": nul("string", description="The clinic's own grade code (upper-cased); a grade without baseSalaryXaf takes the scale amount in force on the pay period's first day"),
+            "baseSalaryXaf": xafn(description="Explicit monthly base; overrides the grade's scale. Give this or gradeCode."),
+            "onCallAllowanceXaf": xaf(default=0), "clinicalRiskAllowanceXaf": xaf(default=0), "transportHousingAllowanceXaf": xaf(default=0),
+            "otherAllowancesXaf": xaf(default=0, description="Recorded; not part of the statutory payslip calculation (D838)"),
+            "bonusXaf": xaf(default=0, description="Recorded; not part of the statutory payslip calculation (D838)"),
+            "fixedDeductionsXaf": xaf(default=0, description="Recorded; not part of the statutory payslip calculation (D838)"),
+            "overtimeRatePerHourXaf": xaf(default=0, description="Recorded for overtime pay; no overtime hours are computed yet (D838)")}
+    schemas["PayConfigRequest"] = {"type": "object", "required": ["effectiveFrom"], "properties": {"effectiveFrom": s_("string", format="date", description="The configuration applies to pay periods whose first day is on or after this date"), **comp,
+        "note": nul("string", maxLength=500), "expectedVersion": nul("integer", format="int64", minimum=0, description="Optimistic concurrency: the latest version number you saw (0 when none). 409 when it moved.")}}
+    schemas["PayConfig"] = {"type": "object", "required": ["id", "employeeId", "version", "effectiveFrom", "onCallAllowanceXaf", "clinicalRiskAllowanceXaf", "transportHousingAllowanceXaf", "otherAllowancesXaf", "bonusXaf", "fixedDeductionsXaf", "overtimeRatePerHourXaf"],
+        "properties": {"id": s_("string"), "employeeId": s_("string"), "version": s_("integer", description="1, 2, 3... per employee; history is insert-only"), "effectiveFrom": s_("string", format="date"), **comp,
+                       "note": nul("string"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["PayConfigCurrent"] = {"type": "object", "required": ["baseFromScale"], "properties": {"config": {"oneOf": [ref("PayConfig"), {"type": "null"}], "description": "null when no configuration is in force"},
+        "resolvedBaseSalaryXaf": xafn(description="The base the payslip would use: the explicit base, else the grade's scale amount; null when neither exists"), "baseFromScale": s_("boolean")}}
+    schemas["EmployeePay"] = {"type": "object", "required": ["employeeId", "employeeNumber", "fullName", "asOf", "current", "history"], "properties": {"employeeId": s_("string"), "employeeNumber": s_("string"), "fullName": s_("string"), "asOf": s_("string", format="date"),
+        "current": ref("PayConfigCurrent"), "history": arr(ref("PayConfig"))}}
+    schemas["EmployeePayItem"] = {"type": "object", "required": ["employeeId", "employeeNumber", "fullName", "current"], "properties": {"employeeId": s_("string"), "employeeNumber": s_("string"), "fullName": s_("string"), "current": ref("PayConfigCurrent")}}
+    schemas["EmployeePayList"] = {"type": "object", "required": ["asOf", "items"], "properties": {"asOf": s_("string", format="date"), "items": arr(ref("EmployeePayItem"))}}
+    schemas["PayConfigUpsert"] = {"type": "object", "required": ["config", "created"], "properties": {"config": ref("PayConfig"), "created": s_("boolean", description="false when the same values already existed for that effective date (idempotent replay)")}}
+    schemas["PayScaleRequest"] = {"type": "object", "required": ["effectiveFrom", "baseSalaryXaf"], "properties": {"label": nul("string", maxLength=120), "effectiveFrom": s_("string", format="date"), "baseSalaryXaf": xaf(),
+        "expectedVersion": nul("integer", format="int64", minimum=0, description="Latest version of this grade you saw (0 when new)")}}
+    schemas["PayScale"] = {"type": "object", "required": ["id", "gradeCode", "effectiveFrom", "baseSalaryXaf", "version"], "properties": {"id": s_("string"), "gradeCode": s_("string"), "label": nul("string"), "effectiveFrom": s_("string", format="date"),
+        "baseSalaryXaf": xaf(), "version": s_("integer"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["PayScaleList"] = {"type": "object", "required": ["asOf", "items"], "properties": {"asOf": s_("string", format="date"), "items": arr(ref("PayScale"))}}
+    schemas["PayScaleUpsert"] = {"type": "object", "required": ["scale", "created"], "properties": {"scale": ref("PayScale"), "created": s_("boolean")}}
+    schemas["PayPeriodSettingsRequest"] = {"type": "object", "properties": {"payDayOfMonth": nul("integer", minimum=1, maximum=31), "defaultPaymentMethod": nul("string", maxLength=100, description="Used when a payslip request names no payment method"),
+        "expectedVersion": nul("integer", format="int64", minimum=0)}}
+    schemas["PayPeriodSettings"] = {"type": "object", "required": ["periodType", "version"], "properties": {"periodType": s_("string", enum=["monthly"]), "payDayOfMonth": nul("integer"), "defaultPaymentMethod": nul("string"),
+        "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string"), "version": s_("integer", format="int64", description="0 until the clinic saves its settings")}}
+    schemas["PayCsvRequest"] = {"type": "object", "required": ["csv"], "properties": {"csv": s_("string", description="CSV content (header row required; at most 2000 rows)"), "dryRun": nul("boolean", description="true = validate and count only: nothing is written, no audit entry")}}
+    schemas["PayCsvReject"] = {"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer", description="1-based data row of the file"), "reason": s_("string")}}
+    schemas["PayCsvResult"] = {"type": "object", "required": ["dryRun", "created", "unchanged", "skipped", "rejected", "rejects", "rejectsTruncated"], "properties": {"dryRun": s_("boolean"), "created": s_("integer", description="New versions"),
+        "unchanged": s_("integer"), "skipped": s_("integer", description="Rows with no effective date and no amounts (not filled in yet)"), "rejected": s_("integer"), "rejects": arr(ref("PayCsvReject")), "rejectsTruncated": s_("boolean")}}
+    schemas["PayGap"] = {"type": "object", "required": ["employeeId", "employeeNumber", "fullName", "reason"], "properties": {"employeeId": s_("string"), "employeeNumber": s_("string"), "fullName": s_("string"),
+        "reason": s_("string", enum=["NO_PAY_CONFIGURATION", "NO_BASE_SALARY"])}}
+    schemas["PayReadiness"] = {"type": "object", "required": ["ready", "asOf", "employees", "configured", "unconfigured", "gaps", "gapsTruncated", "gradesDefined", "periodSettingsConfigured"], "properties": {"ready": s_("boolean", description="true when there are active employees and every one has a pay configuration with a base salary"),
+        "asOf": s_("string", format="date"), "employees": s_("integer"), "configured": s_("integer"), "unconfigured": s_("integer"), "gaps": arr(ref("PayGap")), "gapsTruncated": s_("boolean", description="true when more than 500 gaps exist"),
+        "gradesDefined": s_("integer"), "periodSettingsConfigured": s_("boolean")}}
+    schemas["EmployeeLoginLinkRequest"] = {"type": "object", "required": ["subjectId"], "properties": {"subjectId": s_("string", minLength=1, maxLength=120, description="The login subject (the actor id in the token)")}}
+    tag, prod = ["workforce"], "hr-payroll"
+    asof = {"name": "asOf", "in": "query", "required": False, "schema": s_("string", format="date"), "description": "Default: today (UTC)"}
+    eid = {"name": "employeeId", "in": "path", "required": True, "schema": s_("string")}
+    base = "/api/v1/workforce"
+    wr = "Writes: admin and hr_payroll. The role is checked before the body is read."
+    paths[base + "/pay-scales"] = {"get": {"tags": tag, "operationId": "listPayScales", "x-opes-product": prod, "description": "Admin and hr_payroll. The clinic's own grades: the scale in force on asOf per grade, or every version with history=true. Empty until the clinic defines grades.",
+        "parameters": [asof, {"name": "history", "in": "query", "required": False, "schema": s_("boolean", default=False)}], "responses": {**jok("200", "Scales", ref("PayScaleList")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/pay-scales/{gradeCode}"] = {"put": {"tags": tag, "operationId": "putPayScale", "x-opes-product": prod, "description": "Adds a NEW version of a grade (insert-only; the same values again are a no-op). " + wr + " Audited.",
+        "parameters": [{"name": "gradeCode", "in": "path", "required": True, "schema": s_("string")}], "requestBody": jbody("PayScaleRequest"), "responses": {**jok("200", "Saved", ref("PayScaleUpsert")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[base + "/pay-period-settings"] = {
+        "get": {"tags": tag, "operationId": "getPayPeriodSettings", "x-opes-product": prod, "description": "Admin and hr_payroll. Version 0 and null fields until the clinic saves its settings.", "responses": {**jok("200", "Settings", ref("PayPeriodSettings")), "403": pr, "default": pr}},
+        "put": {"tags": tag, "operationId": "putPayPeriodSettings", "x-opes-product": prod, "description": "Pay day and default payment method (the period is monthly). " + wr + " Audited. 409 on a stale expectedVersion.", "requestBody": jbody("PayPeriodSettingsRequest"),
+                "responses": {**jok("200", "Saved", ref("PayPeriodSettings")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[base + "/pay-configurations"] = {"get": {"tags": tag, "operationId": "listPayConfigurations", "x-opes-product": prod, "description": "Admin and hr_payroll. Every active employee with the configuration in force on asOf (current.config is null where none).",
+        "parameters": [asof], "responses": {**jok("200", "Employees", ref("EmployeePayList")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/pay-configurations/readiness"] = {"get": {"tags": tag, "operationId": "getPayConfigurationReadiness", "x-opes-product": prod, "description": "Admin and hr_payroll. Active employees with no pay configuration (or none that yields a base salary) on asOf, with counts.",
+        "parameters": [asof], "responses": {**jok("200", "Readiness", ref("PayReadiness")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/pay-configurations/export"] = {"get": {"tags": tag, "operationId": "exportPayConfigurations", "x-opes-product": prod, "description": "Admin and hr_payroll. CSV, one row per active employee (header employeeNumber,fullName,effectiveFrom,gradeCode,baseSalaryXaf,onCallAllowanceXaf,clinicalRiskAllowanceXaf,transportHousingAllowanceXaf,otherAllowancesXaf,bonusXaf,fixedDeductionsXaf,overtimeRatePerHourXaf,note); blank cells where unconfigured. Audited (EXPORT_DATA).",
+        "parameters": [asof], "responses": {"200": {"description": "CSV", "content": {"text/csv": {"schema": s_("string")}}}, "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/pay-configurations/import"] = {"post": {"tags": tag, "operationId": "importPayConfigurations", "x-opes-product": prod, "description": "Imports the export format back: employeeNumber and effectiveFrom required; gradeCode or baseSalaryXaf required; blank amount = 0; whole XAF only. dryRun=true lists per-row rejection reasons and writes nothing; apply is all or nothing (any rejected row aborts it, 400) and idempotent; every new version is audited. " + wr,
+        "requestBody": jbody("PayCsvRequest"), "responses": {**jok("200", "Result", ref("PayCsvResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/pay-configurations/me"] = {"get": {"tags": tag, "operationId": "getMyPayConfiguration", "x-opes-product": prod, "description": "The caller's OWN pay record: the employee whose login link names the caller (any staff role). 404 when no employee is linked; never another person's record.",
+        "parameters": [asof], "responses": {**jok("200", "Own record", ref("EmployeePay")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/pay-configurations/employees/{employeeId}"] = {
+        "get": {"tags": tag, "operationId": "getEmployeePayConfiguration", "x-opes-product": prod, "description": "Admin and hr_payroll. The configuration in force on asOf and the full version history.", "parameters": [eid, asof],
+                "responses": {**jok("200", "Record", ref("EmployeePay")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "put": {"tags": tag, "operationId": "putEmployeePayConfiguration", "x-opes-product": prod, "description": "Adds a NEW version effective from a date (insert-only; the same values for the same date are a no-op, created=false). " + wr + " Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.",
+                "parameters": [eid], "requestBody": jbody("PayConfigRequest"), "responses": {**jok("200", "Saved", ref("PayConfigUpsert")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[base + "/pay-configurations/employees/{employeeId}/login-link"] = {"put": {"tags": tag, "operationId": "linkEmployeeLogin", "x-opes-product": prod, "description": "Names the login subject that IS this employee, so they can read their own record at /pay-configurations/me. " + wr + " Audited.",
+        "parameters": [eid], "requestBody": jbody("EmployeeLoginLinkRequest"), "responses": {"204": {"description": "Linked"}, "400": pr, "403": pr, "404": pr, "default": pr}}}
 
 
 def typed_hospital_operations(paths, schemas):
@@ -3049,6 +3134,7 @@ def build():
     typed_ops_remainders_10c(paths, schemas)
     typed_pricing(paths, schemas)
     typed_pricing_config(paths, schemas)
+    typed_pay_config(paths, schemas)
     typed_platform_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
