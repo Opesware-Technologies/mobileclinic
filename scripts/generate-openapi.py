@@ -2032,8 +2032,7 @@ def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + MODC_KEYS
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS
     schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
         "explicit": s_("boolean", description="false = no row (default OFF)")}}
     schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
@@ -2066,8 +2065,7 @@ def typed_pricing(paths, schemas):
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + MODC_KEYS
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS
     cycles = ["monthly", "quarterly", "annual"]
     # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
     schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
@@ -2448,10 +2446,11 @@ def build():
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     typed_modules_c(paths, schemas)
-    for _m in MODULES_C:
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
+    for _m in MODULES_C:
+        tags.append({"name": _m[0]})
     for _m in REGISTER_MODULES:
         tags.append({"name": _m[0]})
     # platform sync
@@ -2583,12 +2582,12 @@ def build():
     for _m in REGISTER_MODULES:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.gateway.created", "payment_gateway"), ("revenue_cycle.gateway.updated", "payment_gateway"), ("revenue_cycle.gateway.pinged", "payment_gateway"), ("revenue_cycle.gateway_log.recorded", "gateway_log")]]
-    for _m in MODULES_C:
-        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
     for key, _u, _p, _s in REGISTERS:   # D600
         events["modules"][key] = [{"eventType": f"{key}.{e}", "aggregateType": a, "schemaVersion": 1} for e, a in [("catalogue_item.saved", "register_record_type"), ("record.created", "register_record"),
             ("record.updated", "register_record"), ("record.status_changed", "register_record"), ("record.out_of_range", "register_record")]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.gateway.created", "payment_gateway"), ("revenue_cycle.gateway.updated", "payment_gateway"), ("revenue_cycle.gateway.pinged", "payment_gateway"), ("revenue_cycle.gateway_log.recorded", "gateway_log")]]
+    for _m in MODULES_C:
+        events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
     for _m in REGISTER_MODULES:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
