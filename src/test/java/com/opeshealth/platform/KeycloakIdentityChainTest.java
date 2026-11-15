@@ -114,7 +114,7 @@ class KeycloakIdentityChainTest {
         return MockMvcBuilders.webAppContextSetup(ctx).apply(springSecurity()).build();
     }
 
-    private MockMvc membership() { return start(Map.of("opes.security.mode", "keycloak", "opes.security.identity.claim-source", "membership"), "prod"); }
+    private MockMvc membership() { return start(Map.of("opes.security.mode", "keycloak", "opes.security.identity.claim-source", "membership", "opes.security.identity.blocked-tenant-statuses", "suspended,deprovisioned"), "prod"); }
 
     private static String kcToken(Key signer, String sub, String tenant, Consumer<JWTClaimsSet.Builder> tweak) {
         Instant now = CLOCK.instant();
@@ -198,8 +198,8 @@ class KeycloakIdentityChainTest {
         mvc.perform(get("/api/v1/probe").header("Authorization", ok("bob", "ten_b"))).andExpect(status().isOk()).andExpect(jsonPath("$.tenant").value("ten_b"));
         // a token that CLAIMS tenant B for Alice (forged claim at the IdP, or a mapper error) conflicts with her membership: refused
         mvc.perform(get("/api/v1/probe").header("Authorization", ok("alice", "ten_b"))).andExpect(status().isForbidden());
-        // a token with no tenant claim is refused too
-        mvc.perform(get("/api/v1/probe").header("Authorization", "Bearer " + kcToken(kc, "alice", "ten_a", b -> b.claim("tenant_id", null)))).andExpect(status().isForbidden());
+        // with no tenant claim the membership alone decides (still ten_a, never anything a client sent)
+        mvc.perform(get("/api/v1/probe").header("Authorization", "Bearer " + kcToken(kc, "alice", "ten_a", b -> b.claim("tenant_id", null))).header("X-Tenant-Id", "ten_b")).andExpect(status().isOk()).andExpect(jsonPath("$.tenant").value("ten_a"));
         // an unknown subject has no tenant at all
         mvc.perform(get("/api/v1/probe").header("Authorization", ok("mallory", "ten_a"))).andExpect(status().isForbidden());
     }

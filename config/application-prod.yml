@@ -84,6 +84,7 @@ opes:
     # Opt-in hardening (D237-D245): the server-side membership (platform.user_memberships) is read on EVERY request and decides tenant,
     # facilities and roles; a suspended user or a deprovisioned tenant is refused at once; no custom claim is needed.
     identity:
+      blocked-tenant-statuses: ${OPES_IDENTITY_BLOCKED_TENANT_STATUSES:suspended,deprovisioned}   # D1512: required (incl. deprovisioned) with claim-source=membership
       claim-source: ${OPES_IDENTITY_CLAIM_SOURCE:token}     # token (signed claims, as before) | membership
       # owner decision 2026-11-14: a suspended user may still deliver queued offline work (sync push only, with a warning); refuse = never
       suspended-user-offline-sync: ${OPES_IDENTITY_SUSPENDED_OFFLINE_SYNC:accept}
