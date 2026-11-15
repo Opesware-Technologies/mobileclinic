@@ -247,6 +247,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge` | resource-scheduling | api.hospital_operations | admin, clinician | scope resource-scheduling:write |  |
 | `POST /api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle` | resource-scheduling | api.hospital_operations | admin, clinician | scope resource-scheduling:write |  |
 | `POST /api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down` | resource-scheduling | api.hospital_operations | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/hospital-operations/facility-account` | resource-scheduling | api.hospital_operations | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `PUT /api/v1/hospital-operations/facility-account` | resource-scheduling | api.hospital_operations | admin | scope resource-scheduling:write |  |
 | `GET /api/v1/hospital-operations/inventory-items` | (none) | api.hospital_operations | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/hospital-operations/inventory-items` | (none) | api.hospital_operations | admin, clinician | never |  |
 | `GET /api/v1/hospital-operations/inventory-items/{id}` | (none) | api.hospital_operations | saas_admin, admin, clinician | never |  |
@@ -747,15 +749,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 273 of 729
-- research_officer: 17 of 729
-- admin: 659 of 729
-- clinician: 516 of 729
-- patient: 6 of 729
-- fhir_partner: 4 of 729
-- platform_admin: 23 of 729
-- triage_nurse: 8 of 729
-- pharmacist: 7 of 729
-- cashier: 13 of 729
-- lab_technician: 11 of 729
-- radiographer: 10 of 729
+- saas_admin: 274 of 731
+- research_officer: 17 of 731
+- admin: 661 of 731
+- clinician: 517 of 731
+- patient: 6 of 731
+- fhir_partner: 4 of 731
+- platform_admin: 23 of 731
+- triage_nurse: 8 of 731
+- pharmacist: 7 of 731
+- cashier: 13 of 731
+- lab_technician: 11 of 731
+- radiographer: 10 of 731
