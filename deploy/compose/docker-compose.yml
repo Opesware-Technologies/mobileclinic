@@ -57,6 +57,49 @@ services:
         SQL
     networks: [internal]
 
+  # Keycloak (D1510, owner baseline item 38): primary OIDC identity broker. Own Postgres (never the clinical database). Realm imported once from
+  # config/keycloak/opes-realm-export.json (roles, tenant_id / allowed_facility_ids / audience mappers, TOTP for every non-patient user). Placeholders only in .env.
+  # Served under /auth by Caddy; the master realm and the admin console are NOT routed publicly (reach them over an SSH tunnel to keycloak:8080).
+  keycloak-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: ${KEYCLOAK_DB_USER}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    volumes:
+      - kcdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KEYCLOAK_DB_USER} -d keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME: https://${OPES_DOMAIN}/auth
+      KC_HTTP_ENABLED: "true"            # TLS terminates at Caddy; port 8080 is internal only
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      OPES_DOMAIN: ${OPES_DOMAIN}        # substituted into the realm import (redirect URI and web origin)
+    volumes:
+      - ../../config/keycloak/opes-realm-export.json:/opt/keycloak/data/import/opes-realm-export.json:ro
+    networks: [internal]
+
   app:
     build:
       context: ../..
@@ -72,6 +115,8 @@ services:
       OPES_DB_PASSWORD: ${OPES_DB_PASSWORD}
       OPES_JWT_ISSUER_URI: ${OPES_JWT_ISSUER_URI}
       OPES_SECURITY_MODE: ${OPES_SECURITY_MODE}
+      OPES_KEYCLOAK_AUDIENCE: ${OPES_KEYCLOAK_AUDIENCE}
+      OPES_IDENTITY_CLAIM_SOURCE: ${OPES_IDENTITY_CLAIM_SOURCE:-membership}
       OPES_FIREBASE_PROJECT_ID: ${OPES_FIREBASE_PROJECT_ID}
       OPES_SECURITY_STEP_UP_SECRET: ${OPES_SECURITY_STEP_UP_SECRET}
       EXPORT_HMAC_MASTER_SECRET: ${EXPORT_HMAC_MASTER_SECRET}
@@ -126,5 +171,6 @@ networks:
 
 volumes:
   pgdata:
+  kcdata:
   caddy_data:
   caddy_config:

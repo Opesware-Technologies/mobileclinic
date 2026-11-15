@@ -4,27 +4,263 @@
   "sslRequired": "external",
   "registrationAllowed": false,
   "bruteForceProtected": true,
+  "failureFactor": 5,
   "accessTokenLifespan": 300,
-  "roles": { "realm": [
-    {"name": "saas_admin"}, {"name": "research_officer"}, {"name": "admin"},
-    {"name": "clinician"}, {"name": "patient"}, {"name": "fhir_partner"} ] },
-  "clientScopes": [ {
-    "name": "opes-tenant", "protocol": "openid-connect",
-    "protocolMappers": [
-      {"name": "tenant_id", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
-       "config": {"user.attribute": "tenant_id", "claim.name": "tenant_id", "jsonType.label": "String", "access.token.claim": "true"}},
-      {"name": "allowed_facility_ids", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
-       "config": {"user.attribute": "allowed_facility_ids", "claim.name": "allowed_facility_ids", "jsonType.label": "String", "multivalued": "true", "access.token.claim": "true"}}
-    ] } ],
-  "clients": [
-    {"clientId": "opes-web", "publicClient": true, "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
-     "attributes": {"pkce.code.challenge.method": "S256"}, "redirectUris": ["https://REPLACE_ME/*"], "webOrigins": ["https://REPLACE_ME"],
-     "defaultClientScopes": ["opes-tenant"]},
-    {"clientId": "opes-api", "bearerOnly": true},
-    {"clientId": "opes-fhir-partner", "publicClient": false, "serviceAccountsEnabled": true, "standardFlowEnabled": false,
-     "defaultClientScopes": ["opes-tenant"]}
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "_notes": "D1510 (owner baseline item 38). Placeholders only: no users, no secrets, no emails. ${OPES_DOMAIN} is substituted from the container environment at import. MFA (TOTP) is required at login for every user who does NOT hold the realm role 'patient' (flow opes-browser). Users are created by onboarding (docs/GO_LIVE_RUNBOOK.md section 6); the platform_admin role is intentionally NOT in this realm (blocker I6). Realm roles must equal KeycloakJwtConverter.KNOWN_ROLES minus platform_admin (KeycloakRealmImportTest).",
+  "roles": {
+    "realm": [
+      {
+        "name": "saas_admin",
+        "description": "OPES application role 'saas_admin' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "research_officer",
+        "description": "OPES application role 'research_officer' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "admin",
+        "description": "OPES application role 'admin' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "clinician",
+        "description": "OPES application role 'clinician' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "patient",
+        "description": "Patient portal user (no MFA requirement in the realm flow)"
+      },
+      {
+        "name": "fhir_partner",
+        "description": "Machine client role (service account), not a person"
+      },
+      {
+        "name": "triage_nurse",
+        "description": "OPES application role 'triage_nurse' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "pharmacist",
+        "description": "OPES application role 'pharmacist' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "cashier",
+        "description": "OPES application role 'cashier' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "lab_technician",
+        "description": "OPES application role 'lab_technician' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "radiographer",
+        "description": "OPES application role 'radiographer' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "hr_payroll",
+        "description": "OPES application role 'hr_payroll' (KeycloakJwtConverter.KNOWN_ROLES)"
+      }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "opes-tenant",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "tenant_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "tenant_id",
+            "claim.name": "tenant_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "allowed_facility_ids",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "allowed_facility_ids",
+            "claim.name": "allowed_facility_ids",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "aggregate.attrs": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "audience opes-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "opes-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
   ],
-  "browserFlow": "browser",
-  "requiredActions": [ {"alias": "CONFIGURE_TOTP", "enabled": true, "defaultAction": false} ],
-  "_notes": "MFA (TOTP) required for staff roles via conditional-OTP in browser flow; configure in Keycloak admin per docs. No secrets or emails committed; users are created via onboarding."
+  "clients": [
+    {
+      "clientId": "opes-web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "https://${OPES_DOMAIN}/*"
+      ],
+      "webOrigins": [
+        "https://${OPES_DOMAIN}"
+      ],
+      "defaultClientScopes": [
+        "opes-tenant"
+      ]
+    },
+    {
+      "clientId": "opes-api",
+      "bearerOnly": true
+    },
+    {
+      "clientId": "opes-fhir-partner",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "defaultClientScopes": [
+        "opes-tenant"
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "opes-mfa-unless-patient",
+      "config": {
+        "condUserRole": "patient",
+        "negate": "true"
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "opes-browser",
+      "description": "Cookie or username/password; TOTP required for every non-patient user",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "opes-browser forms",
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        }
+      ]
+    },
+    {
+      "alias": "opes-browser forms",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "opes-browser mfa",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        }
+      ]
+    },
+    {
+      "alias": "opes-browser mfa",
+      "description": "Applies when the user does NOT hold the realm role patient",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "opes-mfa-unless-patient",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "browserFlow": "opes-browser",
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10
+    }
+  ]
 }

@@ -1,0 +1,55 @@
+package com.opeshealth.platform;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.opeshealth.platform.infrastructure.security.KeycloakJwtConverter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** The realm import file (D1511) matches what the backend expects: role names, claim mappers, audience and the MFA flow. No secrets or users. */
+class KeycloakRealmImportTest {
+    private static JsonNode realm() throws Exception { return new ObjectMapper().readTree(Files.readString(Path.of("config/keycloak/opes-realm-export.json"))); }
+
+    @Test
+    void realmRolesEqualTheApplicationRoles() throws Exception {
+        Set<String> roles = new HashSet<>();
+        realm().at("/roles/realm").forEach(r -> roles.add(r.get("name").asText()));
+        Set<String> expected = new HashSet<>(KeycloakJwtConverter.KNOWN_ROLES);
+        expected.remove("platform_admin"); // blocker I6: never issued through this realm
+        assertThat(roles).isEqualTo(expected);
+    }
+
+    @Test
+    void claimAndAudienceMappersMatchTheConverter() throws Exception {
+        JsonNode mappers = realm().at("/clientScopes/0/protocolMappers");
+        Set<String> claims = new HashSet<>();
+        mappers.forEach(m -> claims.add(m.at("/config/claim.name").asText(m.get("protocolMapper").asText())));
+        assertThat(claims).contains("tenant_id", "allowed_facility_ids", "realm_access.roles", "oidc-audience-mapper");
+        for (JsonNode m : mappers) {
+            if ("allowed_facility_ids".equals(m.at("/config/claim.name").asText())) assertThat(m.at("/config/multivalued").asText()).isEqualTo("true");
+            if ("oidc-audience-mapper".equals(m.get("protocolMapper").asText())) assertThat(m.at("/config/included.client.audience").asText()).isEqualTo("opes-api");
+        }
+        assertThat(realm().get("clients").findValuesAsText("clientId")).contains("opes-web", "opes-api");
+    }
+
+    @Test
+    void mfaIsRequiredForEveryoneExceptPatients() throws Exception {
+        JsonNode r = realm();
+        assertThat(r.get("browserFlow").asText()).isEqualTo("opes-browser");
+        JsonNode cfg = r.at("/authenticatorConfig/0/config");
+        assertThat(cfg.get("condUserRole").asText()).isEqualTo("patient");
+        assertThat(cfg.get("negate").asText()).isEqualTo("true");
+        String flows = r.get("authenticationFlows").toString();
+        assertThat(flows).contains("auth-otp-form").contains("conditional-user-role").contains("auth-username-password-form");
+        assertThat(r.at("/requiredActions/0/alias").asText()).isEqualTo("CONFIGURE_TOTP");
+        assertThat(r.get("registrationAllowed").asBoolean()).isFalse();
+        assertThat(r.get("sslRequired").asText()).isEqualTo("external");
+        assertThat(r.has("users")).isFalse(); // no users, no credentials in git
+        assertThat(r.toString()).doesNotContain("\"secret\"").doesNotContain("\"password\"");
+    }
+}
