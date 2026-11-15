@@ -316,6 +316,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/tariff-prices` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/tariff-prices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/tariff-prices/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/specialties/behavioural-health/records` | specialty-programs | api.behavioural_health | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/behavioural-health/records` | specialty-programs | api.behavioural_health | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/behavioural-health/records/{id}` | specialty-programs | api.behavioural_health | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/behavioural-health/records/{id}` | specialty-programs | api.behavioural_health | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/behavioural-health/reports/record-counts` | specialty-programs | api.behavioural_health | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/cardiology/records` | specialty-programs | api.cardiology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/cardiology/records` | specialty-programs | api.cardiology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/cardiology/records/{id}` | specialty-programs | api.cardiology | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/cardiology/records/{id}` | specialty-programs | api.cardiology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/cardiology/reports/record-counts` | specialty-programs | api.cardiology | admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/specialties/dental/records` | specialty-programs | api.dental | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/dental/records` | specialty-programs | api.dental | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/dental/records/{id}` | specialty-programs | api.dental | admin, clinician | scope specialty-programs:read |  |
@@ -330,6 +340,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/specialties/hiv-program-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/hiv-program-records/{id}` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/migrations` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/nephrology/records` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/nephrology/records` | specialty-programs | api.nephrology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/nephrology/records/{id}` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/nephrology/records/{id}` | specialty-programs | api.nephrology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/nephrology/reports/record-counts` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/neurology/records` | specialty-programs | api.neurology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/neurology/records` | specialty-programs | api.neurology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/neurology/records/{id}` | specialty-programs | api.neurology | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/neurology/records/{id}` | specialty-programs | api.neurology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/neurology/reports/record-counts` | specialty-programs | api.neurology | admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/specialties/oncology/records` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/oncology/records` | specialty-programs | api.oncology | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/oncology/records/{id}` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
@@ -347,6 +367,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/specialties/pregnancy-records` | specialty-programs | api.specialties | saas_admin, admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/pregnancy-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/pregnancy-records/{id}` | specialty-programs | api.specialties | saas_admin, admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/rehabilitation/records` | specialty-programs | api.rehabilitation | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/rehabilitation/records` | specialty-programs | api.rehabilitation | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/rehabilitation/records/{id}` | specialty-programs | api.rehabilitation | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/rehabilitation/records/{id}` | specialty-programs | api.rehabilitation | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/rehabilitation/reports/record-counts` | specialty-programs | api.rehabilitation | admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/sync/pull` | (none) | - | admin, clinician | never |  |
 | `POST /api/v1/sync/push` | (none) | - | admin, clinician | never |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
@@ -371,10 +396,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 98 of 353
-- research_officer: 17 of 353
-- admin: 309 of 353
-- clinician: 191 of 353
-- patient: 6 of 353
-- fhir_partner: 4 of 353
-- platform_admin: 22 of 353
+- saas_admin: 98 of 378
+- research_officer: 17 of 378
+- admin: 324 of 378
+- clinician: 216 of 378
+- patient: 6 of 378
+- fhir_partner: 4 of 378
+- platform_admin: 22 of 378

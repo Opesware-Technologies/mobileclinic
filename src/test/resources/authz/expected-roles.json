@@ -644,6 +644,30 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/behavioural-health/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/behavioural-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/behavioural-health/reports/record-counts": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/cardiology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/cardiology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/cardiology/reports/record-counts": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/dental/records": [
   "admin",
   "clinician"
@@ -673,6 +697,30 @@
   "clinician"
  ],
  "GET /api/v1/specialties/hiv-program-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/nephrology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/nephrology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/nephrology/reports/record-counts": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/neurology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/neurology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/neurology/reports/record-counts": [
   "admin",
   "clinician"
  ],
@@ -715,6 +763,18 @@
  ],
  "GET /api/v1/specialties/pregnancy-records/{id}": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/rehabilitation/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/rehabilitation/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/rehabilitation/reports/record-counts": [
   "admin",
   "clinician"
  ],
@@ -1180,6 +1240,12 @@
  "POST /api/v1/revenue-cycle/tariff-prices": [
   "admin"
  ],
+ "POST /api/v1/specialties/behavioural-health/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/cardiology/records": [
+  "clinician"
+ ],
  "POST /api/v1/specialties/dental/records": [
   "clinician"
  ],
@@ -1192,6 +1258,12 @@
  "POST /api/v1/specialties/migrations": [
   "admin"
  ],
+ "POST /api/v1/specialties/nephrology/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/neurology/records": [
+  "clinician"
+ ],
  "POST /api/v1/specialties/oncology/records": [
   "clinician"
  ],
@@ -1202,6 +1274,9 @@
   "clinician"
  ],
  "POST /api/v1/specialties/pregnancy-records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/rehabilitation/records": [
   "clinician"
  ],
  "POST /api/v1/sync/push": [
@@ -1334,10 +1409,22 @@
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [
   "admin"
  ],
+ "PUT /api/v1/specialties/behavioural-health/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/cardiology/records/{id}": [
+  "clinician"
+ ],
  "PUT /api/v1/specialties/dental/records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/specialties/ent/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/nephrology/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/neurology/records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/specialties/oncology/records/{id}": [
@@ -1347,6 +1434,9 @@
   "admin"
  ],
  "PUT /api/v1/specialties/ophthalmology/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/rehabilitation/records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [

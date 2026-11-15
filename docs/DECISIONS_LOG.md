@@ -1008,3 +1008,21 @@ Create of a patient form records `CREATE_ENCOUNTER` in the tenant chain (same as
 
 ## D530 Pass 11a group C test and mutation evidence (2026-11-15)
 Mutation checks, each restored after: read roles widened to saas_admin (EntFormsTest failed), facility check removed from get (OphthalmologyFormsTest failed), write roles widened to admin (DentalFormsTest failed 2), regimen reference check ignoring `active` (OncologyFormsTest failed).
+
+## D536 Specialty clinic forms of modules 29-33 share one typed core inside `specialties` (2026-11-14, Pass 11a group D)
+Modules 29 nephrology/urology/dialysis, 30 cardiology/pulmonology clinic, 31 neurology/sleep/genetics, 32 behavioural health and 33 rehabilitation/physiotherapy have no TypeScript logic and the blueprint (2.16, 2.18, 2.20, 2.21, 2.25) names forms without fields. One core (`specialties.{domain,application,infrastructure,api}.clinicforms`) serves five per-module sub-packages (`rehabilitation`, `neurology`, `cardiology`, `nephrology`, `behavioural`), each with its own spec (form types, roles), controller under `/api/v1/specialties/<module>`, table `specialties.<module>_form` (V23000-V23040, RLS, SELECT/INSERT/UPDATE, never DELETE) and flag `api.<module>` (default OFF => 404). No new top-level module. Operations per module: list (cursor), get, create (Idempotency-Key), update (If-Match version), record counts per form type.
+
+## D537 Blueprint forms without fields are form type + notes + shape-validated answers; nothing is computed (2026-11-14, Pass 11a group D)
+`answers` must be a JSON object (at most 8 levels, 64 KiB); values are never interpreted. No status machine (the blueprint states none for these forms), no scale total (Epworth, ISI, NIHSS, FIM, PHQ-9, GAD-7, MMSE), no threshold (INR range, dialysis water limits, dry weight), no compatibility rule. Out of scope: procedures/functional tests of 2.16 (ECG/Holter, echo/stress, spirometry, cath: module 15) and nutrition forms of 2.25 (module 34, incl. swallowing/dysphagia evaluation, left to module 34 pending owner confirmation).
+
+## D538 Events and audit of clinic forms carry ids only (2026-11-14, Pass 11a group D)
+Outbox `specialties.<module>.form_recorded` / `.form_updated` with recordId, version and patientId (none for facility-level forms); never form type, notes or answers (a form type such as a suicide risk assessment is itself sensitive). Audit: `CREATE_ENCOUNTER` on create (precedent: programme enrolments, D250). The pinned AuditAction vocabulary has no action that fits an update, so updates are evidenced by the outbox event and version only (no vocabulary change).
+
+## D539 Behavioural health reads follow the HIV confidentiality pattern, psychotherapy notes stricter (2026-11-14, Pass 11a group D)
+As for HIV records (D38), platform staff (`saas_admin`) never read clinic forms of any of the five modules (read = admin|clinician, write = clinician; placeholders, D37). `segregated_psychotherapy_note` is readable by `clinician` only: other roles get 403 on get and the type is omitted from their lists and refused as a list filter. Whether the note should be restricted further to its author/treating team is an owner question.
+
+## D540 Dialysis water quality log is a facility-level form (2026-11-14, Pass 11a group D)
+It concerns a dialysis unit, not a patient: created with `facilityId` (must be in the caller's scope) and no `patientId`; a table check enforces patient-null exactly for that type.
+
+## D541 Five new per-tenant module switches (2026-11-14, Pass 11a group D)
+`rehabilitation`, `neurology`, `cardiology`, `nephrology`, `behavioural_health` were added to `ApiModules.ALL` and, by V23900, to the `platform.cp_flag_modules()` whitelist, so the platform administrator can switch them like any v1 module. Other 11a groups extending the same list must merge into one function body (CREATE OR REPLACE: the last migration wins).

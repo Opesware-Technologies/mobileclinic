@@ -5227,6 +5227,346 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/rehabilitation/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRehabilitationForms
+         * @description Module 33 rehabilitation and physiotherapy (blueprint 2.25; nutrition forms are module 34). No ROM, strength or FIM score is computed. admin|clinician.
+         */
+        get: operations["listRehabilitationForms"];
+        put?: never;
+        /**
+         * createRehabilitationForm
+         * @description Module 33 rehabilitation and physiotherapy (blueprint 2.25; nutrition forms are module 34). No ROM, strength or FIM score is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+         */
+        post: operations["createRehabilitationForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/rehabilitation/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getRehabilitationForm
+         * @description admin|clinician.
+         */
+        get: operations["getRehabilitationForm"];
+        /**
+         * updateRehabilitationForm
+         * @description Clinician only (placeholder). Optimistic: If-Match = current version.
+         */
+        put: operations["updateRehabilitationForm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/rehabilitation/reports/record-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * countRehabilitationForms
+         * @description Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+         */
+        get: operations["countRehabilitationForms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/neurology/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNeurologyForms
+         * @description Module 31 neurology, sleep medicine and genetics (blueprint 2.20). No scale total (Epworth, ISI, NIHSS) is computed. admin|clinician.
+         */
+        get: operations["listNeurologyForms"];
+        put?: never;
+        /**
+         * createNeurologyForm
+         * @description Module 31 neurology, sleep medicine and genetics (blueprint 2.20). No scale total (Epworth, ISI, NIHSS) is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+         */
+        post: operations["createNeurologyForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/neurology/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNeurologyForm
+         * @description admin|clinician.
+         */
+        get: operations["getNeurologyForm"];
+        /**
+         * updateNeurologyForm
+         * @description Clinician only (placeholder). Optimistic: If-Match = current version.
+         */
+        put: operations["updateNeurologyForm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/neurology/reports/record-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * countNeurologyForms
+         * @description Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+         */
+        get: operations["countNeurologyForms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/cardiology/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCardiologyForms
+         * @description Module 30 cardiology and pulmonology clinic follow-up (blueprint 2.16). Procedures and functional tests (ECG, echo, spirometry, catheterisation) belong to module 15. No INR range or dose rule. admin|clinician.
+         */
+        get: operations["listCardiologyForms"];
+        put?: never;
+        /**
+         * createCardiologyForm
+         * @description Module 30 cardiology and pulmonology clinic follow-up (blueprint 2.16). Procedures and functional tests (ECG, echo, spirometry, catheterisation) belong to module 15. No INR range or dose rule. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+         */
+        post: operations["createCardiologyForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/cardiology/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCardiologyForm
+         * @description admin|clinician.
+         */
+        get: operations["getCardiologyForm"];
+        /**
+         * updateCardiologyForm
+         * @description Clinician only (placeholder). Optimistic: If-Match = current version.
+         */
+        put: operations["updateCardiologyForm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/cardiology/reports/record-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * countCardiologyForms
+         * @description Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+         */
+        get: operations["countCardiologyForms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/nephrology/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNephrologyForms
+         * @description Module 29 nephrology, urology and dialysis (blueprint 2.18; transplant forms as plain records). dialysis_water_quality_log is facility-level: facilityId, no patientId. admin|clinician.
+         */
+        get: operations["listNephrologyForms"];
+        put?: never;
+        /**
+         * createNephrologyForm
+         * @description Module 29 nephrology, urology and dialysis (blueprint 2.18; transplant forms as plain records). dialysis_water_quality_log is facility-level: facilityId, no patientId. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+         */
+        post: operations["createNephrologyForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/nephrology/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNephrologyForm
+         * @description admin|clinician.
+         */
+        get: operations["getNephrologyForm"];
+        /**
+         * updateNephrologyForm
+         * @description Clinician only (placeholder). Optimistic: If-Match = current version.
+         */
+        put: operations["updateNephrologyForm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/nephrology/reports/record-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * countNephrologyForms
+         * @description Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+         */
+        get: operations["countNephrologyForms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/behavioural-health/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBehaviouralHealthForms
+         * @description Module 32 behavioural health and psychiatry (blueprint 2.21). CONFIDENTIAL: platform staff never read; segregated_psychotherapy_note is clinician-only and omitted from other roles' lists. No rating-scale total or risk level is computed. Restricted reads: segregated_psychotherapy_note = clinician. admin|clinician.
+         */
+        get: operations["listBehaviouralHealthForms"];
+        put?: never;
+        /**
+         * createBehaviouralHealthForm
+         * @description Module 32 behavioural health and psychiatry (blueprint 2.21). CONFIDENTIAL: platform staff never read; segregated_psychotherapy_note is clinician-only and omitted from other roles' lists. No rating-scale total or risk level is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+         */
+        post: operations["createBehaviouralHealthForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/behavioural-health/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBehaviouralHealthForm
+         * @description admin|clinician. Restricted reads: segregated_psychotherapy_note = clinician.
+         */
+        get: operations["getBehaviouralHealthForm"];
+        /**
+         * updateBehaviouralHealthForm
+         * @description Clinician only (placeholder). Optimistic: If-Match = current version.
+         */
+        put: operations["updateBehaviouralHealthForm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/behavioural-health/reports/record-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * countBehaviouralHealthForms
+         * @description Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+         */
+        get: operations["countBehaviouralHealthForms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -8895,7 +9235,7 @@ export interface components {
             maxActiveStaffUsers?: number | null;
             /** @description null = unlimited */
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -8933,7 +9273,7 @@ export interface components {
         };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -9067,7 +9407,7 @@ export interface components {
             maxBeds?: number | null;
             maxActiveStaffUsers?: number | null;
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
         };
         CpPricingSettings: {
             /** Format: int64 */
@@ -9730,6 +10070,291 @@ export interface components {
         OncologyRegimenPage: {
             items: components["schemas"]["OncologyRegimen"][];
             nextCursor?: string | null;
+        };
+        RehabilitationFormRequest: {
+            /** @enum {string} */
+            formType: "rom_muscle_strength_chart" | "functional_independence_measure" | "rehabilitation_progress" | "limb_measurement_casting" | "prosthetic_fitting_delivery_signoff" | "speech_language_assessment" | "occupational_therapy_assessment";
+            /** @description Required, except for facility-level forms (none) */
+            patientId?: string | null;
+            /** @description Only for facility-level forms; otherwise the patient's facility is used */
+            facilityId?: string | null;
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Replaces notes and answers; form type, patient and facility never change. */
+        RehabilitationFormUpdateRequest: {
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        RehabilitationForm: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "rom_muscle_strength_chart" | "functional_independence_measure" | "rehabilitation_progress" | "limb_measurement_casting" | "prosthetic_fitting_delivery_signoff" | "speech_language_assessment" | "occupational_therapy_assessment";
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers: {
+                [key: string]: unknown;
+            };
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        RehabilitationFormPage: {
+            items: components["schemas"]["RehabilitationForm"][];
+            nextCursor?: string | null;
+        };
+        RehabilitationFormCounts: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            items: {
+                /** @enum {string} */
+                formType: "rom_muscle_strength_chart" | "functional_independence_measure" | "rehabilitation_progress" | "limb_measurement_casting" | "prosthetic_fitting_delivery_signoff" | "speech_language_assessment" | "occupational_therapy_assessment";
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        NeurologyFormRequest: {
+            /** @enum {string} */
+            formType: "eeg_interpretation" | "emg_nerve_conduction" | "polysomnography_cpap_titration" | "epworth_sleepiness_scale" | "insomnia_severity_index" | "nihss" | "seizure_chart" | "family_pedigree_chart" | "genetic_counselling_wgs_consent";
+            /** @description Required, except for facility-level forms (none) */
+            patientId?: string | null;
+            /** @description Only for facility-level forms; otherwise the patient's facility is used */
+            facilityId?: string | null;
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Replaces notes and answers; form type, patient and facility never change. */
+        NeurologyFormUpdateRequest: {
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        NeurologyForm: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "eeg_interpretation" | "emg_nerve_conduction" | "polysomnography_cpap_titration" | "epworth_sleepiness_scale" | "insomnia_severity_index" | "nihss" | "seizure_chart" | "family_pedigree_chart" | "genetic_counselling_wgs_consent";
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers: {
+                [key: string]: unknown;
+            };
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        NeurologyFormPage: {
+            items: components["schemas"]["NeurologyForm"][];
+            nextCursor?: string | null;
+        };
+        NeurologyFormCounts: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            items: {
+                /** @enum {string} */
+                formType: "eeg_interpretation" | "emg_nerve_conduction" | "polysomnography_cpap_titration" | "epworth_sleepiness_scale" | "insomnia_severity_index" | "nihss" | "seizure_chart" | "family_pedigree_chart" | "genetic_counselling_wgs_consent";
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        CardiologyFormRequest: {
+            /** @enum {string} */
+            formType: "anticoagulation_inr_monitoring" | "cardiac_rehabilitation_session";
+            /** @description Required, except for facility-level forms (none) */
+            patientId?: string | null;
+            /** @description Only for facility-level forms; otherwise the patient's facility is used */
+            facilityId?: string | null;
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Replaces notes and answers; form type, patient and facility never change. */
+        CardiologyFormUpdateRequest: {
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        CardiologyForm: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "anticoagulation_inr_monitoring" | "cardiac_rehabilitation_session";
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers: {
+                [key: string]: unknown;
+            };
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        CardiologyFormPage: {
+            items: components["schemas"]["CardiologyForm"][];
+            nextCursor?: string | null;
+        };
+        CardiologyFormCounts: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            items: {
+                /** @enum {string} */
+                formType: "anticoagulation_inr_monitoring" | "cardiac_rehabilitation_session";
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        NephrologyFormRequest: {
+            /** @enum {string} */
+            formType: "dialysis_session_flow_sheet" | "vascular_access_log" | "dialysis_water_quality_log" | "uroflowmetry_post_void_residual" | "urinary_catheter_cauti_bundle" | "kidney_transplant_compatibility_checklist" | "post_transplant_follow_up";
+            /** @description Required, except for facility-level forms (dialysis_water_quality_log) */
+            patientId?: string | null;
+            /** @description Only for facility-level forms; otherwise the patient's facility is used */
+            facilityId?: string | null;
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Replaces notes and answers; form type, patient and facility never change. */
+        NephrologyFormUpdateRequest: {
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        NephrologyForm: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "dialysis_session_flow_sheet" | "vascular_access_log" | "dialysis_water_quality_log" | "uroflowmetry_post_void_residual" | "urinary_catheter_cauti_bundle" | "kidney_transplant_compatibility_checklist" | "post_transplant_follow_up";
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers: {
+                [key: string]: unknown;
+            };
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        NephrologyFormPage: {
+            items: components["schemas"]["NephrologyForm"][];
+            nextCursor?: string | null;
+        };
+        NephrologyFormCounts: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            items: {
+                /** @enum {string} */
+                formType: "dialysis_session_flow_sheet" | "vascular_access_log" | "dialysis_water_quality_log" | "uroflowmetry_post_void_residual" | "urinary_catheter_cauti_bundle" | "kidney_transplant_compatibility_checklist" | "post_transplant_follow_up";
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        BehaviouralHealthFormRequest: {
+            /** @enum {string} */
+            formType: "psychiatric_intake_evaluation" | "standardised_rating_scale" | "suicide_risk_assessment" | "group_therapy_attendance_note" | "segregated_psychotherapy_note" | "involuntary_admission_detention" | "mental_state_examination" | "safety_plan";
+            /** @description Required, except for facility-level forms (none) */
+            patientId?: string | null;
+            /** @description Only for facility-level forms; otherwise the patient's facility is used */
+            facilityId?: string | null;
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Replaces notes and answers; form type, patient and facility never change. */
+        BehaviouralHealthFormUpdateRequest: {
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        BehaviouralHealthForm: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "psychiatric_intake_evaluation" | "standardised_rating_scale" | "suicide_risk_assessment" | "group_therapy_attendance_note" | "segregated_psychotherapy_note" | "involuntary_admission_detention" | "mental_state_examination" | "safety_plan";
+            notes?: string | null;
+            /** @description Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored. */
+            answers: {
+                [key: string]: unknown;
+            };
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        BehaviouralHealthFormPage: {
+            items: components["schemas"]["BehaviouralHealthForm"][];
+            nextCursor?: string | null;
+        };
+        BehaviouralHealthFormCounts: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            items: {
+                /** @enum {string} */
+                formType: "psychiatric_intake_evaluation" | "standardised_rating_scale" | "suicide_risk_assessment" | "group_therapy_attendance_note" | "segregated_psychotherapy_note" | "involuntary_admission_detention" | "mental_state_examination" | "safety_plan";
+                /** Format: int64 */
+                count: number;
+            }[];
         };
         SyncChange: {
             opId: string;
@@ -17463,7 +18088,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             };
             cookie?: never;
         };
@@ -17497,7 +18122,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             };
             cookie?: never;
         };
@@ -19504,6 +20129,736 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRehabilitationForms: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "rom_muscle_strength_chart" | "functional_independence_measure" | "rehabilitation_progress" | "limb_measurement_casting" | "prosthetic_fitting_delivery_signoff" | "speech_language_assessment" | "occupational_therapy_assessment";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RehabilitationFormPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createRehabilitationForm: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RehabilitationFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RehabilitationForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRehabilitationForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RehabilitationForm"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateRehabilitationForm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RehabilitationFormUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RehabilitationForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    countRehabilitationForms: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RehabilitationFormCounts"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNeurologyForms: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "eeg_interpretation" | "emg_nerve_conduction" | "polysomnography_cpap_titration" | "epworth_sleepiness_scale" | "insomnia_severity_index" | "nihss" | "seizure_chart" | "family_pedigree_chart" | "genetic_counselling_wgs_consent";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeurologyFormPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNeurologyForm: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeurologyFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeurologyForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNeurologyForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeurologyForm"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNeurologyForm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeurologyFormUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeurologyForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    countNeurologyForms: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeurologyFormCounts"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCardiologyForms: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "anticoagulation_inr_monitoring" | "cardiac_rehabilitation_session";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardiologyFormPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createCardiologyForm: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardiologyFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardiologyForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCardiologyForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardiologyForm"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateCardiologyForm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardiologyFormUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardiologyForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    countCardiologyForms: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardiologyFormCounts"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNephrologyForms: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "dialysis_session_flow_sheet" | "vascular_access_log" | "dialysis_water_quality_log" | "uroflowmetry_post_void_residual" | "urinary_catheter_cauti_bundle" | "kidney_transplant_compatibility_checklist" | "post_transplant_follow_up";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NephrologyFormPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNephrologyForm: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NephrologyFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NephrologyForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNephrologyForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NephrologyForm"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNephrologyForm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NephrologyFormUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NephrologyForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    countNephrologyForms: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NephrologyFormCounts"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBehaviouralHealthForms: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "psychiatric_intake_evaluation" | "standardised_rating_scale" | "suicide_risk_assessment" | "group_therapy_attendance_note" | "segregated_psychotherapy_note" | "involuntary_admission_detention" | "mental_state_examination" | "safety_plan";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthFormPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBehaviouralHealthForm: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BehaviouralHealthFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBehaviouralHealthForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthForm"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateBehaviouralHealthForm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BehaviouralHealthFormUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthForm"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    countBehaviouralHealthForms: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthFormCounts"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

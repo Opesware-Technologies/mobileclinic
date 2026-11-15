@@ -49,7 +49,8 @@ abstract class E2eBase {
             "api.inpatient_acute", "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
             "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks",
             "api.anatomic_pathology", "api.procedure_diagnostics", "api.consent", "api.clinician_inbox",
-            "api.ent", "api.oncology", "api.dental", "api.ophthalmology");   // Pass 11a group C specialty clinic modules (D524)
+            "api.ent", "api.oncology", "api.dental", "api.ophthalmology",
+            "api.rehabilitation", "api.neurology", "api.cardiology", "api.nephrology", "api.behavioural_health");
 
     static {
         try {

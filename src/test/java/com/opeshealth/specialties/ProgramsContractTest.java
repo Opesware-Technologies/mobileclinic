@@ -41,6 +41,7 @@ class ProgramsContractTest {
             String k = e.getKey();
             if (!k.startsWith("/api/v1/specialties") && !k.startsWith("/api/v1/public-health")) continue;
             if (com.opeshealth.specialties.forms.SpecialtyFormsContractTest.isClinicModulePath(k)) continue;   // Pass 11a clinic modules: own contract test
+            if (k.matches("/api/v1/specialties/(rehabilitation|neurology|cardiology|nephrology|behavioural-health)/.*")) continue;   // Pass 11a clinic forms: ClinicFormsContractTest
             for (var op : e.getValue().properties()) {
                 declared.add(op.getKey().toUpperCase() + " " + e.getKey());
                 assertThat(op.getValue().path("x-opes-product").asString("")).as(op.getValue().path("operationId").asString()).isNotBlank();
