@@ -7,5 +7,8 @@ CREATE OR REPLACE FUNCTION platform.cp_flag_modules() RETURNS text[] LANGUAGE sq
                  'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services',
                  'vigilance', 'analytics_bi', 'linen_laundry', 'housekeeping', 'cssd', 'budgeting_treasury_assets', 'charity_donor_grants', 'clinical_coding_cdi',
                  'contact_centre', 'chw_mobile', 'immunisation_cold_chain', 'dermatology_wound_care', 'sports_pain_integrative', 'occupational_health', 'fertility_ivf', 'forensic_medico_legal',
-                 'transplant_management', 'clinical_nutrition', 'home_health_palliative', 'dietary_food_services', 'anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox']
+                 'transplant_management', 'clinical_nutrition', 'home_health_palliative', 'dietary_food_services', 'anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox',
+                 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology',
+                 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal', 'patient_transport', 'ambulance_fleet', 'mortuary',
+                 'visitor_security']
 $$;
