@@ -33,6 +33,7 @@ public class InteropPartnersController {
     private com.opeshealth.platform.domain.TenantContext gate() {
         var ctx = com.opeshealth.platform.application.TenantContextHolder.require();
         if (!flags.isEnabled(ctx, FLAG)) throw new ResearchException(Kind.NOT_FOUND, "module API not enabled for this tenant");
+        InteropPartnerService.requireRole(ctx); // role check BEFORE any id/cursor/header lookup or parse
         return ctx;
     }
 
@@ -44,8 +45,9 @@ public class InteropPartnersController {
 
     @GetMapping
     public PartnerPage list(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+        var ctx = gate();
         int n = Math.max(1, Math.min(limit, 200));
-        var items = service.list(gate(), cursor == null ? 0 : id(cursor), n + 1);
+        var items = service.list(ctx, cursor == null ? 0 : id(cursor), n + 1);
         boolean more = items.size() > n;
         var page = more ? items.subList(0, n) : items;
         return new PartnerPage(page.stream().map(InteropPartnersController::view).toList(), more ? String.valueOf(page.get(page.size() - 1).id()) : null);
@@ -53,7 +55,8 @@ public class InteropPartnersController {
 
     @GetMapping("/{id}")
     public ResponseEntity<PartnerView> get(@PathVariable String id) {
-        Partner p = service.get(gate(), id(id));
+        var ctx = gate();
+        Partner p = service.get(ctx, id(id));
         return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(view(p));
     }
 

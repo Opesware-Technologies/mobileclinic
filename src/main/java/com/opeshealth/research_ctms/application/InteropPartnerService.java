@@ -22,7 +22,7 @@ public class InteropPartnerService {
         this.tx = tx; this.repo = repo; this.events = events; this.idempotency = idempotency;
     }
 
-    private static void requireRole(TenantContext ctx) {
+    public static void requireRole(TenantContext ctx) {
         if (ctx.roles().stream().noneMatch(ROLES::contains)) throw new ResearchException(Kind.FORBIDDEN, "role not permitted");
     }
 
