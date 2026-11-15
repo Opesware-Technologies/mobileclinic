@@ -792,6 +792,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/pay-changes` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/pay-changes/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/pay-changes/{id}/approve` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/pay-changes/{id}/reject` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/pay-configurations` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `GET /api/v1/workforce/pay-configurations/employees/{employeeId}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `PUT /api/v1/workforce/pay-configurations/employees/{employeeId}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
@@ -825,16 +829,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 287 of 807
-- research_officer: 17 of 807
-- admin: 711 of 807
-- clinician: 542 of 807
-- patient: 6 of 807
-- fhir_partner: 4 of 807
-- platform_admin: 38 of 807
-- triage_nurse: 9 of 807
-- pharmacist: 26 of 807
-- cashier: 14 of 807
-- lab_technician: 12 of 807
-- radiographer: 11 of 807
-- hr_payroll: 16 of 807
+- saas_admin: 287 of 811
+- research_officer: 17 of 811
+- admin: 715 of 811
+- clinician: 542 of 811
+- patient: 6 of 811
+- fhir_partner: 4 of 811
+- platform_admin: 38 of 811
+- triage_nurse: 9 of 811
+- pharmacist: 26 of 811
+- cashier: 14 of 811
+- lab_technician: 12 of 811
+- radiographer: 11 of 811
+- hr_payroll: 20 of 811
