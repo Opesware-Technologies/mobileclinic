@@ -6,8 +6,10 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (97)
+## Operations that require the header (123)
 
+- `POST /api/v1/analytics-bi/catalogue-entries`
+- `POST /api/v1/analytics-bi/records`
 - `POST /api/v1/budgeting-treasury-assets/catalogue-entries`
 - `POST /api/v1/budgeting-treasury-assets/records`
 - `POST /api/v1/charity-donor-grants/catalogue-entries`
@@ -20,8 +22,12 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/clinical-media/records`
 - `POST /api/v1/clinical-nutrition/catalogue-entries`
 - `POST /api/v1/clinical-nutrition/records`
+- `POST /api/v1/committees-policies/catalogue-entries`
+- `POST /api/v1/committees-policies/records`
 - `POST /api/v1/contact-centre/catalogue-entries`
 - `POST /api/v1/contact-centre/records`
+- `POST /api/v1/correctional-health/catalogue-entries`
+- `POST /api/v1/correctional-health/records`
 - `POST /api/v1/cssd/catalogue-entries`
 - `POST /api/v1/cssd/records`
 - `POST /api/v1/data-master/catalogue-entries`
@@ -32,6 +38,10 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/diagnostics/radiology-studies`
 - `POST /api/v1/dietary-food-services/catalogue-entries`
 - `POST /api/v1/dietary-food-services/records`
+- `POST /api/v1/document-services/catalogue-entries`
+- `POST /api/v1/document-services/records`
+- `POST /api/v1/facility-preparedness/catalogue`
+- `POST /api/v1/facility-preparedness/records`
 - `POST /api/v1/fertility-ivf/catalogue-entries`
 - `POST /api/v1/fertility-ivf/records`
 - `POST /api/v1/forensic-medico-legal/catalogue-entries`
@@ -56,12 +66,20 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/housekeeping/records`
 - `POST /api/v1/immunisation-cold-chain/catalogue-entries`
 - `POST /api/v1/immunisation-cold-chain/records`
+- `POST /api/v1/infection-control/catalogue-entries`
+- `POST /api/v1/infection-control/records`
 - `POST /api/v1/inpatient-acute/admissions`
 - `POST /api/v1/inpatient-acute/icu-flowsheets`
 - `POST /api/v1/linen-laundry/catalogue-entries`
 - `POST /api/v1/linen-laundry/records`
 - `POST /api/v1/long-term-care/catalogue-entries`
 - `POST /api/v1/long-term-care/records`
+- `POST /api/v1/medical-education/catalogue`
+- `POST /api/v1/medical-education/records`
+- `POST /api/v1/medical-waste/catalogue`
+- `POST /api/v1/medical-waste/records`
+- `POST /api/v1/medico-legal-roi/catalogue-entries`
+- `POST /api/v1/medico-legal-roi/records`
 - `POST /api/v1/occupational-health/catalogue-entries`
 - `POST /api/v1/occupational-health/records`
 - `POST /api/v1/orders-medication/dispensations`
@@ -76,6 +94,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-access/patients`
 - `POST /api/v1/patient-engagement/notification-templates`
 - `POST /api/v1/patient-engagement/notifications`
+- `POST /api/v1/patient-relations/catalogue-entries`
+- `POST /api/v1/patient-relations/records`
 - `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `POST /api/v1/platform/webhooks/subscriptions`
@@ -95,13 +115,19 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/revenue-cycle/payer-conventions`
 - `POST /api/v1/revenue-cycle/payment-gateways`
 - `POST /api/v1/revenue-cycle/tariff-prices`
+- `POST /api/v1/school-health/catalogue-entries`
+- `POST /api/v1/school-health/records`
 - `POST /api/v1/specialties/hiv-program-records`
 - `POST /api/v1/specialties/pregnancy-records`
 - `POST /api/v1/specialties/tb-dots-records`
 - `POST /api/v1/sports-pain-integrative/catalogue-entries`
 - `POST /api/v1/sports-pain-integrative/records`
+- `POST /api/v1/staff-learning/catalogue`
+- `POST /api/v1/staff-learning/records`
 - `POST /api/v1/transplant-management/catalogue-entries`
 - `POST /api/v1/transplant-management/records`
+- `POST /api/v1/vigilance/catalogue-entries`
+- `POST /api/v1/vigilance/records`
 - `POST /api/v1/workforce/payslips`
 - `POST /api/v1/workforce/staff-employees`
 - `POST /api/v1/workforce/staff-shifts`
