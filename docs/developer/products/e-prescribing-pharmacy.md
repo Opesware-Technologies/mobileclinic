@@ -1,6 +1,6 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 8 operations.
+Product slug: `e-prescribing-pharmacy`. 9 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -8,6 +8,7 @@ Product slug: `e-prescribing-pharmacy`. 8 operations.
 | GET | `/api/v1/orders-medication/stock-lots` | listStockLots |
 | POST | `/api/v1/orders-medication/stock-lots` | receiveStock |
 | GET | `/api/v1/orders-medication/stock-lots/{id}` | getStockLot |
+| POST | `/api/v1/orders-medication/stock-lots/{id}/decrements` | decrementStockLot |
 | GET | `/api/v1/orders-medication/stock-lots/{id}/movements` | listStockMovements |
 | GET | `/api/v1/orders-medication/stock-shortfalls` | listStockShortfalls |
 | POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolve` | resolveStockShortfall |
@@ -102,6 +103,32 @@ Tag: orders_medication
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | StockLot |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/stock-lots/{id}/decrements`
+
+Operation: `decrementStockLot`  
+Tag: orders_medication
+
+Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StockDecrementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `quantity` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Lot after the decrement | StockLot |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 

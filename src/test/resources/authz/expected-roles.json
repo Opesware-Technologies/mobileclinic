@@ -2356,6 +2356,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/orders-medication/stock-lots/{id}/decrements": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve": [
   "admin",
   "clinician"

@@ -570,6 +570,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders-medication/stock-lots/{id}/decrements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * decrementStockLot
+         * @description Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.
+         */
+        post: operations["decrementStockLot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders-medication/stock-lots/{id}/movements": {
         parameters: {
             query?: never;
@@ -10940,6 +10960,9 @@ export interface components {
         StockShortfallResolveRequest: {
             resolution: string;
         };
+        StockDecrementRequest: {
+            quantity: number;
+        };
         LabOrderRequest: {
             patientId: string;
             /** @enum {string} */
@@ -19367,6 +19390,38 @@ export interface operations {
                     "application/json": components["schemas"]["StockLot"];
                 };
             };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    decrementStockLot: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockDecrementRequest"];
+            };
+        };
+        responses: {
+            /** @description Lot after the decrement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLot"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

@@ -32,6 +32,7 @@ public final class StockDtos {
     public record ShortfallPage(List<ShortfallView> items, String nextCursor) {}
 
     public record ResolveRequest(String resolution) {}
+    public record DecrementRequest(Integer quantity) {}
 
     static StockService.ReceiveInput receive(ReceiveRequest r) {
         try {
