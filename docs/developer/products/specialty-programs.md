@@ -1,20 +1,541 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 11 operations.
+Product slug: `specialty-programs`. 60 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/specialties/behavioural-health/records` | listBehaviouralHealthForms |
+| POST | `/api/v1/specialties/behavioural-health/records` | createBehaviouralHealthForm |
+| GET | `/api/v1/specialties/behavioural-health/records/{id}` | getBehaviouralHealthForm |
+| PUT | `/api/v1/specialties/behavioural-health/records/{id}` | updateBehaviouralHealthForm |
+| GET | `/api/v1/specialties/behavioural-health/reports/record-counts` | countBehaviouralHealthForms |
+| GET | `/api/v1/specialties/cardiology/records` | listCardiologyForms |
+| POST | `/api/v1/specialties/cardiology/records` | createCardiologyForm |
+| GET | `/api/v1/specialties/cardiology/records/{id}` | getCardiologyForm |
+| PUT | `/api/v1/specialties/cardiology/records/{id}` | updateCardiologyForm |
+| GET | `/api/v1/specialties/cardiology/reports/record-counts` | countCardiologyForms |
+| GET | `/api/v1/specialties/dental/records` | listDentalFormRecords |
+| POST | `/api/v1/specialties/dental/records` | createDentalFormRecord |
+| GET | `/api/v1/specialties/dental/records/{id}` | getDentalFormRecord |
+| PUT | `/api/v1/specialties/dental/records/{id}` | updateDentalFormRecord |
+| GET | `/api/v1/specialties/dental/reports/activity` | getDentalActivityReport |
+| GET | `/api/v1/specialties/ent/records` | listEntFormRecords |
+| POST | `/api/v1/specialties/ent/records` | createEntFormRecord |
+| GET | `/api/v1/specialties/ent/records/{id}` | getEntFormRecord |
+| PUT | `/api/v1/specialties/ent/records/{id}` | updateEntFormRecord |
+| GET | `/api/v1/specialties/ent/reports/activity` | getEntActivityReport |
 | GET | `/api/v1/specialties/hiv-program-records` | listHivProgramRecords |
 | POST | `/api/v1/specialties/hiv-program-records` | createHivProgramRecord |
 | GET | `/api/v1/specialties/hiv-program-records/{id}` | getHivProgramRecord |
 | POST | `/api/v1/specialties/migrations` | runSpecialtiesMigration |
 | POST | `/api/v1/specialties/migrations/tb-dots` | runTbDotsMigration |
+| GET | `/api/v1/specialties/nephrology/records` | listNephrologyForms |
+| POST | `/api/v1/specialties/nephrology/records` | createNephrologyForm |
+| GET | `/api/v1/specialties/nephrology/records/{id}` | getNephrologyForm |
+| PUT | `/api/v1/specialties/nephrology/records/{id}` | updateNephrologyForm |
+| GET | `/api/v1/specialties/nephrology/reports/record-counts` | countNephrologyForms |
+| GET | `/api/v1/specialties/neurology/records` | listNeurologyForms |
+| POST | `/api/v1/specialties/neurology/records` | createNeurologyForm |
+| GET | `/api/v1/specialties/neurology/records/{id}` | getNeurologyForm |
+| PUT | `/api/v1/specialties/neurology/records/{id}` | updateNeurologyForm |
+| GET | `/api/v1/specialties/neurology/reports/record-counts` | countNeurologyForms |
+| GET | `/api/v1/specialties/oncology/records` | listOncologyFormRecords |
+| POST | `/api/v1/specialties/oncology/records` | createOncologyFormRecord |
+| GET | `/api/v1/specialties/oncology/records/{id}` | getOncologyFormRecord |
+| PUT | `/api/v1/specialties/oncology/records/{id}` | updateOncologyFormRecord |
+| GET | `/api/v1/specialties/oncology/regimens` | listOncologyRegimens |
+| POST | `/api/v1/specialties/oncology/regimens` | createOncologyRegimen |
+| GET | `/api/v1/specialties/oncology/regimens/{id}` | getOncologyRegimen |
+| PUT | `/api/v1/specialties/oncology/regimens/{id}` | updateOncologyRegimen |
+| GET | `/api/v1/specialties/oncology/reports/activity` | getOncologyActivityReport |
+| GET | `/api/v1/specialties/ophthalmology/records` | listOphthalmologyFormRecords |
+| POST | `/api/v1/specialties/ophthalmology/records` | createOphthalmologyFormRecord |
+| GET | `/api/v1/specialties/ophthalmology/records/{id}` | getOphthalmologyFormRecord |
+| PUT | `/api/v1/specialties/ophthalmology/records/{id}` | updateOphthalmologyFormRecord |
+| GET | `/api/v1/specialties/ophthalmology/reports/activity` | getOphthalmologyActivityReport |
 | GET | `/api/v1/specialties/pregnancy-records` | listPregnancyRecords |
 | POST | `/api/v1/specialties/pregnancy-records` | createPregnancyRecord |
 | GET | `/api/v1/specialties/pregnancy-records/{id}` | getPregnancyRecord |
+| GET | `/api/v1/specialties/rehabilitation/records` | listRehabilitationForms |
+| POST | `/api/v1/specialties/rehabilitation/records` | createRehabilitationForm |
+| GET | `/api/v1/specialties/rehabilitation/records/{id}` | getRehabilitationForm |
+| PUT | `/api/v1/specialties/rehabilitation/records/{id}` | updateRehabilitationForm |
+| GET | `/api/v1/specialties/rehabilitation/reports/record-counts` | countRehabilitationForms |
 | GET | `/api/v1/specialties/tb-dots-records` | listTbDotsRecords |
 | POST | `/api/v1/specialties/tb-dots-records` | createTbDotsRecord |
 | GET | `/api/v1/specialties/tb-dots-records/{id}` | getTbDotsRecord |
+
+### `GET /api/v1/specialties/behavioural-health/records`
+
+Operation: `listBehaviouralHealthForms`  
+Tag: behavioural_health
+
+Module 32 behavioural health and psychiatry (blueprint 2.21). CONFIDENTIAL: platform staff never read; segregated_psychotherapy_note is clinician-only and omitted from other roles' lists. No rating-scale total or risk level is computed. Restricted reads: segregated_psychotherapy_note = clinician. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (psychiatric_intake_evaluation, standardised_rating_scale, suicide_risk_assessment, group_therapy_attendance_note, segregated_psychotherapy_note, involuntary_admission_detention, mental_state_examination, safety_plan) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BehaviouralHealthFormPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/behavioural-health/records`
+
+Operation: `createBehaviouralHealthForm`  
+Tag: behavioural_health
+
+Module 32 behavioural health and psychiatry (blueprint 2.21). CONFIDENTIAL: platform staff never read; segregated_psychotherapy_note is clinician-only and omitted from other roles' lists. No rating-scale total or risk level is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BehaviouralHealthFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (psychiatric_intake_evaluation, standardised_rating_scale, suicide_risk_assessment, group_therapy_attendance_note, segregated_psychotherapy_note, involuntary_admission_detention, mental_state_examination, safety_plan) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | BehaviouralHealthForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/behavioural-health/records/{id}`
+
+Operation: `getBehaviouralHealthForm`  
+Tag: behavioural_health
+
+admin|clinician. Restricted reads: segregated_psychotherapy_note = clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BehaviouralHealthForm |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/behavioural-health/records/{id}`
+
+Operation: `updateBehaviouralHealthForm`  
+Tag: behavioural_health
+
+Clinician only (placeholder). Optimistic: If-Match = current version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `BehaviouralHealthFormUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | BehaviouralHealthForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/behavioural-health/reports/record-counts`
+
+Operation: `countBehaviouralHealthForms`  
+Tag: behavioural_health
+
+Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date-time) |
+| `to` | query | yes | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | BehaviouralHealthFormCounts |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/cardiology/records`
+
+Operation: `listCardiologyForms`  
+Tag: cardiology
+
+Module 30 cardiology and pulmonology clinic follow-up (blueprint 2.16). Procedures and functional tests (ECG, echo, spirometry, catheterisation) belong to module 15. No INR range or dose rule. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (anticoagulation_inr_monitoring, cardiac_rehabilitation_session) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CardiologyFormPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/cardiology/records`
+
+Operation: `createCardiologyForm`  
+Tag: cardiology
+
+Module 30 cardiology and pulmonology clinic follow-up (blueprint 2.16). Procedures and functional tests (ECG, echo, spirometry, catheterisation) belong to module 15. No INR range or dose rule. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CardiologyFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (anticoagulation_inr_monitoring, cardiac_rehabilitation_session) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | CardiologyForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/cardiology/records/{id}`
+
+Operation: `getCardiologyForm`  
+Tag: cardiology
+
+admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CardiologyForm |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/cardiology/records/{id}`
+
+Operation: `updateCardiologyForm`  
+Tag: cardiology
+
+Clinician only (placeholder). Optimistic: If-Match = current version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CardiologyFormUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CardiologyForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/cardiology/reports/record-counts`
+
+Operation: `countCardiologyForms`  
+Tag: cardiology
+
+Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date-time) |
+| `to` | query | yes | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | CardiologyFormCounts |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/dental/records`
+
+Operation: `listDentalFormRecords`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (odontogram, periodontal_chart, endodontic_treatment, dental_lab_work_order, orthodontic_treatment_plan) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DentalFormRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/dental/records`
+
+Operation: `createDentalFormRecord`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Emits specialties.dental.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DentalFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (odontogram, periodontal_chart, endodontic_treatment, dental_lab_work_order, orthodontic_treatment_plan) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DentalFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/dental/records/{id}`
+
+Operation: `getDentalFormRecord`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DentalFormRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/dental/records/{id}`
+
+Operation: `updateDentalFormRecord`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Revises notes and answers; emits specialties.dental.record_updated. Records are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `DentalFormRevision`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DentalFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/dental/reports/activity`
+
+Operation: `getDentalActivityReport`  
+Tag: dental
+
+Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician. Inclusive dates (UTC), at most 366 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | SpecialtyActivityReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ent/records`
+
+Operation: `listEntFormRecords`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (pure_tone_audiogram_tympanometry, nasal_endoscopy_laryngoscopy, hearing_aid_fitting) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | EntFormRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/ent/records`
+
+Operation: `createEntFormRecord`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Emits specialties.ent.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EntFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (pure_tone_audiogram_tympanometry, nasal_endoscopy_laryngoscopy, hearing_aid_fitting) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | EntFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ent/records/{id}`
+
+Operation: `getEntFormRecord`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EntFormRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/ent/records/{id}`
+
+Operation: `updateEntFormRecord`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Revises notes and answers; emits specialties.ent.record_updated. Records are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `EntFormRevision`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | EntFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ent/reports/activity`
+
+Operation: `getEntActivityReport`  
+Tag: ent
+
+Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician. Inclusive dates (UTC), at most 366 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | SpecialtyActivityReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/hiv-program-records`
 
@@ -123,6 +644,576 @@ Request body: `TbDotsMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/specialties/nephrology/records`
+
+Operation: `listNephrologyForms`  
+Tag: nephrology
+
+Module 29 nephrology, urology and dialysis (blueprint 2.18; transplant forms as plain records). dialysis_water_quality_log is facility-level: facilityId, no patientId. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (dialysis_session_flow_sheet, vascular_access_log, dialysis_water_quality_log, uroflowmetry_post_void_residual, urinary_catheter_cauti_bundle, kidney_transplant_compatibility_checklist, post_transplant_follow_up) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | NephrologyFormPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/nephrology/records`
+
+Operation: `createNephrologyForm`  
+Tag: nephrology
+
+Module 29 nephrology, urology and dialysis (blueprint 2.18; transplant forms as plain records). dialysis_water_quality_log is facility-level: facilityId, no patientId. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `NephrologyFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (dialysis_session_flow_sheet, vascular_access_log, dialysis_water_quality_log, uroflowmetry_post_void_residual, urinary_catheter_cauti_bundle, kidney_transplant_compatibility_checklist, post_transplant_follow_up) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | NephrologyForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/nephrology/records/{id}`
+
+Operation: `getNephrologyForm`  
+Tag: nephrology
+
+admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | NephrologyForm |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/nephrology/records/{id}`
+
+Operation: `updateNephrologyForm`  
+Tag: nephrology
+
+Clinician only (placeholder). Optimistic: If-Match = current version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `NephrologyFormUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | NephrologyForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/nephrology/reports/record-counts`
+
+Operation: `countNephrologyForms`  
+Tag: nephrology
+
+Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date-time) |
+| `to` | query | yes | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | NephrologyFormCounts |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/neurology/records`
+
+Operation: `listNeurologyForms`  
+Tag: neurology
+
+Module 31 neurology, sleep medicine and genetics (blueprint 2.20). No scale total (Epworth, ISI, NIHSS) is computed. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (eeg_interpretation, emg_nerve_conduction, polysomnography_cpap_titration, epworth_sleepiness_scale, insomnia_severity_index, nihss, seizure_chart, family_pedigree_chart, genetic_counselling_wgs_consent) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | NeurologyFormPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/neurology/records`
+
+Operation: `createNeurologyForm`  
+Tag: neurology
+
+Module 31 neurology, sleep medicine and genetics (blueprint 2.20). No scale total (Epworth, ISI, NIHSS) is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `NeurologyFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (eeg_interpretation, emg_nerve_conduction, polysomnography_cpap_titration, epworth_sleepiness_scale, insomnia_severity_index, nihss, seizure_chart, family_pedigree_chart, genetic_counselling_wgs_consent) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | NeurologyForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/neurology/records/{id}`
+
+Operation: `getNeurologyForm`  
+Tag: neurology
+
+admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | NeurologyForm |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/neurology/records/{id}`
+
+Operation: `updateNeurologyForm`  
+Tag: neurology
+
+Clinician only (placeholder). Optimistic: If-Match = current version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `NeurologyFormUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | NeurologyForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/neurology/reports/record-counts`
+
+Operation: `countNeurologyForms`  
+Tag: neurology
+
+Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date-time) |
+| `to` | query | yes | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | NeurologyFormCounts |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/records`
+
+Operation: `listOncologyFormRecords`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (tnm_staging, tumour_board_case_summary, bsa_chemotherapy_dosing_administration, chemotherapy_toxicity_grading_ctcae, chemotherapy_spill_cleanup_checklist, radiation_therapy_dosimetry_plan, radiotherapy_daily_treatment_record) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OncologyFormRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/oncology/records`
+
+Operation: `createOncologyFormRecord`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. clinician. Emits specialties.oncology.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OncologyFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (tnm_staging, tumour_board_case_summary, bsa_chemotherapy_dosing_administration, chemotherapy_toxicity_grading_ctcae, chemotherapy_spill_cleanup_checklist, radiation_therapy_dosimetry_plan, radiotherapy_daily_treatment_record) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `regimenId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OncologyFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/records/{id}`
+
+Operation: `getOncologyFormRecord`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyFormRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/oncology/records/{id}`
+
+Operation: `updateOncologyFormRecord`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. clinician. Revises notes and answers; emits specialties.oncology.record_updated. Records are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `OncologyFormRevision`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `regimenId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | OncologyFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/regimens`
+
+Operation: `listOncologyRegimens`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OncologyRegimenPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/oncology/regimens`
+
+Operation: `createOncologyRegimen`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin. Audited UPDATE_SYSTEM_CONFIG; emits specialties.oncology.regimen_created.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OncologyRegimenRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `description` | string or null | no |
+| `name` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OncologyRegimen |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/regimens/{id}`
+
+Operation: `getOncologyRegimen`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyRegimen |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/oncology/regimens/{id}`
+
+Operation: `updateOncologyRegimen`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin. Renames, re-describes or (de)activates; never deleted. Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `OncologyRegimenRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `description` | string or null | no |
+| `name` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | OncologyRegimen |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/reports/activity`
+
+Operation: `getOncologyActivityReport`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician. Inclusive dates (UTC), at most 366 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | SpecialtyActivityReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ophthalmology/records`
+
+Operation: `listOphthalmologyFormRecords`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (visual_acuity_refraction, intraocular_pressure_log, slit_lamp_exam, eyeglass_contact_lens_prescription, cataract_surgery_biometry) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OphthalmologyFormRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/ophthalmology/records`
+
+Operation: `createOphthalmologyFormRecord`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Emits specialties.ophthalmology.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OphthalmologyFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (visual_acuity_refraction, intraocular_pressure_log, slit_lamp_exam, eyeglass_contact_lens_prescription, cataract_surgery_biometry) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OphthalmologyFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ophthalmology/records/{id}`
+
+Operation: `getOphthalmologyFormRecord`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OphthalmologyFormRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/ophthalmology/records/{id}`
+
+Operation: `updateOphthalmologyFormRecord`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Revises notes and answers; emits specialties.ophthalmology.record_updated. Records are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `OphthalmologyFormRevision`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | OphthalmologyFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ophthalmology/reports/activity`
+
+Operation: `getOphthalmologyActivityReport`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician. Inclusive dates (UTC), at most 366 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | SpecialtyActivityReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/specialties/pregnancy-records`
 
 Operation: `listPregnancyRecords`  
@@ -184,6 +1275,124 @@ Tag: specialties
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | PregnancyRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/rehabilitation/records`
+
+Operation: `listRehabilitationForms`  
+Tag: rehabilitation
+
+Module 33 rehabilitation and physiotherapy (blueprint 2.25; nutrition forms are module 34). No ROM, strength or FIM score is computed. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (rom_muscle_strength_chart, functional_independence_measure, rehabilitation_progress, limb_measurement_casting, prosthetic_fitting_delivery_signoff, speech_language_assessment, occupational_therapy_assessment) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RehabilitationFormPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/rehabilitation/records`
+
+Operation: `createRehabilitationForm`  
+Tag: rehabilitation
+
+Module 33 rehabilitation and physiotherapy (blueprint 2.25; nutrition forms are module 34). No ROM, strength or FIM score is computed. Clinician only (placeholder). Audited CREATE_ENCOUNTER.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RehabilitationFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (rom_muscle_strength_chart, functional_independence_measure, rehabilitation_progress, limb_measurement_casting, prosthetic_fitting_delivery_signoff, speech_language_assessment, occupational_therapy_assessment) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | RehabilitationForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/rehabilitation/records/{id}`
+
+Operation: `getRehabilitationForm`  
+Tag: rehabilitation
+
+admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RehabilitationForm |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/rehabilitation/records/{id}`
+
+Operation: `updateRehabilitationForm`  
+Tag: rehabilitation
+
+Clinician only (placeholder). Optimistic: If-Match = current version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `RehabilitationFormUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RehabilitationForm |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/rehabilitation/reports/record-counts`
+
+Operation: `countRehabilitationForms`  
+Tag: rehabilitation
+
+Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date-time) |
+| `to` | query | yes | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | RehabilitationFormCounts |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
