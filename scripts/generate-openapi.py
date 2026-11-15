@@ -2506,6 +2506,10 @@ REGISTERS = [
     ("facility_preparedness", "facility-preparedness", "resource-scheduling", "FacilityPreparedness"),
     ("staff_learning", "staff-learning", "hr-payroll", "StaffLearning"),
     ("medical_education", "medical-education", "hr-payroll", "MedicalEducation"),
+    ("patient_transport", "patient-transport", "resource-scheduling", "PatientTransport"),
+    ("ambulance_fleet", "ambulance-fleet", "resource-scheduling", "AmbulanceFleet"),
+    ("mortuary", "mortuary", "clinical-records", "Mortuary"),
+    ("visitor_security", "visitor-security", "resource-scheduling", "VisitorSecurity"),
 ]
 
 

@@ -6,8 +6,10 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (144)
+## Operations that require the header (152)
 
+- `POST /api/v1/ambulance-fleet/catalogue`
+- `POST /api/v1/ambulance-fleet/records`
 - `POST /api/v1/analytics-bi/catalogue-entries`
 - `POST /api/v1/analytics-bi/records`
 - `POST /api/v1/budgeting-treasury-assets/catalogue-entries`
@@ -87,6 +89,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/medical-waste/records`
 - `POST /api/v1/medico-legal-roi/catalogue-entries`
 - `POST /api/v1/medico-legal-roi/records`
+- `POST /api/v1/mortuary/catalogue`
+- `POST /api/v1/mortuary/records`
 - `POST /api/v1/occupational-health/catalogue-entries`
 - `POST /api/v1/occupational-health/records`
 - `POST /api/v1/orders-medication/dispensations`
@@ -107,6 +111,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-engagement/notifications`
 - `POST /api/v1/patient-relations/catalogue-entries`
 - `POST /api/v1/patient-relations/records`
+- `POST /api/v1/patient-transport/catalogue`
+- `POST /api/v1/patient-transport/records`
 - `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `POST /api/v1/platform/webhooks/subscriptions`
@@ -149,6 +155,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/transplant-management/records`
 - `POST /api/v1/vigilance/catalogue-entries`
 - `POST /api/v1/vigilance/records`
+- `POST /api/v1/visitor-security/catalogue`
+- `POST /api/v1/visitor-security/records`
 - `POST /api/v1/workforce/payslips`
 - `POST /api/v1/workforce/staff-employees`
 - `POST /api/v1/workforce/staff-shifts`

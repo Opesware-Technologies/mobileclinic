@@ -21,7 +21,8 @@ public final class ApiModules {
             "ent", "ophthalmology", "dental", "oncology",
             "rehabilitation", "neurology", "cardiology", "nephrology",
             "behavioural_health", "blood_bank", "emergency", "theatre",
-            "neonatal");
+            "neonatal", "patient_transport", "ambulance_fleet", "mortuary",
+            "visitor_security");
 
     private ApiModules() {}
 
