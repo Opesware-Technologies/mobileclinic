@@ -3398,6 +3398,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research-ctms/pharmacy-dispensations/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ingestPharmacyDispensations
+         * @description Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.
+         */
+        post: operations["ingestPharmacyDispensations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/study-salts/{protocolId}/rotation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rotateStudySalt
+         * @description Admin only. Starts a new salt version: new pseudonyms are unlinkable to earlier versions by design; issued pseudonyms stay tied to their version. The salt value is never returned.
+         */
+        post: operations["rotateStudySalt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/scrubbing-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * exportScrubbingLogs
+         * @description Holders of the RESEARCH_DEID_EXPORT permission. Non-sensitive ledger metadata only (CSV or JSON).
+         */
+        get: operations["exportScrubbingLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/research-ctms/deid-exports": {
         parameters: {
             query?: never;
@@ -15022,6 +15082,27 @@ export interface components {
         DeidPipelinePage: {
             items: components["schemas"]["DeidPipeline"][];
             nextCursor?: string | null;
+        };
+        PharmacyIngestRequest: {
+            /** @description HL7 FHIR R4 Bundle containing MedicationDispense resources */
+            bundle: {
+                [key: string]: unknown;
+            };
+            facilityId?: string | null;
+        };
+        PharmacyIngestResult: {
+            ingestedCount: number;
+            skippedDuplicatesCount: number;
+            /** @description A rejected bundle is dead-lettered (digest only) and ingests nothing */
+            deadLettered: boolean;
+            errors: string[];
+        };
+        StudySaltRotation: {
+            protocolId: string;
+            /** @description Never returns the salt value */
+            keyVersion: number;
+            /** Format: date-time */
+            rotatedAt: string;
         };
         DeidExportRequest: {
             /** @description A live (not retired) de-identification pipeline; every standard rule must be on. Its version is recorded on the job. */
@@ -27479,6 +27560,93 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    ingestPharmacyDispensations: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PharmacyIngestRequest"];
+            };
+        };
+        responses: {
+            /** @description Ingested */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyIngestResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rotateStudySalt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                protocolId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rotated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySaltRotation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportScrubbingLogs: {
+        parameters: {
+            query?: {
+                format?: "csv" | "json";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Export */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

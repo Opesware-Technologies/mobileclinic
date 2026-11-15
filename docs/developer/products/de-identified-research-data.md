@@ -1,6 +1,6 @@
 # de-identified-research-data
 
-Product slug: `de-identified-research-data`. 19 operations.
+Product slug: `de-identified-research-data`. 22 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -16,6 +16,7 @@ Product slug: `de-identified-research-data`. 19 operations.
 | GET | `/api/v1/research-ctms/licensing-agreements/{facilityId}/ledger` | listLicensingLedger |
 | POST | `/api/v1/research-ctms/licensing-agreements/{facilityId}/signature` | signLicensingAgreement |
 | POST | `/api/v1/research-ctms/migrations` | runResearchMigration |
+| POST | `/api/v1/research-ctms/pharmacy-dispensations/ingest` | ingestPharmacyDispensations |
 | GET | `/api/v1/research-ctms/pipelines` | listDeidPipelines |
 | POST | `/api/v1/research-ctms/pipelines` | createDeidPipeline |
 | GET | `/api/v1/research-ctms/pipelines/{id}` | getDeidPipeline |
@@ -23,6 +24,8 @@ Product slug: `de-identified-research-data`. 19 operations.
 | POST | `/api/v1/research-ctms/pipelines/{id}/retirement` | retireDeidPipeline |
 | GET | `/api/v1/research-ctms/scrubbing-logs` | listScrubbingLogs |
 | POST | `/api/v1/research-ctms/scrubbing-logs` | recordScrubbingLog |
+| GET | `/api/v1/research-ctms/scrubbing-logs/export` | exportScrubbingLogs |
+| POST | `/api/v1/research-ctms/study-salts/{protocolId}/rotation` | rotateStudySalt |
 
 ### `GET /api/v1/research-ctms/deid-exports`
 
@@ -316,6 +319,32 @@ Request body: `ResearchMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/research-ctms/pharmacy-dispensations/ingest`
+
+Operation: `ingestPharmacyDispensations`  
+Tag: research_ctms
+
+Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PharmacyIngestRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `bundle` | object | yes |
+| `facilityId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Ingested | PharmacyIngestResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/research-ctms/pipelines`
 
 Operation: `listDeidPipelines`  
@@ -487,6 +516,45 @@ Request body: `ScrubbingLogRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 201 | Recorded | ScrubbingLogEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/scrubbing-logs/export`
+
+Operation: `exportScrubbingLogs`  
+Tag: research_ctms
+
+Holders of the RESEARCH_DEID_EXPORT permission. Non-sensitive ledger metadata only (CSV or JSON).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `format` | query | no | string (csv, json) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Export | object |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/study-salts/{protocolId}/rotation`
+
+Operation: `rotateStudySalt`  
+Tag: research_ctms
+
+Admin only. Starts a new salt version: new pseudonyms are unlinkable to earlier versions by design; issued pseudonyms stay tied to their version. The salt value is never returned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+| `protocolId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rotated | StudySaltRotation |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
