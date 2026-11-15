@@ -1796,7 +1796,7 @@ def typed_identity(paths, schemas):
         "roles": {**arr(s_("string")), "description": "Login roles of the membership (the roles the modules check today, e.g. admin, clinician)"},
         "version": s_("integer", format="int64", description="Version of the membership (shared optimistic lock with the other membership changes)")}}
     schemas["MembershipLoginRolesChange"] = {"type": "object", "required": ["roles", "version", "reason"], "properties": {
-        "roles": {**arr(s_("string")), "description": "The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician)"},
+        "roles": {**arr(s_("string")), "description": "The complete new set. A tenant admin may grant only the grantable roles (placeholder default: admin, clinician and the five desk roles triage_nurse, pharmacist, cashier, lab_technician, radiographer, D760); never saas_admin, platform_admin, research_officer, patient or fhir_partner"},
         "version": s_("integer", format="int64"), "reason": s_("string", maxLength=500)}}
     schemas["TokenExchangeRequest"] = {"type": "object", "required": ["subjectToken"], "properties": {"subjectToken": s_("string", description="The upstream (Firebase) ID token")}}
     schemas["TokenExchangeResponse"] = {"type": "object", "required": ["accessToken", "tokenType", "expiresIn"], "properties": {"accessToken": s_("string"), "tokenType": s_("string", enum=["Bearer"]), "expiresIn": s_("integer", description="Seconds")}}
@@ -2468,6 +2468,64 @@ def typed_modules_c(paths, schemas):
         paths[base + "/reports/counts"] = {"get": {"tags": tag, "operationId": "get" + P + "Counts", "x-opes-product": prod, "description": "Record counts per form and status (plain counts, no formulas).", "responses": {**jok("200", "Counts", ref(P + "Counts")), **err}}}
 
 
+def typed_desk_roles(paths, schemas):
+    """Desk login roles (D760-D766): the bed check-in action (hospital_operations), pricing an unpriced invoice line (revenue_cycle) and the server-side dry run of the catalogue import.
+    Also records, on the operations the five DESK roles may call, which desk role is allowed (docs only: the roles themselves live in the services and in the expected-roles table)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    # 1. bed check-in
+    schemas["BedAssignmentRequest"] = {"type": "object", "required": ["bedId"], "properties": {"bedId": s_("string", minLength=1, description="A bed of inpatient_acute; it must be available"), "wardId": nul("string", description="Optional: must be the ward the bed belongs to")}}
+    schemas["BedAssignment"] = {"type": "object", "required": ["item", "admissionId", "bedId", "replay"], "properties": {"item": ref("WorkItem"), "admissionId": s_("string", description="The inpatient_acute admission this created"), "bedId": s_("string"), "wardId": nul("string"),
+        "replay": s_("boolean", description="true when the same Idempotency-Key was already applied: nothing new was admitted")}}
+    paths["/api/v1/hospital-operations/worklist-items/{id}/bed-assignment"] = {"post": {"tags": ["hospital_operations"], "operationId": "assignBedToAdmissionRequest", "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK (bed occupancy). Admin or clinician. Bed check-in: puts the patient of an OPEN admission-queue item (the doctor's admission order) in a bed through inpatient_acute's own admission (bed occupied, admission recorded, event and audit there; nothing duplicated) and marks the request done. Only admission requests; a done or cancelled request is refused. Idempotent on the Idempotency-Key.",
+        "parameters": [pid, idp], "requestBody": jbody("BedAssignmentRequest"), "responses": {**jok("201", "Admitted to the bed", ref("BedAssignment")), **bad, **forb, **nf, **err}}}
+    # 2. price an unpriced invoice line
+    schemas["PriceLineRequest"] = {"type": "object", "required": ["unitPrice"], "properties": {"unitPrice": s_("integer", format="int64", minimum=1, description="Whole XAF per unit, supplied by the caller. The server never guesses or looks up a price.")}}
+    schemas["PricedInvoiceLine"] = {"type": "object", "required": ["invoice", "position", "replay"], "properties": {"invoice": ref("Invoice"), "position": s_("integer", description="Index of the line in invoice.lines"), "replay": s_("boolean", description="true when the line was already priced at exactly this price: nothing changed")}}
+    paths["/api/v1/revenue-cycle/invoices/{id}/lines/{position}/price"] = {"post": {"tags": ["revenue_cycle"], "operationId": "priceInvoiceLine", "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing). Admin or cashier. Prices ONE unpriced charge line (the clinic had no tariff for it) of an open invoice (draft, unpaid or partial) at the unit price supplied; subtotal, total and balance are recalculated from the lines in whole XAF. Locks the invoice; a paid or void invoice is refused (400); a line that is already priced is refused (400), pricing it again at the SAME price is a replay (nothing changes), at another price is 409. Audited; the pricing (who, when, price) is stored insert-only.",
+        "parameters": [pid, {"name": "position", "in": "path", "required": True, "description": "Index of the line in invoice.lines (0 based)", "schema": s_("string")}], "requestBody": jbody("PriceLineRequest"),
+        "responses": {**jok("200", "Priced", ref("PricedInvoiceLine")), **bad, **forb, **nf, **err}}}
+    # 3. server-side dry run of the catalogue import
+    imp = schemas["CatalogueImportRequest"]
+    imp["description"] = "Either items (JSON) or csv (header kind,code,name,tariffCode[,active]); at most 2000 rows. With dryRun=true nothing is written: the response carries the would-be counts."
+    imp["properties"]["dryRun"] = nul("boolean", description="true = validate and count only: no row, no audit entry is written. Default false.")
+    schemas["CatalogueImportReject"] = {"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer", description="1-based row of the file"), "reason": s_("string")}}
+    res = schemas["CatalogueImportResult"]
+    res["required"] = ["created", "updated", "unchanged", "dryRun", "rejected", "rejects", "rejectsTruncated"]
+    res["properties"].update({"dryRun": s_("boolean"), "rejected": s_("integer", description="Dry run only: rows that would be refused (a real import fails whole on the first bad row, so it is always 0 there)"),
+        "rejects": arr(ref("CatalogueImportReject")), "rejectsTruncated": s_("boolean", description="true when more than 50 rows were rejected (only the first 50 are listed)")})
+    op = paths["/api/v1/revenue-cycle/catalogue-items/import"]["post"]
+    op["description"] += " dryRun=true (D766): the same validation and the same created/updated/unchanged decision per row, but nothing is written and a bad row is counted as rejected (with row number and reason) instead of failing the file."
+    # 4. which DESK role may call what (documentation of the expected-roles table)
+    def note(path, method, text):
+        o = paths[path][method]
+        o["description"] = (o.get("description", "") + " " + text).strip()
+    hb = "/api/v1/hospital-operations"
+    note(hb + "/queues/{queue}", "get", "Desk roles (D760) see ONLY their own queue (triage_nurse: triage, pharmacist: pharmacy, cashier: cashier, lab_technician: lab, radiographer: imaging); another queue is 403.")
+    note(hb + "/worklist-items/{id}", "get", "A desk role reads only an item of its own queue (403 otherwise).")
+    note(hb + "/worklist-items/{id}/complete", "post", "Also triage_nurse, lab_technician and radiographer for items of their own queue only (the cashier queue closes when the bill is paid).")
+    note(hb + "/worklist-items/{id}/dispense", "post", "Also the pharmacist (pharmacy items only).")
+    note(hb + "/check-ins", "post", "Also the triage_nurse.")
+    rb = "/api/v1/revenue-cycle"
+    for path, method in [(rb + "/invoices", "get"), (rb + "/invoices/{id}", "get"), (rb + "/invoices/{id}/payments", "get"), (rb + "/payments", "get"), (rb + "/payments/{id}", "get")]:
+        note(path, method, "Also the cashier (D760).")
+    note(rb + "/invoices/{id}/payments", "post", "Also the cashier (D760); invoices are still created by an admin.")
+    db = "/api/v1/diagnostics"
+    for path, method in [(db + "/lab-orders", "get"), (db + "/lab-orders/{id}", "get"), (db + "/lab-orders/{id}/specimen", "post"), (db + "/lab-orders/{id}/results", "post")]:
+        note(path, method, "Also the lab_technician (D760); a lab technician cannot order or cancel.")
+    for path, method in [(db + "/radiology-studies", "get"), (db + "/radiology-studies/{id}", "get"), (db + "/radiology-studies/{id}/complete", "post")]:
+        note(path, method, "Also the radiographer (D760); a radiographer cannot order.")
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -2582,6 +2640,7 @@ def build():
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     typed_modules_c(paths, schemas)
+    typed_desk_roles(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
@@ -2697,6 +2756,7 @@ def build():
     events["modules"]["inpatient_acute"] += [{"eventType": "inpatient_acute.icu_flowsheet.recorded", "aggregateType": "icu_flowsheet", "schemaVersion": 1}]
     events["modules"]["patient_access"] += [{"eventType": e, "aggregateType": "portal_link", "schemaVersion": 1} for e in ["patient_access.portal_link.created", "patient_access.portal_link.revoked"]]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.charge.posted", "aggregateType": "invoice", "schemaVersion": 1}]
+    events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.line.priced", "aggregateType": "invoice", "schemaVersion": 1}]   # D764
     for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute"), ("specialties", "specialties"), ("public_health", "public_health")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("research_ctms.licence.created", "licensing_agreement"), ("research_ctms.licence.updated", "licensing_agreement"),

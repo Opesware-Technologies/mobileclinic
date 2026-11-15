@@ -33,6 +33,8 @@ Product slug: `lab-imaging-results`. 23 operations.
 Operation: `listLabOrders`  
 Tag: diagnostics
 
+Also the lab_technician (D760); a lab technician cannot order or cancel.
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `patientId` | query | no | string |
@@ -84,6 +86,8 @@ Request body: `LabOrderRequest`
 Operation: `getLabOrder`  
 Tag: diagnostics
 
+Also the lab_technician (D760); a lab technician cannot order or cancel.
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
@@ -125,7 +129,7 @@ Request body: `LabCancelRequest`
 Operation: `recordLabResults`  
 Tag: diagnostics
 
-CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical.
+CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical. Also the lab_technician (D760); a lab technician cannot order or cancel.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -153,7 +157,7 @@ Request body: `LabResultsRequest`
 Operation: `updateLabSpecimen`  
 Tag: diagnostics
 
-collected/received stamp their time the first time only; completed or cancelled orders are final.
+collected/received stamp their time the first time only; completed or cancelled orders are final. Also the lab_technician (D760); a lab technician cannot order or cancel.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -485,6 +489,8 @@ Request body: `ProcedureRecordAdvanceRequest`
 Operation: `listRadiologyStudies`  
 Tag: diagnostics
 
+Also the radiographer (D760); a radiographer cannot order.
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `patientId` | query | no | string |
@@ -528,6 +534,8 @@ Request body: `RadiologyRequest`
 Operation: `getRadiologyStudy`  
 Tag: diagnostics
 
+Also the radiographer (D760); a radiographer cannot order.
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
@@ -543,7 +551,7 @@ Tag: diagnostics
 Operation: `completeRadiologyStudy`  
 Tag: diagnostics
 
-CLINICAL-RISK. Records findings and interpretation.
+CLINICAL-RISK. Records findings and interpretation. Also the radiographer (D760); a radiographer cannot order.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

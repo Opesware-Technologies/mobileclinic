@@ -17,7 +17,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * Fails closed: no tenant_id claim means no context. Unknown roles are dropped. MFA is true only when Firebase recorded a second factor.
  */
 public final class FirebaseJwtConverter {
-    private static final Set<String> STAFF = Set.of("saas_admin", "research_officer", "admin", "clinician");
+    private static final Set<String> STAFF = Set.of("saas_admin", "research_officer", "admin", "clinician",
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
 
     private FirebaseJwtConverter() {}
 

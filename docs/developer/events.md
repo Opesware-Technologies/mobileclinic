@@ -431,6 +431,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `revenue_cycle.gateway_log.recorded` | gateway_log | 1 |
 | `revenue_cycle.invoice.issued` | invoice | 1 |
 | `revenue_cycle.journal.recorded` | journal_entry | 1 |
+| `revenue_cycle.line.priced` | invoice | 1 |
 | `revenue_cycle.migration.completed` | migration_run | 1 |
 | `revenue_cycle.payment.recorded` | payment | 1 |
 | `revenue_cycle.pec.consumed` | letter_of_guarantee | 1 |

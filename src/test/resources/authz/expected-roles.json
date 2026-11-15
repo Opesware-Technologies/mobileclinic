@@ -271,12 +271,14 @@
  "GET /api/v1/diagnostics/lab-orders": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "lab_technician"
  ],
  "GET /api/v1/diagnostics/lab-orders/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "lab_technician"
  ],
  "GET /api/v1/diagnostics/pathology-records": [
   "admin",
@@ -305,12 +307,14 @@
  "GET /api/v1/diagnostics/radiology-studies": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "radiographer"
  ],
  "GET /api/v1/diagnostics/radiology-studies/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "radiographer"
  ],
  "GET /api/v1/dietary-food-services/catalogue-entries": [
   "saas_admin",
@@ -560,7 +564,12 @@
  "GET /api/v1/hospital-operations/queues/{queue}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
  ],
  "GET /api/v1/hospital-operations/resources": [
   "saas_admin",
@@ -575,7 +584,12 @@
  "GET /api/v1/hospital-operations/worklist-items/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
  ],
  "GET /api/v1/housekeeping/catalogue-entries": [
   "saas_admin",
@@ -1216,17 +1230,20 @@
  "GET /api/v1/revenue-cycle/invoices": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/invoices/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/invoices/{id}/payments": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/journal-entries": [
   "saas_admin",
@@ -1267,12 +1284,14 @@
  "GET /api/v1/revenue-cycle/payments": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/payments/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/tariff-prices": [
   "saas_admin",
@@ -1672,11 +1691,13 @@
  ],
  "POST /api/v1/diagnostics/lab-orders/{id}/results": [
   "admin",
-  "clinician"
+  "clinician",
+  "lab_technician"
  ],
  "POST /api/v1/diagnostics/lab-orders/{id}/specimen": [
   "admin",
-  "clinician"
+  "clinician",
+  "lab_technician"
  ],
  "POST /api/v1/diagnostics/migrations": [
   "admin"
@@ -1698,7 +1719,8 @@
  ],
  "POST /api/v1/diagnostics/radiology-studies/{id}/complete": [
   "admin",
-  "clinician"
+  "clinician",
+  "radiographer"
  ],
  "POST /api/v1/dietary-food-services/catalogue-entries": [
   "admin"
@@ -1814,7 +1836,8 @@
  ],
  "POST /api/v1/hospital-operations/check-ins": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/hospital-operations/emergency-broadcasts": [
   "admin",
@@ -1845,13 +1868,21 @@
  "POST /api/v1/hospital-operations/resources": [
   "admin"
  ],
- "POST /api/v1/hospital-operations/worklist-items/{id}/complete": [
+ "POST /api/v1/hospital-operations/worklist-items/{id}/bed-assignment": [
   "admin",
   "clinician"
  ],
+ "POST /api/v1/hospital-operations/worklist-items/{id}/complete": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "lab_technician",
+  "radiographer"
+ ],
  "POST /api/v1/hospital-operations/worklist-items/{id}/dispense": [
   "admin",
-  "clinician"
+  "clinician",
+  "pharmacist"
  ],
  "POST /api/v1/housekeeping/catalogue-entries": [
   "admin"
@@ -2217,8 +2248,13 @@
  "POST /api/v1/revenue-cycle/invoices": [
   "admin"
  ],
+ "POST /api/v1/revenue-cycle/invoices/{id}/lines/{position}/price": [
+  "admin",
+  "cashier"
+ ],
  "POST /api/v1/revenue-cycle/invoices/{id}/payments": [
-  "admin"
+  "admin",
+  "cashier"
  ],
  "POST /api/v1/revenue-cycle/journal-entries": [
   "admin"

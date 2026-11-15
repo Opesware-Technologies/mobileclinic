@@ -36,6 +36,12 @@ public class LabService {
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> ORDER_ROLES = Set.of("clinician");
     public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
+    /** The lab desk (D760): reads lab orders, updates the specimen and enters results; never orders, cancels or touches radiology. */
+    public static final Set<String> LAB_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "lab_technician");
+    public static final Set<String> LAB_BENCH_ROLES = Set.of("clinician", "admin", "lab_technician");
+    /** The imaging desk (D760): reads radiology studies and records the report; never orders or touches the lab. */
+    public static final Set<String> IMAGING_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "radiographer");
+    public static final Set<String> IMAGING_REPORT_ROLES = Set.of("clinician", "admin", "radiographer");
     /** First accession sequence number: TypeScript numbered from 81 (array length 80 + 1). Configurable placeholder. */
     public static final long DEFAULT_ACCESSION_START = 81;
 
@@ -89,18 +95,18 @@ public class LabService {
     }
 
     public LabOrder get(TenantContext ctx, String id) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, LAB_READ_ROLES);
         return tx.execute(ctx, () -> load(ctx, id, false));
     }
 
     public Page<LabOrder> list(TenantContext ctx, String patientId, LabOrder.Status status, LabOrder.Urgency urgency, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, LAB_READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> repo.labs(ctx.tenantId(), patientId, status, urgency, ctx.allowedFacilityIds(), cursor, l));
     }
 
     public LabOrder updateSpecimen(TenantContext ctx, String id, LabOrder.SpecimenStatus status, String note) {
-        requireRole(ctx, WORK_ROLES);
+        requireRole(ctx, LAB_BENCH_ROLES);
         return tx.execute(ctx, () -> {
             LabOrder before = load(ctx, id, true);
             LabOrder after = transition(() -> before.withSpecimenStatus(status, now(), note, ctx.actorId()));
@@ -113,7 +119,7 @@ public class LabService {
 
     /** Records the results; the authenticated actor is the verifier. {@code performedBy} is the technician's display name as entered. */
     public LabOrder recordResults(TenantContext ctx, String id, List<LabOrder.Result> results, String interpretation, String performedBy) {
-        requireRole(ctx, WORK_ROLES);
+        requireRole(ctx, LAB_BENCH_ROLES);
         return tx.execute(ctx, () -> {
             LabOrder before = load(ctx, id, true);
             LabOrder after = transition(() -> before.withResults(results, interpretation, performedBy == null || performedBy.isBlank() ? ctx.actorId() : performedBy, ctx.actorId(), ctx.actorId(), now()));

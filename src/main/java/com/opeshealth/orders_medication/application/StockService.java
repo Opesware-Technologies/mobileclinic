@@ -143,7 +143,7 @@ public class StockService {
     }
 
     /** Roles that may dispense (pharmacy dispensing from the worklist); {@code system} is the workflow consumer identity. */
-    public static final Set<String> DISPENSE_ROLES = Set.of("admin", "clinician", "system");
+    public static final Set<String> DISPENSE_ROLES = Set.of("admin", "clinician", "system", "pharmacist");   // pharmacist (D760): dispensing from the pharmacy worklist only; stock routes stay admin|clinician
 
     /**
      * The pharmacist dispenses one prescribed item: deducts {@code min(onHand, quantity)} from the lot (the TypeScript rule: stock never goes below zero) and writes a ledger movement referenced

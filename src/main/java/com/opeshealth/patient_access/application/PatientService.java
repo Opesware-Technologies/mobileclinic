@@ -33,7 +33,7 @@ public class PatientService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     /** Cross-module summary: the read roles plus the internal {@code system} identity of the workflow consumers (a JWT can never carry it: unknown roles are dropped). */
-    public static final Set<String> SUMMARY_ROLES = Set.of("admin", "clinician", "saas_admin", "system");
+    public static final Set<String> SUMMARY_ROLES = Set.of("admin", "clinician", "saas_admin", "system", "triage_nurse", "pharmacist");   // D760: the desk roles that check in / dispense need the narrow patient summary (no patient route is opened)
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
     static final String COUNTER = "clinic_number";
 

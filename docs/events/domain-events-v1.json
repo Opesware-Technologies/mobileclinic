@@ -355,6 +355,11 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "revenue_cycle.line.priced",
+        "aggregateType": "invoice",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "revenue_cycle.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
