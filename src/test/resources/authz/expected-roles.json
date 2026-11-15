@@ -2215,7 +2215,6 @@
   "lab_technician"
  ],
  "POST /api/v1/diagnostics/lab-orders/{id}/results": [
-  "admin",
   "clinician",
   "lab_technician"
  ],
