@@ -237,3 +237,10 @@ All module resources currently store free-form JSON (data). Required before enab
 - **REGISTER_PART4 (D653)**: analytics_bi (82) holds definitions only; dashboard metrics, CQM definitions and predictive-model inputs/thresholds (ANALYTICS_FORMULAS placeholder) need owner/clinical definition (Q-B49).
 - **Notification retry policy (10C, D443)**: `opes.notifications.retry.max-attempts` 5, `base-seconds` 60, `max-seconds` 3600 are placeholders (not in the TS, which never sent anything); the owner decides retry count/backoff per channel. No provider adapter ships (D441); opt-out, quiet hours, delivery receipts are not built.
 - **Terminology import limits (10C, D444)**: `opes.terminology.import.max-rows` 100000 is a placeholder; the owner must supply licensed ICD-10/LOINC/ATC files and the MINSANTE category/French display policy for each import (never guessed).
+
+## Register modules batch 11d (D650)
+- **REGISTER_ROLES placeholder**: records read admin|clinician|saas_admin, write admin|clinician, catalogue write admin (`RegistersService`). Real per-module roles (records officer, social worker, school nurse, ...) wait for the RBAC work.
+- **Form fields**: the blueprint lists form names only; `data` is an unvalidated JSON object (max 200 keys). Each clinic/owner must define required fields per form (Q-B answers) before any field rule is added.
+- **Status flows**: only the states the blueprint's flow line names (79 chart tracer: requested, tracked_out, tracked_in). No retention periods, completeness thresholds or destruction rules are implemented (REGISTER_RETENTION_RULES: owner/legal input needed, module 79).
+- **Catalogues** (master lists, wards, locations): empty; clinic-configured.
+- **REGISTER_AUDIT_ACTIONS**: the tenant audit action list is closed (TypeScript AuditAction + DB CHECK), so register writes reuse `SUBMIT_VERSIONED_FORM` (records) and `ADD_TERMINOLOGY_CONCEPT` (catalogue); the entry details name the module, form and record id. Owner/audit decision: add dedicated actions in one coordinated vocabulary migration.
