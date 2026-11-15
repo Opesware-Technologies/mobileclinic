@@ -3540,6 +3540,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workforce/staff-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStaffCredentials
+         * @description Admin or clinician. Ordered by id.
+         */
+        get: operations["listStaffCredentials"];
+        put?: never;
+        /**
+         * registerStaffCredential
+         * @description Admin only. Created active. 400 when the same staff/kind/number exists.
+         */
+        post: operations["registerStaffCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-credentials/expiring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listExpiringStaffCredentials
+         * @description Admin or clinician. Active credentials expiring on or before today + withinDays (UTC), soonest first, already expired included. The window is the caller's choice; there is no default.
+         */
+        get: operations["listExpiringStaffCredentials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-credentials/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStaffCredential */
+        get: operations["getStaffCredential"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-credentials/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * changeStaffCredentialStatus
+         * @description Admin only. active <-> suspended, or revoked (terminal).
+         */
+        post: operations["changeStaffCredentialStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-credentials/{id}/renewal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * renewStaffCredential
+         * @description Admin only. Sets a new expiry date; revoked credentials cannot be renewed.
+         */
+        post: operations["renewStaffCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/remote-consults": {
         parameters: {
             query?: never;
@@ -15131,6 +15232,55 @@ export interface components {
         };
         StaffShiftPage: {
             items: components["schemas"]["StaffShift"][];
+            nextCursor?: string | null;
+        };
+        StaffCredentialRequest: {
+            facilityId?: string | null;
+            staffId: string;
+            /** @description Free text per clinic; no licence types are bundled */
+            kind: string;
+            number: string;
+            issuer: string;
+            /** Format: date */
+            issuedOn: string;
+            /**
+             * Format: date
+             * @description Not before issuedOn
+             */
+            expiresOn?: string | null;
+            note?: string | null;
+        };
+        StaffCredentialStatusRequest: {
+            /** @enum {string} */
+            status: "active" | "suspended" | "revoked";
+        };
+        StaffCredentialRenewalRequest: {
+            /** Format: date */
+            expiresOn: string;
+        };
+        StaffCredential: {
+            id: string;
+            facilityId?: string | null;
+            staffId: string;
+            kind: string;
+            number: string;
+            issuer: string;
+            /** Format: date */
+            issuedOn: string;
+            /** Format: date */
+            expiresOn?: string | null;
+            /** @enum {string} */
+            status: "active" | "suspended" | "revoked";
+            note?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        StaffCredentialPage: {
+            items: components["schemas"]["StaffCredential"][];
             nextCursor?: string | null;
         };
         RemoteConsultRequest: {
@@ -27719,6 +27869,181 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffShift"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStaffCredentials: {
+        parameters: {
+            query?: {
+                staffId?: string;
+                status?: "active" | "suspended" | "revoked";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredentialPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerStaffCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCredentialRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredential"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listExpiringStaffCredentials: {
+        parameters: {
+            query: {
+                withinDays: number;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredentialPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStaffCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredential"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeStaffCredentialStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The credential version being changed; 409 on mismatch */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCredentialStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredential"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    renewStaffCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The credential version being changed; 409 on mismatch */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCredentialRenewalRequest"];
+            };
+        };
+        responses: {
+            /** @description Renewed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredential"];
                 };
             };
             400: components["responses"]["Problem"];

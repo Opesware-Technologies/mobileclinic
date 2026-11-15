@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions"), ("research_ctms", "licensing-agreements"), ("research_ctms", "pipelines"), ("research_ctms", "scrubbing-logs"), ("workforce", "staff-shifts")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions"), ("research_ctms", "licensing-agreements"), ("research_ctms", "pipelines"), ("research_ctms", "scrubbing-logs"), ("workforce", "staff-shifts"), ("workforce", "staff-credentials")}
 
 
 
@@ -1775,6 +1775,43 @@ def typed_deid_exports(paths, schemas):
         "responses": {**jok("200", "OK", ref("DeidExportJob")), **nf, **err}}}
 
 
+def typed_staff_credentials(paths, schemas):
+    """Staff licence and credential register (module 70, BUILDING, D1390). Flag api.workforce (default OFF). Reads: admin/clinician; writes: admin. No licence rules built in."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    sst = ["active", "suspended", "revoked"]
+    schemas["StaffCredentialRequest"] = {"type": "object", "required": ["staffId", "kind", "number", "issuer", "issuedOn"], "properties": {"facilityId": nul("string"), "staffId": s_("string", minLength=1), "kind": s_("string", minLength=1, description="Free text per clinic; no licence types are bundled"),
+        "number": s_("string", minLength=1), "issuer": s_("string", minLength=1), "issuedOn": s_("string", format="date"), "expiresOn": nul("string", format="date", description="Not before issuedOn"), "note": nul("string", maxLength=500)}}
+    schemas["StaffCredentialStatusRequest"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=sst)}}
+    schemas["StaffCredentialRenewalRequest"] = {"type": "object", "required": ["expiresOn"], "properties": {"expiresOn": s_("string", format="date")}}
+    schemas["StaffCredential"] = {"type": "object", "required": ["id", "staffId", "kind", "number", "issuer", "issuedOn", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "staffId": s_("string"), "kind": s_("string"), "number": s_("string"), "issuer": s_("string"),
+        "issuedOn": s_("string", format="date"), "expiresOn": nul("string", format="date"), "status": s_("string", enum=sst), "note": nul("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["StaffCredentialPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StaffCredential")), "nextCursor": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["workforce"], "hr-payroll"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "The credential version being changed; 409 on mismatch"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/workforce/staff-credentials"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listStaffCredentials", "x-opes-product": prod, "description": "Admin or clinician. Ordered by id.", "parameters": [{"name": "staffId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=sst)}] + cl,
+                "responses": {**jok("200", "Page", ref("StaffCredentialPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "registerStaffCredential", "x-opes-product": prod, "description": "Admin only. Created active. 400 when the same staff/kind/number exists.", "parameters": [idp], "requestBody": jbody("StaffCredentialRequest"),
+                 "responses": {**jok("201", "Registered", ref("StaffCredential")), **bad, **forb, **err}}}
+    paths[base + "/expiring"] = {"get": {"tags": tag, "operationId": "listExpiringStaffCredentials", "x-opes-product": prod, "description": "Admin or clinician. Active credentials expiring on or before today + withinDays (UTC), soonest first, already expired included. The window is the caller's choice; there is no default.",
+        "parameters": [{"name": "withinDays", "in": "query", "required": True, "schema": s_("integer", minimum=0, maximum=3660)}] + cl, "responses": {**jok("200", "Page", ref("StaffCredentialPage")), **bad, **err}}}
+    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getStaffCredential", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StaffCredential")), **nf, **err}}}
+    paths[base + "/{id}/status"] = {"post": {"tags": tag, "operationId": "changeStaffCredentialStatus", "x-opes-product": prod, "description": "Admin only. active <-> suspended, or revoked (terminal).", "parameters": [pid, ifm],
+        "requestBody": jbody("StaffCredentialStatusRequest"), "responses": {**jok("200", "Updated", ref("StaffCredential")), **bad, **forb, **nf, **err}}}
+    paths[base + "/{id}/renewal"] = {"post": {"tags": tag, "operationId": "renewStaffCredential", "x-opes-product": prod, "description": "Admin only. Sets a new expiry date; revoked credentials cannot be renewed.", "parameters": [pid, ifm],
+        "requestBody": jbody("StaffCredentialRenewalRequest"), "responses": {**jok("200", "Renewed", ref("StaffCredential")), **bad, **forb, **nf, **err}}}
+
+
 def typed_staff_shifts(paths, schemas):
     """Typed staff shift roster (Pass 4A, D45). Flag api.workforce (default OFF). Reads: admin/clinician; writes: admin (placeholder)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3460,6 +3497,7 @@ def build():
     typed_research(paths, schemas)
     typed_deid_exports(paths, schemas)
     typed_staff_shifts(paths, schemas)
+    typed_staff_credentials(paths, schemas)
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
     typed_migrations_6e(paths, schemas)

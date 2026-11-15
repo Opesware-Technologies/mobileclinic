@@ -51,7 +51,7 @@ public final class ApiProducts {
         for (String r : new String[] {"medical-waste", "facility-preparedness", "patient-transport", "ambulance-fleet", "visitor-security"}) PREFIXES.put(api + r, "resource-scheduling");
         PREFIXES.put(api + "mortuary", "clinical-records");   // names and bodies of deceased patients
         for (String r : new String[] {"staff-learning", "medical-education"}) PREFIXES.put(api + r, "hr-payroll");
-        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
+        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "staff-credentials", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         // configurable register modules (D650): product per module, whole module prefix
         PREFIXES.put(api + "data-master", "platform-governance");

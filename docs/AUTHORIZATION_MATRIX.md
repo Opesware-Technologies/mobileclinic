@@ -823,6 +823,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/workforce/payslips/{id}/dipe-declaration` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips/{id}/pay-source` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips/{id}/payment` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-credentials/expiring` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/staff-credentials/{id}` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-credentials/{id}/renewal` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/staff-credentials/{id}/status` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-employees` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/staff-employees` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-employees/{id}` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
@@ -837,16 +843,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 287 of 819
-- research_officer: 17 of 819
-- admin: 715 of 819
-- clinician: 542 of 819
-- patient: 6 of 819
-- fhir_partner: 4 of 819
-- platform_admin: 46 of 819
-- triage_nurse: 9 of 819
-- pharmacist: 26 of 819
-- cashier: 14 of 819
-- lab_technician: 12 of 819
-- radiographer: 11 of 819
-- hr_payroll: 20 of 819
+- saas_admin: 287 of 825
+- research_officer: 17 of 825
+- admin: 721 of 825
+- clinician: 545 of 825
+- patient: 6 of 825
+- fhir_partner: 4 of 825
+- platform_admin: 46 of 825
+- triage_nurse: 9 of 825
+- pharmacist: 26 of 825
+- cashier: 14 of 825
+- lab_technician: 12 of 825
+- radiographer: 11 of 825
+- hr_payroll: 20 of 825
