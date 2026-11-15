@@ -5567,6 +5567,382 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient-acute/neonatal/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNeonatalFormRecords
+         * @description Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother. Newest first.
+         */
+        get: operations["listNeonatalFormRecords"];
+        put?: never;
+        /**
+         * createNeonatalFormRecord
+         * @description Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother.
+         */
+        post: operations["createNeonatalFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/neonatal/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNeonatalFormRecord
+         * @description Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getNeonatalFormRecord"];
+        /**
+         * updateNeonatalFormRecord
+         * @description Flag api.neonatal (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateNeonatalFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBloodBankFormRecords
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms). Newest first.
+         */
+        get: operations["listBloodBankFormRecords"];
+        put?: never;
+        /**
+         * createBloodBankFormRecord
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms).
+         */
+        post: operations["createBloodBankFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBloodBankFormRecord
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getBloodBankFormRecord"];
+        /**
+         * updateBloodBankFormRecord
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateBloodBankFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBloodUnits
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required. Newest first.
+         */
+        get: operations["listBloodUnits"];
+        put?: never;
+        /**
+         * createBloodUnit
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required.
+         */
+        post: operations["createBloodUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/units/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBloodUnit
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician.
+         */
+        get: operations["getBloodUnit"];
+        /**
+         * updateBloodUnit
+         * @description Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateBloodUnit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listTheatreFormRecords
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored. Newest first.
+         */
+        get: operations["listTheatreFormRecords"];
+        put?: never;
+        /**
+         * createTheatreFormRecord
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored.
+         */
+        post: operations["createTheatreFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTheatreFormRecord
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getTheatreFormRecord"];
+        /**
+         * updateTheatreFormRecord
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateTheatreFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listTheatreCases
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists). Newest first.
+         */
+        get: operations["listTheatreCases"];
+        put?: never;
+        /**
+         * createTheatreCase
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists).
+         */
+        post: operations["createTheatreCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTheatreCase
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getTheatreCase"];
+        /**
+         * updateTheatreCase
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateTheatreCase"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/cases/{id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transitionTheatreCase
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Forward only, to the next state of: booked -> pre_op -> safety_checklist -> operation -> pacu -> transferred. Final state requires outcome (ward, home) and records its time.
+         */
+        post: operations["transitionTheatreCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyFormRecords
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Module 20 (blueprint 2.4, ED parts). Triage acuity stays in module 5 (preconsults); pre-hospital ePCR is module 67. Answers stored as entered. Newest first.
+         */
+        get: operations["listEmergencyFormRecords"];
+        put?: never;
+        /**
+         * createEmergencyFormRecord
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Module 20 (blueprint 2.4, ED parts). Triage acuity stays in module 5 (preconsults); pre-hospital ePCR is module 67. Answers stored as entered.
+         */
+        post: operations["createEmergencyFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmergencyFormRecord
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getEmergencyFormRecord"];
+        /**
+         * updateEmergencyFormRecord
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateEmergencyFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyVisits
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Module 20 ED visit (13.2): created in state arrival; audited CREATE_ENCOUNTER. Disposition records its time (outcomeAt, default now). Newest first.
+         */
+        get: operations["listEmergencyVisits"];
+        put?: never;
+        /**
+         * createEmergencyVisit
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Module 20 ED visit (13.2): created in state arrival; audited CREATE_ENCOUNTER. Disposition records its time (outcomeAt, default now).
+         */
+        post: operations["createEmergencyVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency/visits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmergencyVisit
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getEmergencyVisit"];
+        /**
+         * updateEmergencyVisit
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateEmergencyVisit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency/visits/{id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transitionEmergencyVisit
+         * @description Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Forward only, to the next state of: arrival -> triage -> bay -> treatment -> disposition. Final state requires outcome (discharge, admit, theatre, transfer, death) and records its time.
+         */
+        post: operations["transitionEmergencyVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -9235,7 +9611,7 @@ export interface components {
             maxActiveStaffUsers?: number | null;
             /** @description null = unlimited */
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -9273,7 +9649,7 @@ export interface components {
         };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -9407,7 +9783,7 @@ export interface components {
             maxBeds?: number | null;
             maxActiveStaffUsers?: number | null;
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal")[];
         };
         CpPricingSettings: {
             /** Format: int64 */
@@ -10355,6 +10731,147 @@ export interface components {
                 /** Format: int64 */
                 count: number;
             }[];
+        };
+        ClinicalRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            linkedPatientId?: string | null;
+            kind: string;
+            reference?: string | null;
+            status?: string | null;
+            outcome?: string | null;
+            /** Format: date-time */
+            outcomeAt?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ClinicalRecordPage: {
+            items: components["schemas"]["ClinicalRecord"][];
+            nextCursor?: string | null;
+        };
+        /** @description Absent/null fields keep the stored value. */
+        ClinicalRecordUpdateRequest: {
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        ClinicalRecordTransitionRequest: {
+            /** @description Must be the next state in the blueprint order */
+            to: string;
+            /** @description Required on the final state only */
+            outcome?: string | null;
+            /**
+             * Format: date-time
+             * @description Defaults to now
+             */
+            outcomeAt?: string | null;
+        };
+        NeonatalFormRecordRequest: {
+            /** @enum {string} */
+            kind: "newborn_assessment_apgar" | "birth_notification" | "live_birth_certificate" | "newborn_discharge_exam" | "immunisation_record" | "growth_curve" | "developmental_milestones" | "imci_sick_child" | "perinatal_death_notification" | "nicu_flow_sheet" | "phototherapy_bilirubin_chart" | "kangaroo_mother_care_log" | "neonatal_feeding_chart";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+            linkedPatientId?: string | null;
+        };
+        BloodBankFormRecordRequest: {
+            /** @enum {string} */
+            kind: "donor_health_screening" | "donor_deferral_notice" | "group_crossmatch_slip" | "cold_chain_issue_voucher" | "transfusion_reaction_investigation" | "unit_discard_log";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        BloodUnitRequest: {
+            /** @enum {string} */
+            kind: "blood_unit";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        TheatreFormRecordRequest: {
+            /** @enum {string} */
+            kind: "preop_anaesthesia_airway_assessment" | "preop_nursing_checklist" | "surgical_site_marking" | "who_surgical_safety_checklist" | "intraop_anaesthesia_chart" | "intraop_nursing_count_sheet" | "operative_procedure_report" | "implant_prosthesis_log" | "pacu_aldrete_recovery" | "day_surgery_discharge";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        TheatreCaseRequest: {
+            /** @enum {string} */
+            kind: "theatre_case";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        EmergencyFormRecordRequest: {
+            /** @enum {string} */
+            kind: "trauma_resuscitation_flow_sheet" | "sepsis_screening" | "code_blue_cpr_record" | "rapid_response_call" | "restraint_seclusion_log" | "elopement_risk_incident" | "mci_triage_tag" | "ambulance_handover";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        EmergencyVisitRequest: {
+            /** @enum {string} */
+            kind: "emergency_visit";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
         };
         SyncChange: {
             opId: string;
@@ -18088,7 +18605,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
             };
             cookie?: never;
         };
@@ -18122,7 +18639,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
             };
             cookie?: never;
         };
@@ -20859,6 +21376,916 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNeonatalFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "newborn_assessment_apgar" | "birth_notification" | "live_birth_certificate" | "newborn_discharge_exam" | "immunisation_record" | "growth_curve" | "developmental_milestones" | "imci_sick_child" | "perinatal_death_notification" | "nicu_flow_sheet" | "phototherapy_bilirubin_chart" | "kangaroo_mother_care_log" | "neonatal_feeding_chart";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNeonatalFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeonatalFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNeonatalFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNeonatalFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBloodBankFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "donor_health_screening" | "donor_deferral_notice" | "group_crossmatch_slip" | "cold_chain_issue_voucher" | "transfusion_reaction_investigation" | "unit_discard_log";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBloodBankFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BloodBankFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBloodBankFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateBloodBankFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBloodUnits: {
+        parameters: {
+            query?: {
+                kind?: "blood_unit";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBloodUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BloodUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBloodUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateBloodUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTheatreFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "preop_anaesthesia_airway_assessment" | "preop_nursing_checklist" | "surgical_site_marking" | "who_surgical_safety_checklist" | "intraop_anaesthesia_chart" | "intraop_nursing_count_sheet" | "operative_procedure_report" | "implant_prosthesis_log" | "pacu_aldrete_recovery" | "day_surgery_discharge";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTheatreFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TheatreFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTheatreFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateTheatreFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTheatreCases: {
+        parameters: {
+            query?: {
+                kind?: "theatre_case";
+                patientId?: string;
+                status?: "booked" | "pre_op" | "safety_checklist" | "operation" | "pacu" | "transferred";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTheatreCase: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TheatreCaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTheatreCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateTheatreCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionTheatreCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "trauma_resuscitation_flow_sheet" | "sepsis_screening" | "code_blue_cpr_record" | "rapid_response_call" | "restraint_seclusion_log" | "elopement_risk_incident" | "mci_triage_tag" | "ambulance_handover";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmergencyFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmergencyFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateEmergencyFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyVisits: {
+        parameters: {
+            query?: {
+                kind?: "emergency_visit";
+                patientId?: string;
+                status?: "arrival" | "triage" | "bay" | "treatment" | "disposition";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmergencyVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyVisitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmergencyVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateEmergencyVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionEmergencyVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

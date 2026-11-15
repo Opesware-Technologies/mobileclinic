@@ -1664,6 +1664,82 @@ def typed_user_memberships(paths, schemas):
         "parameters": [sub], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("UserMembershipReason")}}}, "responses": {**jok("200", "Result", ref("UserClaimsPublication")), **forb, **nf, **err}}}
 
 
+# Pass 11a group B (D512-D523): generic clinical record resources. Each entry: (base path, tag, product, flag, opId stem, kinds, states, outcomes, read roles, write roles, note)
+CLINICAL_RECORDS_11A_B = [
+    ("/api/v1/inpatient-acute/neonatal/form-records", "inpatient_acute", "inpatient-ward-management", "api.neonatal", "NeonatalFormRecord",
+     ["newborn_assessment_apgar", "birth_notification", "live_birth_certificate", "newborn_discharge_exam", "immunisation_record", "growth_curve", "developmental_milestones",
+      "imci_sick_child", "perinatal_death_notification", "nicu_flow_sheet", "phototherapy_bilirubin_chart", "kangaroo_mother_care_log", "neonatal_feeding_chart"], [], [],
+     "admin|clinician", "clinician", "Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother."),
+    ("/api/v1/diagnostics/blood-bank/form-records", "diagnostics", "lab-imaging-results", "api.blood_bank", "BloodBankFormRecord",
+     ["donor_health_screening", "donor_deferral_notice", "group_crossmatch_slip", "cold_chain_issue_voucher", "transfusion_reaction_investigation", "unit_discard_log"], [], [],
+     "admin|clinician", "clinician", "Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms)."),
+    ("/api/v1/diagnostics/blood-bank/units", "diagnostics", "lab-imaging-results", "api.blood_bank", "BloodUnit", ["blood_unit"], [], [],
+     "admin|clinician", "admin|clinician", "Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required."),
+    ("/api/v1/inpatient-acute/theatre/form-records", "inpatient_acute", "inpatient-ward-management", "api.theatre", "TheatreFormRecord",
+     ["preop_anaesthesia_airway_assessment", "preop_nursing_checklist", "surgical_site_marking", "who_surgical_safety_checklist", "intraop_anaesthesia_chart",
+      "intraop_nursing_count_sheet", "operative_procedure_report", "implant_prosthesis_log", "pacu_aldrete_recovery", "day_surgery_discharge"], [], [],
+     "admin|clinician", "clinician", "Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored."),
+    ("/api/v1/inpatient-acute/theatre/cases", "inpatient_acute", "inpatient-ward-management", "api.theatre", "TheatreCase", ["theatre_case"],
+     ["booked", "pre_op", "safety_checklist", "operation", "pacu", "transferred"], ["ward", "home"],
+     "admin|clinician", "clinician", "Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists)."),
+    ("/api/v1/outpatient-clinical/emergency/form-records", "outpatient_clinical", "clinical-records", "api.emergency", "EmergencyFormRecord",
+     ["trauma_resuscitation_flow_sheet", "sepsis_screening", "code_blue_cpr_record", "rapid_response_call", "restraint_seclusion_log", "elopement_risk_incident",
+      "mci_triage_tag", "ambulance_handover"], [], [],
+     "admin|clinician", "clinician", "Module 20 (blueprint 2.4, ED parts). Triage acuity stays in module 5 (preconsults); pre-hospital ePCR is module 67. Answers stored as entered."),
+    ("/api/v1/outpatient-clinical/emergency/visits", "outpatient_clinical", "clinical-records", "api.emergency", "EmergencyVisit", ["emergency_visit"],
+     ["arrival", "triage", "bay", "treatment", "disposition"], ["discharge", "admit", "theatre", "transfer", "death"],
+     "admin|clinician", "clinician", "Module 20 ED visit (13.2): created in state arrival; audited CREATE_ENCOUNTER. Disposition records its time (outcomeAt, default now)."),
+]
+
+
+def typed_11a_b(paths, schemas):
+    """Pass 11a group B (D512-D523): blood bank (17), emergency department (20), theatre (22), neonatal/NICU (24) as generic records (the blueprint names
+    the forms but lists no fields). Flag per module (default OFF => 404), then role (403) before the body is read, Idempotency-Key on create, If-Match on update."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    pr = {"$ref": "#/components/responses/Problem"}
+    obj = {"type": "object", "additionalProperties": True, "description": "Form answers as entered (JSON object; shape-checked only, no field list is defined yet)"}
+    schemas["ClinicalRecord"] = {"type": "object", "required": ["id", "kind", "answers", "recordedBy", "recordedAt", "updatedBy", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": nul("string"), "linkedPatientId": nul("string"), "kind": s_("string"), "reference": nul("string"),
+        "status": nul("string"), "outcome": nul("string"), "outcomeAt": nul("string", format="date-time"), "answers": obj, "notes": nul("string"),
+        "recordedBy": s_("string"), "recordedAt": s_("string", format="date-time"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ClinicalRecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("ClinicalRecord")}, "nextCursor": nul("string")}}
+    schemas["ClinicalRecordUpdateRequest"] = {"type": "object", "description": "Absent/null fields keep the stored value.", "properties": {"reference": nul("string", maxLength=120), "answers": obj, "notes": nul("string", maxLength=4000)}}
+    schemas["ClinicalRecordTransitionRequest"] = {"type": "object", "required": ["to"], "properties": {"to": s_("string", description="Must be the next state in the blueprint order"),
+        "outcome": nul("string", description="Required on the final state only"), "outcomeAt": nul("string", format="date-time", description="Defaults to now")}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    for base, tag, prod, flag, stem, kinds, states, outcomes, rr, wr, note in CLINICAL_RECORDS_11A_B:
+        req = stem + "Request"
+        props = {"kind": s_("string", enum=kinds), "patientId": nul("string"), "facilityId": nul("string", description="Used only when no patient is named"),
+                 "reference": nul("string", maxLength=120), "answers": obj, "notes": nul("string", maxLength=4000)}
+        if "linkedPatientId" in note:
+            props["linkedPatientId"] = nul("string")
+        schemas[req] = {"type": "object", "required": ["kind"], "properties": props}
+        filt = [{"name": "kind", "in": "query", "schema": s_("string", enum=kinds)}, {"name": "patientId", "in": "query", "schema": s_("string")}]
+        if states:
+            filt.append({"name": "status", "in": "query", "schema": s_("string", enum=states)})
+        gate = f"Flag {flag} (default OFF => 404). Read: {rr}; write: {wr}. "
+        t = [tag]
+        plural = stem + "s"
+        paths[base] = {
+            "get": {"tags": t, "operationId": "list" + plural, "x-opes-product": prod, "description": gate + note + " Newest first.", "parameters": filt + cl,
+                    "responses": {**jok("200", "Page", ref("ClinicalRecordPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+            "post": {"tags": t, "operationId": "create" + stem, "x-opes-product": prod, "description": gate + note, "parameters": [idp], "requestBody": jbody(req),
+                     "responses": {**jok("201", "Created", ref("ClinicalRecord")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+        paths[base + "/{id}"] = {
+            "get": {"tags": t, "operationId": "get" + stem, "x-opes-product": prod, "description": gate, "parameters": [pid], "responses": {**jok("200", "OK", ref("ClinicalRecord")), "403": pr, "404": pr, "default": pr}},
+            "put": {"tags": t, "operationId": "update" + stem, "x-opes-product": prod, "description": gate + "Kind, patient and status are not changed here.", "parameters": [pid, ifm],
+                    "requestBody": jbody("ClinicalRecordUpdateRequest"), "responses": {**jok("200", "Updated", ref("ClinicalRecord")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+        if states:
+            paths[base + "/{id}/transition"] = {"post": {"tags": t, "operationId": "transition" + stem, "x-opes-product": prod,
+                "description": gate + "Forward only, to the next state of: " + " -> ".join(states) + ". Final state requires outcome (" + ", ".join(outcomes) + ") and records its time.",
+                "parameters": [pid, ifm], "requestBody": jbody("ClinicalRecordTransitionRequest"),
+                "responses": {**jok("200", "Moved", ref("ClinicalRecord")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+
+
 def typed_identity(paths, schemas):
     """Membership-enforced identity bridge (8A part 2, D237-D249), on top of the user membership of D232: who am I, the login roles of a membership,
     token exchange (option B, only when enabled). Kernel (no flag). Product 'platform' (no API-key access). Tenant, facilities and roles always
@@ -2044,7 +2120,8 @@ def typed_tenant_flag_admin(paths, schemas):
     s_ = lambda t, **k: {"type": t, **k}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
             "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks",
-            "rehabilitation", "neurology", "cardiology", "nephrology", "behavioural_health"]
+            "anatomic_pathology", "procedure_diagnostics", "consent", "clinician_inbox", "ent", "ophthalmology", "dental", "oncology",
+            "rehabilitation", "neurology", "cardiology", "nephrology", "behavioural_health", "blood_bank", "emergency", "theatre", "neonatal"]
     schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
         "explicit": s_("boolean", description="false = no row (default OFF)")}}
     schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
@@ -2078,7 +2155,8 @@ def typed_pricing(paths, schemas):
     arr = lambda items: {"type": "array", "items": items}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
             "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks",
-            "rehabilitation", "neurology", "cardiology", "nephrology", "behavioural_health"]
+            "anatomic_pathology", "procedure_diagnostics", "consent", "clinician_inbox", "ent", "ophthalmology", "dental", "oncology",
+            "rehabilitation", "neurology", "cardiology", "nephrology", "behavioural_health", "blood_bank", "emergency", "theatre", "neonatal"]
     cycles = ["monthly", "quarterly", "annual"]
     # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
     schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
@@ -2419,6 +2497,7 @@ def build():
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
+    typed_11a_b(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

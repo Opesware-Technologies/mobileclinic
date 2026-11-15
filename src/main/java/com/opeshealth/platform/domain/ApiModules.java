@@ -10,7 +10,8 @@ public final class ApiModules {
             "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks",
             "anatomic_pathology", "procedure_diagnostics", "consent", "clinician_inbox",
             "ent", "ophthalmology", "dental", "oncology",
-            "rehabilitation", "neurology", "cardiology", "nephrology", "behavioural_health");
+            "rehabilitation", "neurology", "cardiology", "nephrology", "behavioural_health",
+            "blood_bank", "emergency", "theatre", "neonatal");
 
     private ApiModules() {}
 

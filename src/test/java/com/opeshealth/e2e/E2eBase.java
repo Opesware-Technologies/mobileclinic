@@ -50,7 +50,8 @@ abstract class E2eBase {
             "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks",
             "api.anatomic_pathology", "api.procedure_diagnostics", "api.consent", "api.clinician_inbox",
             "api.ent", "api.oncology", "api.dental", "api.ophthalmology",
-            "api.rehabilitation", "api.neurology", "api.cardiology", "api.nephrology", "api.behavioural_health");
+            "api.rehabilitation", "api.neurology", "api.cardiology", "api.nephrology", "api.behavioural_health",
+            "api.blood_bank", "api.neonatal", "api.theatre", "api.emergency");   // Pass 11a group B (D512)
 
     static {
         try {

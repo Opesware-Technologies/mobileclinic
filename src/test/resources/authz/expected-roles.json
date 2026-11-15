@@ -8,6 +8,22 @@
  "GET /api/v1/analytics-ai/ai-decisions/{id}": [
   "admin"
  ],
+ "GET /api/v1/diagnostics/blood-bank/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/blood-bank/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/blood-bank/units": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/blood-bank/units/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/diagnostics/lab-orders": [
   "saas_admin",
   "admin",
@@ -187,6 +203,30 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/neonatal/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/neonatal/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/cases": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/cases/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/wards": [
   "saas_admin",
   "admin",
@@ -256,6 +296,22 @@
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/clinician-inbox-tasks/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/visits": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "admin",
   "clinician"
  ],
@@ -806,6 +862,13 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/diagnostics/blood-bank/form-records": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/blood-bank/units": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/diagnostics/lab-orders": [
   "clinician"
  ],
@@ -947,6 +1010,18 @@
  "POST /api/v1/inpatient-acute/migrations": [
   "admin"
  ],
+ "POST /api/v1/inpatient-acute/neonatal/form-records": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/theatre/cases": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/theatre/cases/{id}/transition": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/theatre/form-records": [
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/wards": [
   "admin"
  ],
@@ -986,6 +1061,15 @@
  "POST /api/v1/outpatient-clinical/decision-support/alerts": [
   "saas_admin",
   "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency/form-records": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency/visits": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency/visits/{id}/transition": [
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/encounters": [
@@ -1323,6 +1407,13 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/diagnostics/blood-bank/form-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/blood-bank/units/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/diagnostics/pathology-records/{id}": [
   "clinician"
  ],
@@ -1336,6 +1427,15 @@
  "PUT /api/v1/hospital-operations/resources/{id}": [
   "admin"
  ],
+ "PUT /api/v1/inpatient-acute/neonatal/form-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/theatre/cases/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/theatre/form-records/{id}": [
+  "clinician"
+ ],
  "PUT /api/v1/orders-medication/dispensations/{id}": [
   "admin",
   "clinician"
@@ -1346,6 +1446,12 @@
  ],
  "PUT /api/v1/orders-medication/prescriptions/{id}": [
   "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/outpatient-clinical/emergency/form-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
  "PUT /api/v1/patient-access/appointments/{id}": [
