@@ -1,10 +1,11 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 20 operations.
+Product slug: `e-prescribing-pharmacy`. 21 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | POST | `/api/v1/orders-medication/migrations` | runStockMigration |
+| POST | `/api/v1/orders-medication/migrations/prescription-orders` | runPrescriptionOrderMigration |
 | GET | `/api/v1/orders-medication/stock-counts` | listStockCounts |
 | POST | `/api/v1/orders-medication/stock-counts` | createStockCount |
 | GET | `/api/v1/orders-medication/stock-counts/{id}` | getStockCount |
@@ -40,6 +41,25 @@ Request body: `StockMigrationRequest`
 | `data` | object | yes |
 | `dryRun` | boolean | no |
 | `facilityId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/migrations/prescription-orders`
+
+Operation: `runPrescriptionOrderMigration`  
+Tag: orders_medication
+
+Admin only. Maps the two old generic prescription tables (prescriptions, medication_orders) into order records with provenance (origin, legacy id). An unmappable record is rejected with the reason, never guessed. Imported orders are closed history: they cannot be dispensed or returned and move no stock. Idempotent.
+
+Request body: `PrescriptionMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dryRun` | boolean | no |
 
 | Response | Meaning | Schema |
 |---|---|---|

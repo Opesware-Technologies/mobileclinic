@@ -969,6 +969,24 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/orders-medication/prescription-orders": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "GET /api/v1/orders-medication/prescription-orders/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "GET /api/v1/orders-medication/prescription-orders/{id}/dispensings": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
  "GET /api/v1/orders-medication/prescriptions": [
   "saas_admin",
   "admin",
@@ -2355,8 +2373,6 @@
   "radiographer"
  ],
  "POST /api/v1/hospital-operations/worklist-items/{id}/dispense": [
-  "admin",
-  "clinician",
   "pharmacist"
  ],
  "POST /api/v1/housekeeping/catalogue-entries": [
@@ -2504,6 +2520,27 @@
  ],
  "POST /api/v1/orders-medication/migrations": [
   "admin"
+ ],
+ "POST /api/v1/orders-medication/migrations/prescription-orders": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/prescription-orders": [
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/prescription-orders/{id}/cancellation": [
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/prescription-orders/{id}/dispensings": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/prescription-orders/{id}/rejection": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/prescription-orders/{id}/returns": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/prescription-orders/{id}/verification": [
+  "pharmacist"
  ],
  "POST /api/v1/orders-medication/prescriptions": [
   "admin",
@@ -3096,6 +3133,9 @@
  ],
  "PUT /api/v1/orders-medication/medication-orders/{id}": [
   "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/orders-medication/prescription-orders/{id}": [
   "clinician"
  ],
  "PUT /api/v1/orders-medication/prescriptions/{id}": [

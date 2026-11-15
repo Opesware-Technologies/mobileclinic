@@ -347,3 +347,12 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - **Terminology licences (90)**: no code system content bundled; licensing is the owner's.
 - **Rule evaluator semantics (91)**: no rule executes until the owner supplies definitions.
 - **Notification consent and quiet hours (92)**: send only with recorded consent; message text is clinic content.
+
+## W1 prescription lifecycle (D1014-D1024): placeholders and open items
+- **Controlled drugs: PLACEHOLDER ONLY.** No controlled-drug rule, register, double signature or witness exists. A clinic that stocks controlled drugs must not use this workflow for them until the clinical lead and pharmacist-in-charge specify it.
+- **Licence number**: stored as typed by the prescriber, NOT checked against the professional register; the signature reference is a free-text pointer to the clinic's own signature record. Who counts as a licensed prescriber is the `clinician` login role today; the clinic must confirm that every `clinician` is entitled to prescribe.
+- **Returns do not reverse billing**: a return restores stock and is audited, but the invoice line stays; the cashier must adjust the invoice by the clinic's own rule (a credit-note flow is not built).
+- **Substitution and unit conversion**: the order names a stock item (lot) id; there is no substitution, no generic-for-brand rule and no dose-to-quantity calculation (quantities are entered by the prescriber).
+- **FEFO and expiry**: dispensing still takes the lot named on the order and flags, but does not block, an expired lot (W2 scope).
+- **Legacy mapping**: the old `dispensations` table is not mapped; imported orders carry no verifier and no licence and can never be dispensed again.
+- `PrescribingGuard` still reports NOT_CONFIGURED: no maximum dose, weight, allergy, interaction or renal check exists on the order path.

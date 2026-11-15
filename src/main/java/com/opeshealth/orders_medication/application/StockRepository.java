@@ -36,6 +36,9 @@ public interface StockRepository {
     boolean updateStatus(String tenantId, String lotId, long expectedVersion, StockLot.Status status, java.time.LocalDate expiry);
     void insertStatusEvent(String tenantId, String facilityId, String lotId, StockLot.Status from, StockLot.Status to, String reason, java.time.LocalDate expiry, String actor, Instant at);
 
+    /** True when a movement of this kind for this lot and reference already exists (the replay guard of returns). */
+    boolean movementExists(String tenantId, String lotId, String reference, StockMovement.Kind kind);
+
     /** True when a dispense movement for this lot and reference already exists (the replay guard of {@code StockService.dispense}). */
     boolean dispensed(String tenantId, String lotId, String reference);
 

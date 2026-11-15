@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
  * refused on a paid invoice); the bed check-in admits through inpatient_acute; the catalogue import dry run writes nothing; a tenant admin grants the desk roles through the membership endpoint and
  * can never grant the platform, partner, research or patient roles. All data is synthetic; no tariff is configured, so every automatic charge is an UNPRICED line.
  */
-class DeskRolesE2eTest extends E2eBase {
+class DeskRolesE2eTest extends RxE2eBase {
     static final String T = "ten_desk";
     static final List<String> QUEUES = List.of("triage", "doctor", "pharmacy", "lab", "imaging", "admission", "cashier");
     static final Map<String, String> OWN_QUEUE = Map.of("triage_nurse", "triage", "pharmacist", "pharmacy", "cashier", "cashier", "lab_technician", "lab", "radiographer", "imaging");
@@ -70,6 +70,8 @@ class DeskRolesE2eTest extends E2eBase {
         post("/api/v1/outpatient-clinical/encounters", clinician, "{\"patientId\":\"" + pid + "\",\"preconsultId\":\"" + visit.at("/preconsult/id").asString() + "\",\"clinicianName\":\"Dr. Synthetic\",\"clinicianRole\":\"doctor\","
                 + "\"chiefComplaint\":\"Fever\",\"examinationNotes\":\"ok\",\"primaryDiagnosis\":\"Malaria\",\"followUpRequired\":false,\"vitals\":{\"temperatureC\":38.2},\"labTests\":[],"
                 + "\"prescriptions\":[{\"medicationId\":\"" + lotId + "\",\"medicationName\":\"Desk ACT\",\"dosage\":\"4 tabs\",\"frequency\":\"BD\",\"durationDays\":3,\"quantityDispensed\":24,\"instructions\":\"with food\"}]}", key("enc")).andExpect(status().isCreated());
+        String encId = OWNER.queryForObject("select id from outpatient_clinical.encounter where tenant_id = ? and patient_id = ?", String.class, T, pid);
+        verifiedOrder(T, encId, lotId, 24);                                   // W1: the worklist dispenses only through a pharmacist-verified order
         String labId = json(post("/api/v1/diagnostics/lab-orders", clinician, "{\"patientId\":\"" + pid + "\",\"testCategory\":\"hematology\",\"testName\":\"FBC\",\"specimenType\":\"blood\",\"urgency\":\"urgent\"}", key("lab")).andExpect(status().isCreated())).get("id").asString();
         String radId = json(post("/api/v1/diagnostics/radiology-studies", clinician, "{\"patientId\":\"" + pid + "\",\"studyType\":\"ultrasound\",\"bodyPart\":\"abdomen\"}", key("rad")).andExpect(status().isCreated())).get("id").asString();
         post("/api/v1/hospital-operations/admission-requests", clinician, "{\"patientId\":\"" + pid + "\",\"provisionalDiagnosis\":\"Severe malaria\",\"wardCategory\":\"general\"}", key("adm")).andExpect(status().isCreated());
@@ -135,7 +137,7 @@ class DeskRolesE2eTest extends E2eBase {
         assertThat(json(post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/dispense", ph, null, null).andExpect(status().isOk())).get("replay").asBoolean()).isTrue();
         assertThat(owned("select count(*) from orders_medication.stock_movement where tenant_id = ? and lot_id = ? and kind = 'dispense'", T, j.lotId())).isEqualTo(1);   // ONE dispense
         assertThat(owned("select count(*) from revenue_cycle.invoice_line l join revenue_cycle.invoice i on i.tenant_id = l.tenant_id and i.id = l.invoice_id where i.tenant_id = ? and i.patient_id = ? and l.category = 'pharmacy' and l.quantity = 24 and l.unpriced", T, j.pid())).isEqualTo(1);
-        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'DISPENSE_INVENTORY' and actor_id = ?", T, "u-pharmacist-" + T)).isEqualTo(1);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'DISPENSE_INVENTORY' and actor_id = ?", T, "u-pharmacist-" + T)).isEqualTo(2);   // the stock movement and the prescription dispensing (W1)
         // not another desk's item, not the doctor's actions, not stock, patients, billing, lab
         post("/api/v1/hospital-operations/worklist-items/" + itemOf("lab", j.pid()) + "/dispense", ph, null, null).andExpect(status().isForbidden());
         for (String url : List.of("/api/v1/orders-medication/stock-lots", "/api/v1/orders-medication/stock-summaries/current", "/api/v1/patient-access/patients", "/api/v1/revenue-cycle/invoices", "/api/v1/diagnostics/lab-orders",

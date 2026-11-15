@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 79 operations.
+Product slug: `platform`. 89 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -8,6 +8,16 @@ Product slug: `platform`. 79 operations.
 | GET | `/api/v1/orders-medication/dosing/regimen-map` | listRegimenMap |
 | PUT | `/api/v1/orders-medication/dosing/regimen-map/{drugId}` | setRegimenMapEntry |
 | POST | `/api/v1/orders-medication/dosing/suggestions` | suggestDosing |
+| GET | `/api/v1/orders-medication/prescription-orders` | listPrescriptionOrders |
+| POST | `/api/v1/orders-medication/prescription-orders` | createPrescriptionOrder |
+| GET | `/api/v1/orders-medication/prescription-orders/{id}` | getPrescriptionOrder |
+| PUT | `/api/v1/orders-medication/prescription-orders/{id}` | amendPrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/cancellation` | cancelPrescriptionOrder |
+| GET | `/api/v1/orders-medication/prescription-orders/{id}/dispensings` | listPrescriptionDispensings |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/dispensings` | dispensePrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/rejection` | rejectPrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/returns` | returnPrescriptionDispensing |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/verification` | verifyPrescriptionOrder |
 | GET | `/api/v1/platform/api-clients` | listApiClients |
 | POST | `/api/v1/platform/api-clients` | createApiClient |
 | GET | `/api/v1/platform/api-clients/{id}/keys` | listApiKeys |
@@ -176,6 +186,260 @@ Request body: `DosingSuggestionRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/prescription-orders`
+
+Operation: `listPrescriptionOrders`  
+Tag: orders_medication
+
+Facility-scoped, newest first. Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `encounterId` | query | no | string |
+| `state` | query | no | string (ordered, pharmacist_verified, partially_dispensed, dispensed, cancelled, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PrescriptionOrderPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders`
+
+Operation: `createPrescriptionOrder`  
+Tag: orders_medication
+
+CLINICAL-RISK. Only a licensed prescriber (clinician). Linked to the consultation; the licence number and signature reference are stored. Nothing is deducted from stock. No dose, allergy or interaction check runs (PrescribingGuard is NOT_CONFIGURED). Controlled-drug rules are a placeholder only. Idempotent; a replay re-checks the facility.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionOrderRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `encounterId` | string | yes |
+| `lines` | array of PrescriptionOrderLineRequest | yes |
+| `prescriberLicenceNumber` | string | yes |
+| `signatureRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Ordered | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/prescription-orders/{id}`
+
+Operation: `getPrescriptionOrder`  
+Tag: orders_medication
+
+Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PrescriptionOrder |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/prescription-orders/{id}`
+
+Operation: `amendPrescriptionOrder`  
+Tag: orders_medication
+
+Only the licensed prescriber, only while the order is ordered or returned (rejected); the earlier version of the lines is kept. Goes back to ordered.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PrescriptionOrderAmendRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `lines` | array of PrescriptionOrderLineRequest | yes |
+| `prescriberLicenceNumber` | string | yes |
+| `signatureRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Amended | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/cancellation`
+
+Operation: `cancelPrescriptionOrder`  
+Tag: orders_medication
+
+Only the licensed prescriber, with a reason, and only before anything was supplied.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PrescriptionOrderReasonRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Cancelled | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/prescription-orders/{id}/dispensings`
+
+Operation: `listPrescriptionDispensings`  
+Tag: orders_medication
+
+Dispensing and return records of one order, oldest first. Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PrescriptionDispensingPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/dispensings`
+
+Operation: `dispensePrescriptionOrder`  
+Tag: orders_medication
+
+CLINICAL-RISK. Only a pharmacist, only for a pharmacist-verified or partially dispensed order. Partial dispensing is supported: each item deducts ONLY the quantity actually supplied (never below zero; a shortfall is recorded) and posts ONE invoice line for exactly that quantity, keyed by the dispensing (cannot be billed twice). Idempotent; a replay re-checks the facility and supplies nothing again.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionDispenseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `items` | array of object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dispensed | PrescriptionDispenseOutcome |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/rejection`
+
+Operation: `rejectPrescriptionOrder`  
+Tag: orders_medication
+
+Only a pharmacist, with a reason. ordered -> rejected: the order returns to the prescriber.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PrescriptionOrderReasonRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/returns`
+
+Operation: `returnPrescriptionDispensing`  
+Tag: orders_medication
+
+Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionReturnRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `items` | array of object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Returned | PrescriptionDispenseOutcome |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/verification`
+
+Operation: `verifyPrescriptionOrder`  
+Tag: orders_medication
+
+Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Verified | PrescriptionOrder |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/api-clients`

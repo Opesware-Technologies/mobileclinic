@@ -64,7 +64,7 @@ public class OperationsConfig {
     @Bean com.opeshealth.hospital_operations.application.WorkflowFeed workflowFeed(com.opeshealth.platform.application.OutboxReader outbox, tools.jackson.databind.json.JsonMapper mapper) { return new OutboxWorkflowFeed(outbox, mapper); }
     @Bean com.opeshealth.hospital_operations.application.ChargePort workflowChargePort(com.opeshealth.revenue_cycle.application.ChargePostingService charges) { return new RevenueChargePort(charges); }
     @Bean com.opeshealth.hospital_operations.application.AdmissionPort workflowAdmissionPort(com.opeshealth.inpatient_acute.application.InpatientService inpatient) { return new InpatientAdmissionPort(inpatient); }
-    @Bean com.opeshealth.hospital_operations.application.PharmacyPort workflowPharmacyPort(com.opeshealth.orders_medication.application.StockService stock) { return new StockPharmacyPort(stock); }
+    @Bean com.opeshealth.hospital_operations.application.PharmacyPort workflowPharmacyPort(com.opeshealth.orders_medication.application.RxService rx) { return new RxPharmacyPort(rx); }
 
     @Bean
     com.opeshealth.hospital_operations.application.WorkflowService workflowService(TenantScopedTransactions tx, com.opeshealth.hospital_operations.application.WorkflowRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir,
