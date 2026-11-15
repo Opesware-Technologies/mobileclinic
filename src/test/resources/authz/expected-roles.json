@@ -1137,6 +1137,14 @@
  "GET /api/v1/patient-access/portal/patients/{id}": [
   "patient"
  ],
+ "GET /api/v1/patient-engagement/contact-opt-outs": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/contact-opt-outs/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/patient-engagement/messages": [
   "admin",
   "clinician"
@@ -2523,6 +2531,14 @@
  ],
  "POST /api/v1/patient-access/portal-links/{id}/revoke": [
   "admin"
+ ],
+ "POST /api/v1/patient-engagement/contact-opt-outs": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/contact-opt-outs/{id}/revocations": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/patient-engagement/messages": [
   "admin",

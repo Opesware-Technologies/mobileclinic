@@ -466,6 +466,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/portal-links/{id}/revoke` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/portal/patients` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
 | `GET /api/v1/patient-access/portal/patients/{id}` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
+| `GET /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/contact-opt-outs/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/contact-opt-outs/{id}/revocations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `POST /api/v1/patient-engagement/migrations` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
@@ -771,15 +775,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 279 of 753
-- research_officer: 17 of 753
-- admin: 671 of 753
-- clinician: 524 of 753
-- patient: 6 of 753
-- fhir_partner: 4 of 753
-- platform_admin: 35 of 753
-- triage_nurse: 8 of 753
-- pharmacist: 7 of 753
-- cashier: 13 of 753
-- lab_technician: 11 of 753
-- radiographer: 10 of 753
+- saas_admin: 279 of 757
+- research_officer: 17 of 757
+- admin: 675 of 757
+- clinician: 528 of 757
+- patient: 6 of 757
+- fhir_partner: 4 of 757
+- platform_admin: 35 of 757
+- triage_nurse: 8 of 757
+- pharmacist: 7 of 757
+- cashier: 13 of 757
+- lab_technician: 11 of 757
+- radiographer: 10 of 757
