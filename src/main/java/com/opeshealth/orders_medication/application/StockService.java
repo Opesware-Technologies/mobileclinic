@@ -175,6 +175,32 @@ public class StockService {
         });
     }
 
+    /**
+     * Manual stock decrement (D590), the port of the TypeScript {@code decrementInventory(itemId, quantity)} called from the pharmacy screen's stock adjuster:
+     * stock never goes below zero ({@code max(0, stock - quantity)}), the deduction is written to the ledger as a dispense movement and audited as
+     * {@code DISPENSE_INVENTORY}, as the TS logs it. Unlike the prescription dispense, the TypeScript records no shortfall here, so none is recorded.
+     * IDEMPOTENT on the Idempotency-Key (one movement per lot and {@code manual:<key>}); a replay re-checks facility access and deducts nothing again.
+     */
+    public StockLot decrement(TenantContext ctx, String lotId, int quantity, String idempotencyKey) {
+        requireRole(ctx, WRITE_ROLES);
+        if (quantity <= 0) throw new StockException(Kind.INVALID, "quantity must be greater than 0");
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new StockException(Kind.INVALID, "Idempotency-Key header is required");
+        String reference = "manual:" + idempotencyKey;
+        return tx.execute(ctx, () -> {
+            StockLot lot = repo.findLot(ctx.tenantId(), lotId, true).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "stock lot not found"));
+            if (!ctx.canAccessFacility(lot.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            if (repo.dispensed(ctx.tenantId(), lot.id(), reference)) return lot;   // replay: nothing deducted again
+            int deduct = Math.min(lot.onHand(), quantity);
+            if (deduct > 0) {
+                Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+                repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.DISPENSE, -deduct, reference, "manual stock decrement", lot.isExpiredOn(java.time.LocalDate.ofInstant(at, java.time.ZoneOffset.UTC)), ctx.actorId(), at);
+                audit.record(ctx, lot.facilityId(), "DISPENSE_INVENTORY", lot.id(), "Dispensed " + deduct + " " + lot.unit() + " of " + lot.name() + " (Batch: " + lot.batchNumber() + ")");
+                events.publish(ctx, lot.facilityId(), lot.id(), "stock_lot", "orders_medication.stock.decremented", "{\"lotId\":\"" + lot.id() + "\",\"deducted\":" + deduct + "}");
+            }
+            return repo.findLot(ctx.tenantId(), lot.id(), false).orElseThrow();
+        });
+    }
+
     private void recordShortfall(TenantContext ctx, String facilityId, String lotId, String ref, String sourceKey, int requested, int deducted, String reason, Instant at) {
         Shortfall s = new Shortfall(UUID.randomUUID().toString(), facilityId, lotId, ref, sourceKey, requested, deducted, requested - deducted, reason, Shortfall.Status.OPEN, null, null, null, at);
         repo.insertShortfall(ctx.tenantId(), s);

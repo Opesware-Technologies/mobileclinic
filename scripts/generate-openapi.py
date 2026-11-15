@@ -307,6 +307,7 @@ def typed_orders_medication(paths, schemas):
         "resolvedAt": nul("string", format="date-time"), "createdAt": s_("string", format="date-time")}}
     schemas["StockShortfallPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockShortfall")), "nextCursor": nul("string")}}
     schemas["StockShortfallResolveRequest"] = {"type": "object", "required": ["resolution"], "properties": {"resolution": s_("string", minLength=1, maxLength=500)}}
+    schemas["StockDecrementRequest"] = {"type": "object", "required": ["quantity"], "properties": {"quantity": s_("integer", minimum=1)}}
     err = {"default": {"$ref": "#/components/responses/Problem"}}
     bad = {"400": {"$ref": "#/components/responses/Problem"}}
     tag, prod = ["orders_medication"], "e-prescribing-pharmacy"
@@ -322,6 +323,10 @@ def typed_orders_medication(paths, schemas):
         "post": {"tags": tag, "operationId": "receiveStock", "x-opes-product": prod, "description": "Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.", "parameters": [idp],
                  "requestBody": jbody("StockReceiveRequest"), "responses": {**jok("201", "Lot after the receipt", ref("StockLot")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/stock-lots/{id}"] = {"get": {"tags": tag, "operationId": "getStockLot", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StockLot")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/stock-lots/{id}/decrements"] = {"post": {"tags": tag, "operationId": "decrementStockLot", "x-opes-product": prod,
+        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.",
+        "parameters": [pid, idp], "requestBody": jbody("StockDecrementRequest"),
+        "responses": {**jok("200", "Lot after the decrement", ref("StockLot")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/stock-lots/{id}/movements"] = {"get": {"tags": tag, "operationId": "listStockMovements", "x-opes-product": prod, "description": "Append-only ledger, newest first.", "parameters": [pid] + cl,
                                                          "responses": {**jok("200", "Page", ref("StockMovementPage")), **err}}}
     paths[base + "/stock-summaries/{id}"] = {"get": {"tags": tag, "operationId": "getStockSummary", "x-opes-product": prod, "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", enum=["current"])}],

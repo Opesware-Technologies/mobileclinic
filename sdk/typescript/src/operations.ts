@@ -156,6 +156,7 @@ export const OPERATIONS = {
   createWebhookSubscription: { method: "post", path: "/api/v1/platform/webhooks/subscriptions", product: "platform", idempotencyRequired: true },
   decideMergeRequest: { method: "post", path: "/api/v1/patient-access/merge-requests/{id}/decision", product: "patient-health-id", idempotencyRequired: false },
   declarePayslipDipe: { method: "post", path: "/api/v1/workforce/payslips/{id}/dipe-declaration", product: "hr-payroll", idempotencyRequired: false },
+  decrementStockLot: { method: "post", path: "/api/v1/orders-medication/stock-lots/{id}/decrements", product: "e-prescribing-pharmacy", idempotencyRequired: true },
   dischargePatient: { method: "post", path: "/api/v1/inpatient-acute/admissions/{id}/discharge", product: "inpatient-ward-management", idempotencyRequired: false },
   dispatchNotification: { method: "post", path: "/api/v1/patient-engagement/notifications", product: "patient-messaging", idempotencyRequired: true },
   dispenseWorkItem: { method: "post", path: "/api/v1/hospital-operations/worklist-items/{id}/dispense", product: "clinical-records", idempotencyRequired: false },

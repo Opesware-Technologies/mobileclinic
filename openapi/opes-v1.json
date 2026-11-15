@@ -2271,6 +2271,64 @@
         "summary": "getStockLot"
       }
     },
+    "/api/v1/orders-medication/stock-lots/{id}/decrements": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "decrementStockLot",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockDecrementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lot after the decrement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decrementStockLot"
+      }
+    },
     "/api/v1/orders-medication/stock-lots/{id}/movements": {
       "get": {
         "tags": [
@@ -38732,6 +38790,18 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          }
+        }
+      },
+      "StockDecrementRequest": {
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       },
