@@ -223,6 +223,7 @@ class OnboardingRehearsalE2eTest {
         assertThat(json(put(CP + "/tenants/" + CA + "/api-flags/hospital_operations", operator, "{\"enabled\":true}", "9e-flag-hospital_operations").andExpect(status().isOk())).get("replayed").asBoolean()).isTrue();
         put(CP + "/tenants/" + CA + "/api-flags/not_a_module", operator, "{\"enabled\":true}", "9e-flag-bad").andExpect(status().isBadRequest());
         put(CP + "/tenants/" + CA + "/api-flags/governance", operator, "{\"enabled\":true}", null).andExpect(status().isBadRequest());
+        E2eBase.enableClinicalGates(CA);   // W1: the clinical logic gates are default OFF; this clinic's clinical lead has signed (synthetic reference), so triage scoring may run
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'CONFIG_UPDATED' and details like ?", OPS, "Tenant " + CA + " flag api.%")).isEqualTo(n - 1 + 1 /* patient_access: set explicitly after the plan */);
         // clinic B keeps only what its plan gave it
         for (JsonNode f : json(get(CP + "/tenants/" + CB + "/api-flags", operator).andExpect(status().isOk())).get("flags"))
@@ -280,7 +281,7 @@ class OnboardingRehearsalE2eTest {
         assertThat(granted).containsExactlyInAnyOrder("facility_director", "senior_doctor", "triage_nurse", "cashier");
         // login role of the doctor (the clinician login role is what the clinical modules check today)
         doctorVersion = json(get("/api/v1/platform/user-memberships/" + DOCTOR, adminA).andExpect(status().isOk())).get("version").asLong();
-        assertThat(json(put("/api/v1/platform/user-memberships/" + DOCTOR + "/login-roles", adminA, "{\"roles\":[\"clinician\"],\"version\":" + doctorVersion + ",\"reason\":\"doctor\"}", null).andExpect(status().isOk())).get("roles").get(0).asString()).isEqualTo("clinician");
+        assertThat(json(put("/api/v1/platform/user-memberships/" + DOCTOR + "/login-roles", adminA, "{\"roles\":[\"clinician\",\"pharmacist\"],\"version\":" + doctorVersion + ",\"reason\":\"doctor\"}", null).andExpect(status().isOk())).get("roles").get(0).asString()).isEqualTo("clinician");
         // a role-less staff member (triage nurse, pharmacist, cashier have NO login role yet: owner decision, docs/ROLE_MIGRATION_PLAN.md) authenticates but is denied by default
         RequestPostProcessor nurse = as("uid-9e-staff-triage_nurse");
         assertThat(json(get("/api/v1/platform/identity/me", nurse).andExpect(status().isOk())).get("roles")).isEmpty();
@@ -325,6 +326,10 @@ class OnboardingRehearsalE2eTest {
                 + "\"chiefComplaint\":\"Fever\",\"examinationNotes\":\"ok\",\"primaryDiagnosis\":\"Malaria\",\"followUpRequired\":false,\"vitals\":{\"temperatureC\":38.2},\"labTests\":[],"
                 + "\"prescriptions\":[{\"medicationId\":\"" + lotId + "\",\"medicationName\":\"RH Synthetic ACT\",\"dosage\":\"4 tabs\",\"frequency\":\"BD\",\"durationDays\":3,\"quantityDispensed\":24,\"instructions\":\"with food\"}]}",
                 "9e-enc").andExpect(status().isCreated());
+        String rhEnc = OWNER.queryForObject("select id from outpatient_clinical.encounter where tenant_id = ? and patient_id = ?", String.class, CA, patientId);
+        String rhOrder = json(post("/api/v1/orders-medication/prescription-orders", doctor, "{\"encounterId\":\"" + rhEnc + "\",\"prescriberLicenceNumber\":\"LIC-RH\",\"signatureRef\":\"SIG-RH\",\"lines\":[{\"medicationId\":\"" + lotId
+                + "\",\"medicationName\":\"RH Synthetic ACT\",\"dosage\":\"4 tabs\",\"frequency\":\"BD\",\"durationDays\":3,\"quantity\":24,\"instructions\":\"\"}]}", "9e-rx").andExpect(status().isCreated())).get("id").asString();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders-medication/prescription-orders/" + rhOrder + "/verification").header("If-Match", 1).with(doctor)).andExpect(status().isOk());   // the pharmacist role of this rehearsal staff member verifies (W1, D1018)
         post("/api/v1/diagnostics/lab-orders", doctor, "{\"patientId\":\"" + patientId + "\",\"testCategory\":\"hematology\",\"testName\":\"FBC\",\"specimenType\":\"blood\",\"urgency\":\"urgent\"}", "9e-lab").andExpect(status().isCreated());
         post("/api/v1/diagnostics/radiology-studies", doctor, "{\"patientId\":\"" + patientId + "\",\"studyType\":\"ultrasound\",\"bodyPart\":\"abdomen\"}", "9e-rad").andExpect(status().isCreated());
         consumer.drain(system, 1000, true);

@@ -1,6 +1,7 @@
 package com.opeshealth.orders_medication.application;
 
 import com.opeshealth.orders_medication.domain.Shortfall;
+import com.opeshealth.orders_medication.domain.StockCount;
 import com.opeshealth.orders_medication.domain.StockLot;
 import com.opeshealth.orders_medication.domain.StockMovement;
 import java.time.Instant;
@@ -35,6 +36,9 @@ public interface StockRepository {
     boolean updateStatus(String tenantId, String lotId, long expectedVersion, StockLot.Status status, java.time.LocalDate expiry);
     void insertStatusEvent(String tenantId, String facilityId, String lotId, StockLot.Status from, StockLot.Status to, String reason, java.time.LocalDate expiry, String actor, Instant at);
 
+    /** True when a movement of this kind for this lot and reference already exists (the replay guard of returns). */
+    boolean movementExists(String tenantId, String lotId, String reference, StockMovement.Kind kind);
+
     /** True when a dispense movement for this lot and reference already exists (the replay guard of {@code StockService.dispense}). */
     boolean dispensed(String tenantId, String lotId, String reference);
 
@@ -45,7 +49,19 @@ public interface StockRepository {
     void insertShortfall(String tenantId, Shortfall s);
     Page<Shortfall> shortfalls(String tenantId, Shortfall.Status status, Set<String> facilityScope, String cursor, int limit);
     Optional<Shortfall> findShortfall(String tenantId, String id);
-    void resolveShortfall(String tenantId, String id, String resolution, String actor, Instant at);
+    /** Closes an open shortfall with a typed resolution; false when it was no longer open (a concurrent resolution won). */
+    boolean resolveShortfallTyped(String tenantId, String id, Shortfall.ResolutionType type, String note, String ref, Integer quantity, String lotId, String sourceLotId, String actor, Instant at);
+
+    /** Inserts the item threshold only when none exists; true when written. */
+    boolean insertThresholdIfAbsent(String tenantId, String facilityId, String itemName, int value, String actor);
+    /** Sets (or replaces) the item threshold for a site. */
+    void upsertThreshold(String tenantId, String facilityId, String itemName, int value, String actor);
+
+    void insertCount(String tenantId, StockCount count);
+    Optional<StockCount> findCount(String tenantId, String id, boolean forUpdate);
+    void insertSignature(String tenantId, String countId, StockCount.SignerRole role, String signer, Instant at);
+    void markCountStatus(String tenantId, String countId, StockCount.Status status, Instant appliedAt);
+    Page<StockCount> counts(String tenantId, Set<String> facilityScope, String cursor, int limit);
 
     /** @return false when the event was already processed by this consumer. */
     boolean markProcessed(String tenantId, String consumer, String eventId);

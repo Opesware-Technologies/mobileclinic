@@ -11,7 +11,9 @@ import com.opeshealth.outpatient_clinical.domain.TriageScoring;
 import com.opeshealth.outpatient_clinical.domain.TriageVitals;
 import com.opeshealth.outpatient_clinical.domain.VitalSigns;
 import com.opeshealth.patient_access.application.PatientSummary;
+import com.opeshealth.platform.application.ClinicalGates;
 import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.domain.ClinicalGate;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
 import java.time.Clock;
@@ -35,13 +37,22 @@ public class TriageService {
         return this;
     }
 
+    /** Per-tenant clinical gates (W1). Default ALL OFF: until a real gate source is wired nothing clinical runs. */
+    private ClinicalGates gates = ClinicalGates.ALL_OFF;
+
+    public TriageService withGates(ClinicalGates gates) {
+        this.gates = java.util.Objects.requireNonNull(gates, "gates");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> CLINICAL_WRITE_ROLES = Set.of("clinician");
 
     public record TriageInput(String patientId, String reasonForVisit, List<String> symptoms, String symptomNotes, int durationValue, Preconsult.DurationUnit durationUnit,
                               boolean tookPriorMedication, String priorMedicationDetails, int painScore, VitalSigns vitals) {}
 
-    public record TriageOutcome(Preconsult preconsult, TriageVitals vitals, TriageScoring.Result score, List<ClinicalDecisionSupport.Alert> alerts) {}
+    /** {@code alertsEnabled=false}: the gate decision_support_alerts is OFF, so {@code alerts} is empty because the rule did not run (not because nothing was found). */
+    public record TriageOutcome(Preconsult preconsult, TriageVitals vitals, TriageScoring.Result score, List<ClinicalDecisionSupport.Alert> alerts, boolean alertsEnabled) {}
 
     private final TenantScopedTransactions tx;
     private final OutpatientRepository repo;
@@ -56,6 +67,8 @@ public class TriageService {
 
     public TriageOutcome record(TenantContext ctx, TriageInput in, String idempotencyKey) {
         requireRole(ctx, CLINICAL_WRITE_ROLES);
+        gates.require(ctx, ClinicalGate.TRIAGE_SCORING);                       // BR-001: acuity is computed server-side only when the tenant signed the rule
+        boolean alertsOn = gates.isOn(ctx, ClinicalGate.DECISION_SUPPORT_ALERTS);
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {
@@ -65,7 +78,7 @@ public class TriageService {
                     if (!prior.get().requestHash().equals(hash)) throw new OutpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                     var replayed = repo.findPreconsult(ctx.tenantId(), prior.get().resultId()).orElseThrow();
                     if (!ctx.canAccessFacility(replayed.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");   // D521
-                    return outcomeOf(ctx, replayed);
+                    return outcomeOf(ctx, replayed, alertsOn);
                 }
             }
             PatientSummary pt = patient(ctx, in.patientId());
@@ -90,7 +103,7 @@ public class TriageService {
                     "{\"preconsultId\":\"" + p.id() + "\",\"patientId\":\"" + pt.id() + "\",\"acuity\":\"" + score.acuity().db() + "\"}");
             audit.record(ctx, pt.facilityId(), "CREATE_TRIAGE", p.id(), "Recorded pre-consult triage " + p.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
-            return new TriageOutcome(p, tv, score, alertsFor(in.vitals(), pt.ageYears()));
+            return new TriageOutcome(p, tv, score, alertsOn ? alertsFor(in.vitals(), pt.ageYears()) : List.of(), alertsOn);
         });
     }
 
@@ -101,9 +114,11 @@ public class TriageService {
         return tx.execute(ctx, () -> repo.waitingQueue(ctx.tenantId(), text == null ? "" : text.trim(), ctx.allowedFacilityIds(), cursor, l));
     }
 
-    /** Stateless decision support for vitals entered on screen (BR-002). */
-    public List<ClinicalDecisionSupport.Alert> evaluateAlerts(TenantContext ctx, VitalSigns vitals, int age) {
+    /** Stateless decision support for vitals entered on screen (BR-002). Refused (FEATURE_NOT_ENABLED) while the gate is OFF; the age must be given, it is never assumed. */
+    public List<ClinicalDecisionSupport.Alert> evaluateAlerts(TenantContext ctx, VitalSigns vitals, Integer age) {
         requireRole(ctx, READ_ROLES);
+        gates.require(ctx, ClinicalGate.DECISION_SUPPORT_ALERTS);
+        if (age == null || age < 0 || age > 150) throw new OutpatientException(Kind.INVALID, "age in years is required (0-150); it is never assumed");
         return alertsFor(vitals, age);
     }
 
@@ -111,11 +126,12 @@ public class TriageService {
         return v == null ? List.of() : ClinicalDecisionSupport.evaluate(v.forRules(), age);
     }
 
-    private TriageOutcome outcomeOf(TenantContext ctx, Preconsult p) {
+    private TriageOutcome outcomeOf(TenantContext ctx, Preconsult p, boolean alertsOn) {
         var entry = repo.waitingQueue(ctx.tenantId(), p.id(), ctx.allowedFacilityIds(), null, 1).items().stream().findFirst();
         var vitals = entry.flatMap(QueueEntry::latestVitals).orElse(null);
         TriageScoring.Result score = TriageScoring.score(vitals == null ? null : vitals.vitals().forRules(), p.painScore());
-        return new TriageOutcome(p, vitals, score, vitals == null ? List.of() : alertsFor(vitals.vitals(), 30));
+        int age = patient(ctx, p.patientId()).ageYears();
+        return new TriageOutcome(p, vitals, score, vitals == null || !alertsOn ? List.of() : alertsFor(vitals.vitals(), age), alertsOn);
     }
 
     private PatientSummary patient(TenantContext ctx, String patientId) {

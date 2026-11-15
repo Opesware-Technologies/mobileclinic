@@ -106,5 +106,65 @@ class StockControlE2eTest extends E2eBase {
         get(B + "/stock-lots/" + id, login(B_TENANT, "admin")).andExpect(status().isNotFound());
     }
 
+    @Test
+    void shortfallsAreResolvedOnlyByThePharmacistWithATypedResolutionAndOpeningStockNeedsASignedCount() throws Exception {
+        JsonNode lot = receive("Stk Shortfall Item", "SF-1", LocalDate.now().plusDays(90).toString(), 3);
+        String lotId = lot.get("id").asString();
+        // 5 requested, 3 on hand: a shortfall of 2 is recorded
+        JsonNode d = json(post(B + "/stock-dispenses", pharmacist, dispenseBody(lotId, 5, null, null), key("sf")).andExpect(status().isOk()));
+        assertThat(d.get("missing").asInt()).isEqualTo(2);
+        String sid = json(get(B + "/stock-shortfalls?status=open", admin).andExpect(status().isOk())).get("items").get(0).get("id").asString();
+
+        // a note alone is refused with a problem; roles that are not the pharmacist are refused before the body
+        post(B + "/stock-shortfalls/" + sid + "/resolve", clinician, "{\"resolution\":\"recount\"}", null).andExpect(status().isUnprocessableContent());
+        post(B + "/stock-shortfalls/" + sid + "/resolutions", clinician, "{}", key("res")).andExpect(status().isForbidden());
+        post(B + "/stock-shortfalls/" + sid + "/resolutions", admin, "{}", key("res")).andExpect(status().isForbidden());
+        post(B + "/stock-shortfalls/" + sid + "/resolutions", pharmacist, "{\"type\":\"made_up\",\"reason\":\"x\",\"reference\":\"r\"}", key("res")).andExpect(status().isBadRequest());
+        post(B + "/stock-shortfalls/" + sid + "/resolutions", pharmacist, "{\"type\":\"verified_receipt\",\"reason\":\"checked\",\"reference\":\"GRN-9\"}", key("res")).andExpect(status().isBadRequest());   // creates no stock: refused
+        String rk = key("res");
+        String body = "{\"type\":\"verified_receipt\",\"reason\":\"delivery checked\",\"reference\":\"GRN-9\",\"quantity\":2,\"lotId\":\"" + lotId + "\"}";
+        JsonNode res = json(post(B + "/stock-shortfalls/" + sid + "/resolutions", pharmacist, body, rk).andExpect(status().isOk()));
+        assertThat(res.get("status").asString()).isEqualTo("resolved");
+        assertThat(res.get("resolutionType").asString()).isEqualTo("verified_receipt");
+        assertThat(json(get(B + "/stock-shortfalls/" + sid, pharmacist).andExpect(status().isOk())).get("resolvedBy").asString()).isEqualTo("u-pharmacist-" + T);
+        post(B + "/stock-shortfalls/" + sid + "/resolutions", pharmacist, body, rk).andExpect(status().isOk());                       // replay
+        post(B + "/stock-shortfalls/" + sid + "/resolutions", pharmacist, body, key("res")).andExpect(status().isConflict());         // already resolved
+        assertThat(json(get(B + "/stock-lots/" + lotId, admin)).get("stockQuantity").asInt()).isEqualTo(2);                          // 3 - 3 dispensed + 2 received
+
+        // the threshold is per item per site; only the pharmacist changes it (an item never given one reads UNSET)
+        assertThat(json(get(B + "/stock-lots/" + lotId, admin)).get("thresholdState").asString()).isEqualTo("set");   // the receipt carried a threshold and none existed
+        post(B + "/stock-item-thresholds", admin, "{\"facilityId\":\"" + FAC + "\",\"itemName\":\"Stk Shortfall Item\",\"minThreshold\":2}", null).andExpect(status().isForbidden());
+        post(B + "/stock-item-thresholds", pharmacist, "{\"facilityId\":\"" + FAC + "\",\"itemName\":\"Stk Shortfall Item\",\"minThreshold\":50}", null).andExpect(status().isOk());
+        JsonNode after = json(get(B + "/stock-lots/" + lotId, admin));
+        assertThat(after.get("thresholdState").asString()).isEqualTo("set");
+        assertThat(after.get("lowStock").asBoolean()).isTrue();
+
+        // opening stock: draft, one signature, a second signature by the SAME person refused, then the clinic lead; only then can it be applied
+        String line = "{\"itemName\":\"Stk Opening Item\",\"category\":\"analgesic\",\"form\":\"tablet\",\"unit\":\"boxes\",\"batchNumber\":\"OP-1\",\"expiryDate\":\"" + LocalDate.now().plusDays(200) + "\",\"shelf\":\"A1\",\"countedQuantity\":30}";
+        String countBody = "{\"facilityId\":\"" + FAC + "\",\"countedOn\":\"" + LocalDate.now() + "\",\"lines\":[" + line + "]}";
+        post(B + "/stock-counts", admin, countBody, key("cnt")).andExpect(status().isForbidden());
+        JsonNode count = json(post(B + "/stock-counts", pharmacist, countBody, key("cnt")).andExpect(status().isCreated()));
+        String cid = count.get("id").asString();
+        assertThat(count.at("/lines/0/variance").asInt()).isEqualTo(30);
+        post(B + "/stock-counts/" + cid + "/applications", pharmacist, null, null).andExpect(status().isConflict());                  // not signed
+        post(B + "/stock-counts/" + cid + "/signatures", clinician, "{\"signerRole\":\"pharmacist\"}", null).andExpect(status().isForbidden());
+        post(B + "/stock-counts/" + cid + "/signatures", pharmacist, "{\"signerRole\":\"pharmacist\"}", null).andExpect(status().isOk());
+        post(B + "/stock-counts/" + cid + "/applications", pharmacist, null, null).andExpect(status().isConflict());                  // one signature only
+        post(B + "/stock-counts/" + cid + "/signatures", pharmacist, "{\"signerRole\":\"clinic_lead\"}", null).andExpect(status().isBadRequest());
+        JsonNode signed = json(post(B + "/stock-counts/" + cid + "/signatures", admin, "{\"signerRole\":\"clinic_lead\"}", null).andExpect(status().isOk()));
+        assertThat(signed.get("approved").asBoolean()).isTrue();
+        assertThat(owned("select count(*) from orders_medication.stock_lot where tenant_id = ? and batch_number = 'OP-1'", T)).isZero();
+        // the browser-data importer: dry run allowed, a real run without the signed count refused
+        String legacy = "{\"inventory\":[{\"id\":\"old-1\",\"name\":\"Stk Opening Item\",\"genericName\":\"g\",\"category\":\"analgesic\",\"form\":\"tablet\",\"unit\":\"boxes\",\"stockQuantity\":30,\"minThreshold\":1,\"batchNumber\":\"OP-1\",\"expiryDate\":\"" + LocalDate.now().plusDays(200) + "\"}]}";
+        post(B + "/migrations", admin, "{\"facilityId\":\"" + FAC + "\",\"dryRun\":true,\"data\":" + legacy + "}", null).andExpect(status().isOk());
+        post(B + "/migrations", admin, "{\"facilityId\":\"" + FAC + "\",\"dryRun\":false,\"data\":" + legacy + "}", null).andExpect(status().isConflict());
+        assertThat(owned("select count(*) from orders_medication.stock_lot where tenant_id = ? and batch_number = 'OP-1'", T)).isZero();
+        JsonNode applied = json(post(B + "/stock-counts/" + cid + "/applications", pharmacist, null, null).andExpect(status().isOk()));
+        assertThat(applied.get("status").asString()).isEqualTo("applied");
+        assertThat(owned("select on_hand from orders_medication.stock_lot where tenant_id = ? and batch_number = 'OP-1'", T)).isEqualTo(30);
+        get(B + "/stock-counts/" + cid, login(T, "clinician")).andExpect(status().isForbidden());
+        get(B + "/stock-counts/" + cid, login(E2eBase.B, "admin")).andExpect(status().isNotFound());   // another tenant (flag OFF)
+    }
+
     private static final String B_TENANT = E2eBase.B;
 }

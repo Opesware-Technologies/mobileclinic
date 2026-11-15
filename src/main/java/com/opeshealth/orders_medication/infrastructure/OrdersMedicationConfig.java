@@ -36,6 +36,25 @@ public class OrdersMedicationConfig {
         return new com.opeshealth.orders_medication.application.StockMigrationService(tx, repo, events, runs, clock);
     }
 
+    @Bean com.opeshealth.orders_medication.application.RxRepository rxRepository(JdbcTemplate jdbc) { return new JdbcRxRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.orders_medication.application.RxService rxService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.RxRepository repo, StockService stock,
+            com.opeshealth.outpatient_clinical.application.EncounterService encounters, com.opeshealth.revenue_cycle.application.ChargePostingService charges, StockEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.RxService(tx, repo, stock, new RxAdapters.EncounterConsultations(encounters), new RxAdapters.RevenueBilling(charges), events, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.orders_medication.application.RxLegacyMigrationService rxLegacyMigrationService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.RxRepository repo, JdbcTemplate jdbc,
+            com.opeshealth.platform.application.migration.MigrationRuns runs, JsonMapper mapper, Clock clock) {
+        return new com.opeshealth.orders_medication.application.RxLegacyMigrationService(tx, repo, new JdbcLegacyPrescriptionReader(jdbc), runs, mapper, clock);
+    }
+
+    @Bean
+    com.opeshealth.orders_medication.application.DosingService dosingService(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, com.opeshealth.platform.application.ClinicalGates gates) {
+        return new com.opeshealth.orders_medication.application.DosingService(tx, new JdbcRegimenMapRepository(jdbc), clock).withGates(gates).withAudit(auditRecorder);
+    }
+
     @Bean StockRepository stockRepository(JdbcTemplate jdbc) { return new JdbcStockRepository(jdbc); }
     @Bean StockEvents stockEvents(JdbcTemplate jdbc) { return new OutboxStockEvents(jdbc); }
     @Bean DispenseFeed dispenseFeed(OutboxReader outbox, JsonMapper mapper) { return new OutboxDispenseFeed(outbox, mapper); }

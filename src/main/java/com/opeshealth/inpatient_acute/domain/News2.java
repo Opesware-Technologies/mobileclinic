@@ -1,9 +1,13 @@
 package com.opeshealth.inpatient_acute.domain;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
  * National Early Warning Score 2 (checklist 19/21; BR-003). EXACT port of {@code calculateNews2Score} (src/db/wave2Engine.ts:43-84), verified
- * against golden vectors generated from the TypeScript code. CLINICAL-RISK: the TypeScript rule does not implement the NEWS2 specification's
- * "any single parameter scoring 3 requires urgent review" escalation; this port keeps that behaviour unchanged and it is listed for clinical review.
+ * against golden vectors generated from the TypeScript code. The aggregate {@link #score} is unchanged; the
+ * single-parameter red-score trigger is the separate {@link #evaluate} (W1), used only behind the per-tenant gate news2_scoring.
  */
 public final class News2 {
     private News2() {}
@@ -18,33 +22,49 @@ public final class News2 {
 
     public record Result(int score, Risk riskLevel, boolean sepsisScreeningRequired) {}
 
+    /** The clinician's explicit choice of SpO2 scale. SCALE_2 thresholds are clinical-lead data that is not yet supplied (UNSET), so it is refused, never guessed. */
+    public enum SpO2Scale { SCALE_1, SCALE_2 }
+
+    public static class ScaleNotConfiguredException extends RuntimeException {
+        public ScaleNotConfiguredException(SpO2Scale scale) { super("the NEWS2 " + scale + " thresholds are not configured (UNSET); the clinical lead must supply them"); }
+    }
+
+    /** Parameter scores keyed respiration, spo2, oxygen, systolic, pulse, temperature, consciousness. */
+    public record Detailed(int score, Risk riskLevel, boolean sepsisScreeningRequired, boolean singleParameterRed, List<String> redParameters, Map<String, Integer> parameterScores) {}
+
+    /**
+     * W1 (D1010): published single-parameter red-score trigger (any single parameter scoring 3) added to the unchanged aggregate rule. ADULTS ONLY (checked by the
+     * caller; there is no paediatric reuse) and the SpO2 scale is an explicit choice.
+     */
+    public static Detailed evaluate(Input in, SpO2Scale scale) {
+        if (scale == null) throw new IllegalArgumentException("the SpO2 scale must be chosen explicitly");
+        if (scale != SpO2Scale.SCALE_1) throw new ScaleNotConfiguredException(scale);
+        Map<String, Integer> p = parameterScores(in);
+        int total = p.values().stream().mapToInt(Integer::intValue).sum();
+        List<String> red = p.entrySet().stream().filter(e -> e.getValue() == 3).map(Map.Entry::getKey).toList();
+        Risk risk = total >= 7 ? Risk.HIGH : total >= 5 ? Risk.MEDIUM : Risk.LOW;
+        return new Detailed(total, risk, total >= 5, !red.isEmpty(), red, p);
+    }
+
+    static Map<String, Integer> parameterScores(Input in) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        double rr = in.respiratoryRate();
+        m.put("respiration", rr <= 8 || rr >= 25 ? 3 : rr >= 21 ? 2 : rr <= 11 ? 1 : 0);
+        double sp = in.spo2Pct();
+        m.put("spo2", sp <= 91 ? 3 : sp <= 93 ? 2 : sp <= 95 ? 1 : 0);
+        m.put("oxygen", in.onSupplementalO2() ? 2 : 0);
+        double sbp = in.systolicBp();
+        m.put("systolic", sbp <= 90 || sbp >= 220 ? 3 : sbp <= 100 ? 2 : sbp <= 110 ? 1 : 0);
+        double hr = in.heartRate();
+        m.put("pulse", hr <= 40 || hr >= 131 ? 3 : hr >= 111 ? 2 : hr <= 50 || hr >= 91 ? 1 : 0);
+        double t = in.temperatureCelsius();
+        m.put("temperature", t <= 35.0 ? 3 : t >= 39.1 ? 2 : t <= 36.0 || t >= 38.1 ? 1 : 0);
+        m.put("consciousness", in.avpuLevel() != Avpu.A ? 3 : 0);
+        return m;
+    }
+
     public static Result score(Input in) {
-        int score = 0;
-
-        if (in.respiratoryRate() <= 8 || in.respiratoryRate() >= 25) score += 3;
-        else if (in.respiratoryRate() >= 21) score += 2;
-        else if (in.respiratoryRate() <= 11) score += 1;
-
-        if (in.spo2Pct() <= 91) score += 3;
-        else if (in.spo2Pct() <= 93) score += 2;
-        else if (in.spo2Pct() <= 95) score += 1;
-
-        if (in.onSupplementalO2()) score += 2;
-
-        if (in.systolicBp() <= 90 || in.systolicBp() >= 220) score += 3;
-        else if (in.systolicBp() <= 100) score += 2;
-        else if (in.systolicBp() <= 110) score += 1;
-
-        if (in.heartRate() <= 40 || in.heartRate() >= 131) score += 3;
-        else if (in.heartRate() >= 111) score += 2;
-        else if (in.heartRate() <= 50 || in.heartRate() >= 91) score += 1;
-
-        if (in.temperatureCelsius() <= 35.0) score += 3;
-        else if (in.temperatureCelsius() >= 39.1) score += 2;
-        else if (in.temperatureCelsius() <= 36.0 || in.temperatureCelsius() >= 38.1) score += 1;
-
-        if (in.avpuLevel() != Avpu.A) score += 3;
-
+        int score = parameterScores(in).values().stream().mapToInt(Integer::intValue).sum();
         Risk risk = score >= 7 ? Risk.HIGH : score >= 5 ? Risk.MEDIUM : Risk.LOW;
         return new Result(score, risk, score >= 5);
     }

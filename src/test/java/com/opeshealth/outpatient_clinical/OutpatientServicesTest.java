@@ -54,6 +54,7 @@ class OutpatientServicesTest {
     private static RlsTenantScopedTransactions tx;
     private static PatientService patients;
     private static TriageService triage;
+    private static TriageService triageGatesOff;
     private static EncounterService encounters;
     private static FollowUpService followUps;
     private static final Clock CLOCK = Clock.systemUTC();
@@ -78,7 +79,8 @@ class OutpatientServicesTest {
         var dir = new PatientAccessPatientDirectory(patients);
         var events = new OutboxOutpatientEvents(app);
         var idem = new JdbcIdempotencyKeys(app);
-        triage = new TriageService(tx, repo, dir, events, idem, CLOCK);
+        triage = new TriageService(tx, repo, dir, events, idem, CLOCK).withGates(com.opeshealth.platform.TestGates.on(com.opeshealth.platform.domain.ClinicalGate.TRIAGE_SCORING, com.opeshealth.platform.domain.ClinicalGate.DECISION_SUPPORT_ALERTS));
+        triageGatesOff = new TriageService(tx, repo, dir, events, idem, CLOCK);
         encounters = new EncounterService(tx, repo, dir, events, idem, CLOCK);
         followUps = new FollowUpService(tx, repo, dir, events, CLOCK);
     }
@@ -103,6 +105,37 @@ class OutpatientServicesTest {
     private static EncounterInput enc(String patientId, String preId, boolean fu, LocalDate fuDate, List<Encounter.PrescribedItem> rx) {
         return new EncounterInput(patientId, preId, "Dr. Test", ClinicianRole.DOCTOR, "Fever", "Exam notes", "Malaria", null, vit(110.0, 90.0, 18.0, 38.0, 97.0, null),
                 List.of(new Encounter.LabTest("Malaria RDT", "Positive", Instant.parse("2026-11-13T09:00:00Z"), "rapid test")), rx, fu, fuDate, null, null);
+    }
+
+    // ---- gates (W1) -----------------------------------------------------------------------------------------------------------
+    @Test
+    void triageAndAlertsAreRefusedWhileTheirGatesAreOff() {
+        TenantContext c = ctx("ten_o1", "clinician", "*");
+        Patient p = registerPatient(c, "fac_t1", "Gate Off", 40);
+        var e1 = org.junit.jupiter.api.Assertions.assertThrows(com.opeshealth.platform.application.FeatureNotEnabledException.class,
+                () -> triageGatesOff.record(c, triageIn(p.id(), "Fever", 3, vit(120.0, 72.0, 16.0, 36.6, 98.0, null)), "k-off-1"));
+        assertThat(e1.gate()).isEqualTo(com.opeshealth.platform.domain.ClinicalGate.TRIAGE_SCORING);
+        assertThat(count(c, "select count(*) from outpatient_clinical.preconsult where tenant_id = 'ten_o1' and patient_id = ?", p.id())).isZero();   // nothing was stored with a silent default
+        var e2 = org.junit.jupiter.api.Assertions.assertThrows(com.opeshealth.platform.application.FeatureNotEnabledException.class,
+                () -> triageGatesOff.evaluateAlerts(c, vit(100.0, null, null, null, null, null), 30));
+        assertThat(e2.gate()).isEqualTo(com.opeshealth.platform.domain.ClinicalGate.DECISION_SUPPORT_ALERTS);
+        // role is still checked first: a non-clinician gets FORBIDDEN, not FEATURE_NOT_ENABLED
+        TenantContext cashier = ctx("ten_o1", "cashier", "*");
+        org.junit.jupiter.api.Assertions.assertThrows(com.opeshealth.outpatient_clinical.application.OutpatientException.class, () -> triageGatesOff.record(cashier, triageIn(p.id(), "x", 3, null), "k-off-2"));
+    }
+
+    @Test
+    void alertsAreSkippedWhenOnlyTheTriageGateIsOnAndTheAgeIsNeverAssumed() {
+        TenantContext c = ctx("ten_o1", "clinician", "*");
+        Patient p = registerPatient(c, "fac_t1", "Triage Only", 40);
+        var triageOnly = new TriageService(tx, new JdbcOutpatientRepository(app), new PatientAccessPatientDirectory(patients), new OutboxOutpatientEvents(app), new JdbcIdempotencyKeys(app), CLOCK)
+                .withGates(com.opeshealth.platform.TestGates.on(com.opeshealth.platform.domain.ClinicalGate.TRIAGE_SCORING));
+        var out = triageOnly.record(c, triageIn(p.id(), "Chest pain", 9, vit(200.0, 140.0, 30.0, 39.6, 88.0, null)), "k-t-only");
+        assertThat(out.alertsEnabled()).isFalse();
+        assertThat(out.alerts()).isEmpty();
+        assertThat(out.score().acuity()).isEqualTo(TriageScoring.Acuity.EMERGENCY);
+        var noAge = org.junit.jupiter.api.Assertions.assertThrows(com.opeshealth.outpatient_clinical.application.OutpatientException.class, () -> triage.evaluateAlerts(c, vit(100.0, null, null, null, null, null), null));
+        assertThat(noAge.kind()).isEqualTo(com.opeshealth.outpatient_clinical.application.OutpatientException.Kind.INVALID);
     }
 
     // ---- triage -------------------------------------------------------------------------------------------------------------

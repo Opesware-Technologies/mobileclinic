@@ -35,6 +35,14 @@ public class PlatformPersistenceConfig {
         return new JdbcTenantFeatureFlags(tx, jdbcTemplate);
     }
 
+    /** Per-tenant clinical gates (W1), default OFF; the same bean is the {@link com.opeshealth.platform.application.ClinicalGates} every clinical service consults. */
+    @Bean
+    com.opeshealth.platform.application.ClinicalGateService clinicalGateService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
+        return new com.opeshealth.platform.application.ClinicalGateService(tx, new JdbcClinicalGateStore(jdbcTemplate), new JdbcIdempotencyKeys(jdbcTemplate),
+                clock.getIfAvailable(java.time.Clock::systemUTC)).withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
+    }
+
     @Bean
     com.opeshealth.platform.application.RoleCatalogueService roleCatalogueService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
             org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {
