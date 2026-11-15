@@ -3374,7 +3374,8 @@ def build():
     events["modules"]["diagnostics"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
         ("diagnostics.lab_order.ordered", "lab_order"), ("diagnostics.lab_order.specimen_updated", "lab_order"), ("diagnostics.lab_result.recorded", "lab_order"),
         ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
-        ("diagnostics.radiology_study.completed", "radiology_study")]]
+        ("diagnostics.radiology_study.completed", "radiology_study"), ("diagnostics.lab_result.entered", "lab_order"), ("diagnostics.lab_result.released", "lab_order"),
+        ("diagnostics.lab_result.corrected", "lab_order"), ("diagnostics.lab_result.critical_escalated", "lab_order")]]
     events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record"), ("specialties.tb_dots.enrolled", "tb_dots_record")]]

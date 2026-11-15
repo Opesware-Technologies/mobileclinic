@@ -140,7 +140,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/diagnostics/lab-orders/{id}/critical-escalations` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, lab_technician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/lab-orders/{id}/critical-escalations` | lab-imaging-results | api.diagnostics | clinician, lab_technician | scope lab-imaging-results:write |  |
 | `POST /api/v1/diagnostics/lab-orders/{id}/release` | lab-imaging-results | api.diagnostics | clinician, lab_technician | scope lab-imaging-results:write |  |
-| `POST /api/v1/diagnostics/lab-orders/{id}/results` | lab-imaging-results | api.diagnostics | admin, clinician, lab_technician | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/lab-orders/{id}/results` | lab-imaging-results | api.diagnostics | clinician, lab_technician | scope lab-imaging-results:write |  |
 | `POST /api/v1/diagnostics/lab-orders/{id}/specimen` | lab-imaging-results | api.diagnostics | admin, clinician, lab_technician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/lab-orders/{id}/versions` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, lab_technician | scope lab-imaging-results:read |  |
 | `GET /api/v1/diagnostics/lab-orders/{id}/workflow` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, lab_technician | scope lab-imaging-results:read |  |
@@ -166,7 +166,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/diagnostics/radiology-studies` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/radiology-studies/{id}` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, radiographer | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/radiology-studies/{id}/complete` | lab-imaging-results | api.diagnostics | admin, clinician, radiographer | scope lab-imaging-results:write |  |
-| `POST /api/v1/diagnostics/radiology-studies/{id}/final-report` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/radiology-studies/{id}/final-report` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write | also gated by a tenant/MFA precondition |
 | `GET /api/v1/diagnostics/radiology-studies/{id}/provenance` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, radiographer | scope lab-imaging-results:read |  |
 | `GET /api/v1/diagnostics/site-codes` | lab-imaging-results | api.diagnostics | admin, clinician, saas_admin, lab_technician, radiographer | scope lab-imaging-results:read |  |
 | `PUT /api/v1/diagnostics/site-codes/{facilityId}` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
@@ -807,7 +807,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 - saas_admin: 288 of 787
 - research_officer: 17 of 787
-- admin: 701 of 787
+- admin: 700 of 787
 - clinician: 538 of 787
 - patient: 6 of 787
 - fhir_partner: 4 of 787

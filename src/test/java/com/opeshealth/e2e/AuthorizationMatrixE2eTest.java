@@ -55,7 +55,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     /** An allowed role is still refused with 403 here for a reason that is not the role: the text the body must carry. */
     static final Map<String, String> ALLOWED_BUT_GATED = Map.of(
             "POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant",
-            "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "");
+            "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "",
+            "POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor");   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
     /** DESK roles (D760) pass the route gate but may meet a 403 on an item of ANOTHER desk's queue: the text such a refusal must carry (the same table row still asserts the role gate for everyone else). */
     static final Map<String, String> OWN_QUEUE_ONLY = Map.of(
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",
@@ -89,6 +90,9 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             return "";
         }
     }
+
+    /** The matrix itself calls PUT /platform/w3-gates with generated bodies (which can switch a gate OFF); every test starts with both tenants' gates ON again. */
+    @org.junit.jupiter.api.BeforeEach void w3GatesOn() { enableW3Gates(X); enableW3Gates(Y); }
 
     static final JsonNode SPEC;
     static final List<Op> OPS = new ArrayList<>();
@@ -605,6 +609,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             StringBuilder st = new StringBuilder();
             for (String role : ROLES) {
                 MockHttpServletResponse r = run(req(op, url(op, realIds(op))).with(login(X, role)));
+                if (op.key().equals("PUT /api/v1/platform/w3-gates")) enableW3Gates(X);   // a generated body may switch a gate OFF; the next route needs it ON
                 if (r.getStatus() >= 500) bad.add(op.key() + " as " + role + " -> " + r.getStatus() + " " + r.getContentAsString());
                 if (r.getStatus() != 401 && r.getStatus() != 403) seen.add(role);
                 st.append(r.getStatus()).append(' ');
