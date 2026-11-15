@@ -326,3 +326,14 @@ Nothing clinical is computed; every item below is an owner question, no placehol
 - **D800 statutory payroll parameters (payroll expert, CLINICAL-RISK)**: `platform.statutory_parameter_set` seed `cm_payroll` effective 2000-01-01 carries the values ported UNCHANGED from the TypeScript "simplified" engine: pension ceiling 750,000; employee PVID 4.2 %; employer family allowance 7 %, PVID 4.2 %, work injury 1.75 %; IRPP 70 % abatement, 41,667 monthly allowance, threshold 62,000, brackets 0-166,667 at 10 %, to 250,000 at 15 % (base 16,667), to 416,667 at 25 % (base 29,167), above at 35 % (base 70,834); CAC 10 % of IRPP; credit foncier 1 %; RAV 750 / 1,950 (gross >= 100,000) / 4,550 (>= 300,000); TDL 750 / 1,500 (>= 300,000). Status `unconfirmed`. A payroll expert must confirm or replace them (add a new effective-dated set through the control plane; do not edit the seed) and the platform admin then records status `confirmed`.
 - **D803 ledger account placeholder**: a tariff created by the price import without a ledger account gets code `UNMAPPED`. The accountant must map real accounts (the tariff list edit does it); the chart of accounts is the clinic's, none is invented.
 - **D804 tax**: the clinic's default tax rate is stored but not applied to invoices; the owner decides rounding, exempt lines and who may waive tax.
+
+## G4 platform, privacy and interoperability (modules 85-95; policy, owner/legal sign-off)
+- **Cross-facility observatory (TS getOmniscientMasterRecords, module 85)**: reads patients of every tenant; not ported; owner/legal decide whether any cross-tenant read exists (default none).
+- **Subscription payment records (85)**: amount is payer-entered; no prices bundled; owner confirms providers and status vocabulary.
+- **Data subject access, erasure, retention (87)**: periods and approvers are legal; build empty and default-deny.
+- **Break-glass access (87)**: who may invoke and review is policy.
+- **HL7 v2, DICOM, FHIR ingest partners (86)**: allow-list, sharing agreements, consent basis are legal; default-deny.
+- **White-label, marketplace, quota numbers (89)**: UNSET until the owner supplies them.
+- **Terminology licences (90)**: no code system content bundled; licensing is the owner's.
+- **Rule evaluator semantics (91)**: no rule executes until the owner supplies definitions.
+- **Notification consent and quiet hours (92)**: send only with recorded consent; message text is clinic content.
