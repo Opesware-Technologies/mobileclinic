@@ -7,7 +7,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
-import { useModuleApi, useApiRead, useIdempotentWrite } from '../api/moduleSource';
+import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
+import { createWorkforceApi } from '../api/workforceApi';
 import { createHospitalOperationsApi } from '../api/hospitalOperationsApi';
 import { collectAll, toProblemInfo } from '../api/apiCommon';
 import { HospitalResource, ResourceBooking, StaffShift } from '../types/index.ts';
@@ -25,7 +26,8 @@ import {
   X,
 } from 'lucide-react';
 
-export const ResourcePlanner: React.FC = () => {
+export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language = 'en' }) => {
+  const fr = language === 'fr';
   const [offlineResources, setResources] = useState<HospitalResource[]>([]);
   const [offlineBookings, setBookings] = useState<ResourceBooking[]>([]);
   // api.hospital_operations ON => typed client; OFF => old offline path untouched. Shifts stay offline (no typed contract yet).
@@ -39,13 +41,24 @@ export const ResourcePlanner: React.FC = () => {
       id: b.id, resourceId: b.resourceId, purpose: b.purpose, patientId: b.patientId ?? undefined, startTime: b.startTime,
       endTime: b.endTime, bookedBy: b.bookedBy ?? '', status: b.status,
     })));
+  // api.workforce ON => shifts and the staff picker come from the server (userId is the real staff-employee id). OFF => offline, unchanged.
+  const workforce = useModuleApi('workforce', createWorkforceApi);
+  const staffRead = useApiRead(workforce, async (a) =>
+    (await collectAll((cursor) => a.listStaffEmployees({ cursor, limit: 200 }))).filter((e) => e.status !== 'offboarded'));
+  const shiftRead = useApiRead(workforce, async (a) =>
+    (await collectAll((cursor) => a.listStaffShifts({ cursor, limit: 200 }))).map((x): StaffShift => ({
+      id: x.id, userId: x.userId, userName: x.userName, startTime: x.startTime, endTime: x.endTime, role: x.role, assignedArea: x.assignedArea, status: x.status,
+    })));
+  const shiftWrite = useIdempotentWrite();
+  const [shiftStaffId, setShiftStaffId] = useState('');
   const resources = resRead.items ?? offlineResources;
   const bookings = bookRead.items ?? offlineBookings;
-  const readError = resRead.loadError ?? bookRead.loadError;
+  const readError = resRead.loadError ?? bookRead.loadError ?? shiftRead.loadError;
   const idemWrite = useIdempotentWrite();
   const pendingSlot = useRef<{ fp: string; start: string; end: string } | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
-  const [shifts, setShifts] = useState<StaffShift[]>([]);
+  const [offlineShifts, setShifts] = useState<StaffShift[]>([]);
+  const shifts = shiftRead.items ?? offlineShifts;
   const [activeTab, setActiveTab] = useState<'rooms' | 'equipment' | 'roster'>('rooms');
 
   // Booking Modal State
@@ -132,14 +145,26 @@ export const ResourcePlanner: React.FC = () => {
     setTimeout(() => setFeedbackBanner(null), 4000);
   };
 
-  const handleCreateShift = (e: React.FormEvent) => {
+  const handleCreateShift = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!shiftUserName.trim()) return;
-    if (api) {
-      setWriteError('Staff shifts are not available in server mode yet (no server contract); nothing was saved.');
-      setShowShiftModal(false);
+    if (workforce) {
+      const staff = (staffRead.items ?? []).find((x) => x.id === shiftStaffId);
+      if (!staff) { setWriteError(fr ? 'Choisissez un membre du personnel dans la liste du serveur.' : 'Pick a staff member from the server list.'); return; }
+      const start = new Date();
+      const input = { userId: staff.id, userName: staff.fullName, role: shiftRole, assignedArea: shiftArea, startTime: start.toISOString(), endTime: new Date(start.getTime() + shiftDurationHours * 3600000).toISOString() };
+      setWriteError(null);
+      try {
+        await shiftWrite({ ...input, startTime: '', endTime: '' }, (key) => workforce.scheduleStaffShift(input, key));
+        setShowShiftModal(false);
+        shiftRead.reload();
+        setFeedbackBanner(fr ? `Garde de ${shiftDurationHours} h planifiée pour ${staff.fullName}.` : `Scheduled ${shiftDurationHours}h shift for ${staff.fullName}.`);
+        setTimeout(() => setFeedbackBanner(null), 4000);
+      } catch (err) {
+        setWriteError(`${fr ? 'Garde non enregistrée' : 'Shift was not saved'}: ${problemMessage(err)}`);
+      }
       return;
     }
+    if (!shiftUserName.trim()) return;
 
     const start = new Date();
     const end = new Date(start.getTime() + shiftDurationHours * 3600000);
@@ -544,7 +569,19 @@ export const ResourcePlanner: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Clinician / Staff Full Name *
                 </label>
-                <input
+{workforce ? (
+                  <select
+                    required
+                    aria-label={fr ? 'Personnel' : 'Staff member'}
+                    value={shiftStaffId}
+                    onChange={(e) => setShiftStaffId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none"
+                  >
+                    <option value="">{fr ? '— Choisir —' : '— Select —'}</option>
+                    {(staffRead.items ?? []).map((x) => <option key={x.id} value={x.id}>{x.fullName} ({x.employeeNumber})</option>)}
+                  </select>
+                ) : (
+                  <input
                   type="text"
                   required
                   value={shiftUserName}
@@ -552,6 +589,7 @@ export const ResourcePlanner: React.FC = () => {
                   placeholder="e.g. Dr. Nadine Nkeng, MD"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none"
                 />
+                )}
               </div>
 
               <div>
