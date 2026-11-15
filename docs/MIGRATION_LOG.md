@@ -171,3 +171,4 @@
 | 15 salary: clinic salary configuration as data (D830-D839) `workforce/V34700` (pay_scale, employee_pay_config, pay_period_settings, employee_login_link, payslip_pay_source; RLS, insert-only history); `hr_payroll` login role `platform/V34701`; pay-config API, payslips from configuration (fail closed), readiness + CSV | agent/15-salary-config | draft PR | SalaryConfigTest (11), StaffServiceTest/StaffContractTest updated, AuthorizationMatrixE2eTest regenerated | owner: payslip role for hr_payroll; taxable treatment of bonus / other allowances / overtime (D838) |
 
 | 16 G1 re-audit of modules 2, 3, 7, 8, 9, 10, 19, 21, 23 (D900), docs only | agent/16-g1-audit | draft PR | no code; BUILD items in docs/modules/PRODUCTION_READINESS_G1.md |
+| 16 G4 readiness audit (modules 85,86,87,89,90,91,92,95), docs only, D975-D976 | agent/16-g4-readiness-audit | draft PR | none (documentation) | owner/legal items in CLINICAL_REVIEW_TODO "G4" |
