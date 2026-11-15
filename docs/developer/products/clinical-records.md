@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 94 operations.
+Product slug: `clinical-records`. 101 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -46,6 +46,13 @@ Product slug: `clinical-records`. 94 operations.
 | GET | `/api/v1/forensic-medico-legal/records/{id}` | getForensicMedicoLegalRecord |
 | PATCH | `/api/v1/forensic-medico-legal/records/{id}` | updateForensicMedicoLegalRecord |
 | GET | `/api/v1/forensic-medico-legal/reports/counts` | getForensicMedicoLegalCounts |
+| GET | `/api/v1/home-health-palliative/catalogue-entries` | listHomeHealthPalliativeCatalogueEntries |
+| POST | `/api/v1/home-health-palliative/catalogue-entries` | createHomeHealthPalliativeCatalogueEntry |
+| GET | `/api/v1/home-health-palliative/records` | listHomeHealthPalliativeRecords |
+| POST | `/api/v1/home-health-palliative/records` | createHomeHealthPalliativeRecord |
+| GET | `/api/v1/home-health-palliative/records/{id}` | getHomeHealthPalliativeRecord |
+| PATCH | `/api/v1/home-health-palliative/records/{id}` | updateHomeHealthPalliativeRecord |
+| GET | `/api/v1/home-health-palliative/reports/counts` | getHomeHealthPalliativeCounts |
 | POST | `/api/v1/hospital-operations/administrations` | recordAdministration |
 | POST | `/api/v1/hospital-operations/admission-requests` | requestAdmission |
 | POST | `/api/v1/hospital-operations/check-ins` | checkInPatient |
@@ -1009,6 +1016,158 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | ForensicMedicoLegalCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/catalogue-entries`
+
+Operation: `listHomeHealthPalliativeCatalogueEntries`  
+Tag: home_health_palliative
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HomeHealthPalliativeCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/home-health-palliative/catalogue-entries`
+
+Operation: `createHomeHealthPalliativeCatalogueEntry`  
+Tag: home_health_palliative
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HomeHealthPalliativeCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HomeHealthPalliativeCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/records`
+
+Operation: `listHomeHealthPalliativeRecords`  
+Tag: home_health_palliative
+
+Blueprint module 39. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (caregiver_visit_gps_log, caregiver_task_checklist, hospice_care_plan, bereavement_followup) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HomeHealthPalliativeRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/home-health-palliative/records`
+
+Operation: `createHomeHealthPalliativeRecord`  
+Tag: home_health_palliative
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HomeHealthPalliativeRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (caregiver_visit_gps_log, caregiver_task_checklist, hospice_care_plan, bereavement_followup) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HomeHealthPalliativeRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/records/{id}`
+
+Operation: `getHomeHealthPalliativeRecord`  
+Tag: home_health_palliative
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HomeHealthPalliativeRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/home-health-palliative/records/{id}`
+
+Operation: `updateHomeHealthPalliativeRecord`  
+Tag: home_health_palliative
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `HomeHealthPalliativeRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | HomeHealthPalliativeRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/reports/counts`
+
+Operation: `getHomeHealthPalliativeCounts`  
+Tag: home_health_palliative
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | HomeHealthPalliativeCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/hospital-operations/administrations`

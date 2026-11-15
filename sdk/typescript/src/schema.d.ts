@@ -6174,6 +6174,184 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home-health-palliative/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listHomeHealthPalliativeRecords
+         * @description Blueprint module 39. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listHomeHealthPalliativeRecords"];
+        put?: never;
+        /**
+         * createHomeHealthPalliativeRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createHomeHealthPalliativeRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/home-health-palliative/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getHomeHealthPalliativeRecord */
+        get: operations["getHomeHealthPalliativeRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateHomeHealthPalliativeRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateHomeHealthPalliativeRecord"];
+        trace?: never;
+    };
+    "/api/v1/home-health-palliative/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listHomeHealthPalliativeCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listHomeHealthPalliativeCatalogueEntries"];
+        put?: never;
+        /**
+         * createHomeHealthPalliativeCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createHomeHealthPalliativeCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/home-health-palliative/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getHomeHealthPalliativeCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getHomeHealthPalliativeCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dietary-food-services/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDietaryFoodServicesRecords
+         * @description Blueprint module 62. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listDietaryFoodServicesRecords"];
+        put?: never;
+        /**
+         * createDietaryFoodServicesRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createDietaryFoodServicesRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dietary-food-services/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getDietaryFoodServicesRecord */
+        get: operations["getDietaryFoodServicesRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateDietaryFoodServicesRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateDietaryFoodServicesRecord"];
+        trace?: never;
+    };
+    "/api/v1/dietary-food-services/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDietaryFoodServicesCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listDietaryFoodServicesCatalogueEntries"];
+        put?: never;
+        /**
+         * createDietaryFoodServicesCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createDietaryFoodServicesCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dietary-food-services/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDietaryFoodServicesCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getDietaryFoodServicesCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data-master/records": {
         parameters: {
             query?: never;
@@ -10333,7 +10511,7 @@ export interface components {
             maxActiveStaffUsers?: number | null;
             /** @description null = unlimited */
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -10386,7 +10564,7 @@ export interface components {
         };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -10520,7 +10698,7 @@ export interface components {
             maxBeds?: number | null;
             maxActiveStaffUsers?: number | null;
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services")[];
         };
         CpPricingSettings: {
             /** Format: int64 */
@@ -11928,6 +12106,162 @@ export interface components {
             nextCursor?: string | null;
         };
         ClinicalNutritionCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        HomeHealthPalliativeRecordRequest: {
+            /** @enum {string} */
+            formKey: "caregiver_visit_gps_log" | "caregiver_task_checklist" | "hospice_care_plan" | "bereavement_followup";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        HomeHealthPalliativeRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "recorded" | null;
+        };
+        HomeHealthPalliativeRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "caregiver_visit_gps_log" | "caregiver_task_checklist" | "hospice_care_plan" | "bereavement_followup";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "recorded";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        HomeHealthPalliativeRecordPage: {
+            items: components["schemas"]["HomeHealthPalliativeRecord"][];
+            nextCursor?: string | null;
+        };
+        HomeHealthPalliativeCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        HomeHealthPalliativeCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        HomeHealthPalliativeCataloguePage: {
+            items: components["schemas"]["HomeHealthPalliativeCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        HomeHealthPalliativeCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        DietaryFoodServicesRecordRequest: {
+            /** @enum {string} */
+            formKey: "meal_service_record";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        DietaryFoodServicesRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "diet_order" | "meal_plan" | "production" | "delivered" | "intake_noted" | null;
+        };
+        DietaryFoodServicesRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "meal_service_record";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "diet_order" | "meal_plan" | "production" | "delivered" | "intake_noted";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        DietaryFoodServicesRecordPage: {
+            items: components["schemas"]["DietaryFoodServicesRecord"][];
+            nextCursor?: string | null;
+        };
+        DietaryFoodServicesCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        DietaryFoodServicesCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        DietaryFoodServicesCataloguePage: {
+            items: components["schemas"]["DietaryFoodServicesCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        DietaryFoodServicesCounts: {
             module: string;
             items: {
                 formKey: string;
@@ -20323,7 +20657,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services";
             };
             cookie?: never;
         };
@@ -20357,7 +20691,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services";
             };
             cookie?: never;
         };
@@ -23972,6 +24306,384 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicalNutritionCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listHomeHealthPalliativeRecords: {
+        parameters: {
+            query?: {
+                formKey?: "caregiver_visit_gps_log" | "caregiver_task_checklist" | "hospice_care_plan" | "bereavement_followup";
+                status?: "recorded";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeHealthPalliativeRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createHomeHealthPalliativeRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeHealthPalliativeRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeHealthPalliativeRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getHomeHealthPalliativeRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeHealthPalliativeRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateHomeHealthPalliativeRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeHealthPalliativeRecordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeHealthPalliativeRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listHomeHealthPalliativeCatalogueEntries: {
+        parameters: {
+            query?: {
+                catalogueKey?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeHealthPalliativeCataloguePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createHomeHealthPalliativeCatalogueEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeHealthPalliativeCatalogueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeHealthPalliativeCatalogueEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getHomeHealthPalliativeCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeHealthPalliativeCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDietaryFoodServicesRecords: {
+        parameters: {
+            query?: {
+                formKey?: "meal_service_record";
+                status?: "diet_order" | "meal_plan" | "production" | "delivered" | "intake_noted";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DietaryFoodServicesRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDietaryFoodServicesRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DietaryFoodServicesRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DietaryFoodServicesRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDietaryFoodServicesRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DietaryFoodServicesRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDietaryFoodServicesRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DietaryFoodServicesRecordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DietaryFoodServicesRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDietaryFoodServicesCatalogueEntries: {
+        parameters: {
+            query?: {
+                catalogueKey?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DietaryFoodServicesCataloguePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDietaryFoodServicesCatalogueEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DietaryFoodServicesCatalogueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DietaryFoodServicesCatalogueEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDietaryFoodServicesCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DietaryFoodServicesCounts"];
                 };
             };
             default: components["responses"]["Problem"];

@@ -1,6 +1,6 @@
 # Scheduling and resources
 
-Product slug: `resource-scheduling`. 37 operations.
+Product slug: `resource-scheduling`. 44 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -11,6 +11,13 @@ Product slug: `resource-scheduling`. 37 operations.
 | GET | `/api/v1/cssd/records/{id}` | getCssdRecord |
 | PATCH | `/api/v1/cssd/records/{id}` | updateCssdRecord |
 | GET | `/api/v1/cssd/reports/counts` | getCssdCounts |
+| GET | `/api/v1/dietary-food-services/catalogue-entries` | listDietaryFoodServicesCatalogueEntries |
+| POST | `/api/v1/dietary-food-services/catalogue-entries` | createDietaryFoodServicesCatalogueEntry |
+| GET | `/api/v1/dietary-food-services/records` | listDietaryFoodServicesRecords |
+| POST | `/api/v1/dietary-food-services/records` | createDietaryFoodServicesRecord |
+| GET | `/api/v1/dietary-food-services/records/{id}` | getDietaryFoodServicesRecord |
+| PATCH | `/api/v1/dietary-food-services/records/{id}` | updateDietaryFoodServicesRecord |
+| GET | `/api/v1/dietary-food-services/reports/counts` | getDietaryFoodServicesCounts |
 | GET | `/api/v1/hospital-operations/bookings` | listResourceBookings |
 | POST | `/api/v1/hospital-operations/bookings` | bookResource |
 | GET | `/api/v1/hospital-operations/bookings/{id}` | getResourceBooking |
@@ -192,6 +199,158 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | CssdCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dietary-food-services/catalogue-entries`
+
+Operation: `listDietaryFoodServicesCatalogueEntries`  
+Tag: dietary_food_services
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DietaryFoodServicesCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/dietary-food-services/catalogue-entries`
+
+Operation: `createDietaryFoodServicesCatalogueEntry`  
+Tag: dietary_food_services
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DietaryFoodServicesCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DietaryFoodServicesCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dietary-food-services/records`
+
+Operation: `listDietaryFoodServicesRecords`  
+Tag: dietary_food_services
+
+Blueprint module 62. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (meal_service_record) |
+| `status` | query | no | string (diet_order, meal_plan, production, delivered, intake_noted) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DietaryFoodServicesRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/dietary-food-services/records`
+
+Operation: `createDietaryFoodServicesRecord`  
+Tag: dietary_food_services
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DietaryFoodServicesRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (meal_service_record) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DietaryFoodServicesRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dietary-food-services/records/{id}`
+
+Operation: `getDietaryFoodServicesRecord`  
+Tag: dietary_food_services
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DietaryFoodServicesRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/dietary-food-services/records/{id}`
+
+Operation: `updateDietaryFoodServicesRecord`  
+Tag: dietary_food_services
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `DietaryFoodServicesRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (diet_order, meal_plan, production, delivered, intake_noted) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DietaryFoodServicesRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dietary-food-services/reports/counts`
+
+Operation: `getDietaryFoodServicesCounts`  
+Tag: dietary_food_services
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | DietaryFoodServicesCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/hospital-operations/bookings`

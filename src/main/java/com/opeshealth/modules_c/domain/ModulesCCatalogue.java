@@ -76,7 +76,14 @@ public final class ModulesCCatalogue {
                     plain("must_nutritional_assessment", "Malnutrition Screening Tool (MUST) & Nutritional Assessment"),
                     plain("enteral_parenteral_order_sheet", "Enteral (Tube Feeding) & Parenteral (TPN) Order Sheet"),
                     plain("diet_order_to_kitchen", "Diet Order to Kitchen"),
-                    plain("dysphagia_bedside_evaluation", "Swallowing / Dysphagia Bedside Evaluation"))));
+                    plain("dysphagia_bedside_evaluation", "Swallowing / Dysphagia Bedside Evaluation"))),
+            new ModuleC("home_health_palliative", 39, "Home Health, Palliative & Hospice", "clinical-records", List.of(
+                    plain("caregiver_visit_gps_log", "Home Health Caregiver Visit & GPS Check-In Log"),
+                    plain("caregiver_task_checklist", "Caregiver Task Checklist & Family Sign-Off"),
+                    plain("hospice_care_plan", "Hospice Palliative Care Plan"),
+                    plain("bereavement_followup", "Bereavement Follow-Up Record"))),
+            new ModuleC("dietary_food_services", 62, "Dietary & Food Services", "resource-scheduling", List.of(
+                    flow("meal_service_record", "Meal Plan, Kitchen Production & Tray Delivery Record", "diet_order", "meal_plan", "production", "delivered", "intake_noted"))));
 
     public static Optional<ModuleC> byKey(String key) { return ALL.stream().filter(m -> m.key().equals(key)).findFirst(); }
 

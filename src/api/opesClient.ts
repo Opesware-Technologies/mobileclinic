@@ -30,6 +30,8 @@ export type ApiModule =
   | 'forensic_medico_legal'
   | 'transplant_management'
   | 'clinical_nutrition'
+  | 'home_health_palliative'
+  | 'dietary_food_services'
   /*MODC-END*/;
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */

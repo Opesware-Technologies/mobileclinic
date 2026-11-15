@@ -110,6 +110,12 @@
       "name": "clinical_nutrition"
     },
     {
+      "name": "home_health_palliative"
+    },
+    {
+      "name": "dietary_food_services"
+    },
+    {
       "name": "data_master"
     },
     {
@@ -14330,6 +14336,8 @@
                 "forensic_medico_legal",
                 "transplant_management",
                 "clinical_nutrition",
+                "home_health_palliative",
+                "dietary_food_services",
                 "data_master",
                 "clinical_media",
                 "health_information_mgmt",
@@ -14349,7 +14357,9 @@
                 "fertility_ivf",
                 "forensic_medico_legal",
                 "transplant_management",
-                "clinical_nutrition"
+                "clinical_nutrition",
+                "home_health_palliative",
+                "dietary_food_services"
               ]
             }
           },
@@ -14457,6 +14467,8 @@
                 "forensic_medico_legal",
                 "transplant_management",
                 "clinical_nutrition",
+                "home_health_palliative",
+                "dietary_food_services",
                 "data_master",
                 "clinical_media",
                 "health_information_mgmt",
@@ -14476,7 +14488,9 @@
                 "fertility_ivf",
                 "forensic_medico_legal",
                 "transplant_management",
-                "clinical_nutrition"
+                "clinical_nutrition",
+                "home_health_palliative",
+                "dietary_food_services"
               ]
             }
           },
@@ -20707,6 +20721,647 @@
           }
         },
         "summary": "getClinicalNutritionCounts"
+      }
+    },
+    "/api/v1/home-health-palliative/records": {
+      "get": {
+        "tags": [
+          "home_health_palliative"
+        ],
+        "operationId": "listHomeHealthPalliativeRecords",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "caregiver_visit_gps_log",
+                "caregiver_task_checklist",
+                "hospice_care_plan",
+                "bereavement_followup"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 39. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeHealthPalliativeRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listHomeHealthPalliativeRecords"
+      },
+      "post": {
+        "tags": [
+          "home_health_palliative"
+        ],
+        "operationId": "createHomeHealthPalliativeRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeHealthPalliativeRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeHealthPalliativeRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createHomeHealthPalliativeRecord"
+      }
+    },
+    "/api/v1/home-health-palliative/records/{id}": {
+      "get": {
+        "tags": [
+          "home_health_palliative"
+        ],
+        "operationId": "getHomeHealthPalliativeRecord",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeHealthPalliativeRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getHomeHealthPalliativeRecord"
+      },
+      "patch": {
+        "tags": [
+          "home_health_palliative"
+        ],
+        "operationId": "updateHomeHealthPalliativeRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeHealthPalliativeRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeHealthPalliativeRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateHomeHealthPalliativeRecord"
+      }
+    },
+    "/api/v1/home-health-palliative/catalogue-entries": {
+      "get": {
+        "tags": [
+          "home_health_palliative"
+        ],
+        "operationId": "listHomeHealthPalliativeCatalogueEntries",
+        "x-opes-product": "clinical-records",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeHealthPalliativeCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listHomeHealthPalliativeCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "home_health_palliative"
+        ],
+        "operationId": "createHomeHealthPalliativeCatalogueEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeHealthPalliativeCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeHealthPalliativeCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createHomeHealthPalliativeCatalogueEntry"
+      }
+    },
+    "/api/v1/home-health-palliative/reports/counts": {
+      "get": {
+        "tags": [
+          "home_health_palliative"
+        ],
+        "operationId": "getHomeHealthPalliativeCounts",
+        "x-opes-product": "clinical-records",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeHealthPalliativeCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getHomeHealthPalliativeCounts"
+      }
+    },
+    "/api/v1/dietary-food-services/records": {
+      "get": {
+        "tags": [
+          "dietary_food_services"
+        ],
+        "operationId": "listDietaryFoodServicesRecords",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "meal_service_record"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "diet_order",
+                "meal_plan",
+                "production",
+                "delivered",
+                "intake_noted"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 62. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietaryFoodServicesRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDietaryFoodServicesRecords"
+      },
+      "post": {
+        "tags": [
+          "dietary_food_services"
+        ],
+        "operationId": "createDietaryFoodServicesRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DietaryFoodServicesRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietaryFoodServicesRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDietaryFoodServicesRecord"
+      }
+    },
+    "/api/v1/dietary-food-services/records/{id}": {
+      "get": {
+        "tags": [
+          "dietary_food_services"
+        ],
+        "operationId": "getDietaryFoodServicesRecord",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietaryFoodServicesRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDietaryFoodServicesRecord"
+      },
+      "patch": {
+        "tags": [
+          "dietary_food_services"
+        ],
+        "operationId": "updateDietaryFoodServicesRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DietaryFoodServicesRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietaryFoodServicesRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateDietaryFoodServicesRecord"
+      }
+    },
+    "/api/v1/dietary-food-services/catalogue-entries": {
+      "get": {
+        "tags": [
+          "dietary_food_services"
+        ],
+        "operationId": "listDietaryFoodServicesCatalogueEntries",
+        "x-opes-product": "resource-scheduling",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietaryFoodServicesCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDietaryFoodServicesCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "dietary_food_services"
+        ],
+        "operationId": "createDietaryFoodServicesCatalogueEntry",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DietaryFoodServicesCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietaryFoodServicesCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDietaryFoodServicesCatalogueEntry"
+      }
+    },
+    "/api/v1/dietary-food-services/reports/counts": {
+      "get": {
+        "tags": [
+          "dietary_food_services"
+        ],
+        "operationId": "getDietaryFoodServicesCounts",
+        "x-opes-product": "resource-scheduling",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DietaryFoodServicesCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDietaryFoodServicesCounts"
       }
     },
     "/api/v1/data-master/records": {
@@ -35686,6 +36341,8 @@
                 "forensic_medico_legal",
                 "transplant_management",
                 "clinical_nutrition",
+                "home_health_palliative",
+                "dietary_food_services",
                 "data_master",
                 "clinical_media",
                 "health_information_mgmt",
@@ -35705,7 +36362,9 @@
                 "fertility_ivf",
                 "forensic_medico_legal",
                 "transplant_management",
-                "clinical_nutrition"
+                "clinical_nutrition",
+                "home_health_palliative",
+                "dietary_food_services"
               ]
             }
           }
@@ -35928,6 +36587,8 @@
               "forensic_medico_legal",
               "transplant_management",
               "clinical_nutrition",
+              "home_health_palliative",
+              "dietary_food_services",
               "data_master",
               "clinical_media",
               "health_information_mgmt",
@@ -35947,7 +36608,9 @@
               "fertility_ivf",
               "forensic_medico_legal",
               "transplant_management",
-              "clinical_nutrition"
+              "clinical_nutrition",
+              "home_health_palliative",
+              "dietary_food_services"
             ]
           },
           "enabled": {
@@ -36435,6 +37098,8 @@
                 "forensic_medico_legal",
                 "transplant_management",
                 "clinical_nutrition",
+                "home_health_palliative",
+                "dietary_food_services",
                 "data_master",
                 "clinical_media",
                 "health_information_mgmt",
@@ -36454,7 +37119,9 @@
                 "fertility_ivf",
                 "forensic_medico_legal",
                 "transplant_management",
-                "clinical_nutrition"
+                "clinical_nutrition",
+                "home_health_palliative",
+                "dietary_food_services"
               ]
             }
           }
@@ -41567,6 +42234,574 @@
         }
       },
       "ClinicalNutritionCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "HomeHealthPalliativeRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "caregiver_visit_gps_log",
+              "caregiver_task_checklist",
+              "hospice_care_plan",
+              "bereavement_followup"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "HomeHealthPalliativeRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "HomeHealthPalliativeRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "caregiver_visit_gps_log",
+              "caregiver_task_checklist",
+              "hospice_care_plan",
+              "bereavement_followup"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "HomeHealthPalliativeRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeHealthPalliativeRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "HomeHealthPalliativeCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "HomeHealthPalliativeCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HomeHealthPalliativeCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeHealthPalliativeCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "HomeHealthPalliativeCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DietaryFoodServicesRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "meal_service_record"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "DietaryFoodServicesRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "diet_order",
+              "meal_plan",
+              "production",
+              "delivered",
+              "intake_noted"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "DietaryFoodServicesRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "meal_service_record"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "diet_order",
+              "meal_plan",
+              "production",
+              "delivered",
+              "intake_noted"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DietaryFoodServicesRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DietaryFoodServicesRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DietaryFoodServicesCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DietaryFoodServicesCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DietaryFoodServicesCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DietaryFoodServicesCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DietaryFoodServicesCounts": {
         "type": "object",
         "required": [
           "module",

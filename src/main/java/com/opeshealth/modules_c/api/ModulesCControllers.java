@@ -57,4 +57,10 @@ public final class ModulesCControllers {
 
     @RestController @RequestMapping("/api/v1/clinical-nutrition") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
     public static class ClinicalNutrition extends ModulesCController { public ClinicalNutrition(ModulesCService s, TenantFeatureFlags f) { super("clinical_nutrition", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/home-health-palliative") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class HomeHealthPalliative extends ModulesCController { public HomeHealthPalliative(ModulesCService s, TenantFeatureFlags f) { super("home_health_palliative", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/dietary-food-services") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class DietaryFoodServices extends ModulesCController { public DietaryFoodServices(ModulesCService s, TenantFeatureFlags f) { super("dietary_food_services", s, f); } }
 }

@@ -55,6 +55,8 @@ MODULES_C = [
     ("forensic_medico_legal", 41, "forensic-medico-legal", "clinical-records", [("medico_legal_injury_report", None), ("safe_kit_form", None), ("chain_of_custody_specimen", None)]),
     ("transplant_management", 38, "transplant-management", "clinical-records", [("transplant_compatibility_checklist", None), ("post_transplant_followup", None)]),
     ("clinical_nutrition", 34, "clinical-nutrition", "clinical-records", [("must_nutritional_assessment", None), ("enteral_parenteral_order_sheet", None), ("diet_order_to_kitchen", None), ("dysphagia_bedside_evaluation", None)]),
+    ("home_health_palliative", 39, "home-health-palliative", "clinical-records", [("caregiver_visit_gps_log", None), ("caregiver_task_checklist", None), ("hospice_care_plan", None), ("bereavement_followup", None)]),
+    ("dietary_food_services", 62, "dietary-food-services", "resource-scheduling", [("meal_service_record", ["diet_order", "meal_plan", "production", "delivered", "intake_noted"])]),
 ]
 # MODC-END
 

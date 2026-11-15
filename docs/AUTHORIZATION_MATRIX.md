@@ -100,6 +100,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/diagnostics/radiology-studies` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/radiology-studies/{id}` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/radiology-studies/{id}/complete` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/dietary-food-services/catalogue-entries` | resource-scheduling | api.dietary_food_services | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/dietary-food-services/catalogue-entries` | resource-scheduling | api.dietary_food_services | admin | scope resource-scheduling:write |  |
+| `GET /api/v1/dietary-food-services/records` | resource-scheduling | api.dietary_food_services | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/dietary-food-services/records` | resource-scheduling | api.dietary_food_services | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/dietary-food-services/records/{id}` | resource-scheduling | api.dietary_food_services | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `PATCH /api/v1/dietary-food-services/records/{id}` | resource-scheduling | api.dietary_food_services | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/dietary-food-services/reports/counts` | resource-scheduling | api.dietary_food_services | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/fertility-ivf/catalogue-entries` | clinical-records | api.fertility_ivf | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/fertility-ivf/catalogue-entries` | clinical-records | api.fertility_ivf | admin | scope clinical-records:write |  |
 | `GET /api/v1/fertility-ivf/records` | clinical-records | api.fertility_ivf | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -150,6 +157,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/health-information-mgmt/records/{id}` | platform-governance | api.health_information_mgmt | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `PATCH /api/v1/health-information-mgmt/records/{id}` | platform-governance | api.health_information_mgmt | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/health-information-mgmt/reports/counts` | platform-governance | api.health_information_mgmt | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `GET /api/v1/home-health-palliative/catalogue-entries` | clinical-records | api.home_health_palliative | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/home-health-palliative/catalogue-entries` | clinical-records | api.home_health_palliative | admin | scope clinical-records:write |  |
+| `GET /api/v1/home-health-palliative/records` | clinical-records | api.home_health_palliative | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/home-health-palliative/records` | clinical-records | api.home_health_palliative | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/home-health-palliative/records/{id}` | clinical-records | api.home_health_palliative | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PATCH /api/v1/home-health-palliative/records/{id}` | clinical-records | api.home_health_palliative | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/home-health-palliative/reports/counts` | clinical-records | api.home_health_palliative | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/hospital-operations/administrations` | clinical-records | api.hospital_operations | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/hospital-operations/admission-requests` | clinical-records | api.hospital_operations | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/hospital-operations/bookings` | resource-scheduling | api.hospital_operations | saas_admin, admin, clinician | scope resource-scheduling:read |  |
@@ -475,10 +489,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 180 of 457
-- research_officer: 17 of 457
-- admin: 426 of 457
-- clinician: 274 of 457
-- patient: 6 of 457
-- fhir_partner: 4 of 457
-- platform_admin: 23 of 457
+- saas_admin: 188 of 471
+- research_officer: 17 of 471
+- admin: 440 of 471
+- clinician: 286 of 471
+- patient: 6 of 471
+- fhir_partner: 4 of 471
+- platform_admin: 23 of 471

@@ -107,6 +107,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `diagnostics.radiology_study.completed` | radiology_study | 1 |
 | `diagnostics.radiology_study.ordered` | radiology_study | 1 |
 
+## dietary_food_services
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `dietary_food_services.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `dietary_food_services.record.created` | modc_record | 1 |
+| `dietary_food_services.record.status_changed` | modc_record | 1 |
+| `dietary_food_services.record.updated` | modc_record | 1 |
+
 ## fertility_ivf
 
 | Event type | Aggregate | Schema version |
@@ -147,6 +156,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `health_information_mgmt.record.created` | register_record | 1 |
 | `health_information_mgmt.record.status_changed` | register_record | 1 |
 | `health_information_mgmt.record.updated` | register_record | 1 |
+
+## home_health_palliative
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `home_health_palliative.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `home_health_palliative.record.created` | modc_record | 1 |
+| `home_health_palliative.record.status_changed` | modc_record | 1 |
+| `home_health_palliative.record.updated` | modc_record | 1 |
 
 ## hospital_operations
 
