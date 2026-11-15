@@ -65,7 +65,9 @@ public class ClinicFormService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new SpecialtiesException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.find(spec.table(), ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    ClinicForm replay = repo.find(spec.table(), ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    if (!ctx.canAccessFacility(replay.facilityId())) throw new SpecialtiesException(Kind.FACILITY_FORBIDDEN, "facility not allowed");   // replay re-checks facility access
+                    return replay;
                 }
             }
             String facilityId;
