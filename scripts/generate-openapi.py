@@ -2559,6 +2559,7 @@ def typed_11a_a(paths, schemas):
 
     # module 6 clinician inbox (D505): typed from the TypeScript ClinicianInboxTask; sign = signClinicianInboxTaskRecord with the verified signer
     new_modules.append("clinician_inbox")
+    new_modules += ["quality_incidents", "clinical_comms", "ctms_studies", "ai_services"]
     ttypes, prios, sts = ["result_sign_off", "resident_cosign", "verbal_order", "shift_handoff"], ["critical", "high", "routine"], ["pending", "signed", "escalated"]
     schemas["ClinicianInboxTaskCreateRequest"] = {"type": "object", "required": ["patientId", "taskType", "priority", "assignedClinician", "summaryEn", "summaryFr"], "properties": {
         "patientId": s_("string"), "taskType": s_("string", enum=ttypes), "priority": s_("string", enum=prios), "assignedClinician": s_("string", minLength=1, maxLength=120, description="Assignee's actor id"),
@@ -2597,6 +2598,71 @@ def typed_11a_a(paths, schemas):
                 for v in node: extend(v)
     extend(schemas)
     extend(paths)
+
+
+def typed_g3_quality(paths, schemas):
+    """G3 module 76 incident, risk and quality (D1421-D1424). Flag api.quality_incidents (default OFF => 404). Roles placeholders: any staff desk reports, admin manages."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    types, sts = ["adverse_event", "near_miss", "medication_error", "other"], ["reported", "triaged", "investigating", "actions", "closed"]
+    ck, cs = ["corrective", "preventive"], ["open", "in_progress", "done", "cancelled"]
+    dt = lambda: s_("string", format="date-time")
+    schemas["QualityReportRequest"] = {"type": "object", "required": ["facilityId", "type", "occurredAt", "description"], "properties": {"facilityId": s_("string"), "type": s_("string", enum=types),
+        "anonymous": s_("boolean", description="true: the reporter id is never stored"), "patientId": nul("string"), "occurredAt": dt(), "location": nul("string", maxLength=200), "description": s_("string", minLength=1, maxLength=4000)}}
+    schemas["QualityIncident"] = {"type": "object", "required": ["id", "facilityId", "type", "anonymous", "occurredAt", "description", "status", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "type": s_("string", enum=types), "anonymous": s_("boolean"), "reportedBy": nul("string"), "patientId": nul("string"), "occurredAt": dt(),
+        "location": nul("string"), "description": s_("string"), "status": s_("string", enum=sts), "severityCode": nul("string"), "severityVersion": nul("integer", format="int64"), "triagedBy": nul("string"),
+        "triagedAt": nul("string", format="date-time"), "closedBy": nul("string"), "closedAt": nul("string", format="date-time"), "closureSummary": nul("string"), "lessons": nul("string"),
+        "lessonsSharedBy": nul("string"), "lessonsSharedAt": nul("string", format="date-time"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["QualityIncidentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/QualityIncident"}), "nextCursor": nul("string")}}
+    schemas["QualitySeverityLevelRequest"] = {"type": "object", "required": ["labelEn", "labelFr", "rank"], "properties": {"labelEn": s_("string", maxLength=120), "labelFr": s_("string", maxLength=120), "rank": s_("integer", minimum=0),
+        "requiresRca": s_("boolean"), "active": s_("boolean")}}
+    schemas["QualitySeverityLevel"] = {"type": "object", "required": ["code", "labelEn", "labelFr", "rank", "requiresRca", "active", "updatedBy", "updatedAt", "version"], "properties": {"code": s_("string"),
+        "labelEn": s_("string"), "labelFr": s_("string"), "rank": s_("integer"), "requiresRca": s_("boolean"), "active": s_("boolean"), "updatedBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["QualitySeverityLevelList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/QualitySeverityLevel"})}}
+    schemas["QualityTriageRequest"] = {"type": "object", "required": ["severityCode"], "properties": {"severityCode": s_("string")}}
+    schemas["QualityCloseRequest"] = {"type": "object", "required": ["closureSummary"], "properties": {"closureSummary": s_("string", maxLength=2000)}}
+    schemas["QualityLessonsRequest"] = {"type": "object", "required": ["lessons"], "properties": {"lessons": s_("string", maxLength=4000)}}
+    schemas["QualityRcaRequest"] = {"type": "object", "required": ["findings", "rootCauses"], "properties": {"method": nul("string", maxLength=200), "findings": s_("string", maxLength=4000), "rootCauses": s_("string", maxLength=4000)}}
+    schemas["QualityRca"] = {"type": "object", "required": ["incidentId", "findings", "rootCauses", "completedBy", "completedAt", "updatedAt"], "properties": {"incidentId": s_("string"), "method": nul("string"),
+        "findings": s_("string"), "rootCauses": s_("string"), "completedBy": s_("string"), "completedAt": dt(), "updatedAt": dt()}}
+    schemas["QualityCapaRequest"] = {"type": "object", "required": ["kind", "description", "ownerId", "dueDate"], "properties": {"kind": s_("string", enum=ck), "description": s_("string", maxLength=2000), "ownerId": s_("string"),
+        "dueDate": s_("string", format="date", description="Typed by the quality lead; no default deadline")}}
+    schemas["QualityCapaStatusRequest"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=cs), "completionNote": nul("string", maxLength=2000, description="Required for done")}}
+    schemas["QualityCapa"] = {"type": "object", "required": ["id", "incidentId", "kind", "description", "ownerId", "dueDate", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"),
+        "incidentId": s_("string"), "kind": s_("string", enum=ck), "description": s_("string"), "ownerId": s_("string"), "dueDate": s_("string", format="date"), "status": s_("string", enum=cs), "completionNote": nul("string"),
+        "completedAt": nul("string", format="date-time"), "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["QualityCapaList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/QualityCapa"})}}
+    c = {"tags": ["governance"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). "
+    code = {"name": "code", "in": "path", "required": True, "schema": s_("string")}
+    cid = {"name": "capaId", "in": "path", "required": True, "schema": s_("string")}
+    base = "/api/v1/governance/quality-incidents"
+    def op(oid, desc, params, body, okc, okd, okschema, extra=None):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths["/api/v1/governance/quality-severity-levels"] = {"get": op("listQualitySeverityLevels", "The clinic's configured severity scale (ships empty).", [], None, "200", "OK", "QualitySeverityLevelList")}
+    paths["/api/v1/governance/quality-severity-levels/{code}"] = {"put": op("putQualitySeverityLevel", "Create (no If-Match) or replace (If-Match = current version) a level; versioned and audited.",
+        [code, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "QualitySeverityLevelRequest", "200", "Saved", "QualitySeverityLevel")}
+    paths[base] = {"post": op("reportQualityIncident", "Anonymous reports store no reporter.", [idp], "QualityReportRequest", "201", "Created", "QualityIncident"),
+        "get": op("listQualityIncidents", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}, {"name": "type", "in": "query", "schema": s_("string", enum=types)}] + cl, None, "200", "Page", "QualityIncidentPage")}
+    paths[base + "/{id}"] = {"get": op("getQualityIncident", "", [pid], None, "200", "OK", "QualityIncident")}
+    paths[base + "/{id}/triage"] = {"post": op("triageQualityIncident", "Needs a configured, active severity level.", [pid, ifm], "QualityTriageRequest", "200", "Triaged", "QualityIncident")}
+    paths[base + "/{id}/investigation"] = {"post": op("startQualityInvestigation", "triaged -> investigating.", [pid, ifm], None, "200", "OK", "QualityIncident")}
+    paths[base + "/{id}/rca"] = {"put": op("saveQualityRca", "While investigating or in actions.", [pid], "QualityRcaRequest", "200", "Saved", "QualityRca"),
+        "get": op("getQualityRca", "", [pid], None, "200", "OK", "QualityRca")}
+    paths[base + "/{id}/capas"] = {"post": op("addQualityCapa", "Moves investigating -> actions.", [pid, idp], "QualityCapaRequest", "201", "Created", "QualityCapa"),
+        "get": op("listQualityCapas", "", [pid], None, "200", "OK", "QualityCapaList")}
+    paths[base + "/{id}/closure"] = {"post": op("closeQualityIncident", "Needs every action finished, and an RCA when the level requires it.", [pid, ifm], "QualityCloseRequest", "200", "Closed", "QualityIncident")}
+    paths[base + "/{id}/lessons"] = {"post": op("shareQualityLessons", "After closure, once.", [pid, ifm], "QualityLessonsRequest", "200", "Shared", "QualityIncident")}
+    paths["/api/v1/governance/quality-capas/{capaId}/status"] = {"post": op("updateQualityCapaStatus", "open -> in_progress -> done; cancel allowed.", [cid, ifm], "QualityCapaStatusRequest", "200", "OK", "QualityCapa")}
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -3496,6 +3562,7 @@ def build():
     for _m in REGISTER_MODULES:
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
+    typed_g3_quality(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
