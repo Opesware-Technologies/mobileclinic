@@ -18,6 +18,7 @@ public class SpecialtiesProblemAdvice {
             case FORBIDDEN, FACILITY_FORBIDDEN -> HttpStatus.FORBIDDEN;
             case IDEMPOTENCY_CONFLICT -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
+            case PRECONDITION_FAILED -> HttpStatus.PRECONDITION_FAILED;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 159 operations.
+Product slug: `clinical-records`. 168 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -112,6 +112,15 @@ Product slug: `clinical-records`. 159 operations.
 | GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}` | getClinicianInboxTask |
 | POST | `/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}/sign` | signClinicianInboxTask |
 | POST | `/api/v1/outpatient-clinical/decision-support/alerts` | evaluateClinicalAlerts |
+| GET | `/api/v1/outpatient-clinical/emergency/form-records` | listEmergencyFormRecords |
+| POST | `/api/v1/outpatient-clinical/emergency/form-records` | createEmergencyFormRecord |
+| GET | `/api/v1/outpatient-clinical/emergency/form-records/{id}` | getEmergencyFormRecord |
+| PUT | `/api/v1/outpatient-clinical/emergency/form-records/{id}` | updateEmergencyFormRecord |
+| GET | `/api/v1/outpatient-clinical/emergency/visits` | listEmergencyVisits |
+| POST | `/api/v1/outpatient-clinical/emergency/visits` | createEmergencyVisit |
+| GET | `/api/v1/outpatient-clinical/emergency/visits/{id}` | getEmergencyVisit |
+| PUT | `/api/v1/outpatient-clinical/emergency/visits/{id}` | updateEmergencyVisit |
+| POST | `/api/v1/outpatient-clinical/emergency/visits/{id}/transition` | transitionEmergencyVisit |
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
 | GET | `/api/v1/outpatient-clinical/encounters/{id}` | getEncounter |
@@ -2544,6 +2553,238 @@ Request body: `AlertRequest`
 |---|---|---|
 | 200 | Alerts raised by the vitals | AlertList |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/emergency/form-records`
+
+Operation: `listEmergencyFormRecords`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Module 20 (blueprint 2.4, ED parts). Triage acuity stays in module 5 (preconsults); pre-hospital ePCR is module 67. Answers stored as entered. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (trauma_resuscitation_flow_sheet, sepsis_screening, code_blue_cpr_record, rapid_response_call, restraint_seclusion_log, elopement_risk_incident, mci_triage_tag, ambulance_handover) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/emergency/form-records`
+
+Operation: `createEmergencyFormRecord`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Module 20 (blueprint 2.4, ED parts). Triage acuity stays in module 5 (preconsults); pre-hospital ePCR is module 67. Answers stored as entered.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmergencyFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (trauma_resuscitation_flow_sheet, sepsis_screening, code_blue_cpr_record, rapid_response_call, restraint_seclusion_log, elopement_risk_incident, mci_triage_tag, ambulance_handover) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/emergency/form-records/{id}`
+
+Operation: `getEmergencyFormRecord`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/emergency/form-records/{id}`
+
+Operation: `updateEmergencyFormRecord`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/emergency/visits`
+
+Operation: `listEmergencyVisits`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Module 20 ED visit (13.2): created in state arrival; audited CREATE_ENCOUNTER. Disposition records its time (outcomeAt, default now). Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (emergency_visit) |
+| `patientId` | query | no | string |
+| `status` | query | no | string (arrival, triage, bay, treatment, disposition) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/emergency/visits`
+
+Operation: `createEmergencyVisit`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Module 20 ED visit (13.2): created in state arrival; audited CREATE_ENCOUNTER. Disposition records its time (outcomeAt, default now).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmergencyVisitRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (emergency_visit) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/emergency/visits/{id}`
+
+Operation: `getEmergencyVisit`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/emergency/visits/{id}`
+
+Operation: `updateEmergencyVisit`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/emergency/visits/{id}/transition`
+
+Operation: `transitionEmergencyVisit`  
+Tag: outpatient_clinical
+
+Flag api.emergency (default OFF => 404). Read: admin|clinician; write: clinician. Forward only, to the next state of: arrival -> triage -> bay -> treatment -> disposition. Final state requires outcome (discharge, admit, theatre, transfer, death) and records its time.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string or null | no |
+| `outcomeAt` | string or null (date-time) | no |
+| `to` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Moved | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/encounters`
