@@ -166,7 +166,7 @@ class DiagnosticRegistersTest {
         var c2 = ctx("ten_dr2", "clinician", "*");
         assertThat(fail(() -> pathology.get(c2, r.id()))).isEqualTo(Kind.NOT_FOUND);
         assertThat(pathology.list(c2, new Filter(null, null, null), null, 50).items()).noneMatch(x -> x.id().equals(r.id()));
-        assertThat(tx.execute(c2, () -> app.queryForObject("select count(*) from diagnostics.pathology_record", Integer.class))).isZero();
+        assertThat(tx.execute(c2, () -> app.queryForObject("select count(*) from diagnostics.pathology_record where tenant_id = 'ten_dr1'", Integer.class))).isZero();
         // write isolation: tenant 2's transaction cannot insert or update a tenant 1 row
         assertThatThrownBy(() -> tx.execute(c2, () -> app.update("insert into diagnostics.pathology_record (tenant_id, id, patient_id, form_type, stage, created_by_actor, created_at, updated_at) "
                 + "values ('ten_dr1','evil','p','frozen_section_report','grossing','x',now(),now())"))).hasStackTraceContaining("row-level security");

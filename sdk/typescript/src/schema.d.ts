@@ -4575,6 +4575,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicianInboxTasks
+         * @description Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Newest first; facility-scoped.
+         */
+        get: operations["listClinicianInboxTasks"];
+        put?: never;
+        /**
+         * createClinicianInboxTask
+         * @description Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Always created pending. Which events create tasks automatically is an owner decision (none do yet).
+         */
+        post: operations["createClinicianInboxTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * summarizeClinicianInboxTasks
+         * @description Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Counts by task type and status.
+         */
+        get: operations["summarizeClinicianInboxTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getClinicianInboxTask */
+        get: operations["getClinicianInboxTask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signClinicianInboxTask
+         * @description Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). Pending or escalated -> signed; signedBy = the verified actor, signedAt = now. 409 when already signed.
+         */
+        post: operations["signClinicianInboxTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -8047,7 +8128,7 @@ export interface components {
             maxActiveStaffUsers?: number | null;
             /** @description null = unlimited */
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -8085,7 +8166,7 @@ export interface components {
         };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -8158,7 +8239,7 @@ export interface components {
             maxBeds?: number | null;
             maxActiveStaffUsers?: number | null;
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox")[];
         };
         CpPricingSettings: {
             /** Format: int64 */
@@ -8541,6 +8622,59 @@ export interface components {
             /** @enum {string} */
             toStage: "ordered" | "test_on_device" | "data_imported" | "interpreted" | "report_signed";
             signatories?: components["schemas"]["ProcedureRecordSignatory"][];
+        };
+        ClinicianInboxTaskCreateRequest: {
+            patientId: string;
+            /** @enum {string} */
+            taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            /** @description Assignee's actor id */
+            assignedClinician: string;
+            /** @description Optional, unique per tenant; no numbering scheme is generated */
+            taskCode?: string | null;
+            summaryEn: string;
+            summaryFr: string;
+        };
+        ClinicianInboxTask: {
+            id: string;
+            facilityId?: string | null;
+            taskCode?: string | null;
+            /** @enum {string} */
+            taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            patientId: string;
+            assignedClinician: string;
+            summaryEn: string;
+            summaryFr: string;
+            /** @enum {string} */
+            status: "pending" | "signed" | "escalated";
+            /** @description Verified actor from the token */
+            signedBy?: string | null;
+            /** Format: date-time */
+            signedAt?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ClinicianInboxTaskPage: {
+            items: components["schemas"]["ClinicianInboxTask"][];
+            nextCursor?: string | null;
+        };
+        ClinicianInboxSummary: {
+            counts: {
+                /** @enum {string} */
+                taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+                /** @enum {string} */
+                status: "pending" | "signed" | "escalated";
+                /** Format: int64 */
+                count: number;
+            }[];
         };
         SyncChange: {
             opId: string;
@@ -15856,7 +15990,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             };
             cookie?: never;
         };
@@ -15890,7 +16024,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "consent" | "anatomic_pathology" | "procedure_diagnostics" | "clinician_inbox";
             };
             cookie?: never;
         };
@@ -16997,6 +17131,146 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicianInboxTasks: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                assignedClinician?: string;
+                status?: "pending" | "signed" | "escalated";
+                taskType?: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTaskPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createClinicianInboxTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicianInboxTaskCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    summarizeClinicianInboxTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxSummary"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicianInboxTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signClinicianInboxTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];

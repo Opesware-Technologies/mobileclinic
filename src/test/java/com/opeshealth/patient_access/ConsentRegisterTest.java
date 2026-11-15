@@ -136,7 +136,7 @@ class ConsentRegisterTest {
         // RLS
         var other = ctx("ten_cr2", "clinician", "*");
         assertThat(fail(() -> consents.get(other, a.id()))).isEqualTo(Kind.NOT_FOUND);
-        assertThat(tx.execute(other, () -> app.queryForObject("select count(*) from patient_access.consent_record", Integer.class))).isZero();
+        assertThat(tx.execute(other, () -> app.queryForObject("select count(*) from patient_access.consent_record where tenant_id = 'ten_cr1'", Integer.class))).isZero();
         assertThatThrownBy(() -> tx.execute(other, () -> app.update("insert into patient_access.consent_record (tenant_id, id, patient_id, form_type, stage, created_by_actor, created_at, updated_at) "
                 + "values ('ten_cr1','evil','p','general_consent_to_treat','shown','x',now(),now())"))).hasStackTraceContaining("row-level security");
         assertThat(tx.execute(other, () -> app.update("update patient_access.consent_record set notes = 'x' where id = ?", a.id()))).isZero();

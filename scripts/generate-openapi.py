@@ -1864,6 +1864,34 @@ def typed_11a_a(paths, schemas):
               "bowel_preparation_instructions_consent", "liver_biopsy_paracentesis_procedure_note", "endoscope_reprocessing_log"],
              ["ordered", "test_on_device", "data_imported", "interpreted", "report_signed"], "Read admin|clinician; write and sign clinician. endoscope_reprocessing_log may be recorded without a patient.")
 
+    # module 6 clinician inbox (D505): typed from the TypeScript ClinicianInboxTask; sign = signClinicianInboxTaskRecord with the verified signer
+    new_modules.append("clinician_inbox")
+    ttypes, prios, sts = ["result_sign_off", "resident_cosign", "verbal_order", "shift_handoff"], ["critical", "high", "routine"], ["pending", "signed", "escalated"]
+    schemas["ClinicianInboxTaskCreateRequest"] = {"type": "object", "required": ["patientId", "taskType", "priority", "assignedClinician", "summaryEn", "summaryFr"], "properties": {
+        "patientId": s_("string"), "taskType": s_("string", enum=ttypes), "priority": s_("string", enum=prios), "assignedClinician": s_("string", minLength=1, maxLength=120, description="Assignee's actor id"),
+        "taskCode": nul("string", maxLength=64, description="Optional, unique per tenant; no numbering scheme is generated"),
+        "summaryEn": s_("string", minLength=1, maxLength=1000), "summaryFr": s_("string", minLength=1, maxLength=1000)}}
+    schemas["ClinicianInboxTask"] = {"type": "object", "required": ["id", "taskType", "priority", "patientId", "assignedClinician", "summaryEn", "summaryFr", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "taskCode": nul("string"), "taskType": s_("string", enum=ttypes), "priority": s_("string", enum=prios), "patientId": s_("string"),
+        "assignedClinician": s_("string"), "summaryEn": s_("string"), "summaryFr": s_("string"), "status": s_("string", enum=sts),
+        "signedBy": nul("string", description="Verified actor from the token"), "signedAt": nul("string", format="date-time"), "createdBy": s_("string"),
+        "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ClinicianInboxTaskPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ClinicianInboxTask")), "nextCursor": nul("string")}}
+    schemas["ClinicianInboxSummary"] = {"type": "object", "required": ["counts"], "properties": {"counts": arr({"type": "object", "required": ["taskType", "status", "count"], "properties": {
+        "taskType": s_("string", enum=ttypes), "status": s_("string", enum=sts), "count": s_("integer", format="int64")}})}}
+    ib, ic = "/api/v1/outpatient-clinical/clinician-inbox-tasks", {"tags": ["clinician_inbox"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; sign clinician (placeholders). "
+    paths[ib] = {
+        "get": {**ic, "operationId": "listClinicianInboxTasks", "description": fl + "Newest first; facility-scoped.", "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")},
+            {"name": "assignedClinician", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=sts)}, {"name": "taskType", "in": "query", "schema": s_("string", enum=ttypes)}] + cl,
+            "responses": {**jok("200", "Page", ref("ClinicianInboxTaskPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {**ic, "operationId": "createClinicianInboxTask", "description": fl + "Always created pending. Which events create tasks automatically is an owner decision (none do yet).", "parameters": [idp],
+            "requestBody": jbody("ClinicianInboxTaskCreateRequest"), "responses": {**jok("201", "Created", ref("ClinicianInboxTask")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ib + "/summary"] = {"get": {**ic, "operationId": "summarizeClinicianInboxTasks", "description": fl + "Counts by task type and status.", "responses": {**jok("200", "Counts", ref("ClinicianInboxSummary")), "403": pr, "404": pr, "default": pr}}}
+    paths[ib + "/{id}"] = {"get": {**ic, "operationId": "getClinicianInboxTask", "parameters": [pid], "responses": {**jok("200", "OK", ref("ClinicianInboxTask")), "403": pr, "404": pr, "default": pr}}}
+    paths[ib + "/{id}/sign"] = {"post": {**ic, "operationId": "signClinicianInboxTask", "description": fl + "Pending or escalated -> signed; signedBy = the verified actor, signedAt = now. 409 when already signed.",
+        "parameters": [pid, ifm], "responses": {**jok("200", "Signed", ref("ClinicianInboxTask")), "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+
     # the fixed api.<module> flag list grows with these modules (ApiModules.ALL, platform.cp_flag_modules())
     def extend(node):
         if isinstance(node, dict):
