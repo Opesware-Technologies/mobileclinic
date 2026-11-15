@@ -112,6 +112,9 @@ CREATE FUNCTION revenue_cycle.build_invoice_snapshot(p_tenant text, p_invoice te
     WHERE i.tenant_id = p_tenant AND i.id = p_invoice
 $$;
 
+REVOKE ALL ON FUNCTION revenue_cycle.build_invoice_snapshot(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION revenue_cycle.build_invoice_snapshot(text, text) TO opes_app;   -- the snapshot trigger runs as the caller
+
 CREATE FUNCTION revenue_cycle.invoice_snapshot_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
