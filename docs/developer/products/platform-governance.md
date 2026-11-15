@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 82 operations.
+Product slug: `platform-governance`. 92 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -75,6 +75,16 @@ Product slug: `platform-governance`. 82 operations.
 | POST | `/api/v1/governance/terminology-concepts` | addTerminologyConcept |
 | GET | `/api/v1/governance/terminology-concepts/{id}` | getTerminologyConcept |
 | POST | `/api/v1/governance/terminology-imports` | importTerminologyCodes |
+| GET | `/api/v1/governance/terminology/code-systems` | listCodeSystems |
+| POST | `/api/v1/governance/terminology/code-systems` | createCodeSystem |
+| POST | `/api/v1/governance/terminology/code-systems/{id}/concepts` | addCatalogConcept |
+| POST | `/api/v1/governance/terminology/code-systems/{id}/status` | setCodeSystemStatus |
+| GET | `/api/v1/governance/terminology/concept-maps` | listConceptMaps |
+| POST | `/api/v1/governance/terminology/concept-maps` | createConceptMap |
+| GET | `/api/v1/governance/terminology/concept-maps/{id}/elements` | listConceptMapElements |
+| POST | `/api/v1/governance/terminology/concept-maps/{id}/elements` | proposeConceptMapElement |
+| POST | `/api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision` | decideConceptMapElement |
+| GET | `/api/v1/governance/terminology/concepts/search` | searchCatalogConcepts |
 | GET | `/api/v1/governance/workflow-rules` | listWorkflowRules |
 | POST | `/api/v1/governance/workflow-rules` | registerWorkflowRule |
 | GET | `/api/v1/governance/workflow-rules/{id}` | getWorkflowRule |
@@ -1621,6 +1631,235 @@ Request body: `TerminologyImportRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Import result | TerminologyImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/code-systems`
+
+Operation: `listCodeSystems`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CodeSystemList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems`
+
+Operation: `createCodeSystem`  
+Tag: governance
+
+Admin only. Registers a code system (name, uri, version) as draft; no licensed content is shipped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CodeSystemRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `uri` | string | yes |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CodeSystem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems/{id}/concepts`
+
+Operation: `addCatalogConcept`  
+Tag: governance
+
+Admin only. Adds a tenant-supplied concept.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CatalogConceptRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `display` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | CatalogConcept |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems/{id}/status`
+
+Operation: `setCodeSystemStatus`  
+Tag: governance
+
+Admin only. draft to active to retired; If-Match carries rowVersion.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CodeSystemStatusRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `status` | string (active, retired) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CodeSystem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concept-maps`
+
+Operation: `listConceptMaps`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | ConceptMapList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps`
+
+Operation: `createConceptMap`  
+Tag: governance
+
+Admin only. Creates the next version of a named map.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ConceptMapRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `sourceSystemId` | string | yes |
+| `targetSystemId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ConceptMap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concept-maps/{id}/elements`
+
+Operation: `listConceptMapElements`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | ConceptMapElementList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps/{id}/elements`
+
+Operation: `proposeConceptMapElement`  
+Tag: governance
+
+Maker: proposes source to target as a draft.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ConceptMapElementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `sourceCode` | string | yes |
+| `targetCode` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Proposed | ConceptMapElement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision`
+
+Operation: `decideConceptMapElement`  
+Tag: governance
+
+Checker (not the maker): approve or reject; a rejection needs a note. Decided rows are final.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `elementId` | path | yes | string |
+
+Request body: `ConceptMapDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `approve` | boolean | yes |
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Decided | ConceptMapElement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concepts/search`
+
+Operation: `searchCatalogConcepts`  
+Tag: governance
+
+Case-insensitive prefix search on code or display, tenant-scoped; at most 50 results.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `q` | query | yes | string |
+| `systemId` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CatalogConceptList |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |

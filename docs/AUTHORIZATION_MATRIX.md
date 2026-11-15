@@ -210,6 +210,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/generated-documents` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/governance/generated-documents/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/generated-documents/{id}/void` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/code-systems` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/code-systems` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/code-systems/{id}/status` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/code-systems/{id}/concepts` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/concepts/search` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `GET /api/v1/governance/terminology/concept-maps` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/concept-maps` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/concept-maps/{id}/elements` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/concept-maps/{id}/elements` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `POST /api/v1/governance/migrations` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `POST /api/v1/governance/migrations/audit-entries` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `POST /api/v1/governance/migrations/form-submissions` | platform-governance | api.governance | admin | scope platform-governance:write |  |

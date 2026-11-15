@@ -7288,6 +7288,524 @@
         "summary": "voidGeneratedDocument"
       }
     },
+    "/api/v1/governance/terminology/code-systems": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listCodeSystems",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSystemList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCodeSystems"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "createCodeSystem",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Registers a code system (name, uri, version) as draft; no licensed content is shipped.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeSystemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSystem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCodeSystem"
+      }
+    },
+    "/api/v1/governance/terminology/code-systems/{id}/status": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "setCodeSystemStatus",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. draft to active to retired; If-Match carries rowVersion.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The code system rowVersion."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeSystemStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSystem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setCodeSystemStatus"
+      }
+    },
+    "/api/v1/governance/terminology/code-systems/{id}/concepts": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "addCatalogConcept",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Adds a tenant-supplied concept.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogConceptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogConcept"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addCatalogConcept"
+      }
+    },
+    "/api/v1/governance/terminology/concepts/search": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "searchCatalogConcepts",
+        "x-opes-product": "platform-governance",
+        "description": "Case-insensitive prefix search on code or display, tenant-scoped; at most 50 results.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "systemId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogConceptList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "searchCatalogConcepts"
+      }
+    },
+    "/api/v1/governance/terminology/concept-maps": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listConceptMaps",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMapList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listConceptMaps"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "createConceptMap",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Creates the next version of a named map.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceptMapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createConceptMap"
+      }
+    },
+    "/api/v1/governance/terminology/concept-maps/{id}/elements": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listConceptMapElements",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMapElementList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listConceptMapElements"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "proposeConceptMapElement",
+        "x-opes-product": "platform-governance",
+        "description": "Maker: proposes source to target as a draft.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceptMapElementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Proposed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMapElement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeConceptMapElement"
+      }
+    },
+    "/api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "decideConceptMapElement",
+        "x-opes-product": "platform-governance",
+        "description": "Checker (not the maker): approve or reject; a rejection needs a note. Decided rows are final.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "elementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceptMapDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMapElement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decideConceptMapElement"
+      }
+    },
     "/api/v1/governance/forms": {
       "get": {
         "tags": [
@@ -48652,6 +49170,315 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "CodeSystem": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "uri",
+          "version",
+          "status",
+          "rowVersion"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CodeSystemRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "uri",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "CodeSystemStatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "retired"
+            ]
+          }
+        }
+      },
+      "CodeSystemList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeSystem"
+            }
+          }
+        }
+      },
+      "CatalogConceptRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "display"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          }
+        }
+      },
+      "CatalogConcept": {
+        "type": "object",
+        "required": [
+          "codeSystemId",
+          "code",
+          "display"
+        ],
+        "properties": {
+          "codeSystemId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          }
+        }
+      },
+      "CatalogConceptList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogConcept"
+            }
+          }
+        }
+      },
+      "ConceptMap": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "mapVersion",
+          "sourceSystemId",
+          "targetSystemId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mapVersion": {
+            "type": "integer"
+          },
+          "sourceSystemId": {
+            "type": "string"
+          },
+          "targetSystemId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "ConceptMapRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "sourceSystemId",
+          "targetSystemId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sourceSystemId": {
+            "type": "string"
+          },
+          "targetSystemId": {
+            "type": "string"
+          }
+        }
+      },
+      "ConceptMapList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConceptMap"
+            }
+          }
+        }
+      },
+      "ConceptMapElement": {
+        "type": "object",
+        "required": [
+          "id",
+          "conceptMapId",
+          "sourceCode",
+          "targetCode",
+          "status",
+          "maker"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conceptMapId": {
+            "type": "string"
+          },
+          "sourceCode": {
+            "type": "string"
+          },
+          "targetCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "maker": {
+            "type": "string"
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checker": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ConceptMapElementRequest": {
+        "type": "object",
+        "required": [
+          "sourceCode",
+          "targetCode"
+        ],
+        "properties": {
+          "sourceCode": {
+            "type": "string"
+          },
+          "targetCode": {
+            "type": "string"
+          }
+        }
+      },
+      "ConceptMapElementList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConceptMapElement"
+            }
+          }
+        }
+      },
+      "ConceptMapDecisionRequest": {
+        "type": "object",
+        "required": [
+          "approve"
+        ],
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
           }
         }
       },

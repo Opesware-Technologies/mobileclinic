@@ -1375,3 +1375,12 @@ Owner requirement: a clinic edits salaries and pays what it decides; nothing is 
 - **D1100 W4 trial-scope gates reuse the W1 gate table.** Twelve new default-OFF gates (`pregnancy_programme`, `hiv_programme`, `remote_consultations`, `messaging`, `partner_api_access`, `patient_portal_real_data`, `payroll`, `research_data`, `e_signature`, `clinical_forms`, `clinical_terminology`, `workflow_rules`) live in `platform.clinical_gate` (V36800 widens the CHECK only). Same ON rule: platform_admin or clinic admin, sign-off reference, policy version, If-Match, Idempotency-Key, audit, append-only history.
 - **D1101 Enforcement is one server-side interceptor** (`TrialScopeGateInterceptor`) driven by a route table (`TrialScopeRoutes`); it runs before the body is read; OFF (also no row, no wiring) answers 403 FEATURE_NOT_ENABLED. The gate endpoint is never gated. API-key requests need `partner_api_access`; a `patient` role token needs `patient_portal_real_data`.
 
+
+## D1630-D1639 Module 90 terminology catalogue (2026-11-15)
+- D1630 Code systems (name, uri, version, status draft/active/retired) and concepts are tenant-supplied; no ICD, SNOMED or LOINC content is seeded or shipped.
+- D1631 Concept maps are versioned by (name, map_version); each source -> target element is a maker-checker proposal using platform.approval_guard (checker is the reviewer; decided rows final, never deleted).
+- D1632 Prefix search is tenant-first, case-insensitive (stored lower-case columns with text_pattern_ops indexes), wildcard characters literal, bounded to 50 results.
+- D1633 Reuses flag api.governance (default OFF => 404); no flag migration. Migration V38230 only.
+- D1634 Idempotency-Key on create/propose; If-Match (row version) on code system status change; role checked before body; audit entries for every write.
+- D1635 Roles are placeholders (D37): read admin|clinician|saas_admin, write and decide admin. Authz table add-only.
+- D1636-D1639 reserved. Open: map deprecation/retire flow and bulk element import (not built).
