@@ -361,3 +361,9 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
 - The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
 
+
+## Module 89 placeholders (platform/clinic-entered; NOT set by engineering)
+- Per-plan quota numbers (seats, API calls, storage): UNSET, to be entered by platform admin.
+- Billing amounts, currency, tax and invoicing cadence per plan: UNSET, to be entered by platform finance.
+- Partner registry, plugin catalogue and white-label settings: no seed data; entered per tenant/platform.
+- Module 87 retention periods: clinic-entered per record class; no defaults invented. Legal minimums need clinical/legal review.
