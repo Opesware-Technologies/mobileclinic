@@ -66,6 +66,13 @@ public final class ApiProducts {
         PREFIXES.put(api + "document-services", "platform-governance");
         PREFIXES.put(api + "vigilance", "clinical-records");
         PREFIXES.put(api + "analytics-bi", "analytics-ai");
+        /*MODC*/
+        // configurable blueprint modules 34-63 (D552): one product per module, whole module prefix
+        PREFIXES.put(api + "linen-laundry", "resource-scheduling");
+        PREFIXES.put(api + "housekeeping", "resource-scheduling");
+        PREFIXES.put(api + "cssd", "resource-scheduling");
+        PREFIXES.put(api + "budgeting-treasury-assets", "platform-governance");
+        /*MODC-END*/
     }
 
     private ApiProducts() {}

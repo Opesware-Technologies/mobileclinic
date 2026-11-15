@@ -1,9 +1,16 @@
 # Platform governance
 
-Product slug: `platform-governance`. 57 operations.
+Product slug: `platform-governance`. 64 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/budgeting-treasury-assets/catalogue-entries` | listBudgetingTreasuryAssetsCatalogueEntries |
+| POST | `/api/v1/budgeting-treasury-assets/catalogue-entries` | createBudgetingTreasuryAssetsCatalogueEntry |
+| GET | `/api/v1/budgeting-treasury-assets/records` | listBudgetingTreasuryAssetsRecords |
+| POST | `/api/v1/budgeting-treasury-assets/records` | createBudgetingTreasuryAssetsRecord |
+| GET | `/api/v1/budgeting-treasury-assets/records/{id}` | getBudgetingTreasuryAssetsRecord |
+| PATCH | `/api/v1/budgeting-treasury-assets/records/{id}` | updateBudgetingTreasuryAssetsRecord |
+| GET | `/api/v1/budgeting-treasury-assets/reports/counts` | getBudgetingTreasuryAssetsCounts |
 | GET | `/api/v1/committees-policies/catalogue-entries` | listCommitteesPoliciesCatalogueEntries |
 | POST | `/api/v1/committees-policies/catalogue-entries` | createCommitteesPoliciesCatalogueEntry |
 | GET | `/api/v1/committees-policies/records` | listCommitteesPoliciesRecords |
@@ -61,6 +68,158 @@ Product slug: `platform-governance`. 57 operations.
 | GET | `/api/v1/health-information-mgmt/records/{id}` | getHealthInformationMgmtRecord |
 | PATCH | `/api/v1/health-information-mgmt/records/{id}` | updateHealthInformationMgmtRecord |
 | GET | `/api/v1/health-information-mgmt/reports/counts` | getHealthInformationMgmtCounts |
+
+### `GET /api/v1/budgeting-treasury-assets/catalogue-entries`
+
+Operation: `listBudgetingTreasuryAssetsCatalogueEntries`  
+Tag: budgeting_treasury_assets
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BudgetingTreasuryAssetsCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/budgeting-treasury-assets/catalogue-entries`
+
+Operation: `createBudgetingTreasuryAssetsCatalogueEntry`  
+Tag: budgeting_treasury_assets
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BudgetingTreasuryAssetsCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | BudgetingTreasuryAssetsCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/budgeting-treasury-assets/records`
+
+Operation: `listBudgetingTreasuryAssetsRecords`  
+Tag: budgeting_treasury_assets
+
+Blueprint module 56. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (generic) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BudgetingTreasuryAssetsRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/budgeting-treasury-assets/records`
+
+Operation: `createBudgetingTreasuryAssetsRecord`  
+Tag: budgeting_treasury_assets
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BudgetingTreasuryAssetsRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (generic) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | BudgetingTreasuryAssetsRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/budgeting-treasury-assets/records/{id}`
+
+Operation: `getBudgetingTreasuryAssetsRecord`  
+Tag: budgeting_treasury_assets
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BudgetingTreasuryAssetsRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/budgeting-treasury-assets/records/{id}`
+
+Operation: `updateBudgetingTreasuryAssetsRecord`  
+Tag: budgeting_treasury_assets
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `BudgetingTreasuryAssetsRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | BudgetingTreasuryAssetsRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/budgeting-treasury-assets/reports/counts`
+
+Operation: `getBudgetingTreasuryAssetsCounts`  
+Tag: budgeting_treasury_assets
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | BudgetingTreasuryAssetsCounts |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/committees-policies/catalogue-entries`
 

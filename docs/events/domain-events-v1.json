@@ -1003,6 +1003,94 @@
         "schemaVersion": 1
       }
     ],
+    "linen_laundry": [
+      {
+        "eventType": "linen_laundry.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "linen_laundry.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "linen_laundry.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "linen_laundry.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "housekeeping": [
+      {
+        "eventType": "housekeeping.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "housekeeping.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "housekeeping.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "housekeeping.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "cssd": [
+      {
+        "eventType": "cssd.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "cssd.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "cssd.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "cssd.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "budgeting_treasury_assets": [
+      {
+        "eventType": "budgeting_treasury_assets.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "budgeting_treasury_assets.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "budgeting_treasury_assets.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "budgeting_treasury_assets.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

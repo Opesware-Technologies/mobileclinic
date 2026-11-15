@@ -53,7 +53,8 @@ abstract class E2eBase {
             "api.data_master", "api.clinical_media", "api.health_information_mgmt", "api.long_term_care",
             "api.school_health", "api.correctional_health", "api.committees_policies", "api.patient_relations",
             "api.infection_control", "api.medico_legal_roi", "api.document_services", "api.vigilance",
-            "api.analytics_bi");
+            "api.analytics_bi", "api.linen_laundry", "api.housekeeping", "api.cssd",
+            "api.budgeting_treasury_assets");
 
     static {
         try {

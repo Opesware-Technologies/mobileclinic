@@ -1,0 +1,34 @@
+package com.opeshealth.modules_c.domain;
+
+import static com.opeshealth.modules_c.domain.ModulesC.flow;
+import static com.opeshealth.modules_c.domain.ModulesC.plain;
+
+import com.opeshealth.modules_c.domain.ModulesC.ModuleC;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The blueprint modules served as configurable registers, in build order (simplest first, D551). Form names are copied from the blueprint Part 2 checklists;
+ * states only where Part 16 of the blueprint states a linear flow of the record itself. Modules the blueprint lists no form for carry the single generic governance form.
+ */
+public final class ModulesCCatalogue {
+    private ModulesCCatalogue() {}
+
+    public static final String GENERIC = "generic";
+
+    public static final List<ModuleC> ALL = List.of(
+            new ModuleC("linen_laundry", 63, "Linen & Laundry", "resource-scheduling", List.of(
+                    flow("linen_count_sheet", "Linen Soiled / Clean Count Sheet", "collected", "counted", "washed", "returned", "stock_updated"))),
+            new ModuleC("housekeeping", 61, "Housekeeping & Environmental Services", "resource-scheduling", List.of(
+                    flow("cleaning_request", "Cleaning Request", "requested", "assigned", "cleaned", "inspected", "available"),
+                    plain("terminal_cleaning_signoff", "Operating Theatre & Isolation Ward Terminal Cleaning Sign-Off"))),
+            new ModuleC("cssd", 60, "Central Sterile Supply (CSSD)", "resource-scheduling", List.of(
+                    plain("sterilisation_cycle_log", "Autoclave Sterilisation Cycle & Biological Spore Test Log"),
+                    plain("tray_count_defect_tag", "Surgical Instrument Tray Count & Defect Tag"))),
+            new ModuleC("budgeting_treasury_assets", 56, "Budgeting, Treasury & Fixed Assets", "platform-governance", List.of(
+                    plain("generic", "Budget, treasury or fixed-asset record"))));
+
+    public static Optional<ModuleC> byKey(String key) { return ALL.stream().filter(m -> m.key().equals(key)).findFirst(); }
+
+    public static ModuleC require(String key) { return byKey(key).orElseThrow(() -> new IllegalArgumentException("unknown register module " + key)); }
+}

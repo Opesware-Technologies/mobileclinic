@@ -28,6 +28,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/budgeting-treasury-assets/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/budgeting-treasury-assets/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/budgeting-treasury-assets/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/budgeting-treasury-assets/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/clinical-media/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -84,6 +104,26 @@
   "clinician"
  ],
  "GET /api/v1/correctional-health/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/cssd/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/cssd/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/cssd/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/cssd/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -313,6 +353,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/housekeeping/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/housekeeping/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/housekeeping/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/housekeeping/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/infection-control/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -364,6 +424,26 @@
   "clinician"
  ],
  "GET /api/v1/inpatient-acute/wards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/linen-laundry/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/linen-laundry/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/linen-laundry/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/linen-laundry/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -1040,6 +1120,10 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/budgeting-treasury-assets/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/clinical-media/records/{id}": [
   "admin",
   "clinician"
@@ -1049,6 +1133,10 @@
   "clinician"
  ],
  "PATCH /api/v1/correctional-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/cssd/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1064,7 +1152,15 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/housekeeping/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/infection-control/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/linen-laundry/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1099,6 +1195,13 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/budgeting-treasury-assets/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/budgeting-treasury-assets/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/clinical-media/catalogue-entries": [
   "admin"
  ],
@@ -1117,6 +1220,13 @@
   "admin"
  ],
  "POST /api/v1/correctional-health/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/cssd/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/cssd/records": [
   "admin",
   "clinician"
  ],
@@ -1277,6 +1387,13 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/housekeeping/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/housekeeping/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/infection-control/catalogue-entries": [
   "admin"
  ],
@@ -1312,6 +1429,13 @@
  ],
  "POST /api/v1/inpatient-acute/wards/{id}/beds": [
   "admin"
+ ],
+ "POST /api/v1/linen-laundry/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/linen-laundry/records": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/long-term-care/catalogue-entries": [
   "admin"

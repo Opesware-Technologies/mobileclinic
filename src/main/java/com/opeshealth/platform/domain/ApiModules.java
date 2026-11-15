@@ -12,7 +12,8 @@ public final class ApiModules {
             "medical_education", "data_master", "clinical_media", "health_information_mgmt",
             "long_term_care", "school_health", "correctional_health", "committees_policies",
             "patient_relations", "infection_control", "medico_legal_roi", "document_services",
-            "vigilance", "analytics_bi");
+            "vigilance", "analytics_bi", "linen_laundry", "housekeeping",
+            "cssd", "budgeting_treasury_assets");
 
     private ApiModules() {}
 

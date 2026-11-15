@@ -13,6 +13,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `analytics_bi.record.status_changed` | register_record | 1 |
 | `analytics_bi.record.updated` | register_record | 1 |
 
+## budgeting_treasury_assets
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `budgeting_treasury_assets.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `budgeting_treasury_assets.record.created` | modc_record | 1 |
+| `budgeting_treasury_assets.record.status_changed` | modc_record | 1 |
+| `budgeting_treasury_assets.record.updated` | modc_record | 1 |
+
 ## clinical_media
 
 | Event type | Aggregate | Schema version |
@@ -39,6 +48,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `correctional_health.record.created` | register_record | 1 |
 | `correctional_health.record.status_changed` | register_record | 1 |
 | `correctional_health.record.updated` | register_record | 1 |
+
+## cssd
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `cssd.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `cssd.record.created` | modc_record | 1 |
+| `cssd.record.status_changed` | modc_record | 1 |
+| `cssd.record.updated` | modc_record | 1 |
 
 ## data_master
 
@@ -123,6 +141,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `hospital_operations.worklist.completed` | worklist_item | 1 |
 | `hospital_operations.worklist.dispensed` | worklist_item | 1 |
 
+## housekeeping
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `housekeeping.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `housekeeping.record.created` | modc_record | 1 |
+| `housekeeping.record.status_changed` | modc_record | 1 |
+| `housekeeping.record.updated` | modc_record | 1 |
+
 ## infection_control
 
 | Event type | Aggregate | Schema version |
@@ -140,6 +167,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `inpatient_acute.admission.discharged` | admission | 1 |
 | `inpatient_acute.icu_flowsheet.recorded` | icu_flowsheet | 1 |
 | `inpatient_acute.migration.completed` | migration_run | 1 |
+
+## linen_laundry
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `linen_laundry.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `linen_laundry.record.created` | modc_record | 1 |
+| `linen_laundry.record.status_changed` | modc_record | 1 |
+| `linen_laundry.record.updated` | modc_record | 1 |
 
 ## long_term_care
 
