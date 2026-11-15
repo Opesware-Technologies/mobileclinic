@@ -622,6 +622,94 @@
         "schemaVersion": 1
       }
     ],
+    "school_health": [
+      {
+        "eventType": "school_health.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "school_health.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "school_health.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "school_health.catalogue_entry.created",
+        "aggregateType": "register_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "correctional_health": [
+      {
+        "eventType": "correctional_health.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "correctional_health.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "correctional_health.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "correctional_health.catalogue_entry.created",
+        "aggregateType": "register_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "committees_policies": [
+      {
+        "eventType": "committees_policies.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "committees_policies.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "committees_policies.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "committees_policies.catalogue_entry.created",
+        "aggregateType": "register_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "patient_relations": [
+      {
+        "eventType": "patient_relations.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_relations.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_relations.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_relations.catalogue_entry.created",
+        "aggregateType": "register_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

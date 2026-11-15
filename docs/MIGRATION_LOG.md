@@ -126,3 +126,4 @@
 | 6O DB performance guard for the remaining modules (104 queries, 6 additive index migrations), outbox cursor invariant test, prod-profile launch smoke test (D390-D393) | agent/6o-db-perf | draft PR | DbPerformanceTest, OutboxCursorPagingTest, LaunchSmokeTest | revenue_cycle indexes owed (D391) |
 | 10D zero-feature-loss parity audit + end-to-end import parity test over the TS seed export (no migration, no new operation; D460-D463) | agent/10d-parity-audit | draft PR | none (docs + tests + generated seed fixture only) |
 | 11D-1 registers part 1: V15300 governance.register_record + register_catalogue_entry (RLS forced, additive), platform V1798 flag list (+4 modules) (D650) | agent/11d-modules-b-1 | draft PR |
+| 11D-2 registers part 2: platform V1799 flag list (+4 modules: school_health, correctional_health, committees_policies, patient_relations) (D651) | agent/11d-modules-b-2 | draft PR (stacked on 11d-1) |

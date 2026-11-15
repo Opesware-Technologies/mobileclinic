@@ -28,6 +28,46 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/committees-policies/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/committees-policies/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/committees-policies/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/committees-policies/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/correctional-health/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/correctional-health/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/correctional-health/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/correctional-health/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/data-master/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -398,6 +438,26 @@
  "GET /api/v1/patient-engagement/notifications/{id}": [
   "admin"
  ],
+ "GET /api/v1/patient-relations/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-relations/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-relations/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-relations/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/platform/api-clients": [
   "admin"
  ],
@@ -642,6 +702,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/school-health/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/school-health/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/school-health/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/school-health/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/hiv-program-records": [
   "admin",
   "clinician"
@@ -688,6 +768,14 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/committees-policies/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/correctional-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/data-master/records/{id}": [
   "admin",
   "clinician"
@@ -700,6 +788,14 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/patient-relations/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/school-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/analytics-ai/ner-scrub-requests": [
   "admin",
   "clinician"
@@ -708,6 +804,20 @@
   "admin"
  ],
  "POST /api/v1/clinical-media/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/committees-policies/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/committees-policies/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/correctional-health/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/correctional-health/records": [
   "admin",
   "clinician"
  ],
@@ -967,6 +1077,13 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-relations/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/patient-relations/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/platform/api-clients": [
   "admin"
  ],
@@ -1112,6 +1229,13 @@
  ],
  "POST /api/v1/revenue-cycle/tariff-prices": [
   "admin"
+ ],
+ "POST /api/v1/school-health/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/school-health/records": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/specialties/hiv-program-records": [
   "clinician"

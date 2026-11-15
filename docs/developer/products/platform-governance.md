@@ -1,9 +1,16 @@
 # Platform governance
 
-Product slug: `platform-governance`. 42 operations.
+Product slug: `platform-governance`. 49 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/committees-policies/catalogue-entries` | listCommitteesPoliciesCatalogueEntries |
+| POST | `/api/v1/committees-policies/catalogue-entries` | createCommitteesPoliciesCatalogueEntry |
+| GET | `/api/v1/committees-policies/records` | listCommitteesPoliciesRecords |
+| POST | `/api/v1/committees-policies/records` | createCommitteesPoliciesRecord |
+| GET | `/api/v1/committees-policies/records/{id}` | getCommitteesPoliciesRecord |
+| PATCH | `/api/v1/committees-policies/records/{id}` | updateCommitteesPoliciesRecord |
+| GET | `/api/v1/committees-policies/reports/counts` | getCommitteesPoliciesCounts |
 | GET | `/api/v1/data-master/catalogue-entries` | listDataMasterCatalogueEntries |
 | POST | `/api/v1/data-master/catalogue-entries` | createDataMasterCatalogueEntry |
 | GET | `/api/v1/data-master/records` | listDataMasterRecords |
@@ -46,6 +53,158 @@ Product slug: `platform-governance`. 42 operations.
 | GET | `/api/v1/health-information-mgmt/records/{id}` | getHealthInformationMgmtRecord |
 | PATCH | `/api/v1/health-information-mgmt/records/{id}` | updateHealthInformationMgmtRecord |
 | GET | `/api/v1/health-information-mgmt/reports/counts` | getHealthInformationMgmtCounts |
+
+### `GET /api/v1/committees-policies/catalogue-entries`
+
+Operation: `listCommitteesPoliciesCatalogueEntries`  
+Tag: committees_policies
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CommitteesPoliciesCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/committees-policies/catalogue-entries`
+
+Operation: `createCommitteesPoliciesCatalogueEntry`  
+Tag: committees_policies
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CommitteesPoliciesCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CommitteesPoliciesCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/committees-policies/records`
+
+Operation: `listCommitteesPoliciesRecords`  
+Tag: committees_policies
+
+Blueprint module 77. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (committee_minutes, policy_sop_approval) |
+| `status` | query | no | string (recorded, draft, review, approved, published) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CommitteesPoliciesRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/committees-policies/records`
+
+Operation: `createCommitteesPoliciesRecord`  
+Tag: committees_policies
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CommitteesPoliciesRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (committee_minutes, policy_sop_approval) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CommitteesPoliciesRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/committees-policies/records/{id}`
+
+Operation: `getCommitteesPoliciesRecord`  
+Tag: committees_policies
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CommitteesPoliciesRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/committees-policies/records/{id}`
+
+Operation: `updateCommitteesPoliciesRecord`  
+Tag: committees_policies
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CommitteesPoliciesRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded, draft, review, approved, published) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CommitteesPoliciesRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/committees-policies/reports/counts`
+
+Operation: `getCommitteesPoliciesCounts`  
+Tag: committees_policies
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | CommitteesPoliciesCounts |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/data-master/catalogue-entries`
 

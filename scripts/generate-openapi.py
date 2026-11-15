@@ -34,6 +34,10 @@ REGISTER_MODULES = [
     ("clinical_media", 100, "clinical-media", "clinical-records", [("capture_log", None), ("access_disclosure_log", None)]),
     ("health_information_mgmt", 79, "health-information-mgmt", "platform-governance", [("record_request_chart_tracer", ["requested", "tracked_out", "tracked_in"]), ("record_amendment_request", None), ("completeness_audit", None), ("retention_destruction_certificate", None)]),
     ("long_term_care", 96, "long-term-care", "clinical-records", [("resident_admission_assessment", None), ("resident_care_plan_review", None), ("adl_chart", None), ("family_visit_log", None)]),
+    ('school_health', 97, 'school-health', 'clinical-records', [('student_health_screening', None), ('school_clinic_visit_log', None), ('student_immunisation_record', None), ('parent_notification_referral_letter', None)]),
+    ('correctional_health', 98, 'correctional-health', 'clinical-records', [('inmate_intake_screening', None), ('sick_call_request', None), ('supervised_medication_log', None), ('medical_clearance_transfer_court', None)]),
+    ('committees_policies', 77, 'committees-policies', 'platform-governance', [('committee_minutes', None), ('policy_sop_approval', ['draft', 'review', 'approved', 'published'])]),
+    ('patient_relations', 80, 'patient-relations', 'clinical-records', [('grievance_complaint_feedback', ['received', 'acknowledged', 'investigated', 'response', 'closed']), ('interpreter_request_refusal', None), ('charity_care_application', None), ('safeguarding_report', None), ('social_work_discharge_assessment', None), ('chaplaincy_visit_request', None)]),
 ]
 
 
@@ -1800,7 +1804,7 @@ def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations']
     schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
         "explicit": s_("boolean", description="false = no row (default OFF)")}}
     schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
@@ -1833,7 +1837,7 @@ def typed_pricing(paths, schemas):
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations']
     cycles = ["monthly", "quarterly", "annual"]
     # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
     schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])

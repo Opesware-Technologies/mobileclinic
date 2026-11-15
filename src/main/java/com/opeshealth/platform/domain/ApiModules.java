@@ -8,7 +8,7 @@ public final class ApiModules {
             "patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties",
             "public_health", "patient_engagement", "revenue_cycle", "hospital_operations", "workforce", "governance",
             "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks",
-            "data_master", "clinical_media", "health_information_mgmt", "long_term_care");
+            "data_master", "clinical_media", "health_information_mgmt", "long_term_care", "school_health", "correctional_health", "committees_policies", "patient_relations");
 
     private ApiModules() {}
 
