@@ -1,0 +1,72 @@
+package com.opeshealth.hospital_operations;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.opeshealth.hospital_operations.api.FacilityPreparednessController;
+import com.opeshealth.hospital_operations.api.MedicalEducationController;
+import com.opeshealth.hospital_operations.api.MedicalWasteController;
+import com.opeshealth.hospital_operations.api.StaffLearningController;
+import com.opeshealth.platform.domain.ApiModules;
+import com.opeshealth.platform.domain.ApiProducts;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** OpenAPI is the source of truth for the operational registers (D600): same methods and paths as the controllers, product on every operation, flag = tag, Idempotency-Key on creates, whitelisted flag names. */
+class RegisterContractTest {
+    private static final Class<?>[] CONTROLLERS = {MedicalWasteController.class, FacilityPreparednessController.class, StaffLearningController.class, MedicalEducationController.class};
+    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education");
+
+    private static Set<String> implemented() {
+        Set<String> routes = new TreeSet<>();
+        for (Class<?> c : CONTROLLERS) {
+            String base = c.getAnnotation(RequestMapping.class).value()[0];
+            for (Method m : c.getMethods()) {   // inherited handler methods of the shared base
+                if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + base + m.getAnnotation(GetMapping.class).value()[0]);
+                if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + base + m.getAnnotation(PostMapping.class).value()[0]);
+                if (m.getAnnotation(PutMapping.class) != null) routes.add("PUT " + base + m.getAnnotation(PutMapping.class).value()[0]);
+            }
+        }
+        return routes;
+    }
+
+    @Test
+    void specAndControllersAgreeAndEveryOperationHasAProductAndTheTagIsTheFlag() throws Exception {
+        JsonNode spec = JsonMapper.builder().build().readTree(Files.readString(Path.of("openapi/opes-v1.json")));
+        Set<String> declared = new TreeSet<>();
+        for (var e : spec.get("paths").properties()) {
+            for (var op : e.getValue().properties()) {
+                String tag = op.getValue().get("tags").get(0).asString();
+                if (!KEYS.contains(tag)) continue;
+                declared.add(op.getKey().toUpperCase() + " " + e.getKey());
+                String product = op.getValue().path("x-opes-product").asString("");
+                assertThat(product).as(op.getValue().path("operationId").asString()).isNotBlank();
+                assertThat(ApiProducts.productFor(e.getKey())).as("gateway product of " + e.getKey()).contains(product);
+                assertThat(ApiModules.isModule(tag)).isTrue();
+                if (op.getKey().equals("post") && e.getKey().endsWith("/catalogue") || op.getKey().equals("post") && e.getKey().endsWith("/records")) {
+                    assertThat(op.getValue().toString()).as(e.getKey()).contains("IdempotencyKeyRequired");
+                }
+            }
+        }
+        assertThat(declared).hasSize(KEYS.size() * 11);   // eleven operations per module
+        assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
+    }
+
+    @Test
+    void theFlagWhitelistInSqlAndJavaAgree() throws Exception {
+        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V1810__flags_operational_registers.sql"));
+        for (String k : KEYS) {
+            assertThat(sql).contains("'" + k + "'");
+            assertThat(ApiModules.ALL).contains(k);
+        }
+    }
+}
