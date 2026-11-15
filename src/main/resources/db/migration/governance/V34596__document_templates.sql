@@ -28,6 +28,7 @@ CREATE TABLE governance.document_template_version (
     PRIMARY KEY (tenant_id, template_id, version),
     FOREIGN KEY (tenant_id, template_id) REFERENCES governance.document_template (tenant_id, id)
 );
+CREATE INDEX document_template_version_page_idx ON governance.document_template_version (tenant_id, template_id, created_at DESC);
 SELECT platform.enable_tenant_rls('governance.document_template');
 SELECT platform.enable_tenant_rls('governance.document_template_version');
 GRANT SELECT, INSERT, UPDATE ON governance.document_template TO opes_app;      -- never DELETE: retire instead
