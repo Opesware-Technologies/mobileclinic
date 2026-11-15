@@ -5,6 +5,7 @@
 11D-2..4: register modules 97, 98, 77, 80 (D651), 75, 78, 93, 99 (D652), 82 (D653) on the D650 engine; flows only where the blueprint states states.
 11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).
 11C: configurable operational registers for blueprint modules 64, 69, 72, 73 (PR 1, simplest first) and 66, 67, 65, 68 (PR 2): one engine, clinic-defined record types and fields, blueprint flow states, quantity limits only if the clinic sets them (D600).
+Form-engine consolidation: the four generic form engines now share one kernel (answers/text/role/facility/clock), behaviour unchanged, no migration (D560-D561).
 10E: TB DOTS (specialties V7200) and emergency broadcasts (hospital_operations V11300) typed, flag-gated, with importers; delivery stays queued (D480-D487).
 11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).
 10C: ops remainders: only 90 and 92 had anything to build (generic): notification delivery engine with fail-closed provider ports, retries with backoff and scheduling (dispatch stays queued, never fake delivered); generic owner-file terminology importer; 58/59/70/74/76/91 have no further TS (docs/OPS_REMAINDERS_MAP.md) (D440-D446).
@@ -159,6 +160,9 @@ Full details logged in [`docs/DECISIONS_LOG.md`](file:///home/antigravity/exerat
 
 ---
 
+### Slice 14 item 3: replay facility guard (D570)
+ReplayFacilityGuardTest scans every idempotent replay branch and fails the build if one returns a stored resource without a facility re-check (allowlist with reasons; stale entries fail). Audit of current main: no gaps.
+
 ## 3. Blockers & Deferred Work
 Full details logged in [`docs/BLOCKERS.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/BLOCKERS.md):
 1. **Google Cloud Pub/Sub & Storage Integration Testing**: Pub/Sub emulator and GCS live integration tests deferred to GitHub Actions CI because Docker/emulator binaries are not installed on the VM.
@@ -200,3 +204,6 @@ Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity
 12A: admin screens on existing APIs: platform-admin tenant onboarding wizard (provision within the configured price band, plan entitlements as flags, first admin, invoice preview), tenant user memberships with the nurse/pharmacist/cashier login-role warning, facility selector from identity/me behind a flag, sync review queue; English + French; browser suite now 10 scenarios (D710-D714).
 12c: ONE generic, schema-driven register module screen for the 39 configurable blueprint modules (sidebar "More modules"/"Autres modules", only api.<module> ON; records, counts, history, admin catalogue; EN+FR, a11y; D780-D789): `src/components/RegisterModuleScreen.tsx`, `src/api/registerApi.ts`; frontend only, no backend change, flags default OFF.
 12d: ONE patient-bound clinical forms screen for 17 modules (consent, clinician inbox, pathology, procedure diagnostics, blood bank, ED, theatre, neonatal, dental, ophthalmology, ENT, oncology, nephrology, cardiology, neurology, behavioural health, rehabilitation; sidebar "Clinical modules", only api.<module> ON; EN+FR, a11y; D800-D809): `src/components/ClinicalFormsScreen.tsx`, `src/api/clinicalApi.ts`; registry generated from the OpenAPI spec; status steps only where the server flow exists; no offline path.
+
+## Slice 14: tenant-first index guard (D580-D581)
+TenantListIndexTest checks every tenant table for a tenant-first index on its list order and patient filter; V33020 adds the one missing index (clinician inbox by patient).
