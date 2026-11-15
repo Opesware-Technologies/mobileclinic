@@ -64,7 +64,8 @@ public class InpatientControlsService {
     /** Checks everything an admission needs and returns the (available) bed to occupy. Runs inside the admission's transaction. */
     Bed prepareAdmission(TenantContext ctx, PatientSummary pt, Bed bed) {
         w3.lockPatient(ctx.tenantId(), pt.id());
-        w3.activeAdmissionOf(ctx.tenantId(), pt.id()).ifPresent(id -> { throw new InpatientException(Kind.VERSION_CONFLICT, "the patient already has an active admission (" + id + "); use a transfer"); });
+        int max = w3.maxActivePerPatient(ctx.tenantId(), bed.facilityId());          // facility policy, default 1; past (discharged) admissions never count: readmission is allowed
+        if (w3.activeAdmissionCount(ctx.tenantId(), pt.id()) >= max) throw new InpatientException(Kind.VERSION_CONFLICT, "the patient already has " + max + " active admission(s), the facility limit; use a transfer");
         requireCensus(ctx, bed.facilityId());
         Bed b = takeOverReservation(ctx, bed, pt.id());
         requireCapacity(ctx, b.wardId());
@@ -82,6 +83,24 @@ public class InpatientControlsService {
         Bed b = expireIfLapsed(ctx, bed);
         if (b.status() == BedStatus.RESERVED) throw new InpatientException(Kind.INVALID, "the bed is reserved; cancel the reservation instead");
         return b;
+    }
+
+    // ---- admission policy ---------------------------------------------------------------------------------------------------
+    public int admissionPolicy(TenantContext ctx, String facilityId) {
+        requireReader(ctx);
+        requireFacility(ctx, facilityId);
+        return tx.execute(ctx, () -> w3.maxActivePerPatient(ctx.tenantId(), facilityId));
+    }
+
+    public int setAdmissionPolicy(TenantContext ctx, String facilityId, Integer max) {
+        requireWriter(ctx, Set.of("admin"));
+        if (max == null || max < 1 || max > 100) throw new InpatientException(Kind.INVALID, "maxActivePerPatient must be between 1 and 100");
+        requireFacility(ctx, facilityId);
+        return tx.execute(ctx, () -> {
+            w3.setMaxActivePerPatient(ctx.tenantId(), facilityId, max, ctx.actorId(), now());
+            audit.record(ctx, facilityId, "UPDATE_FACILITY", facilityId, "Set the active admissions per patient limit of facility " + facilityId + " to " + max);
+            return max;
+        });
     }
 
     // ---- census -------------------------------------------------------------------------------------------------------------

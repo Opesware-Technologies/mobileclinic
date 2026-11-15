@@ -17543,6 +17543,95 @@
         "summary": "signCensus"
       }
     },
+    "/api/v1/inpatient-acute/admission-policy": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "getAdmissionPolicy",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "The facility's limit of overlapping ACTIVE admissions per patient (default 1). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionPolicy"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getAdmissionPolicy"
+      },
+      "put": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "setAdmissionPolicy",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Admin only (role before body). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setAdmissionPolicy"
+      }
+    },
     "/api/v1/inpatient-acute/admissions/{id}/transfer": {
       "post": {
         "tags": [
@@ -57506,6 +57595,36 @@
             "type": "string",
             "maxLength": 300,
             "description": "Free text: where the signed paper census is filed"
+          }
+        }
+      },
+      "AdmissionPolicy": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "maxActivePerPatient"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "maxActivePerPatient": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Active admissions one patient may hold at once in the facility; default 1. Past admissions never count: historical readmission is allowed"
+          }
+        }
+      },
+      "AdmissionPolicyRequest": {
+        "type": "object",
+        "required": [
+          "maxActivePerPatient"
+        ],
+        "properties": {
+          "maxActivePerPatient": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
           }
         }
       },

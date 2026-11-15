@@ -31,6 +31,7 @@ class ReplayFacilityGuardTest {
 
     /** Replay branches that need no facility re-check, keyed Class:readMethod, each with its reason (D521, D570). */
     static final Map<String, String> NO_FACILITY = new TreeMap<>(Map.ofEntries(
+            Map.entry("W3GateService:find", "W3 record gates are tenant-wide settings (D1050), no facility"),
             Map.entry("CashService:findConvention", "insurer conventions are tenant-scoped, no facility"),
             Map.entry("CatalogueService:find", "revenue catalogue items are tenant-scoped, no facility"),
             Map.entry("EngagementService:findTemplate", "message templates are tenant-scoped, no facility"),

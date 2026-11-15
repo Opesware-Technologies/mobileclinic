@@ -424,12 +424,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** listPatientEncounters */
+        /**
+         * listPatientEncounters
+         * @description  With the tenant gate consultation_record_controls ON each view is logged (who, which record, when).
+         */
         get: operations["listPatientEncounters"];
         put?: never;
         /**
          * recordEncounter
-         * @description CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).
+         * @description CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication). With the tenant gate consultation_record_controls ON: a doctor records the consultation (clinicianRole doctor; a nurse login or a nurse-role record is refused with 403); the note is signed by the authenticated clinician and the addition is logged. The note is immutable; corrections are addenda.
          */
         post: operations["recordEncounter"];
         delete?: never;
@@ -465,7 +468,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getEncounter */
+        /**
+         * getEncounter
+         * @description  With the tenant gate consultation_record_controls ON each view is logged (who, which record, when).
+         */
         get: operations["getEncounter"];
         put?: never;
         post?: never;
@@ -520,7 +526,7 @@ export interface paths {
         put?: never;
         /**
          * updateFollowUpStatus
-         * @description Any status may follow any other; every update stamps last contact.
+         * @description Any status may follow any other; every update stamps last contact. With the tenant gate consultation_record_controls ON an administrator cannot change a follow-up (403); nurses use /nursing/follow-ups/{id}/status.
          */
         post: operations["updateFollowUpStatus"];
         delete?: never;
@@ -942,7 +948,7 @@ export interface paths {
         put?: never;
         /**
          * admitPatient
-         * @description CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database).
+         * @description CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database). With the tenant gate inpatient_bed_controls ON: clinician only; one active admission per patient (409), a signed current census (422 NOT_CONFIGURED), a recorded ward capacity that is not exceeded, and a reserved bed only for its reserved patient.
          */
         post: operations["admitPatient"];
         delete?: never;
@@ -979,7 +985,7 @@ export interface paths {
         put?: never;
         /**
          * dischargePatient
-         * @description CLINICAL-RISK. Summary required; the bed moves to cleaning.
+         * @description CLINICAL-RISK. Summary required; the bed moves to cleaning. With the tenant gate inpatient_bed_controls ON this is refused (400): use structured-discharge.
          */
         post: operations["dischargePatient"];
         delete?: never;
@@ -5364,6 +5370,318 @@ export interface paths {
         get: operations["getRadiologyProvenance"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/census": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCensus
+         * @description The facility's ward and bed census status: signed or not, current or stale. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        get: operations["getCensus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/census-signoffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signCensus
+         * @description Admin, clinician or triage_nurse (role before body). The server snapshots the wards, capacities and bed labels; admission is refused until a current census is signed. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        post: operations["signCensus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admission-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getAdmissionPolicy
+         * @description The facility's limit of overlapping ACTIVE admissions per patient (default 1). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        get: operations["getAdmissionPolicy"];
+        /**
+         * setAdmissionPolicy
+         * @description Admin only (role before body). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        put: operations["setAdmissionPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admissions/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transferAdmission
+         * @description CLINICAL-RISK. Clinician or triage_nurse. Releases the old bed (cleaning) and occupies the new one in ONE transaction on the SAME admission; the target must be available (or reserved for this patient), in the same facility, inside the ward capacity. Idempotent; If-Match is the admission version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        post: operations["transferAdmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admissions/{id}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listAdmissionTransfers
+         * @description The linked transfer history of one admission. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        get: operations["listAdmissionTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admissions/{id}/structured-discharge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * dischargeAdmissionSigned
+         * @description CLINICAL-RISK. Clinician only. Every section is required (write none explicitly); the summary is signed and never edited; the bed moves to cleaning. With the gate ON the plain discharge is refused (400). Idempotent; If-Match is the admission version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        post: operations["dischargeAdmissionSigned"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/admissions/{id}/discharge-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDischargeSummary
+         * @description The signed structured discharge summary. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        get: operations["getDischargeSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/bed-reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBedReservations
+         * @description Newest first, at most 200. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        get: operations["listBedReservations"];
+        put?: never;
+        /**
+         * reserveBed
+         * @description Clinician or triage_nurse. An available bed becomes reserved for one patient until expiresAt; only that patient can take it. Lapsed reservations expire when the bed is touched or through the sweep; each is audited. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        post: operations["reserveBed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/bed-reservations/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancelBedReservation
+         * @description Clinician or triage_nurse. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        post: operations["cancelBedReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/bed-reservations/expire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * expireBedReservations
+         * @description Expires every lapsed reservation of the caller's facilities (admin, clinician, triage_nurse). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+         */
+        post: operations["expireBedReservations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/encounters/{id}/addenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEncounterAddenda
+         * @description The addenda of a signed note, oldest first. Reading them is logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+         */
+        get: operations["listEncounterAddenda"];
+        put?: never;
+        /**
+         * addEncounterAddendum
+         * @description CLINICAL-RISK. Clinician only (an administrator and a nurse login cannot). Appends a timestamped, attributable addendum or correction with a mandatory reason and a link to the original; the signed note is never edited. Idempotent. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+         */
+        post: operations["addEncounterAddendum"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/encounters/{id}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEncounterSignature
+         * @description Who signed the note and when (notes recorded while the gate was OFF have none: 404). Logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+         */
+        get: operations["getEncounterSignature"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/record-access-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRecordAccessLog
+         * @description Who viewed, added or corrected which clinical record and when, newest first. Admin only; reading the log is not itself logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+         */
+        get: operations["listRecordAccessLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/nursing/preconsults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * recordNursingTriage
+         * @description Triage by a nurse (triage_nurse) or a clinician: the same request, checks and effects as POST /preconsults. Idempotent. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+         */
+        post: operations["recordNursingTriage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/nursing/follow-ups/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * updateNursingFollowUpStatus
+         * @description Nursing follow-up: a nurse (triage_nurse) or a clinician updates the status; same effects as the clinician route. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+         */
+        post: operations["updateNursingFollowUpStatus"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16069,6 +16387,175 @@ export interface components {
             /** Format: date-time */
             signedAt?: string | null;
         };
+        WardCount: {
+            wardId: string;
+            name: string;
+            /** @description The clinic's recorded capacity; 0 = not recorded */
+            capacity: number;
+            beds: number;
+            /** @description Active admissions in the ward */
+            occupied: number;
+        };
+        Census: {
+            facilityId: string;
+            signed: boolean;
+            /** @description false when wards, capacities or bed labels changed since the signature */
+            current: boolean;
+            reference?: string | null;
+            signedBy?: string | null;
+            /** Format: date-time */
+            signedAt?: string | null;
+            wards: components["schemas"]["WardCount"][];
+            problems: string[];
+        };
+        CensusSignoffRequest: {
+            facilityId: string;
+            /** @description Free text: where the signed paper census is filed */
+            reference: string;
+        };
+        AdmissionPolicy: {
+            facilityId: string;
+            /** @description Active admissions one patient may hold at once in the facility; default 1. Past admissions never count: historical readmission is allowed */
+            maxActivePerPatient: number;
+        };
+        AdmissionPolicyRequest: {
+            maxActivePerPatient: number;
+        };
+        BedTransferRequest: {
+            toBedId: string;
+            reason: string;
+        };
+        BedTransfer: {
+            id: string;
+            fromWardId: string;
+            fromBedId: string;
+            toWardId: string;
+            toBedId: string;
+            reason: string;
+            transferredBy: string;
+            /** Format: date-time */
+            transferredAt: string;
+        };
+        BedTransferList: {
+            items: components["schemas"]["BedTransfer"][];
+        };
+        StructuredDischargeRequest: {
+            diagnosis: string;
+            course: string;
+            medicationReconciliation: string;
+            procedures: string;
+            /** @description Condition at discharge, as the clinician states it */
+            condition: string;
+            followUp: string;
+            referrals: string;
+            alerts: string;
+            /** @description Must be true: the clinician signs the summary */
+            signed: boolean;
+        };
+        DischargeSummary: {
+            admissionId: string;
+            diagnosis: string;
+            course: string;
+            medicationReconciliation: string;
+            procedures: string;
+            condition: string;
+            followUp: string;
+            referrals: string;
+            alerts: string;
+            signedBy: string;
+            /** Format: date-time */
+            signedAt: string;
+        };
+        BedReservationRequest: {
+            bedId: string;
+            patientId: string;
+            /**
+             * Format: date-time
+             * @description Required: every reservation expires
+             */
+            expiresAt: string;
+            reason?: string | null;
+        };
+        BedReservation: {
+            id: string;
+            facilityId?: string | null;
+            bedId: string;
+            patientId: string;
+            reason?: string | null;
+            reservedBy: string;
+            /** Format: date-time */
+            reservedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @enum {string} */
+            status: "active" | "consumed" | "expired" | "cancelled";
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        BedReservationList: {
+            items: components["schemas"]["BedReservation"][];
+        };
+        ExpiredReservations: {
+            expired: number;
+        };
+        EncounterAddendumRequest: {
+            /**
+             * @default addendum
+             * @enum {string}
+             */
+            kind: "addendum" | "correction";
+            /** @description Mandatory */
+            reason: string;
+            text: string;
+            /** @description Only for a correction: which part of the note it corrects */
+            correctsField?: string | null;
+        };
+        EncounterAddendum: {
+            id: string;
+            /** @description The signed note this refers to; the note itself is never changed */
+            encounterId: string;
+            /** @description 1, 2, ... per note */
+            seq: number;
+            /** @enum {string} */
+            kind: "addendum" | "correction";
+            reason: string;
+            text: string;
+            correctsField?: string | null;
+            author: string;
+            authorRole: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        EncounterAddendumList: {
+            items: components["schemas"]["EncounterAddendum"][];
+        };
+        EncounterSignature: {
+            encounterId: string;
+            signedBy: string;
+            signerRole: string;
+            /** Format: date-time */
+            signedAt: string;
+        };
+        RecordAccess: {
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            actor: string;
+            actorRoles: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** @enum {string} */
+            recordType: "encounter" | "encounter_list" | "encounter_addendum" | "fhir_bundle";
+            recordId?: string | null;
+            /** @enum {string} */
+            action: "view" | "add" | "correct";
+        };
+        RecordAccessPage: {
+            items: components["schemas"]["RecordAccess"][];
+            nextCursor?: string | null;
+        };
         /** @description One new price version. Nothing is defaulted: amount and currency are required. Insert-only: a change is a later effectiveFrom; active=false withdraws the item from that date. Discount and tax use unit percent_bp (basis points, 100 = 1 %). A per-tenant override also needs a note (the reason). */
         CpPriceRequest: {
             /** @enum {string} */
@@ -21865,6 +22352,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -29616,6 +30104,513 @@ export interface operations {
                     "application/json": components["schemas"]["RadiologyProvenance"];
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCensus: {
+        parameters: {
+            query: {
+                facilityId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Census"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signCensus: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CensusSignoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Census"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAdmissionPolicy: {
+        parameters: {
+            query: {
+                facilityId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionPolicy"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setAdmissionPolicy: {
+        parameters: {
+            query: {
+                facilityId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionPolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transferAdmission: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BedTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Transferred admission */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admission"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAdmissionTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BedTransferList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dischargeAdmissionSigned: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructuredDischargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Discharged admission */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admission"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDischargeSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DischargeSummary"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBedReservations: {
+        parameters: {
+            query?: {
+                activeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BedReservationList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reserveBed: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BedReservationRequest"];
+            };
+        };
+        responses: {
+            /** @description Reserved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BedReservation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelBedReservation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version; 412 on mismatch */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BedReservation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    expireBedReservations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpiredReservations"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEncounterAddenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterAddendumList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addEncounterAddendum: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncounterAddendumRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterAddendum"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEncounterSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncounterSignature"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRecordAccessLog: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordAccessPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordNursingTriage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNursingFollowUpStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];

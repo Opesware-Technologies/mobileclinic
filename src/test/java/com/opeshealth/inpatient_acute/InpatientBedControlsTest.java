@@ -153,7 +153,7 @@ class InpatientBedControlsTest {
         var p2 = patient(t);
         var p3 = patient(t);
         var a1 = svc.admit(c, admit(p1, bs.get(0)), "k1");
-        assertThatThrownBy(() -> svc.admit(c, admit(p1, bs.get(1)), "k2")).hasMessageContaining("already has an active admission");   // second admission of the same patient
+        assertThatThrownBy(() -> svc.admit(c, admit(p1, bs.get(1)), "k2")).hasMessageContaining("active admission(s)");   // second admission of the same patient
         assertThatThrownBy(() -> svc.admit(c, admit(p2, bs.get(0)), "k3")).isInstanceOf(InpatientException.class);                     // bed already taken
         svc.admit(c, admit(p2, bs.get(1)), "k4");
         // a third bed cannot even be added above the capacity
@@ -165,6 +165,10 @@ class InpatientBedControlsTest {
         signCensus(t);
         svc.admit(c, admit(p3, beds(t, w2).get(0)), "k6");
         assertThat(a1.status()).isEqualTo(AdmissionStatus.ADMITTED);
+        // facility policy: raise the limit to 2 and the same patient may hold two active admissions; past admissions never block readmission
+        assertThat(ctl.admissionPolicy(c, "f1")).isEqualTo(1);
+        ctl.setAdmissionPolicy(ctx(t, "admin", "f1"), "f1", 2);
+        assertThat(ctl.admissionPolicy(c, "f1")).isEqualTo(2);
     }
 
     @Test

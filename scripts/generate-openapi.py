@@ -1262,6 +1262,12 @@ def typed_w3_inpatient(paths, schemas):
         "parameters": [{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}], "responses": {**jok("200", "OK", ref("Census")), **forb, **err}}}
     paths[base + "/census-signoffs"] = {"post": {"tags": tag, "operationId": "signCensus", "x-opes-product": prod, "description": "Admin, clinician or triage_nurse (role before body). The server snapshots the wards, capacities and bed labels; admission is refused until a current census is signed." + gated,
         "parameters": [idp], "requestBody": jbody("CensusSignoffRequest"), "responses": {**jok("201", "Signed", ref("Census")), **bad, **forb, "409": P, **err}}}
+    schemas["AdmissionPolicy"] = {"type": "object", "required": ["facilityId", "maxActivePerPatient"], "properties": {"facilityId": s_("string"), "maxActivePerPatient": s_("integer", minimum=1, description="Active admissions one patient may hold at once in the facility; default 1. Past admissions never count: historical readmission is allowed")}}
+    paths[base + "/admission-policy"] = {
+        "get": {"tags": tag, "operationId": "getAdmissionPolicy", "x-opes-product": prod, "description": "The facility's limit of overlapping ACTIVE admissions per patient (default 1)." + gated, "parameters": [{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}], "responses": {**jok("200", "OK", ref("AdmissionPolicy")), **forb, **err}},
+        "put": {"tags": tag, "operationId": "setAdmissionPolicy", "x-opes-product": prod, "description": "Admin only (role before body)." + gated, "parameters": [{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}],
+                "requestBody": jbody("AdmissionPolicyRequest"), "responses": {**jok("200", "Saved", ref("AdmissionPolicy")), **bad, **forb, **err}}}
+    schemas["AdmissionPolicyRequest"] = {"type": "object", "required": ["maxActivePerPatient"], "properties": {"maxActivePerPatient": s_("integer", minimum=1, maximum=100)}}
     schemas["BedTransferRequest"] = {"type": "object", "required": ["toBedId", "reason"], "properties": {"toBedId": s_("string"), "reason": s_("string", maxLength=500)}}
     schemas["BedTransfer"] = {"type": "object", "required": ["id", "fromWardId", "fromBedId", "toWardId", "toBedId", "reason", "transferredBy", "transferredAt"], "properties": {"id": s_("string"), "fromWardId": s_("string"), "fromBedId": s_("string"),
         "toWardId": s_("string"), "toBedId": s_("string"), "reason": s_("string"), "transferredBy": s_("string"), "transferredAt": s_("string", format="date-time")}}
@@ -3489,8 +3495,9 @@ def build():
     events["modules"]["diagnostics"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
         ("diagnostics.lab_order.ordered", "lab_order"), ("diagnostics.lab_order.specimen_updated", "lab_order"), ("diagnostics.lab_result.recorded", "lab_order"),
         ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
-        ("diagnostics.radiology_study.completed", "radiology_study")]]
-    events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
+        ("diagnostics.radiology_study.completed", "radiology_study"), ("diagnostics.lab_result.entered", "lab_order"), ("diagnostics.lab_result.released", "lab_order"),
+        ("diagnostics.lab_result.corrected", "lab_order"), ("diagnostics.lab_result.critical_escalated", "lab_order")]]
+    events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.transferred", "inpatient_acute.admission.discharged"]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record"), ("specialties.tb_dots.enrolled", "tb_dots_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]

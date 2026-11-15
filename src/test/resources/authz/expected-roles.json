@@ -764,6 +764,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/admission-policy": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/inpatient-acute/admissions": [
   "saas_admin",
   "admin",
@@ -2228,7 +2234,6 @@
   "lab_technician"
  ],
  "POST /api/v1/diagnostics/lab-orders/{id}/results": [
-  "admin",
   "clinician",
   "lab_technician"
  ],
@@ -3131,6 +3136,9 @@
   "clinician"
  ],
  "PUT /api/v1/hospital-operations/resources/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/inpatient-acute/admission-policy": [
   "admin"
  ],
  "PUT /api/v1/inpatient-acute/neonatal/form-records/{id}": [

@@ -35,6 +35,18 @@ public class InpatientControlsController extends InpatientApi {
 
     private static String s(java.time.Instant i) { return i == null ? null : i.toString(); }
 
+    public record PolicyView(String facilityId, int maxActivePerPatient) {}
+
+    @GetMapping("/admission-policy")
+    public PolicyView policy(@RequestParam String facilityId) { return new PolicyView(facilityId, service.admissionPolicy(gate(), facilityId)); }
+
+    @PutMapping("/admission-policy")
+    public PolicyView putPolicy(@RequestParam String facilityId, @RequestBody(required = false) String raw) {
+        var ctx = gate();
+        service.requireWriter(ctx, java.util.Set.of("admin"));
+        return new PolicyView(facilityId, service.setAdmissionPolicy(ctx, facilityId, integer(body(raw), "maxActivePerPatient")));
+    }
+
     @GetMapping("/census")
     public CensusView census(@RequestParam String facilityId) { return view(service.census(gate(), facilityId)); }
 

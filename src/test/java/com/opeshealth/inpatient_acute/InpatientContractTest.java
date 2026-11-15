@@ -21,11 +21,12 @@ import tools.jackson.databind.json.JsonMapper;
 class InpatientContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {WardsController.class, BedsController.class, AdmissionsController.class, com.opeshealth.inpatient_acute.api.IcuFlowsheetsController.class, com.opeshealth.inpatient_acute.api.MigrationController.class}) {
+        for (Class<?> c : new Class<?>[] {WardsController.class, BedsController.class, AdmissionsController.class, com.opeshealth.inpatient_acute.api.IcuFlowsheetsController.class, com.opeshealth.inpatient_acute.api.MigrationController.class, com.opeshealth.inpatient_acute.api.InpatientControlsController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
                 if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + join(base, m.getAnnotation(PostMapping.class).value()));
+                if (m.getAnnotation(org.springframework.web.bind.annotation.PutMapping.class) != null) routes.add("PUT " + join(base, m.getAnnotation(org.springframework.web.bind.annotation.PutMapping.class).value()));
             }
         }
         return routes;
@@ -46,7 +47,7 @@ class InpatientContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(15);   // + migration 1; + 3 icu-flowsheet operations (D420, Pass 10B)
+        assertThat(declared).hasSize(27);   // + W3 bed controls 12 (D1062-D1068);   // + migration 1; + 3 icu-flowsheet operations (D420, Pass 10B)
         assertThat(spec.at("/paths/" + "/api/v1/inpatient-acute/admissions".replace("/", "~1") + "/post").toString()).contains("IdempotencyKeyRequired");
     }
 }
