@@ -106,6 +106,22 @@ public class JdbcRevenueRepository implements RevenueRepository {
     }
 
     @Override
+    public boolean priceLine(String t, Invoice before, Invoice after, int position, String actor, java.time.Instant at) {
+        if (jdbc.update("update revenue_cycle.invoice set subtotal = ?, total_amount = ?, balance_due = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
+                after.subtotal(), after.totalAmount(), after.balanceDue(), t, after.id(), before.version()) == 0) return false;
+        Line l = after.lines().get(position);
+        if (jdbc.update("update revenue_cycle.invoice_line set unit_price = ?, total = ?, unpriced = false where tenant_id = ? and invoice_id = ? and position = ? and unpriced", l.unitPrice(), l.total(), t, after.id(), position) != 1) return false;
+        jdbc.update("insert into revenue_cycle.invoice_line_pricing (tenant_id, invoice_id, position, facility_id, unit_price_xaf, priced_by_actor, priced_at) values (?,?,?,?,?,?,?)",
+                t, after.id(), position, after.facilityId(), l.unitPrice(), actor, ts(at));
+        return true;
+    }
+
+    @Override
+    public Optional<Long> linePricedAt(String t, String invoiceId, int position) {
+        return jdbc.query("select unit_price_xaf from revenue_cycle.invoice_line_pricing where tenant_id = ? and invoice_id = ? and position = ?", (rs, n) -> rs.getLong(1), t, invoiceId, position).stream().findFirst();
+    }
+
+    @Override
     public boolean chargePosted(String t, String sourceKey) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.charge_posting where tenant_id = ? and source_key = ?)", Boolean.class, t, sourceKey));
     }

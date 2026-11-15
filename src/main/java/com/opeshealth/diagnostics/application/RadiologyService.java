@@ -72,7 +72,7 @@ public class RadiologyService {
     }
 
     public RadiologyStudy complete(TenantContext ctx, String id, String findings, String interpretation) {
-        requireRole(ctx, LabService.WORK_ROLES);
+        requireRole(ctx, LabService.IMAGING_REPORT_ROLES);
         return tx.execute(ctx, () -> {
             RadiologyStudy before = load(ctx, id, true);
             RadiologyStudy after;
@@ -89,12 +89,12 @@ public class RadiologyService {
     }
 
     public RadiologyStudy get(TenantContext ctx, String id) {
-        requireRole(ctx, LabService.READ_ROLES);
+        requireRole(ctx, LabService.IMAGING_READ_ROLES);
         return tx.execute(ctx, () -> load(ctx, id, false));
     }
 
     public Page<RadiologyStudy> list(TenantContext ctx, String patientId, RadiologyStudy.Status status, String cursor, int limit) {
-        requireRole(ctx, LabService.READ_ROLES);
+        requireRole(ctx, LabService.IMAGING_READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> repo.studies(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, l));
     }

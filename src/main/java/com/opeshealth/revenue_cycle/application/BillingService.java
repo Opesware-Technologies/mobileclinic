@@ -33,6 +33,11 @@ public class BillingService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
+    /** The cashier desk (D760): reads invoices and payments and records payments; does NOT create invoices (admin) or open/close shifts. */
+    public static final Set<String> BILLING_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "cashier");
+    public static final Set<String> PAYMENT_ROLES = Set.of("admin", "cashier");
+    /** Pricing an unpriced charge line (D764): admin or cashier. */
+    public static final Set<String> PRICE_ROLES = Set.of("admin", "cashier");
 
     public record InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId) {}
     public record PaymentInput(String invoiceId, long amount, Method method, String provider, String reference) {}
@@ -83,18 +88,18 @@ public class BillingService {
     }
 
     public Invoice getInvoice(TenantContext ctx, String id) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, BILLING_READ_ROLES);
         return tx.execute(ctx, () -> loadInvoice(ctx, id, false));
     }
 
     public Page<Invoice> invoices(TenantContext ctx, String patientId, Status status, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, BILLING_READ_ROLES);
         return tx.execute(ctx, () -> repo.invoices(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }
 
     /** Records a payment and updates the invoice balance/status in one transaction (the invoice row is locked, so concurrent payments cannot overpay). */
     public Payment recordPayment(TenantContext ctx, PaymentInput in, String idempotencyKey) {
-        requireRole(ctx, WRITE_ROLES);
+        requireRole(ctx, PAYMENT_ROLES);
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {
@@ -132,7 +137,7 @@ public class BillingService {
     }
 
     public Payment getPayment(TenantContext ctx, String id) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, BILLING_READ_ROLES);
         return tx.execute(ctx, () -> {
             Payment p = repo.findPayment(ctx.tenantId(), id).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
             requireFacility(ctx, p.facilityId());
@@ -141,8 +146,40 @@ public class BillingService {
     }
 
     public Page<Payment> payments(TenantContext ctx, String invoiceId, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, BILLING_READ_ROLES);
         return tx.execute(ctx, () -> repo.payments(ctx.tenantId(), invoiceId, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+    }
+
+    public record PricedLine(Invoice invoice, int position, boolean replay) {}
+
+    /** Role gate first, so a refused role gets 403 whatever the path or body says. */
+    public void requirePriceRole(TenantContext ctx) { requireRole(ctx, PRICE_ROLES); }
+
+    /**
+     * Prices one UNPRICED charge line of an open invoice (D764) at the unit price the caller supplies (whole XAF; the server never guesses or looks one up) and recalculates subtotal, total and
+     * balance from the lines. Locks the invoice row; refuses a paid or void invoice and a line that is not unpriced. IDEMPOTENT: repeating the same price for a line already priced that way
+     * changes nothing and answers a replay; a different price for an already priced line is a conflict (409). Audited. The Idempotency-Key is not needed: the line itself is the key.
+     */
+    public PricedLine priceLine(TenantContext ctx, String invoiceId, int position, long unitPriceXaf) {
+        requireRole(ctx, PRICE_ROLES);
+        if (unitPriceXaf <= 0) throw new RevenueException(Kind.INVALID, "the unit price must be a positive whole number of XAF");
+        return tx.execute(ctx, () -> {
+            Invoice before = loadInvoice(ctx, invoiceId, true);
+            if (position < 0 || position >= before.lines().size()) throw new RevenueException(Kind.NOT_FOUND, "invoice line not found");
+            Line line = before.lines().get(position);
+            if (!line.unpriced()) {
+                var done = repo.linePricedAt(ctx.tenantId(), invoiceId, position);
+                if (done.isPresent() && done.get() == unitPriceXaf) return new PricedLine(before, position, true);
+                if (done.isPresent()) throw new RevenueException(Kind.VERSION_CONFLICT, "the line was already priced at another price");
+                throw new RevenueException(Kind.INVALID, "the line is not an unpriced charge line");
+            }
+            Invoice after = valid(() -> before.withLinePriced(position, unitPriceXaf));
+            Instant now = now();
+            if (!repo.priceLine(ctx.tenantId(), before, after, position, ctx.actorId(), now)) throw new RevenueException(Kind.VERSION_CONFLICT, "invoice changed concurrently");
+            events.publish(ctx, after.facilityId(), after.id(), "invoice", "revenue_cycle.line.priced", "{\"invoiceId\":\"" + after.id() + "\",\"position\":" + position + ",\"total\":" + after.totalAmount() + "}");
+            audit.record(ctx, after.facilityId(), "CREATE_INVOICE", after.id(), "Priced line " + position + " of invoice " + after.invoiceNumber() + " at " + unitPriceXaf + " XAF x" + line.quantity() + " (total " + after.totalAmount() + " XAF)");
+            return new PricedLine(repo.findInvoice(ctx.tenantId(), invoiceId, false).orElseThrow(), position, false);
+        });
     }
 
     private Invoice loadInvoice(TenantContext ctx, String id, boolean forUpdate) {

@@ -150,13 +150,13 @@ class UserMembershipTest {
         var a = admin("ten_m3", "adm-3", "*");
         roleService.listRoles(a);   // seeds the tenant's role catalogue
         service.create(a, "uid-claims", null, List.of("f1"), null);
-        for (String role : new String[] {"senior_doctor", "pharmacist"})   // a catalogue role WITH a login role and one WITHOUT (D236)
+        for (String role : new String[] {"senior_doctor", "pharmacist"})   // two catalogue roles with a login role (pharmacist since D760)
             owner.update("insert into platform.role_assignment_events (event_id, tenant_id, subject_id, role_key, action, actor_id, occurred_at) values (gen_random_uuid(), 'ten_m3', 'uid-claims', ?, 'grant', 'adm-3', now())", role);
         var claims = service.claimsFor(a, "uid-claims");
         assertThat(claims.tenantId()).isEqualTo("ten_m3");
         assertThat(claims.enabled()).isTrue();
         assertThat(claims.allowedFacilityIds()).containsExactly("f1");
-        assertThat(claims.roles()).containsExactly("clinician");   // login role of senior_doctor; pharmacist has none yet, so it is not in the token
+        assertThat(claims.roles()).containsExactlyInAnyOrder("clinician", "pharmacist");   // login roles of senior_doctor and pharmacist (D760: pharmacist is now a desk login role)
         service.suspend(a, "uid-claims", 1, null);
         var off = service.claimsFor(a, "uid-claims");
         assertThat(off.enabled()).isFalse();

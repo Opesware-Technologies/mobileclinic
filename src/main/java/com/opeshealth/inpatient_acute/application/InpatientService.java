@@ -87,6 +87,15 @@ public class InpatientService {
         return tx.execute(ctx, () -> repo.beds(ctx.tenantId(), wardId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }
 
+    /** The part of an admission other modules may see (no domain type leaves this package). */
+    public record AdmissionRef(String admissionId, String patientId, String wardId, String bedId) {}
+
+    /** Same as {@link #admit} (same role check, bed, event, audit and idempotency) but answers the application-level reference; used by hospital_operations' bed check-in (D765). */
+    public AdmissionRef admitToBed(TenantContext ctx, AdmitInput in, String idempotencyKey) {
+        var a = admit(ctx, in, idempotencyKey);
+        return new AdmissionRef(a.id(), a.patientId(), a.wardId(), a.bedId());
+    }
+
     // ---- admissions -------------------------------------------------------------------------------------------------------
     public Admission admit(TenantContext ctx, AdmitInput in, String idempotencyKey) {
         requireRole(ctx, WORK_ROLES);

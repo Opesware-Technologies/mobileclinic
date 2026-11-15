@@ -63,17 +63,27 @@ public final class RoleCatalogueDefaults {
 
     /** Keycloak/JWT role to the matrix role it stands for (a JWT role absent here has no matrix role). */
     public static final Map<String, String> MATRIX_ROLE_OF_JWT_ROLE = Map.of(
-            "saas_admin", "super_admin", "admin", "facility_director", "clinician", "senior_doctor");
+            "saas_admin", "super_admin", "admin", "facility_director", "clinician", "senior_doctor",
+            "triage_nurse", "triage_nurse", "pharmacist", "pharmacist", "cashier", "cashier");
 
     /**
      * Inverse of {@link #MATRIX_ROLE_OF_JWT_ROLE}: the LOGIN role a catalogue role stands for (D236, identity bridge finding F1). A token carries login roles
-     * (admin, clinician, ...) that the module checks understand; catalogue-only roles (triage_nurse, pharmacist, cashier) have NO login role yet, so they
-     * never appear in a token (owner decision, docs/ROLE_MIGRATION_PLAN.md).
+     * (admin, clinician, ...) that the module checks understand; the catalogue roles triage_nurse, pharmacist and cashier now map to the
+     * DESK login roles of the same name (D760); lab_technician and radiographer are login roles only (no catalogue role).
      */
-    public static final Map<String, String> JWT_ROLE_OF_MATRIX_ROLE = Map.of("super_admin", "saas_admin", "facility_director", "admin", "senior_doctor", "clinician");
+    public static final Map<String, String> JWT_ROLE_OF_MATRIX_ROLE = Map.of("super_admin", "saas_admin", "facility_director", "admin", "senior_doctor", "clinician",
+            "triage_nurse", "triage_nurse", "pharmacist", "pharmacist", "cashier", "cashier");
+
+    /**
+     * DESK login roles (D760): staff who run ONE desk of the clinic workflow and nothing else. Each is allowed only its own worklist queue and the actions on it
+     * (see docs/AUTHORIZATION_MATRIX.md); never a clinician, admin, research or partner right. A tenant admin may grant them
+     * (IdentityPolicy.DEFAULT_GRANTABLE; configurable placeholder, docs/CLINICAL_REVIEW_TODO.md).
+     */
+    public static final Set<String> DESK_ROLES = Set.of("triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
 
     /** Every JWT role the platform recognises (KeycloakJwtConverter.KNOWN_ROLES). */
-    public static final Set<String> JWT_ROLES = Set.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner");
+    public static final Set<String> JWT_ROLES = Set.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner",
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
 
     public static final String LEGACY_PREFIX = "legacy.role.";
 

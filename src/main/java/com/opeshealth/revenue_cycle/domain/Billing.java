@@ -93,6 +93,29 @@ public final class Billing {
         }
 
         /**
+         * Prices ONE unpriced charge line (D764): the line gets the supplied unit price (never a computed or guessed one), and subtotal, total and balance grow by quantity x price (whole XAF).
+         * Only an invoice that can still change (draft, unpaid, partial) accepts it; a paid or void invoice is never changed. Pricing a line that is already priced is refused here (the service
+         * answers an identical repeat as a replay before calling this).
+         */
+        public Invoice withLinePriced(int position, long unitPrice) {
+            if (status != Status.DRAFT && status != Status.UNPAID && status != Status.PARTIAL) throw new BillingValidationException("the invoice is " + status.db() + " and its lines cannot be priced");
+            if (position < 0 || position >= lines.size()) throw new BillingValidationException("line not found");
+            Line old = lines.get(position);
+            if (!old.unpriced()) throw new BillingValidationException("the line is already priced");
+            if (unitPrice <= 0) throw new BillingValidationException("the unit price must be a positive whole number of XAF");
+            java.util.List<Line> next = new java.util.ArrayList<>(lines);
+            try {
+                Line priced = new Line(old.description(), old.quantity(), unitPrice, old.category(), false, old.tariffCode(), old.sourceKey());
+                long add = priced.total();
+                next.set(position, priced);
+                return new Invoice(id, facilityId, invoiceNumber, patientId, patientName, issuedAt, dueDate, status, next, Math.addExact(subtotal, add), tax, discount, Math.addExact(totalAmount, add),
+                        Math.addExact(balanceDue, add), insurancePolicyId, createdByActor, version);
+            } catch (ArithmeticException e) {
+                throw new BillingValidationException("amount too large");
+            }
+        }
+
+        /**
          * Applies a payment: the balance falls by the amount; zero balance => paid, otherwise partial (as TypeScript). Unlike TypeScript the invoice must be
          * unpaid or partial and the amount cannot exceed the balance (TypeScript silently clamped an overpayment to zero and lost the difference).
          */

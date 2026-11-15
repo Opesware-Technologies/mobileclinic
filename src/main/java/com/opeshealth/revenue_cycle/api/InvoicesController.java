@@ -58,6 +58,20 @@ public class InvoicesController extends RevenueApi {
         return RevenueDtos.view(service.createInvoice(ctx, input, key));
     }
 
+    /** Prices one unpriced charge line of an open invoice (admin or cashier), audited and idempotent; the invoice total is recalculated in whole XAF (D764). */
+    @PostMapping("/{id}/lines/{position}/price")
+    public PricedLineView priceLine(@PathVariable String id, @PathVariable String position, @RequestBody PriceLineRequest in) {
+        var ctx = gate();
+        service.requirePriceRole(ctx);
+        int at;
+        try { at = Integer.parseInt(position); } catch (NumberFormatException e) { throw new RevenueException(Kind.NOT_FOUND, "invoice line not found"); }
+        var price = in.unitPrice();
+        if (price == null || price.isNull() || price.isMissingNode()) throw new RevenueException(Kind.INVALID, "unitPrice is required");
+        if (!price.isIntegralNumber() || !price.canConvertToLong()) throw new RevenueException(Kind.INVALID, "unitPrice must be a whole number of XAF");
+        var r = service.priceLine(ctx, id, at, price.asLong());
+        return new PricedLineView(RevenueDtos.view(r.invoice()), r.position(), r.replay());
+    }
+
     @GetMapping("/{id}/payments")
     public PaymentPage payments(@PathVariable String id, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         var ctx = gate();

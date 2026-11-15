@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 168 operations.
+Product slug: `clinical-records`. 169 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -65,6 +65,7 @@ Product slug: `clinical-records`. 168 operations.
 | POST | `/api/v1/hospital-operations/check-ins` | checkInPatient |
 | GET | `/api/v1/hospital-operations/queues/{queue}` | listWorkQueue |
 | GET | `/api/v1/hospital-operations/worklist-items/{id}` | getWorkItem |
+| POST | `/api/v1/hospital-operations/worklist-items/{id}/bed-assignment` | assignBedToAdmissionRequest |
 | POST | `/api/v1/hospital-operations/worklist-items/{id}/complete` | completeWorkItem |
 | POST | `/api/v1/hospital-operations/worklist-items/{id}/dispense` | dispenseWorkItem |
 | GET | `/api/v1/infection-control/catalogue-entries` | listInfectionControlCatalogueEntries |
@@ -1452,7 +1453,7 @@ Request body: `AdmissionRequestRequest`
 Operation: `checkInPatient`  
 Tag: hospital_operations
 
-A returning patient joins the triage queue (first registration does it automatically).
+A returning patient joins the triage queue (first registration does it automatically). Also the triage_nurse.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1478,7 +1479,7 @@ Request body: `CheckInRequest`
 Operation: `listWorkQueue`  
 Tag: hospital_operations
 
-Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events.
+Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events. Desk roles (D760) see ONLY their own queue (triage_nurse: triage, pharmacist: pharmacy, cashier: cashier, lab_technician: lab, radiographer: imaging); another queue is 403.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1501,6 +1502,8 @@ Role worklist, oldest first, facility scoped, cursor paginated. Default status o
 Operation: `getWorkItem`  
 Tag: hospital_operations
 
+A desk role reads only an item of its own queue (403 otherwise).
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
@@ -1513,12 +1516,40 @@ Tag: hospital_operations
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/hospital-operations/worklist-items/{id}/bed-assignment`
+
+Operation: `assignBedToAdmissionRequest`  
+Tag: hospital_operations
+
+CLINICAL-RISK (bed occupancy). Admin or clinician. Bed check-in: puts the patient of an OPEN admission-queue item (the doctor's admission order) in a bed through inpatient_acute's own admission (bed occupied, admission recorded, event and audit there; nothing duplicated) and marks the request done. Only admission requests; a done or cancelled request is refused. Idempotent on the Idempotency-Key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BedAssignmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `bedId` | string | yes |
+| `wardId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Admitted to the bed | BedAssignment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/hospital-operations/worklist-items/{id}/complete`
 
 Operation: `completeWorkItem`  
 Tag: hospital_operations
 
-Admin or clinician. Pharmacy items are completed by dispensing.
+Admin or clinician. Pharmacy items are completed by dispensing. Also triage_nurse, lab_technician and radiographer for items of their own queue only (the cashier queue closes when the bill is paid).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1538,7 +1569,7 @@ Admin or clinician. Pharmacy items are completed by dispensing.
 Operation: `dispenseWorkItem`  
 Tag: hospital_operations
 
-CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent.
+CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

@@ -63,12 +63,14 @@ public class OperationsConfig {
     @Bean com.opeshealth.hospital_operations.application.WorkflowEvents workflowEvents(JdbcTemplate jdbc) { return new OutboxWorkflowEvents(jdbc); }
     @Bean com.opeshealth.hospital_operations.application.WorkflowFeed workflowFeed(com.opeshealth.platform.application.OutboxReader outbox, tools.jackson.databind.json.JsonMapper mapper) { return new OutboxWorkflowFeed(outbox, mapper); }
     @Bean com.opeshealth.hospital_operations.application.ChargePort workflowChargePort(com.opeshealth.revenue_cycle.application.ChargePostingService charges) { return new RevenueChargePort(charges); }
+    @Bean com.opeshealth.hospital_operations.application.AdmissionPort workflowAdmissionPort(com.opeshealth.inpatient_acute.application.InpatientService inpatient) { return new InpatientAdmissionPort(inpatient); }
     @Bean com.opeshealth.hospital_operations.application.PharmacyPort workflowPharmacyPort(com.opeshealth.orders_medication.application.StockService stock) { return new StockPharmacyPort(stock); }
 
     @Bean
     com.opeshealth.hospital_operations.application.WorkflowService workflowService(TenantScopedTransactions tx, com.opeshealth.hospital_operations.application.WorkflowRepository repo, @Qualifier("operationsPatientDirectory") PatientDirectory dir,
-            com.opeshealth.hospital_operations.application.ChargePort charges, com.opeshealth.hospital_operations.application.PharmacyPort pharmacy, com.opeshealth.hospital_operations.application.WorkflowEvents events, IdempotencyKeys idem, Clock clock) {
-        return new com.opeshealth.hospital_operations.application.WorkflowService(tx, repo, dir, charges, pharmacy, events, idem, clock).withAudit(auditRecorder);
+            com.opeshealth.hospital_operations.application.ChargePort charges, com.opeshealth.hospital_operations.application.PharmacyPort pharmacy, com.opeshealth.hospital_operations.application.WorkflowEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.hospital_operations.application.AdmissionPort admissions) {
+        return new com.opeshealth.hospital_operations.application.WorkflowService(tx, repo, dir, charges, pharmacy, events, idem, clock).withAudit(auditRecorder).withAdmissions(admissions);
     }
 
     /** Clinic time zone for the bed-day night boundary: a configurable placeholder (default UTC, see CLINICAL_REVIEW_TODO). */

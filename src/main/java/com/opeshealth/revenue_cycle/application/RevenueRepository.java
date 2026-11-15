@@ -27,6 +27,12 @@ public interface RevenueRepository {
     Optional<Invoice> findOpenInvoice(String tenantId, String patientId, String facilityId, boolean forUpdate);
     /** Persists the new totals and inserts the one new line (the last of {@code after}); false = version mismatch. */
     boolean appendLine(String tenantId, Invoice before, Invoice after);
+    /**
+     * Prices line {@code position} (unpriced -> priced, D764): persists the new totals and the line, and records who priced it and when, in one step; false = version mismatch.
+     */
+    boolean priceLine(String tenantId, Invoice before, Invoice after, int position, String actor, java.time.Instant at);
+    /** The unit price a line was priced at, if it was priced through {@link #priceLine}. */
+    Optional<Long> linePricedAt(String tenantId, String invoiceId, int position);
     boolean chargePosted(String tenantId, String sourceKey);
     void insertChargePosting(String tenantId, String sourceKey, String facilityId, String patientId, String invoiceId, int position, String kind, boolean unpriced, java.time.Instant at);
 

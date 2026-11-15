@@ -651,7 +651,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** listLabOrders */
+        /**
+         * listLabOrders
+         * @description Also the lab_technician (D760); a lab technician cannot order or cancel.
+         */
         get: operations["listLabOrders"];
         put?: never;
         /**
@@ -672,7 +675,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getLabOrder */
+        /**
+         * getLabOrder
+         * @description Also the lab_technician (D760); a lab technician cannot order or cancel.
+         */
         get: operations["getLabOrder"];
         put?: never;
         post?: never;
@@ -693,7 +699,7 @@ export interface paths {
         put?: never;
         /**
          * updateLabSpecimen
-         * @description collected/received stamp their time the first time only; completed or cancelled orders are final.
+         * @description collected/received stamp their time the first time only; completed or cancelled orders are final. Also the lab_technician (D760); a lab technician cannot order or cancel.
          */
         post: operations["updateLabSpecimen"];
         delete?: never;
@@ -713,7 +719,7 @@ export interface paths {
         put?: never;
         /**
          * recordLabResults
-         * @description CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical.
+         * @description CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical. Also the lab_technician (D760); a lab technician cannot order or cancel.
          */
         post: operations["recordLabResults"];
         delete?: never;
@@ -749,7 +755,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** listRadiologyStudies */
+        /**
+         * listRadiologyStudies
+         * @description Also the radiographer (D760); a radiographer cannot order.
+         */
         get: operations["listRadiologyStudies"];
         put?: never;
         /** orderRadiologyStudy */
@@ -767,7 +776,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getRadiologyStudy */
+        /**
+         * getRadiologyStudy
+         * @description Also the radiographer (D760); a radiographer cannot order.
+         */
         get: operations["getRadiologyStudy"];
         put?: never;
         post?: never;
@@ -788,7 +800,7 @@ export interface paths {
         put?: never;
         /**
          * completeRadiologyStudy
-         * @description CLINICAL-RISK. Records findings and interpretation.
+         * @description CLINICAL-RISK. Records findings and interpretation. Also the radiographer (D760); a radiographer cannot order.
          */
         post: operations["completeRadiologyStudy"];
         delete?: never;
@@ -1083,7 +1095,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** listInvoices */
+        /**
+         * listInvoices
+         * @description Also the cashier (D760).
+         */
         get: operations["listInvoices"];
         put?: never;
         /**
@@ -1104,7 +1119,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getInvoice */
+        /**
+         * getInvoice
+         * @description Also the cashier (D760).
+         */
         get: operations["getInvoice"];
         put?: never;
         post?: never;
@@ -1121,12 +1139,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** listInvoicePayments */
+        /**
+         * listInvoicePayments
+         * @description Also the cashier (D760).
+         */
         get: operations["listInvoicePayments"];
         put?: never;
         /**
          * recordPayment
-         * @description CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it).
+         * @description CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it). Also the cashier (D760); invoices are still created by an admin.
          */
         post: operations["recordPayment"];
         delete?: never;
@@ -1142,7 +1163,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** listPayments */
+        /**
+         * listPayments
+         * @description Also the cashier (D760).
+         */
         get: operations["listPayments"];
         put?: never;
         post?: never;
@@ -1159,7 +1183,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getPayment */
+        /**
+         * getPayment
+         * @description Also the cashier (D760).
+         */
         get: operations["getPayment"];
         put?: never;
         post?: never;
@@ -2334,7 +2361,7 @@ export interface paths {
         };
         /**
          * listWorkQueue
-         * @description Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events.
+         * @description Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events. Desk roles (D760) see ONLY their own queue (triage_nurse: triage, pharmacist: pharmacy, cashier: cashier, lab_technician: lab, radiographer: imaging); another queue is 403.
          */
         get: operations["listWorkQueue"];
         put?: never;
@@ -2352,7 +2379,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getWorkItem */
+        /**
+         * getWorkItem
+         * @description A desk role reads only an item of its own queue (403 otherwise).
+         */
         get: operations["getWorkItem"];
         put?: never;
         post?: never;
@@ -2373,7 +2403,7 @@ export interface paths {
         put?: never;
         /**
          * completeWorkItem
-         * @description Admin or clinician. Pharmacy items are completed by dispensing.
+         * @description Admin or clinician. Pharmacy items are completed by dispensing. Also triage_nurse, lab_technician and radiographer for items of their own queue only (the cashier queue closes when the bill is paid).
          */
         post: operations["completeWorkItem"];
         delete?: never;
@@ -2393,7 +2423,7 @@ export interface paths {
         put?: never;
         /**
          * dispenseWorkItem
-         * @description CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent.
+         * @description CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only).
          */
         post: operations["dispenseWorkItem"];
         delete?: never;
@@ -2413,7 +2443,7 @@ export interface paths {
         put?: never;
         /**
          * checkInPatient
-         * @description A returning patient joins the triage queue (first registration does it automatically).
+         * @description A returning patient joins the triage queue (first registration does it automatically). Also the triage_nurse.
          */
         post: operations["checkInPatient"];
         delete?: never;
@@ -2515,7 +2545,7 @@ export interface paths {
         put?: never;
         /**
          * importCatalogueItems
-         * @description Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing.
+         * @description Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing. dryRun=true (D766): the same validation and the same created/updated/unchanged decision per row, but nothing is written and a bad row is counted as rejected (with row number and reason) instead of failing the file.
          */
         post: operations["importCatalogueItems"];
         delete?: never;
@@ -6346,6 +6376,46 @@ export interface paths {
         get: operations["getDietaryFoodServicesCounts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/worklist-items/{id}/bed-assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * assignBedToAdmissionRequest
+         * @description CLINICAL-RISK (bed occupancy). Admin or clinician. Bed check-in: puts the patient of an OPEN admission-queue item (the doctor's admission order) in a bed through inpatient_acute's own admission (bed occupied, admission recorded, event and audit there; nothing duplicated) and marks the request done. Only admission requests; a done or cancelled request is refused. Idempotent on the Idempotency-Key.
+         */
+        post: operations["assignBedToAdmissionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/invoices/{id}/lines/{position}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * priceInvoiceLine
+         * @description CLINICAL-RISK (billing). Admin or cashier. Prices ONE unpriced charge line (the clinic had no tariff for it) of an open invoice (draft, unpaid or partial) at the unit price supplied; subtotal, total and balance are recalculated from the lines in whole XAF. Locks the invoice; a paid or void invoice is refused (400); a line that is already priced is refused (400), pricing it again at the SAME price is a replay (nothing changes), at another price is 409. Audited; the pricing (who, when, price) is stored insert-only.
+         */
+        post: operations["priceInvoiceLine"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12553,15 +12623,23 @@ export interface components {
             tariffCode?: string | null;
             active?: boolean | null;
         };
-        /** @description Either items (JSON) or csv (header kind,code,name,tariffCode[,active]); at most 2000 rows. */
+        /** @description Either items (JSON) or csv (header kind,code,name,tariffCode[,active]); at most 2000 rows. With dryRun=true nothing is written: the response carries the would-be counts. */
         CatalogueImportRequest: {
             items?: components["schemas"]["CatalogueImportRow"][];
             csv?: string | null;
+            /** @description true = validate and count only: no row, no audit entry is written. Default false. */
+            dryRun?: boolean | null;
         };
         CatalogueImportResult: {
             created: number;
             updated: number;
             unchanged: number;
+            dryRun: boolean;
+            /** @description Dry run only: rows that would be refused (a real import fails whole on the first bad row, so it is always 0 there) */
+            rejected: number;
+            rejects: components["schemas"]["CatalogueImportReject"][];
+            /** @description true when more than 50 rows were rejected (only the first 50 are listed) */
+            rejectsTruncated: boolean;
         };
         PaymentGatewayRequest: {
             /** @enum {string} */
@@ -14326,7 +14404,7 @@ export interface components {
             version: number;
         };
         MembershipLoginRolesChange: {
-            /** @description The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician) */
+            /** @description The complete new set. A tenant admin may grant only the grantable roles (placeholder default: admin, clinician and the five desk roles triage_nurse, pharmacist, cashier, lab_technician, radiographer, D760); never saas_admin, platform_admin, research_officer, patient or fhir_partner */
             roles: string[];
             /** Format: int64 */
             version: number;
@@ -15746,6 +15824,40 @@ export interface components {
                 /** Format: int64 */
                 count: number;
             }[];
+        };
+        BedAssignmentRequest: {
+            /** @description A bed of inpatient_acute; it must be available */
+            bedId: string;
+            /** @description Optional: must be the ward the bed belongs to */
+            wardId?: string | null;
+        };
+        BedAssignment: {
+            item: components["schemas"]["WorkItem"];
+            /** @description The inpatient_acute admission this created */
+            admissionId: string;
+            bedId: string;
+            wardId?: string | null;
+            /** @description true when the same Idempotency-Key was already applied: nothing new was admitted */
+            replay: boolean;
+        };
+        PriceLineRequest: {
+            /**
+             * Format: int64
+             * @description Whole XAF per unit, supplied by the caller. The server never guesses or looks up a price.
+             */
+            unitPrice: number;
+        };
+        PricedInvoiceLine: {
+            invoice: components["schemas"]["Invoice"];
+            /** @description Index of the line in invoice.lines */
+            position: number;
+            /** @description true when the line was already priced at exactly this price: nothing changed */
+            replay: boolean;
+        };
+        CatalogueImportReject: {
+            /** @description 1-based row of the file */
+            row: number;
+            reason: string;
         };
         RegisterField: {
             name: string;
@@ -29943,6 +30055,72 @@ export interface operations {
                     "application/json": components["schemas"]["DietaryFoodServicesCounts"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    assignBedToAdmissionRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BedAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Admitted to the bed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BedAssignment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    priceInvoiceLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description Index of the line in invoice.lines (0 based) */
+                position: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceLineRequest"];
+            };
+        };
+        responses: {
+            /** @description Priced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricedInvoiceLine"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
