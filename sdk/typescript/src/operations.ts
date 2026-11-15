@@ -26,6 +26,7 @@ export const OPERATIONS = {
   createCatalogueItem: { method: "post", path: "/api/v1/revenue-cycle/catalogue-items", product: "billing-payments", idempotencyRequired: true },
   createClinicalMediaCatalogueEntry: { method: "post", path: "/api/v1/clinical-media/catalogue-entries", product: "clinical-records", idempotencyRequired: true },
   createClinicalMediaRecord: { method: "post", path: "/api/v1/clinical-media/records", product: "clinical-records", idempotencyRequired: true },
+  createCpFirstAdmin: { method: "post", path: "/api/v1/platform/control-plane/tenants/{id}/first-admin", product: "platform", idempotencyRequired: false },
   createDataMasterCatalogueEntry: { method: "post", path: "/api/v1/data-master/catalogue-entries", product: "platform-governance", idempotencyRequired: true },
   createDataMasterRecord: { method: "post", path: "/api/v1/data-master/records", product: "platform-governance", idempotencyRequired: true },
   createDeidExport: { method: "post", path: "/api/v1/research-ctms/deid-exports", product: "de-identified-research-data", idempotencyRequired: true },

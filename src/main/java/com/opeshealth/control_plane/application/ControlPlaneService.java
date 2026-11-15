@@ -252,6 +252,50 @@ public class ControlPlaneService {
         return repo.trial(tenant).map(r -> Pricing.trialHealth(r.status(), r.startedAt(), r.endsAt(), Instant.now(clock))).orElse(Pricing.trialHealth(null, null, null, Instant.now(clock)));
     }
 
+    // ---- first tenant admin (D330) --------------------------------------------------------------------------------------------
+    public record FirstAdminInput(String subjectId, String displayName, List<String> facilityIds, String reason) {}
+
+    public record FirstAdminView(String tenantId, String subjectId, List<String> loginRoles, List<String> facilityIds, String status) {}
+
+    /**
+     * Creates the FIRST administrator membership of a tenant: one active membership with login role {@code admin}, written for that tenant by the SECURITY DEFINER
+     * function of V1073, plus a platform audit entry, in one transaction. Refuses (409) when the tenant already has an active admin. Role first (403), then body (400).
+     * No password or credential is accepted: the identity itself is created in the identity provider; this only links its subject id to the tenant.
+     */
+    public FirstAdminView createFirstAdmin(TenantContext ctx, String tenantId, FirstAdminInput in) {
+        requirePlatformAdmin(ctx);
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        if (in == null) throw new ControlPlaneException(Kind.INVALID, "request body is required");
+        String subject = in.subjectId() == null ? "" : in.subjectId().trim();
+        if (subject.isEmpty() || subject.length() > 120) throw new ControlPlaneException(Kind.INVALID, "subjectId is required (at most 120 characters)");
+        String name = in.displayName() == null || in.displayName().isBlank() ? null : in.displayName().trim();
+        if (name != null && name.length() > 160) throw new ControlPlaneException(Kind.INVALID, "displayName too long");
+        String reason = in.reason() == null || in.reason().isBlank() ? null : in.reason().trim();
+        if (reason == null || reason.length() > 500) throw new ControlPlaneException(Kind.INVALID, "reason is required (at most 500 characters)");
+        List<String> facilities = new ArrayList<>();
+        if (in.facilityIds() == null || in.facilityIds().isEmpty()) facilities.add("*");
+        else for (String f : in.facilityIds()) {
+            String x = f == null ? "" : f.trim();
+            if (x.isEmpty() || x.length() > 64) throw new ControlPlaneException(Kind.INVALID, "invalid facility id");
+            if (!facilities.contains(x)) facilities.add(x);
+        }
+        if (t.equals(ctx.tenantId())) throw new ControlPlaneException(Kind.INVALID, "tenantId is the platform administrator's own tenant");
+        return run(ctx, () -> {
+            String outcome = repo.createFirstAdmin(t, subject, name, facilities, reason, now());
+            switch (outcome) {
+                case "created" -> { }
+                case "tenant_not_found" -> throw new ControlPlaneException(Kind.NOT_FOUND, "tenant not found");
+                case "has_admin" -> throw new ControlPlaneException(Kind.CONFLICT, "the tenant already has an active administrator");
+                case "subject_taken" -> throw new ControlPlaneException(Kind.CONFLICT, "this identity is already provisioned");
+                case "unknown_facility" -> throw new ControlPlaneException(Kind.INVALID, "unknown facility id");
+                default -> throw new IllegalStateException("unexpected outcome");
+            }
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Tenant " + t + " first administrator membership created for subject " + subject
+                    + " (login role admin, facilities " + String.join(",", facilities) + "); reason: " + reason);
+            return new FirstAdminView(t, subject, List.of("admin"), List.copyOf(facilities), "active");
+        });
+    }
+
     // ---- provisioning ---------------------------------------------------------------------------------------------------------
     /**
      * Creates the tenant, its first facility, its registry profile and its subscription in one transaction. No password is accepted or stored: the facility

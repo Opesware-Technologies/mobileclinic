@@ -1925,6 +1925,13 @@ def typed_control_plane(paths, schemas):
     paths[base + "/tenants/{id}/impersonations"] = {"post": {"tags": tag, "operationId": "startCpImpersonation", "x-opes-product": prod, "security": sec,
         "description": who + "Reason required, time-boxed. Writes the platform audit chain (CLINICAL_ACCESS) and the target tenant's own chain (IMPERSONATE_TENANT) before returning; the grant is not yet honoured by the request filter (owner decision).",
         "parameters": [pid], "requestBody": jbody("CpImpersonationRequest"), "responses": {**jok("201", "Started", ref("CpImpersonationGrant")), **bad, **forb, **nf, **err}}}
+    schemas["CpFirstAdminRequest"] = {"type": "object", "required": ["subjectId", "reason"], "properties": {"subjectId": s_("string", maxLength=120, description="The identity provider's subject (uid) of the first administrator; no credential is ever accepted"),
+        "displayName": nul("string", maxLength=160), "facilityIds": arr(s_("string", maxLength=64)), "reason": s_("string", maxLength=500)}}
+    schemas["CpFirstAdmin"] = {"type": "object", "required": ["tenantId", "subjectId", "loginRoles", "facilityIds", "status"], "properties": {"tenantId": s_("string"), "subjectId": s_("string"),
+        "loginRoles": arr(s_("string")), "facilityIds": arr(s_("string")), "status": s_("string", enum=["active"])}}
+    paths[base + "/tenants/{id}/first-admin"] = {"post": {"tags": tag, "operationId": "createCpFirstAdmin", "x-opes-product": prod, "security": sec,
+        "description": who + "Creates the FIRST administrator membership (login role admin) of a tenant, audited (CONFIG_UPDATED); 409 when the tenant already has an active admin or the identity is already provisioned. Role is checked before the body (D330). Facilities default to '*' (the whole tenant).",
+        "parameters": [pid], "requestBody": jbody("CpFirstAdminRequest"), "responses": {**jok("201", "Created", ref("CpFirstAdmin")), **bad, **forb, **nf, **err}}}
     paths[base + "/impersonations/{id}/end"] = {"post": {"tags": tag, "operationId": "endCpImpersonation", "x-opes-product": prod, "security": sec, "description": who + "Idempotent; only the administrator who started it.",
         "parameters": [pid], "responses": {"200": {"description": "Ended"}, **forb, **nf, **err}}}
 

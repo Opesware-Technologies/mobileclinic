@@ -1300,5 +1300,8 @@
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/first-admin": [
+  "platform_admin"
  ]
 }

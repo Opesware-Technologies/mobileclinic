@@ -4115,6 +4115,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/control-plane/tenants/{id}/first-admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * createCpFirstAdmin
+         * @description platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates the FIRST administrator membership (login role admin) of a tenant, audited (CONFIG_UPDATED); 409 when the tenant already has an active admin or the identity is already provisioned. Role is checked before the body (D330). Facilities default to '*' (the whole tenant).
+         */
+        post: operations["createCpFirstAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/control-plane/impersonations/{id}/end": {
         parameters: {
             query?: never;
@@ -8610,6 +8630,21 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             grantedRoles: string[];
+        };
+        CpFirstAdminRequest: {
+            /** @description The identity provider's subject (uid) of the first administrator; no credential is ever accepted */
+            subjectId: string;
+            displayName?: string | null;
+            facilityIds?: string[];
+            reason: string;
+        };
+        CpFirstAdmin: {
+            tenantId: string;
+            subjectId: string;
+            loginRoles: string[];
+            facilityIds: string[];
+            /** @enum {string} */
+            status: "active";
         };
         CpFlagState: {
             /** @enum {string} */
@@ -16893,6 +16928,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CpImpersonationGrant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createCpFirstAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpFirstAdminRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpFirstAdmin"];
                 };
             };
             400: components["responses"]["Problem"];
