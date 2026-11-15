@@ -62,6 +62,18 @@
       "name": "analytics_ai"
     },
     {
+      "name": "medical_waste"
+    },
+    {
+      "name": "facility_preparedness"
+    },
+    {
+      "name": "staff_learning"
+    },
+    {
+      "name": "medical_education"
+    },
+    {
       "name": "data_master"
     },
     {
@@ -5444,6 +5456,565 @@
           }
         },
         "summary": "getPublicHealthAlert"
+      }
+    },
+    "/api/v1/specialties/tb-dots-records": {
+      "get": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "listTbDotsRecords",
+        "x-opes-product": "specialty-programs",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "completed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TbDotsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTbDotsRecords"
+      },
+      "post": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "createTbDotsRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "CLINICAL-RISK. Clinician only (placeholder). Enrolment only: the TypeScript had no edit, scoring or schedule (phase/GeneXpert/status are its literals verbatim).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TbDotsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TbDotsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createTbDotsRecord"
+      }
+    },
+    "/api/v1/specialties/tb-dots-records/{id}": {
+      "get": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "getTbDotsRecord",
+        "x-opes-product": "specialty-programs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TbDotsRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTbDotsRecord"
+      }
+    },
+    "/api/v1/specialties/migrations/tb-dots": {
+      "post": {
+        "tags": [
+          "specialties"
+        ],
+        "operationId": "runTbDotsMigration",
+        "x-opes-product": "specialty-programs",
+        "description": "Admin only; flag api.specialties. Idempotent (existing ids skipped, never overwritten). Patients resolve through patient_access and must belong to facilityId. enrolledAt is the import time.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TbDotsMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runTbDotsMigration"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "listEmergencyBroadcasts",
+        "x-opes-product": "resource-scheduling",
+        "description": "Newest first (history; the TypeScript kept only the last 30).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "acknowledged",
+                "resolved"
+              ]
+            }
+          },
+          {
+            "name": "codeType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "code_blue",
+                "code_red",
+                "code_yellow",
+                "code_black",
+                "code_pink",
+                "trauma"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcastPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEmergencyBroadcasts"
+      },
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "triggerEmergencyBroadcast",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician (placeholder). Starts active with the initiator as first acknowledger and the code's default checklist (TypeScript text, CLINICAL-REVIEW). Delivery stays 'queued'. Audited as UPDATE_SYSTEM_CONFIG.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyTriggerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Triggered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "triggerEmergencyBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "getEmergencyBroadcast",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmergencyBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "acknowledgeEmergencyBroadcast",
+        "x-opes-product": "resource-scheduling",
+        "description": "A responder already listed (same name) changes nothing; a new one is appended and the status becomes acknowledged. 409 when resolved.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyAcknowledgeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acknowledgeEmergencyBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "toggleEmergencyChecklistItem",
+        "x-opes-product": "resource-scheduling",
+        "description": "Flips the item (checking records who and when). Unknown item: 400 (the TypeScript ignored it). A retried Idempotency-Key does not flip it back.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyToggleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "toggleEmergencyChecklistItem"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "standDownEmergencyBroadcast",
+        "x-opes-product": "resource-scheduling",
+        "description": "Resolves the broadcast with who and when. 409 when already resolved.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyStandDownRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "standDownEmergencyBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/migrations/emergency-broadcasts": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "runEmergencyBroadcastMigration",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only; flag api.hospital_operations. Idempotent (existing ids skipped). All records take facilityId; delivery is always queued; patient names and notes are never echoed in rejection reasons.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runEmergencyBroadcastMigration"
       }
     },
     "/api/v1/patient-engagement/messages": {
@@ -13532,6 +14103,69 @@
         "summary": "startCpImpersonation"
       }
     },
+    "/api/v1/platform/control-plane/tenants/{id}/first-admin": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "createCpFirstAdmin",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates the FIRST administrator membership (login role admin) of a tenant, audited (CONFIG_UPDATED); 409 when the tenant already has an active admin or the identity is already provisioned. Role is checked before the body (D330). Facilities default to '*' (the whole tenant).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpFirstAdminRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpFirstAdmin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCpFirstAdmin"
+      }
+    },
     "/api/v1/platform/control-plane/impersonations/{id}/end": {
       "post": {
         "tags": [
@@ -13935,6 +14569,96 @@
           }
         },
         "summary": "getCpTenantHealth"
+      }
+    },
+    "/api/v1/patient-engagement/notifications/{id}/delivery": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getNotificationDelivery",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Admin only. Delivery state of a dispatch. No messaging provider ships: until the owner supplies one for the channel the dispatch stays queued.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDelivery"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNotificationDelivery"
+      }
+    },
+    "/api/v1/governance/terminology-imports": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "importTerminologyCodes",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminologyImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Import result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminologyImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importTerminologyCodes"
       }
     },
     "/api/v1/platform/control-plane/plans/{id}/entitlements": {
@@ -14814,6 +15538,2286 @@
           }
         },
         "summary": "exchangeIdentityToken"
+      }
+    },
+    "/api/v1/medical-waste/catalogue": {
+      "get": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "listMedicalWasteTypes",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTypePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicalWasteTypes"
+      },
+      "post": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "createMedicalWasteType",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only (placeholder). Defines a record type of this module; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMedicalWasteType"
+      }
+    },
+    "/api/v1/medical-waste/catalogue/{id}": {
+      "put": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "updateMedicalWasteType",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only. The code never changes; the flow cannot change once records of the type exist.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMedicalWasteType"
+      }
+    },
+    "/api/v1/medical-waste/records": {
+      "get": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "listMedicalWasteRecords",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "subjectRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicalWasteRecords"
+      },
+      "post": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "createMedicalWasteRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician (placeholder). Starts in the first state of the record type's flow.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMedicalWasteRecord"
+      }
+    },
+    "/api/v1/medical-waste/records/{id}": {
+      "get": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "getMedicalWasteRecord",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicalWasteRecord"
+      },
+      "put": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "updateMedicalWasteRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Replaces the editable content; refused once the last state of the flow is reached.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMedicalWasteRecord"
+      }
+    },
+    "/api/v1/medical-waste/records/{id}/transitions": {
+      "post": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "moveMedicalWasteRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Moves the record to a later state of its flow; the time and actor are kept in the history.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTransitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "moveMedicalWasteRecord"
+      }
+    },
+    "/api/v1/medical-waste/records/{id}/history": {
+      "get": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "getMedicalWasteRecordHistory",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicalWasteRecordHistory"
+      }
+    },
+    "/api/v1/medical-waste/reports/summary": {
+      "get": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "getMedicalWasteSummary",
+        "x-opes-product": "resource-scheduling",
+        "description": "Counts per record type and state (plain sums of recorded quantities per unit); no formula.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicalWasteSummary"
+      }
+    },
+    "/api/v1/medical-waste/reports/status-times": {
+      "get": {
+        "tags": [
+          "medical_waste"
+        ],
+        "operationId": "listMedicalWasteStatusTimes",
+        "x-opes-product": "resource-scheduling",
+        "description": "Records of the period with the time of each state they passed through.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTimedRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicalWasteStatusTimes"
+      }
+    },
+    "/api/v1/facility-preparedness/catalogue": {
+      "get": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "listFacilityPreparednessTypes",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTypePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listFacilityPreparednessTypes"
+      },
+      "post": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "createFacilityPreparednessType",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only (placeholder). Defines a record type of this module; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createFacilityPreparednessType"
+      }
+    },
+    "/api/v1/facility-preparedness/catalogue/{id}": {
+      "put": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "updateFacilityPreparednessType",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only. The code never changes; the flow cannot change once records of the type exist.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateFacilityPreparednessType"
+      }
+    },
+    "/api/v1/facility-preparedness/records": {
+      "get": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "listFacilityPreparednessRecords",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "subjectRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listFacilityPreparednessRecords"
+      },
+      "post": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "createFacilityPreparednessRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician (placeholder). Starts in the first state of the record type's flow.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createFacilityPreparednessRecord"
+      }
+    },
+    "/api/v1/facility-preparedness/records/{id}": {
+      "get": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "getFacilityPreparednessRecord",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getFacilityPreparednessRecord"
+      },
+      "put": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "updateFacilityPreparednessRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Replaces the editable content; refused once the last state of the flow is reached.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateFacilityPreparednessRecord"
+      }
+    },
+    "/api/v1/facility-preparedness/records/{id}/transitions": {
+      "post": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "moveFacilityPreparednessRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Moves the record to a later state of its flow; the time and actor are kept in the history.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTransitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "moveFacilityPreparednessRecord"
+      }
+    },
+    "/api/v1/facility-preparedness/records/{id}/history": {
+      "get": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "getFacilityPreparednessRecordHistory",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getFacilityPreparednessRecordHistory"
+      }
+    },
+    "/api/v1/facility-preparedness/reports/summary": {
+      "get": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "getFacilityPreparednessSummary",
+        "x-opes-product": "resource-scheduling",
+        "description": "Counts per record type and state (plain sums of recorded quantities per unit); no formula.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getFacilityPreparednessSummary"
+      }
+    },
+    "/api/v1/facility-preparedness/reports/status-times": {
+      "get": {
+        "tags": [
+          "facility_preparedness"
+        ],
+        "operationId": "listFacilityPreparednessStatusTimes",
+        "x-opes-product": "resource-scheduling",
+        "description": "Records of the period with the time of each state they passed through.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTimedRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listFacilityPreparednessStatusTimes"
+      }
+    },
+    "/api/v1/staff-learning/catalogue": {
+      "get": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "listStaffLearningTypes",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTypePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStaffLearningTypes"
+      },
+      "post": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "createStaffLearningType",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only (placeholder). Defines a record type of this module; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createStaffLearningType"
+      }
+    },
+    "/api/v1/staff-learning/catalogue/{id}": {
+      "put": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "updateStaffLearningType",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only. The code never changes; the flow cannot change once records of the type exist.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateStaffLearningType"
+      }
+    },
+    "/api/v1/staff-learning/records": {
+      "get": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "listStaffLearningRecords",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "subjectRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStaffLearningRecords"
+      },
+      "post": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "createStaffLearningRecord",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin or clinician (placeholder). Starts in the first state of the record type's flow.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createStaffLearningRecord"
+      }
+    },
+    "/api/v1/staff-learning/records/{id}": {
+      "get": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "getStaffLearningRecord",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffLearningRecord"
+      },
+      "put": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "updateStaffLearningRecord",
+        "x-opes-product": "hr-payroll",
+        "description": "Replaces the editable content; refused once the last state of the flow is reached.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateStaffLearningRecord"
+      }
+    },
+    "/api/v1/staff-learning/records/{id}/transitions": {
+      "post": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "moveStaffLearningRecord",
+        "x-opes-product": "hr-payroll",
+        "description": "Moves the record to a later state of its flow; the time and actor are kept in the history.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTransitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "moveStaffLearningRecord"
+      }
+    },
+    "/api/v1/staff-learning/records/{id}/history": {
+      "get": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "getStaffLearningRecordHistory",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffLearningRecordHistory"
+      }
+    },
+    "/api/v1/staff-learning/reports/summary": {
+      "get": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "getStaffLearningSummary",
+        "x-opes-product": "hr-payroll",
+        "description": "Counts per record type and state (plain sums of recorded quantities per unit); no formula.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffLearningSummary"
+      }
+    },
+    "/api/v1/staff-learning/reports/status-times": {
+      "get": {
+        "tags": [
+          "staff_learning"
+        ],
+        "operationId": "listStaffLearningStatusTimes",
+        "x-opes-product": "hr-payroll",
+        "description": "Records of the period with the time of each state they passed through.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTimedRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStaffLearningStatusTimes"
+      }
+    },
+    "/api/v1/medical-education/catalogue": {
+      "get": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "listMedicalEducationTypes",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTypePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicalEducationTypes"
+      },
+      "post": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "createMedicalEducationType",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only (placeholder). Defines a record type of this module; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMedicalEducationType"
+      }
+    },
+    "/api/v1/medical-education/catalogue/{id}": {
+      "put": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "updateMedicalEducationType",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin only. The code never changes; the flow cannot change once records of the type exist.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMedicalEducationType"
+      }
+    },
+    "/api/v1/medical-education/records": {
+      "get": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "listMedicalEducationRecords",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "subjectRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicalEducationRecords"
+      },
+      "post": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "createMedicalEducationRecord",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin or clinician (placeholder). Starts in the first state of the record type's flow.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMedicalEducationRecord"
+      }
+    },
+    "/api/v1/medical-education/records/{id}": {
+      "get": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "getMedicalEducationRecord",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicalEducationRecord"
+      },
+      "put": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "updateMedicalEducationRecord",
+        "x-opes-product": "hr-payroll",
+        "description": "Replaces the editable content; refused once the last state of the flow is reached.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMedicalEducationRecord"
+      }
+    },
+    "/api/v1/medical-education/records/{id}/transitions": {
+      "post": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "moveMedicalEducationRecord",
+        "x-opes-product": "hr-payroll",
+        "description": "Moves the record to a later state of its flow; the time and actor are kept in the history.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTransitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "moveMedicalEducationRecord"
+      }
+    },
+    "/api/v1/medical-education/records/{id}/history": {
+      "get": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "getMedicalEducationRecordHistory",
+        "x-opes-product": "hr-payroll",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicalEducationRecordHistory"
+      }
+    },
+    "/api/v1/medical-education/reports/summary": {
+      "get": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "getMedicalEducationSummary",
+        "x-opes-product": "hr-payroll",
+        "description": "Counts per record type and state (plain sums of recorded quantities per unit); no formula.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicalEducationSummary"
+      }
+    },
+    "/api/v1/medical-education/reports/status-times": {
+      "get": {
+        "tags": [
+          "medical_education"
+        ],
+        "operationId": "listMedicalEducationStatusTimes",
+        "x-opes-product": "hr-payroll",
+        "description": "Records of the period with the time of each state they passed through.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTimedRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicalEducationStatusTimes"
       }
     },
     "/api/v1/data-master/records": {
@@ -24241,6 +27245,493 @@
           }
         }
       },
+      "TbDotsRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "phase",
+          "geneXpertStatus"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "enrollmentDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Defaults to today (TypeScript)"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "Intensive (2HRZE)",
+              "Continuation (4HR)"
+            ]
+          },
+          "geneXpertStatus": {
+            "type": "string",
+            "enum": [
+              "MTB Detected / RIF Sensitive",
+              "Smear Negative / Clinical TB"
+            ]
+          },
+          "adherencePct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 100,
+            "description": "TypeScript default 100"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed"
+            ],
+            "default": "active"
+          }
+        }
+      },
+      "TbDotsRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "enrollmentDate",
+          "phase",
+          "geneXpertStatus",
+          "adherencePct",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "enrollmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "Intensive (2HRZE)",
+              "Continuation (4HR)"
+            ]
+          },
+          "geneXpertStatus": {
+            "type": "string",
+            "enum": [
+              "MTB Detected / RIF Sensitive",
+              "Smear Negative / Clinical TB"
+            ]
+          },
+          "adherencePct": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed"
+            ]
+          },
+          "enrolledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TbDotsRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TbDotsRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TbDotsMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          },
+          "data": {
+            "type": "object",
+            "description": "The legacy TB list (localStorage mobileemr_tb_dots_v1) under tbRecords",
+            "additionalProperties": true,
+            "properties": {
+              "tbRecords": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
+      "EmergencyTriggerRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "codeType",
+          "title",
+          "location",
+          "initiatorName",
+          "initiatorRole"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "codeType": {
+            "type": "string",
+            "enum": [
+              "code_blue",
+              "code_red",
+              "code_yellow",
+              "code_black",
+              "code_pink",
+              "trauma"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1
+          },
+          "wardId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "initiatorName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "initiatorRole": {
+            "type": "string",
+            "minLength": 1
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EmergencyAcknowledgeRequest": {
+        "type": "object",
+        "required": [
+          "responderName",
+          "role"
+        ],
+        "properties": {
+          "responderName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "EmergencyToggleRequest": {
+        "type": "object",
+        "required": [
+          "responderName"
+        ],
+        "properties": {
+          "responderName": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "EmergencyStandDownRequest": {
+        "type": "object",
+        "required": [
+          "resolverName"
+        ],
+        "properties": {
+          "resolverName": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "EmergencyBroadcast": {
+        "type": "object",
+        "required": [
+          "id",
+          "codeType",
+          "title",
+          "location",
+          "initiatorName",
+          "initiatorRole",
+          "initiatedAt",
+          "status",
+          "acknowledgedBy",
+          "checklist",
+          "delivery",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "codeType": {
+            "type": "string",
+            "enum": [
+              "code_blue",
+              "code_red",
+              "code_yellow",
+              "code_black",
+              "code_pink",
+              "trauma"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "wardId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "initiatorName": {
+            "type": "string"
+          },
+          "initiatorRole": {
+            "type": "string"
+          },
+          "initiatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "acknowledged",
+              "resolved"
+            ]
+          },
+          "acknowledgedBy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "role",
+                "timestamp"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "timestamp": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "checked"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "checked": {
+                  "type": "boolean"
+                },
+                "checkedBy": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "checkedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivery": {
+            "type": "string",
+            "enum": [
+              "queued"
+            ],
+            "description": "Server-owned delivery state. Always 'queued': there is no push channel, so a broadcast is never reported as delivered"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EmergencyBroadcastPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyBroadcast"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EmergencyMigrationRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          },
+          "data": {
+            "type": "object",
+            "description": "Legacy broadcasts (localStorage mobileemr_emergency_broadcast_history, with the active one) under emergencyBroadcasts",
+            "additionalProperties": true,
+            "properties": {
+              "emergencyBroadcasts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 10000
+              }
+            }
+          }
+        }
+      },
       "ChatMessageRequest": {
         "type": "object",
         "required": [
@@ -24553,6 +28044,14 @@
             "type": "string",
             "minLength": 1,
             "description": "Facility profile is not converted yet, so the caller supplies it"
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Optional. Not in the past. The delivery engine does not send before this time"
           }
         }
       },
@@ -31983,6 +35482,74 @@
           }
         }
       },
+      "CpFirstAdminRequest": {
+        "type": "object",
+        "required": [
+          "subjectId",
+          "reason"
+        ],
+        "properties": {
+          "subjectId": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The identity provider's subject (uid) of the first administrator; no credential is ever accepted"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 160
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "CpFirstAdmin": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "subjectId",
+          "loginRoles",
+          "facilityIds",
+          "status"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "loginRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active"
+            ]
+          }
+        }
+      },
       "CpFlagState": {
         "type": "object",
         "required": [
@@ -32263,6 +35830,187 @@
           },
           "trial": {
             "$ref": "#/components/schemas/CpTrialHealth"
+          }
+        }
+      },
+      "NotificationDelivery": {
+        "type": "object",
+        "required": [
+          "logId",
+          "status",
+          "attempts",
+          "nextAttemptAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "logId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "sent",
+              "failed"
+            ],
+            "description": "sent only with a provider reference; never delivered without a provider receipt"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "nextAttemptAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Machine code only, never message content"
+          },
+          "providerRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TerminologyImportRequest": {
+        "type": "object",
+        "required": [
+          "codeSystem",
+          "domain",
+          "minsanteCategory",
+          "codeColumn",
+          "displayEnColumn",
+          "csv"
+        ],
+        "properties": {
+          "codeSystem": {
+            "type": "string",
+            "enum": [
+              "ICD-10",
+              "ICD-11",
+              "SNOMED-CT",
+              "LOINC",
+              "ATC",
+              "CENAME-EML"
+            ]
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "diagnosis",
+              "laboratory",
+              "medication",
+              "procedure"
+            ]
+          },
+          "minsanteCategory": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Applied to every imported concept; supplied by the owner, never guessed"
+          },
+          "codeColumn": {
+            "type": "string",
+            "description": "Header name of the code column (case-insensitive)"
+          },
+          "displayEnColumn": {
+            "type": "string"
+          },
+          "displayFrColumn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Omit only together with displayFrFallsBackToEn"
+          },
+          "displayFrFallsBackToEn": {
+            "type": "boolean",
+            "default": false,
+            "description": "Explicit owner choice: use the English display when there is no French one"
+          },
+          "delimiter": {
+            "type": "string",
+            "default": ",",
+            "description": "One character, or \\t for tab"
+          },
+          "csv": {
+            "type": "string",
+            "description": "The owner-supplied file content with a header row. Licensed code sets are never bundled with the platform"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "TerminologyImportReject": {
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "description": "Spreadsheet-style row number (header = 1)"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminologyImportResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "rowsRead",
+          "created",
+          "skippedExisting",
+          "rejected",
+          "rejects",
+          "rejectsTruncated"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "rowsRead": {
+            "type": "integer"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "skippedExisting": {
+            "type": "integer",
+            "description": "Already present (code system + code): left unchanged, so repeating a file is safe"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "rejects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminologyImportReject"
+            }
+          },
+          "rejectsTruncated": {
+            "type": "boolean",
+            "description": "Only the first 100 rejects are listed"
           }
         }
       },
@@ -32962,6 +36710,571 @@
           "expiresIn": {
             "type": "integer",
             "description": "Seconds"
+          }
+        }
+      },
+      "RegisterField": {
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,39}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "boolean",
+              "choice"
+            ]
+          },
+          "required": {
+            "type": "boolean",
+            "default": false
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RegisterTypeRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          },
+          "flow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterField"
+            }
+          },
+          "minValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "maxValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "requiresReleaseCheck": {
+            "type": "boolean",
+            "default": false
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Required on update (optimistic concurrency)"
+          }
+        },
+        "description": "A clinic-defined record type. flow = an ordered subset of the module's blueprint states (default: all). minValue/maxValue = optional limits on a record's quantity; none is seeded."
+      },
+      "RegisterType": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active",
+          "flow",
+          "fields",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          },
+          "flow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterField"
+            }
+          },
+          "minValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "maxValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "requiresReleaseCheck": {
+            "type": "boolean",
+            "default": false
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RegisterTypePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterType"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RegisterRecordRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "title"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "Code of an active record type"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "occurredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Defaults to now"
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 30,
+            "description": "Required with a quantity"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form content; keys and types must match the record type's field definitions"
+          },
+          "linkedRecordId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "visitor_security only: the mortuary record a visitor exit is checked against"
+          }
+        }
+      },
+      "RegisterRecordUpdate": {
+        "type": "object",
+        "required": [
+          "title",
+          "version"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "occurredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Defaults to now"
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 30,
+            "description": "Required with a quantity"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form content; keys and types must match the record type's field definitions"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RegisterTransitionRequest": {
+        "type": "object",
+        "required": [
+          "to"
+        ],
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "A later state of the record type's flow; skipped states must be optional in the blueprint flow"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "RegisterRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "title",
+          "occurredAt",
+          "payload",
+          "flagged",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "flagged": {
+            "type": "boolean",
+            "description": "quantity is outside the limits configured on the record type"
+          },
+          "linkedRecordId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RegisterRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RegisterStatusEvent": {
+        "type": "object",
+        "required": [
+          "toStatus",
+          "at",
+          "actor"
+        ],
+        "properties": {
+          "fromStatus": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "toStatus": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RegisterHistory": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterStatusEvent"
+            }
+          }
+        }
+      },
+      "RegisterSummary": {
+        "type": "object",
+        "required": [
+          "module",
+          "groups"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "status",
+                "count",
+                "flaggedCount"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "totalQuantity": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Plain sum of the recorded quantities in that unit"
+                },
+                "flaggedCount": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RegisterTimedRecord": {
+        "type": "object",
+        "required": [
+          "recordId",
+          "kind",
+          "status",
+          "occurredAt",
+          "transitions"
+        ],
+        "properties": {
+          "recordId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterStatusEvent"
+            }
+          }
+        }
+      },
+      "RegisterTimedRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterTimedRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

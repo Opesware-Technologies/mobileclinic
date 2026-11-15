@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (74)
+## Operations that require the header (85)
 
 - `POST /api/v1/clinical-media/catalogue-entries`
 - `POST /api/v1/clinical-media/records`
@@ -20,6 +20,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/diagnostics/radiology-studies`
 - `POST /api/v1/document-services/catalogue-entries`
 - `POST /api/v1/document-services/records`
+- `POST /api/v1/facility-preparedness/catalogue`
+- `POST /api/v1/facility-preparedness/records`
 - `POST /api/v1/governance/change-requests`
 - `POST /api/v1/governance/forms`
 - `POST /api/v1/governance/forms/{id}/submissions`
@@ -31,6 +33,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/hospital-operations/admission-requests`
 - `POST /api/v1/hospital-operations/bookings`
 - `POST /api/v1/hospital-operations/check-ins`
+- `POST /api/v1/hospital-operations/emergency-broadcasts`
+- `POST /api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle`
 - `POST /api/v1/hospital-operations/resources`
 - `POST /api/v1/infection-control/catalogue-entries`
 - `POST /api/v1/infection-control/records`
@@ -38,6 +42,10 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/inpatient-acute/icu-flowsheets`
 - `POST /api/v1/long-term-care/catalogue-entries`
 - `POST /api/v1/long-term-care/records`
+- `POST /api/v1/medical-education/catalogue`
+- `POST /api/v1/medical-education/records`
+- `POST /api/v1/medical-waste/catalogue`
+- `POST /api/v1/medical-waste/records`
 - `POST /api/v1/medico-legal-roi/catalogue-entries`
 - `POST /api/v1/medico-legal-roi/records`
 - `POST /api/v1/orders-medication/dispensations`
@@ -77,6 +85,9 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/school-health/records`
 - `POST /api/v1/specialties/hiv-program-records`
 - `POST /api/v1/specialties/pregnancy-records`
+- `POST /api/v1/specialties/tb-dots-records`
+- `POST /api/v1/staff-learning/catalogue`
+- `POST /api/v1/staff-learning/records`
 - `POST /api/v1/vigilance/catalogue-entries`
 - `POST /api/v1/vigilance/records`
 - `POST /api/v1/workforce/payslips`
