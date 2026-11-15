@@ -2289,6 +2289,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hospital-operations/facility-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getFacilityAccount
+         * @description 404 until the tenant admin saves the profile (no demo default).
+         */
+        get: operations["getFacilityAccount"];
+        /**
+         * updateFacilityAccount
+         * @description Admin only (placeholder). Audited as UPDATE_FACILITY. 409 on a stale expectedVersion.
+         */
+        put: operations["updateFacilityAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hospital-operations/resources": {
         parameters: {
             query?: never;
@@ -12555,6 +12579,72 @@ export interface components {
         BookingCancelRequest: {
             reason: string;
         };
+        /** @description Partial update: absent or null fields keep their value (TypeScript merge). */
+        FacilityAccountUpdate: {
+            facilityName?: string | null;
+            legalEntityName?: string | null;
+            minSanteCode?: string | null;
+            /** @enum {string|null} */
+            facilityCategory?: "District Hospital" | "Sub-Divisional Hospital (CMA)" | "Integrated Health Centre (CSI)" | "Mobile Outreach Van" | null;
+            region?: string | null;
+            healthDistrict?: string | null;
+            physicalAddress?: string | null;
+            gpsCoordinates?: {
+                lat: number;
+                lng: number;
+            } | null;
+            directorName?: string | null;
+            directorPhone?: string | null;
+            emergencyHotline?: string | null;
+            operatingHours?: string | null;
+            totalBedCapacity?: number | null;
+            activeAmbulances?: number | null;
+            licenseNumber?: string | null;
+            licenseValidUntil?: string | null;
+            dhis2OrgUnitCode?: string | null;
+            syncIntervalMinutes?: number | null;
+            /** @enum {string|null} */
+            currency?: "XAF" | null;
+            /** @enum {string|null} */
+            onboardingStatus?: "completed" | "in_progress" | "pending_verification" | null;
+            /**
+             * Format: int64
+             * @description 0 when no profile exists yet
+             */
+            expectedVersion: number;
+        };
+        FacilityAccount: {
+            facilityName: string | null;
+            legalEntityName?: string | null;
+            minSanteCode?: string | null;
+            /** @enum {string|null} */
+            facilityCategory?: "District Hospital" | "Sub-Divisional Hospital (CMA)" | "Integrated Health Centre (CSI)" | "Mobile Outreach Van" | null;
+            region?: string | null;
+            healthDistrict?: string | null;
+            physicalAddress?: string | null;
+            gpsCoordinates?: {
+                lat: number;
+                lng: number;
+            } | null;
+            directorName?: string | null;
+            directorPhone?: string | null;
+            emergencyHotline?: string | null;
+            operatingHours?: string | null;
+            totalBedCapacity?: number | null;
+            activeAmbulances?: number | null;
+            licenseNumber?: string | null;
+            licenseValidUntil?: string | null;
+            dhis2OrgUnitCode?: string | null;
+            syncIntervalMinutes?: number | null;
+            /** @enum {string|null} */
+            currency: "XAF" | null;
+            /** @enum {string|null} */
+            onboardingStatus?: "completed" | "in_progress" | "pending_verification" | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         WorkItem: {
             id: string;
             facilityId?: string | null;
@@ -22597,6 +22687,58 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFacilityAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacilityAccount"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateFacilityAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FacilityAccountUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacilityAccount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

@@ -597,6 +597,11 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/hospital-operations/facility-account": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/hospital-operations/inventory-items": [
   "saas_admin",
   "admin",
@@ -2833,6 +2838,9 @@
  "PUT /api/v1/facility-preparedness/records/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/hospital-operations/facility-account": [
+  "admin"
  ],
  "PUT /api/v1/hospital-operations/inventory-items/{id}": [
   "admin",

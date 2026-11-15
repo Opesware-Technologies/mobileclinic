@@ -172,6 +172,8 @@ Full details logged in [`docs/BLOCKERS.md`](file:///home/antigravity/exerateanal
 
 ---
 
+### Slice 14: parity, facility account profile (D591)
+Port of `getFacilityAccount`/`updateFacilityAccount`: tenant singleton GET/PUT, merge + expectedVersion, UPDATE_FACILITY audit, no demo seed. Vitals history: TS is hard-coded demo data, not ported.
 ### Slice 14: parity, manual stock decrement (D590)
 Port of `decrementInventory`: `POST stock-lots/{id}/decrements`, clamp at zero, ledger + DISPENSE_INVENTORY audit, idempotent, facility re-checked on replay.
 

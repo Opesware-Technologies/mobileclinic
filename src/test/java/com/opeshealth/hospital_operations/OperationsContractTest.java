@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class OperationsContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {ResourcesController.class, BookingsController.class, com.opeshealth.hospital_operations.api.MigrationController.class, com.opeshealth.hospital_operations.api.WorklistController.class, com.opeshealth.hospital_operations.api.EmergencyBroadcastsController.class, com.opeshealth.hospital_operations.api.EmergencyMigrationController.class}) {
+        for (Class<?> c : new Class<?>[] {ResourcesController.class, BookingsController.class, com.opeshealth.hospital_operations.api.MigrationController.class, com.opeshealth.hospital_operations.api.WorklistController.class, com.opeshealth.hospital_operations.api.EmergencyBroadcastsController.class, com.opeshealth.hospital_operations.api.EmergencyMigrationController.class, com.opeshealth.hospital_operations.api.FacilityAccountController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -46,7 +46,7 @@ class OperationsContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(24);   // + the bed check-in operation (D765, intentional contract extension); + 6 emergency-broadcast operations and its importer (10E, D483-D487, intentional contract extension); + the legacy-export importer (5C) + the 7 care-workflow operations (D370, intentional contract extension)
+        assertThat(declared).hasSize(26);   // + the facility account GET/PUT (D591, parity); + the bed check-in operation (D765, intentional contract extension); + 6 emergency-broadcast operations and its importer (10E, D483-D487, intentional contract extension); + the legacy-export importer (5C) + the 7 care-workflow operations (D370, intentional contract extension)
         for (String create : new String[] {"/api/v1/hospital-operations/resources", "/api/v1/hospital-operations/bookings"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
