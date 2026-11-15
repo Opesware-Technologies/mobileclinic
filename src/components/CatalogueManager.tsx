@@ -64,6 +64,7 @@ export function parseCatalogueImport(text: string): ParsedImport {
   const seen = new Set<string>();
   raw.forEach((r, idx) => {
     const n = idx + 1;
+    if (r == null || typeof r !== 'object' || Array.isArray(r)) { errors.push(`Row ${n}: must be an object with kind, code and name.`); return; }
     const kind = String(r.kind ?? '').trim() as CatalogueKind;
     const code = String(r.code ?? '').trim();
     const name = String(r.name ?? '').trim();
@@ -157,7 +158,7 @@ const ItemsPanel: React.FC<{ api: WorkflowApi; kind: CatalogueKind; mayManage: b
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); if (!editing) return; setError(null); setNote(null);
     try {
-      await api.updateCatalogueItem(editing.id, { version: editing.version, name: eName.trim() || null, tariffCode: eTariff.trim() || null, active: eActive });
+      await api.updateCatalogueItem(editing.id, { version: editing.version, name: eName.trim() || null, tariffCode: eTariff.trim(), active: eActive });
       setEditing(null); setNote(t('Saved.')); poll.refresh();
     } catch (err) { setError(problemText(toProblemInfo(err), t)); }
   };
