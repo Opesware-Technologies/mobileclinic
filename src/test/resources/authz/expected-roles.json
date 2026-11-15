@@ -774,15 +774,39 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
   "saas_admin",
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/admissions/{id}/transfers": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
+ ],
+ "GET /api/v1/inpatient-acute/bed-reservations": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/inpatient-acute/beds": [
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/census": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/icu-flowsheets": [
   "saas_admin",
@@ -2424,7 +2448,6 @@
   "clinician"
  ],
  "POST /api/v1/inpatient-acute/admissions": [
-  "admin",
   "clinician"
  ],
  "POST /api/v1/inpatient-acute/admissions/{id}/discharge": [
@@ -2435,9 +2458,33 @@
   "admin",
   "clinician"
  ],
- "POST /api/v1/inpatient-acute/beds/{id}/clean": [
-  "admin",
+ "POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge": [
   "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/admissions/{id}/transfer": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/bed-reservations": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/bed-reservations/expire": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/bed-reservations/{id}/cancel": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/beds/{id}/clean": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/census-signoffs": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/inpatient-acute/icu-flowsheets": [
   "admin",

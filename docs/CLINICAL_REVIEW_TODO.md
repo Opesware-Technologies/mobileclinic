@@ -348,3 +348,11 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - **Radiology signers (D1058)**: the radiologists and permitted responsible doctors (`radiologist`, `responsible_doctor` signers, with licence number). Empty. A dated re-read of an imported (legacy-import) study by an authorised clinician is a clinical decision of the radiology lead or doctor in charge.
 - **Gates (D1050)**: `lab_release_workflow` and `radiology_signed_reports` stay OFF until the laboratory lead, clinical lead and radiology lead/doctor in charge have signed; turning one ON records the sign-off reference and policy version.
 - **Legacy data (D1056, D1059)**: pre-W3 `ACC-YYYY-NNN` and `RAD-YYYY-NNN` identifiers stay as legacy; imported completed studies have an UNKNOWN completion time. Nobody should back-fill either from the order time.
+
+## W3 inpatient (Q-C13; D1062-D1068): placeholders, nothing is seeded
+- **Ward and bed census (D1063)**: the verified ward/room/bed register of each site (unique bed codes, ward type, bed count, capacity, gender policy) comes from the clinic. The system only snapshots and signs what the clinic entered; capacity 0 means NOT RECORDED. Needed from: nursing lead and clinical lead (they must sign; their names go in the sign-off reference).
+- **Who may assign and transfer beds (D1062)**: built as clinician and `triage_nurse`; there is no ward-clerk login role. Whether a ward clerk role is needed is for the nursing lead.
+- **Reservation rules (D1066)**: no maximum duration is built in (none invented). The nursing lead decides whether to cap it; today the clinic chooses the expiry for each reservation.
+- **Discharge content (D1067)**: the eight sections are mandatory; the wording of "condition at discharge" and any coded values are the clinical lead's. Nothing is pre-filled.
+- **Ward rounds and NEWS2** stay manual until the clinical and nursing leads validate them (W1 gate `news2_scoring` is separate).
+- **Gate (D1050)**: `inpatient_bed_controls` stays OFF until the nursing lead and clinical lead have signed and the census is signed.

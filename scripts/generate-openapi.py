@@ -1238,6 +1238,72 @@ def typed_w3_diagnostics(paths, schemas):
         "responses": {**jok("200", "OK", ref("RadiologyProvenance")), **forb, **nf, **err}}}
 
 
+def typed_w3_inpatient(paths, schemas):
+    """W3 inpatient bed controls (D1062-D1068): signed census, atomic transfers on the same admission, reservations that always expire, structured signed discharge. Behind the tenant gate
+    inpatient_bed_controls (default OFF => 403 FEATURE_NOT_ENABLED) and the flag api.inpatient_acute. No ward, bed, capacity or census value is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version; 412 on mismatch"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    tag, prod = ["inpatient_acute"], "inpatient-ward-management"
+    base = "/api/v1/inpatient-acute"
+    gated = " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default)."
+    schemas["WardCount"] = {"type": "object", "required": ["wardId", "name", "capacity", "beds", "occupied"], "properties": {"wardId": s_("string"), "name": s_("string"), "capacity": s_("integer", description="The clinic's recorded capacity; 0 = not recorded"),
+        "beds": s_("integer"), "occupied": s_("integer", description="Active admissions in the ward")}}
+    schemas["Census"] = {"type": "object", "required": ["facilityId", "signed", "current", "wards", "problems"], "properties": {"facilityId": s_("string"), "signed": s_("boolean"),
+        "current": s_("boolean", description="false when wards, capacities or bed labels changed since the signature"), "reference": nul("string"), "signedBy": nul("string"), "signedAt": nul("string", format="date-time"),
+        "wards": arr(ref("WardCount")), "problems": arr(s_("string", description="Why the census cannot be signed yet (a ward without a recorded capacity, more beds than capacity)"))}}
+    schemas["CensusSignoffRequest"] = {"type": "object", "required": ["facilityId", "reference"], "properties": {"facilityId": s_("string"), "reference": s_("string", maxLength=300, description="Free text: where the signed paper census is filed")}}
+    paths[base + "/census"] = {"get": {"tags": tag, "operationId": "getCensus", "x-opes-product": prod, "description": "The facility's ward and bed census status: signed or not, current or stale." + gated,
+        "parameters": [{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}], "responses": {**jok("200", "OK", ref("Census")), **forb, **err}}}
+    paths[base + "/census-signoffs"] = {"post": {"tags": tag, "operationId": "signCensus", "x-opes-product": prod, "description": "Admin, clinician or triage_nurse (role before body). The server snapshots the wards, capacities and bed labels; admission is refused until a current census is signed." + gated,
+        "parameters": [idp], "requestBody": jbody("CensusSignoffRequest"), "responses": {**jok("201", "Signed", ref("Census")), **bad, **forb, "409": P, **err}}}
+    schemas["BedTransferRequest"] = {"type": "object", "required": ["toBedId", "reason"], "properties": {"toBedId": s_("string"), "reason": s_("string", maxLength=500)}}
+    schemas["BedTransfer"] = {"type": "object", "required": ["id", "fromWardId", "fromBedId", "toWardId", "toBedId", "reason", "transferredBy", "transferredAt"], "properties": {"id": s_("string"), "fromWardId": s_("string"), "fromBedId": s_("string"),
+        "toWardId": s_("string"), "toBedId": s_("string"), "reason": s_("string"), "transferredBy": s_("string"), "transferredAt": s_("string", format="date-time")}}
+    schemas["BedTransferList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("BedTransfer"))}}
+    paths[base + "/admissions/{id}/transfer"] = {"post": {"tags": tag, "operationId": "transferAdmission", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician or triage_nurse. Releases the old bed (cleaning) and occupies the new one in ONE transaction on the SAME admission; the target must be available (or reserved for this patient), in the same facility, inside the ward capacity. Idempotent; If-Match is the admission version." + gated,
+        "parameters": [pid, ifm, idp], "requestBody": jbody("BedTransferRequest"), "responses": {**jok("200", "Transferred admission", ref("Admission")), **bad, **forb, **nf, **pre, "409": P, "422": P, **err}}}
+    paths[base + "/admissions/{id}/transfers"] = {"get": {"tags": tag, "operationId": "listAdmissionTransfers", "x-opes-product": prod, "description": "The linked transfer history of one admission." + gated, "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("BedTransferList")), **forb, **nf, **err}}}
+    schemas["StructuredDischargeRequest"] = {"type": "object", "required": ["diagnosis", "course", "medicationReconciliation", "procedures", "condition", "followUp", "referrals", "alerts", "signed"], "properties": {
+        "diagnosis": s_("string"), "course": s_("string"), "medicationReconciliation": s_("string"), "procedures": s_("string"), "condition": s_("string", description="Condition at discharge, as the clinician states it"),
+        "followUp": s_("string"), "referrals": s_("string"), "alerts": s_("string"), "signed": s_("boolean", description="Must be true: the clinician signs the summary")}}
+    schemas["DischargeSummary"] = {"type": "object", "required": ["admissionId", "diagnosis", "course", "medicationReconciliation", "procedures", "condition", "followUp", "referrals", "alerts", "signedBy", "signedAt"], "properties": {
+        "admissionId": s_("string"), "diagnosis": s_("string"), "course": s_("string"), "medicationReconciliation": s_("string"), "procedures": s_("string"), "condition": s_("string"), "followUp": s_("string"), "referrals": s_("string"),
+        "alerts": s_("string"), "signedBy": s_("string"), "signedAt": s_("string", format="date-time")}}
+    paths[base + "/admissions/{id}/structured-discharge"] = {"post": {"tags": tag, "operationId": "dischargeAdmissionSigned", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician only. Every section is required (write none explicitly); the summary is signed and never edited; the bed moves to cleaning. With the gate ON the plain discharge is refused (400). Idempotent; If-Match is the admission version." + gated,
+        "parameters": [pid, ifm, idp], "requestBody": jbody("StructuredDischargeRequest"), "responses": {**jok("200", "Discharged admission", ref("Admission")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    paths[base + "/admissions/{id}/discharge-summary"] = {"get": {"tags": tag, "operationId": "getDischargeSummary", "x-opes-product": prod, "description": "The signed structured discharge summary." + gated, "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("DischargeSummary")), **forb, **nf, **err}}}
+    schemas["BedReservationRequest"] = {"type": "object", "required": ["bedId", "patientId", "expiresAt"], "properties": {"bedId": s_("string"), "patientId": s_("string"), "expiresAt": s_("string", format="date-time", description="Required: every reservation expires"),
+        "reason": nul("string", maxLength=500)}}
+    schemas["BedReservation"] = {"type": "object", "required": ["id", "bedId", "patientId", "reservedBy", "reservedAt", "expiresAt", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "bedId": s_("string"),
+        "patientId": s_("string"), "reason": nul("string"), "reservedBy": s_("string"), "reservedAt": s_("string", format="date-time"), "expiresAt": s_("string", format="date-time"),
+        "status": s_("string", enum=["active", "consumed", "expired", "cancelled"]), "closedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["BedReservationList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("BedReservation"))}}
+    schemas["ExpiredReservations"] = {"type": "object", "required": ["expired"], "properties": {"expired": s_("integer")}}
+    paths[base + "/bed-reservations"] = {
+        "get": {"tags": tag, "operationId": "listBedReservations", "x-opes-product": prod, "description": "Newest first, at most 200." + gated, "parameters": [{"name": "activeOnly", "in": "query", "schema": s_("boolean", default=True)}],
+                "responses": {**jok("200", "OK", ref("BedReservationList")), **forb, **err}},
+        "post": {"tags": tag, "operationId": "reserveBed", "x-opes-product": prod, "description": "Clinician or triage_nurse. An available bed becomes reserved for one patient until expiresAt; only that patient can take it. Lapsed reservations expire when the bed is touched or through the sweep; each is audited." + gated,
+                 "parameters": [idp], "requestBody": jbody("BedReservationRequest"), "responses": {**jok("201", "Reserved", ref("BedReservation")), **bad, **forb, **nf, "409": P, **err}}}
+    paths[base + "/bed-reservations/{id}/cancel"] = {"post": {"tags": tag, "operationId": "cancelBedReservation", "x-opes-product": prod, "description": "Clinician or triage_nurse." + gated, "parameters": [pid, ifm],
+        "responses": {**jok("200", "Cancelled", ref("BedReservation")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    paths[base + "/bed-reservations/expire"] = {"post": {"tags": tag, "operationId": "expireBedReservations", "x-opes-product": prod, "description": "Expires every lapsed reservation of the caller's facilities (admin, clinician, triage_nurse)." + gated,
+        "responses": {**jok("200", "Count", ref("ExpiredReservations")), **forb, **err}}}
+    # additive behaviour of the existing routes
+    ad = paths[base + "/admissions"]["post"]
+    ad["description"] = ad.get("description", "") + " With the tenant gate inpatient_bed_controls ON: clinician only; one active admission per patient (409), a signed current census (422 NOT_CONFIGURED), a recorded ward capacity that is not exceeded, and a reserved bed only for its reserved patient."
+    ad["responses"]["422"] = P
+    dc = paths[base + "/admissions/{id}/discharge"]["post"]
+    dc["description"] = dc.get("description", "") + " With the tenant gate inpatient_bed_controls ON this is refused (400): use structured-discharge."
+
+
 def typed_pay_config(paths, schemas):
     """Clinic salary configuration (D830-D839): grades/scales, per-employee pay components (versioned), pay period settings, readiness, CSV tools. Flag api.workforce (default OFF => 404). No salary, rate or grade is defined here: the clinic enters every figure."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3267,6 +3333,7 @@ def build():
     typed_pricing_config(paths, schemas)
     typed_pay_config(paths, schemas)
     typed_w3_diagnostics(paths, schemas)
+    typed_w3_inpatient(paths, schemas)
     typed_platform_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
