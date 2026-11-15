@@ -311,6 +311,7 @@ export const OPERATIONS = {
   getMortuarySummary: { method: "get", path: "/api/v1/mortuary/reports/summary", product: "clinical-records", idempotencyRequired: false },
   getMyPayConfiguration: { method: "get", path: "/api/v1/workforce/pay-configurations/me", product: "hr-payroll", idempotencyRequired: false },
   getMyPortalPatient: { method: "get", path: "/api/v1/patient-access/portal/patients/{id}", product: "patient-health-id", idempotencyRequired: false },
+  getMySubscription: { method: "get", path: "/api/v1/platform/my-subscription", product: "platform", idempotencyRequired: false },
   getNeonatalFormRecord: { method: "get", path: "/api/v1/inpatient-acute/neonatal/form-records/{id}", product: "inpatient-ward-management", idempotencyRequired: false },
   getNephrologyForm: { method: "get", path: "/api/v1/specialties/nephrology/records/{id}", product: "specialty-programs", idempotencyRequired: false },
   getNeurologyForm: { method: "get", path: "/api/v1/specialties/neurology/records/{id}", product: "specialty-programs", idempotencyRequired: false },

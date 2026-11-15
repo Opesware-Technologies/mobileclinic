@@ -1286,6 +1286,9 @@
  "GET /api/v1/platform/api-usage": [
   "admin"
  ],
+ "GET /api/v1/platform/my-subscription": [
+  "admin"
+ ],
  "GET /api/v1/platform/clinical-gates": [
   "saas_admin",
   "admin",

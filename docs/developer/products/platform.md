@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 97 operations.
+Product slug: `platform`. 98 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -71,6 +71,7 @@ Product slug: `platform`. 97 operations.
 | POST | `/api/v1/platform/control-plane/trial-campaigns` | proposeCpTrialCampaign |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
+| GET | `/api/v1/platform/my-subscription` | getMySubscription |
 | GET | `/api/v1/platform/roles` | listRoles |
 | GET | `/api/v1/platform/roles/assignment-history` | listRoleAssignmentHistory |
 | GET | `/api/v1/platform/roles/assignments` | getRoleAssignments |
@@ -1607,6 +1608,20 @@ Request body: `TokenExchangeRequest`
 | 200 | Backend token | TokenExchangeResponse |
 | 401 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/my-subscription`
+
+Operation: `getMySubscription`  
+Tag: platform
+
+Tenant admin only (own tenant). Read only; values are exactly what the platform admin configured. Billing standing is a separate endpoint (GET /api/v1/platform/billing-standing).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | The subscription | MySubscription |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/roles`
