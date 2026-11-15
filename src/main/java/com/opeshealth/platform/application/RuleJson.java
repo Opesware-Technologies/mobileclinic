@@ -69,6 +69,13 @@ public final class RuleJson {
         return (int) d;
     }
 
+    public Boolean boolOrNull(String key) { return has(key) ? bool(key) : null; }
+
+    public Integer integerOrNull(String key) { return has(key) ? integer(key) : null; }
+
+    /** Names of the keys present, in order (for objects keyed by an enum name). */
+    public java.util.List<String> keys() { return map.keySet().stream().map(String::valueOf).toList(); }
+
     public boolean bool(String key) {
         Object v = req(key);
         if (!(v instanceof Boolean b)) throw new ParamsException(at(key) + ": must be true or false");

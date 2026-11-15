@@ -3426,6 +3426,9 @@ def typed_rule_policies(paths, schemas):
     schemas["News2Result"]["required"] += ["policyVersion", "policyLabel"]
     schemas["News2Result"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
     schemas["News2Result"]["properties"]["policyLabel"] = s_("string")
+    schemas["DosingSuggestion"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["DosingSuggestion"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["DosingSuggestion"]["properties"]["policyLabel"] = s_("string")
 
 
 def build():

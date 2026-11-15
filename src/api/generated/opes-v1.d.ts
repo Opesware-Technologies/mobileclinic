@@ -18552,6 +18552,9 @@ export interface components {
             guard: "NOT_CONFIGURED";
             /** @description Clinician review required */
             notice: string;
+            /** @description Rule policy version used (0 = default legacy-ported) */
+            policyVersion: number;
+            policyLabel: string;
         };
         PaediatricDoseRequest: {
             weightKg: number;

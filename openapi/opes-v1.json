@@ -65144,7 +65144,9 @@
           "regimen",
           "pediatric",
           "guard",
-          "notice"
+          "notice",
+          "policyVersion",
+          "policyLabel"
         ],
         "properties": {
           "suitable": {
@@ -65203,6 +65205,13 @@
           "notice": {
             "type": "string",
             "description": "Clinician review required"
+          },
+          "policyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used (0 = default legacy-ported)"
+          },
+          "policyLabel": {
+            "type": "string"
           }
         }
       },
