@@ -19,6 +19,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class EngagementConfig {
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.opeshealth.platform.application.AuditRecorder auditRecorder;
+
+    @Bean com.opeshealth.patient_engagement.application.OptOutRepository optOutRepository(JdbcTemplate jdbc) { return new JdbcOptOutRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.patient_engagement.application.OptOutService optOutService(TenantScopedTransactions tx, com.opeshealth.patient_engagement.application.OptOutRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir,
+            EngagementEvents events, IdempotencyKeys idem, Clock clock) {
+        var svc = new com.opeshealth.patient_engagement.application.OptOutService(tx, repo, dir, events, idem, clock);
+        return auditRecorder == null ? svc : svc.withAudit(auditRecorder);
+    }
     @Bean @ConditionalOnMissingBean Clock engagementClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys engagementIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean EngagementRepository engagementRepository(JdbcTemplate jdbc) { return new JdbcEngagementRepository(jdbc); }
@@ -45,8 +55,8 @@ public class EngagementConfig {
 
     @Bean
     EngagementService engagementService(TenantScopedTransactions tx, EngagementRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir, EngagementEvents events, IdempotencyKeys idem, Clock clock,
-            com.opeshealth.patient_engagement.application.DeliveryRepository delivery) {
-        return new EngagementService(tx, repo, dir, events, idem, clock, delivery);
+            com.opeshealth.patient_engagement.application.DeliveryRepository delivery, com.opeshealth.patient_engagement.application.OptOutRepository optOuts) {
+        return new EngagementService(tx, repo, dir, events, idem, clock, delivery).withOptOuts(optOuts);
     }
 
     /**

@@ -1016,6 +1016,19 @@ def typed_patient_engagement(paths, schemas):
         "post": {"tags": tag, "operationId": "dispatchNotification", "x-opes-product": prod, "description": "Renders the template for the patient (bilingual, patient language) and QUEUES it. The template must be active and support the channel.",
                  "parameters": [idp], "requestBody": jbody("NotificationDispatchRequest"), "responses": {**jok("201", "Queued", ref("NotificationLog")), **bad, **forb, **nf, **err}}}
     paths[base + "/notifications/{id}"] = {"get": {"tags": tag, "operationId": "getNotification", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("NotificationLog")), **nf, **err}}}
+    # module 48 (BUILDING, G2): contact opt-out register
+    schemas["ContactOptOutRequest"] = {"type": "object", "required": ["patientId", "channel"], "properties": {"patientId": s_("string"), "channel": s_("string", enum=chs), "reason": nul("string", maxLength=300)}}
+    schemas["ContactOptOut"] = {"type": "object", "required": ["id", "patientId", "channel", "recordedBy", "optedOutAt", "active"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "channel": s_("string", enum=chs),
+        "reason": nul("string"), "recordedBy": s_("string"), "optedOutAt": s_("string", format="date-time"), "active": s_("boolean"), "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time")}}
+    page("ContactOptOutPage", "ContactOptOut")
+    paths[base + "/contact-opt-outs"] = {
+        "get": {"tags": tag, "operationId": "listContactOptOuts", "x-opes-product": prod, "description": "Admin or clinician.", "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "active", "in": "query", "schema": s_("boolean")}] + cl,
+                "responses": {**jok("200", "Page", ref("ContactOptOutPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "recordContactOptOut", "x-opes-product": prod, "description": "Admin or clinician. Idempotent per patient and channel: an active opt-out is returned unchanged. Dispatch refuses an opted-out channel.",
+                 "parameters": [idp], "requestBody": jbody("ContactOptOutRequest"), "responses": {**jok("201", "Recorded", ref("ContactOptOut")), **bad, **forb, **nf, **err}}}
+    paths[base + "/contact-opt-outs/{id}"] = {"get": {"tags": tag, "operationId": "getContactOptOut", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("ContactOptOut")), **nf, **err}}}
+    paths[base + "/contact-opt-outs/{id}/revocations"] = {"post": {"tags": tag, "operationId": "revokeContactOptOut", "x-opes-product": prod, "description": "Opt-outs are revoked, never deleted.", "parameters": [pid],
+        "responses": {**jok("200", "Revoked", ref("ContactOptOut")), **bad, **forb, **nf, **err}}}
 
 
 def typed_governance(paths, schemas):

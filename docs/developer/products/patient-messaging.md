@@ -1,9 +1,13 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 11 operations.
+Product slug: `patient-messaging`. 15 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/patient-engagement/contact-opt-outs` | listContactOptOuts |
+| POST | `/api/v1/patient-engagement/contact-opt-outs` | recordContactOptOut |
+| GET | `/api/v1/patient-engagement/contact-opt-outs/{id}` | getContactOptOut |
+| POST | `/api/v1/patient-engagement/contact-opt-outs/{id}/revocations` | revokeContactOptOut |
 | GET | `/api/v1/patient-engagement/messages` | listChatMessages |
 | POST | `/api/v1/patient-engagement/messages` | sendChatMessage |
 | POST | `/api/v1/patient-engagement/migrations` | runEngagementMigration |
@@ -15,6 +19,89 @@ Product slug: `patient-messaging`. 11 operations.
 | POST | `/api/v1/patient-engagement/notifications` | dispatchNotification |
 | GET | `/api/v1/patient-engagement/notifications/{id}` | getNotification |
 | GET | `/api/v1/patient-engagement/notifications/{id}/delivery` | getNotificationDelivery |
+
+### `GET /api/v1/patient-engagement/contact-opt-outs`
+
+Operation: `listContactOptOuts`  
+Tag: patient_engagement
+
+Admin or clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ContactOptOutPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/contact-opt-outs`
+
+Operation: `recordContactOptOut`  
+Tag: patient_engagement
+
+Admin or clinician. Idempotent per patient and channel: an active opt-out is returned unchanged. Dispatch refuses an opted-out channel.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ContactOptOutRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `channel` | string (sms, whatsapp, email, push, voice_ivr) | yes |
+| `patientId` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | ContactOptOut |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/contact-opt-outs/{id}`
+
+Operation: `getContactOptOut`  
+Tag: patient_engagement
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ContactOptOut |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/contact-opt-outs/{id}/revocations`
+
+Operation: `revokeContactOptOut`  
+Tag: patient_engagement
+
+Opt-outs are revoked, never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | ContactOptOut |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-engagement/messages`
 

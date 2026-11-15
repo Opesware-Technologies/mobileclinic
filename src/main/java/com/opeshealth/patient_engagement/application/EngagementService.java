@@ -49,6 +49,11 @@ public class EngagementService {
         this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock; this.delivery = delivery;
     }
 
+    private OptOutRepository optOuts;
+
+    /** Dispatch refuses a channel the patient has opted out of (module 48). */
+    public EngagementService withOptOuts(OptOutRepository optOuts) { this.optOuts = optOuts; return this; }
+
     // ---- chat -------------------------------------------------------------------------------------------------------------
     public Message sendMessage(TenantContext ctx, String facilityId, String channelId, String text, String senderName) {
         requireRole(ctx, STAFF_ROLES);
@@ -116,6 +121,7 @@ public class EngagementService {
             if (blank(in.facilityName()) == null) throw new EngagementException(Kind.INVALID, "facilityName is required");
             if (in.overrideLanguage() != null && !Set.of("en", "fr").contains(in.overrideLanguage())) throw new EngagementException(Kind.INVALID, "overrideLanguage must be en or fr");
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "patient not found"));
+            if (optOuts != null && optOuts.findActive(ctx.tenantId(), pt.id(), in.channel()).isPresent()) throw new EngagementException(Kind.INVALID, "the patient has opted out of this channel");
             boolean phoneChannel = in.channel() == Channel.SMS || in.channel() == Channel.WHATSAPP || in.channel() == Channel.VOICE_IVR;
             if (phoneChannel && blank(pt.phone()) == null) throw new EngagementException(Kind.INVALID, "the patient has no phone number");
             Instant now = now();
