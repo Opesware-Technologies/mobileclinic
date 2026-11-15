@@ -30,6 +30,8 @@ import { useOutpatientReads } from '../api/overviewReadSource';
 import { useModuleApi, useApiRead } from '../api/moduleSource';
 import { createSpecialtiesApi } from '../api/specialtiesApi';
 import { collectAll } from '../api/apiCommon';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
+import { usePharmacyStockSource } from '../api/pharmacyStockSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface MinistryExportHubProps {
@@ -44,7 +46,11 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const patients = offlineDb.getPatients();
+  const pickerSource = usePatientPickerSource();
+  const patients = pickerSource.patients ?? offlineDb.getPatients();
+  const stockSource = usePharmacyStockSource();
+  const apiPatients = pickerSource.mode === 'api';
+  const notRecorded = language === 'fr' ? 'non enregistré' : 'not recorded';
   // D157: api.outpatient_clinical ON => server encounters / waiting queue; api.specialties ON => server ANC + HIV cohort counts.
   // OFF => offlineDb exactly as before. Failed reads => banner + offline copy. This screen exports; it writes nothing to the API.
   const outpatient = useOutpatientReads();
@@ -62,7 +68,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
   const pregnancyCount = serverCohort ? serverCohort.pregnancies : offlineDb.getPregnancyRecords().length;
   const hivCount = serverCohort ? serverCohort.hiv : offlineDb.getHivRecords().length;
   const readErrors = [outpatient.loadError, cohorts.loadError].filter(Boolean) as string[];
-  const inventory = offlineDb.getInventory();
+  const inventory = stockSource.items ?? offlineDb.getInventory();
 
   // Region filtering
   const filteredPatients = useMemo(() => {
@@ -159,7 +165,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
 
     const rows = filteredTriage.map((pc) => {
       const pat = patients.find((p) => p.id === pc.patientId);
-      const histVitals = offlineDb.getPatientHistoricalVitals(pc.patientId);
+      const histVitals = apiPatients ? [] : offlineDb.getPatientHistoricalVitals(pc.patientId);
       const v = pc.vitals || (histVitals && histVitals.length > 0 ? histVitals[0] : undefined);
       const scoreObj = offlineDb.calculateAutomatedTriageScore(v, pc.painScore, pat?.age);
 
@@ -169,7 +175,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
         escapeCsv(pc.clinicNumber),
         escapeCsv(pc.patientName),
         escapeCsv(pc.triageAcuity.toUpperCase()),
-        scoreObj.score,
+        apiPatients && !v ? escapeCsv(notRecorded) : scoreObj.score,
         v?.systolicBp ?? '',
         v?.diastolicBp ?? '',
         v?.heartRate ?? '',
@@ -612,7 +618,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
                     <tbody className="divide-y divide-slate-200">
                       {filteredTriage.map((pc) => {
                         const pat = patients.find((p) => p.id === pc.patientId);
-                        const histV = offlineDb.getPatientHistoricalVitals(pc.patientId);
+                        const histV = apiPatients ? [] : offlineDb.getPatientHistoricalVitals(pc.patientId);
                         const v = pc.vitals || (histV && histV.length > 0 ? histV[0] : undefined);
                         const scoreObj = offlineDb.calculateAutomatedTriageScore(v, pc.painScore, pat?.age);
 
@@ -626,10 +632,10 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
                               {pc.triageAcuity}
                             </td>
                             <td className="p-1.5 border-r border-slate-300 font-mono font-bold text-center">
-                              {scoreObj.score}/10
+                              {apiPatients && !v ? notRecorded : `${scoreObj.score}/10`}
                             </td>
                             <td className="p-1.5 border-r border-slate-300 font-mono">
-                              {v?.systolicBp ? `${v.systolicBp}/${v.diastolicBp} mmHg` : '-'} · {v?.heartRate ? `${v.heartRate} bpm` : '-'} · {v?.temperatureC ? `${v.temperatureC}°C` : '-'}
+                              {v?.systolicBp ? `${v.systolicBp}/${v.diastolicBp} mmHg` : (apiPatients ? notRecorded : '-')} · {v?.heartRate ? `${v.heartRate} bpm` : '-'} · {v?.temperatureC ? `${v.temperatureC}°C` : '-'}
                             </td>
                             <td className="p-1.5">{pc.reasonForVisit}</td>
                           </tr>
