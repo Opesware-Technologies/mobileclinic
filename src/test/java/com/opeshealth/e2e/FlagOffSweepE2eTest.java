@@ -21,6 +21,7 @@ import tools.jackson.databind.JsonNode;
  * fails the build here. The flag-free platform surface (sync, roles, api-flags) is excluded by name and listed.
  */
 class FlagOffSweepE2eTest extends E2eBase {
+    static { enableClinicalGates(B); }   // W1/W4: the trial gates are default OFF per tenant; this test exercises flag and importer behaviour, not the gates
     /** Platform operations that carry their own flag; everything else under /platform has none. */
     private static String flagOf(String path, JsonNode op) {
         String tag = op.get("tags").get(0).asString();

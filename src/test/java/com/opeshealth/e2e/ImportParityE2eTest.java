@@ -124,6 +124,7 @@ class ImportParityE2eTest extends E2eBase {
 
     @Test
     void everyTypeScriptSeedCollectionWithAnImporterIsAccountedForExactly() throws Exception {
+        enableClinicalGates(P); enableClinicalGates(B);   // W4: the trial gates are default OFF per tenant; this test exercises the importers and flag gating, not the gates
         // the fixture really contains every collection the importers read (a renamed TypeScript collection fails here, not silently)
         List<String> missing = new ArrayList<>();
         for (Importer imp : IMPORTERS) for (String ts : imp.keys().values()) if (!SEED.has(ts) || !SEED.get(ts).isArray()) missing.add(ts);
