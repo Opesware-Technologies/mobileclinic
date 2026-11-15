@@ -21,4 +21,16 @@ public final class RegisterModuleControllers {
 
     @RestController @RequestMapping("/api/v1/long-term-care") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
     public static class LongTermCare extends RegistersController { public LongTermCare(RegistersService s, TenantFeatureFlags f) { super("long_term_care", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/school-health") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class SchoolHealth extends RegistersController { public SchoolHealth(RegistersService s, TenantFeatureFlags f) { super("school_health", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/correctional-health") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class CorrectionalHealth extends RegistersController { public CorrectionalHealth(RegistersService s, TenantFeatureFlags f) { super("correctional_health", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/committees-policies") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class CommitteesPolicies extends RegistersController { public CommitteesPolicies(RegistersService s, TenantFeatureFlags f) { super("committees_policies", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/patient-relations") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class PatientRelations extends RegistersController { public PatientRelations(RegistersService s, TenantFeatureFlags f) { super("patient_relations", s, f); } }
 }

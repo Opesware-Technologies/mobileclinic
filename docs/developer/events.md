@@ -13,6 +13,24 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `clinical_media.record.status_changed` | register_record | 1 |
 | `clinical_media.record.updated` | register_record | 1 |
 
+## committees_policies
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `committees_policies.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `committees_policies.record.created` | register_record | 1 |
+| `committees_policies.record.status_changed` | register_record | 1 |
+| `committees_policies.record.updated` | register_record | 1 |
+
+## correctional_health
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `correctional_health.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `correctional_health.record.created` | register_record | 1 |
+| `correctional_health.record.status_changed` | register_record | 1 |
+| `correctional_health.record.updated` | register_record | 1 |
+
 ## data_master
 
 | Event type | Aggregate | Schema version |
@@ -181,6 +199,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_engagement.notification.queued` | notification | 1 |
 | `patient_engagement.notification.sent` | notification | 1 |
 
+## patient_relations
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `patient_relations.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `patient_relations.record.created` | register_record | 1 |
+| `patient_relations.record.status_changed` | register_record | 1 |
+| `patient_relations.record.updated` | register_record | 1 |
+
 ## platform
 
 | Event type | Aggregate | Schema version |
@@ -232,6 +259,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `revenue_cycle.shift.opened` | cashier_shift | 1 |
 | `revenue_cycle.tariff.created` | tariff_price | 1 |
 | `revenue_cycle.tariff.updated` | tariff_price | 1 |
+
+## school_health
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `school_health.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `school_health.record.created` | register_record | 1 |
+| `school_health.record.status_changed` | register_record | 1 |
+| `school_health.record.updated` | register_record | 1 |
 
 ## specialties
 

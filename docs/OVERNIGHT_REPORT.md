@@ -1,3 +1,4 @@
+11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).
 11C: configurable operational registers for blueprint modules 64, 69, 72, 73 (PR 1, simplest first) and 66, 67, 65, 68 (PR 2): one engine, clinic-defined record types and fields, blueprint flow states, quantity limits only if the clinic sets them (D600).
 10E: TB DOTS (specialties V7200) and emergency broadcasts (hospital_operations V11300) typed, flag-gated, with importers; delivery stays queued (D480-D487).
 11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).

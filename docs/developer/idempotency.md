@@ -6,10 +6,14 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (69)
+## Operations that require the header (77)
 
 - `POST /api/v1/clinical-media/catalogue-entries`
 - `POST /api/v1/clinical-media/records`
+- `POST /api/v1/committees-policies/catalogue-entries`
+- `POST /api/v1/committees-policies/records`
+- `POST /api/v1/correctional-health/catalogue-entries`
+- `POST /api/v1/correctional-health/records`
 - `POST /api/v1/data-master/catalogue-entries`
 - `POST /api/v1/data-master/records`
 - `POST /api/v1/diagnostics/lab-orders`
@@ -50,6 +54,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-access/patients`
 - `POST /api/v1/patient-engagement/notification-templates`
 - `POST /api/v1/patient-engagement/notifications`
+- `POST /api/v1/patient-relations/catalogue-entries`
+- `POST /api/v1/patient-relations/records`
 - `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `POST /api/v1/platform/webhooks/subscriptions`
@@ -69,6 +75,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/revenue-cycle/payer-conventions`
 - `POST /api/v1/revenue-cycle/payment-gateways`
 - `POST /api/v1/revenue-cycle/tariff-prices`
+- `POST /api/v1/school-health/catalogue-entries`
+- `POST /api/v1/school-health/records`
 - `POST /api/v1/specialties/hiv-program-records`
 - `POST /api/v1/specialties/pregnancy-records`
 - `POST /api/v1/specialties/tb-dots-records`

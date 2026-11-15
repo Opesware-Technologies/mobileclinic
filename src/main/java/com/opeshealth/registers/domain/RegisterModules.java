@@ -31,7 +31,31 @@ public final class RegisterModules {
             // module 96 Long-Term Care (2.38)
             new RegisterModule("long_term_care", 96, "Long-Term Care & Nursing Homes", "clinical-records", List.of(
                     plain("resident_admission_assessment", "Resident Admission Assessment"), plain("resident_care_plan_review", "Resident Care Plan & Periodic Review"),
-                    plain("adl_chart", "Activities of Daily Living (ADL) Chart"), plain("family_visit_log", "Family Visit & Communication Log"))));
+                    plain("adl_chart", "Activities of Daily Living (ADL) Chart"), plain("family_visit_log", "Family Visit & Communication Log"))),
+            // module 97 School Health
+            new RegisterModule("school_health", 97, "School Health", "clinical-records", List.of(
+                    plain("student_health_screening", "Student Health Screening Form"),
+                    plain("school_clinic_visit_log", "School Clinic Visit Log"),
+                    plain("student_immunisation_record", "Student Immunisation Record"),
+                    plain("parent_notification_referral_letter", "Parent Notification & Referral Letter"))),
+            // module 98 Correctional (Prison) Health
+            new RegisterModule("correctional_health", 98, "Correctional (Prison) Health", "clinical-records", List.of(
+                    plain("inmate_intake_screening", "Inmate Intake Health Screening"),
+                    plain("sick_call_request", "Sick-Call Request Form"),
+                    plain("supervised_medication_log", "Supervised Medication Log"),
+                    plain("medical_clearance_transfer_court", "Medical Clearance for Transfer / Court Appearance"))),
+            // module 77 Committees, Policies & Document Control
+            new RegisterModule("committees_policies", 77, "Committees, Policies & Document Control", "platform-governance", List.of(
+                    plain("committee_minutes", "Committee Minutes Template"),
+                    flow("policy_sop_approval", "Policy / SOP Approval Form", "draft", "review", "approved", "published"))),
+            // module 80 Patient Relations, Social Work & Chaplaincy
+            new RegisterModule("patient_relations", 80, "Patient Relations, Social Work & Chaplaincy", "clinical-records", List.of(
+                    flow("grievance_complaint_feedback", "Patient Grievance, Complaint & Feedback Form", "received", "acknowledged", "investigated", "response", "closed"),
+                    plain("interpreter_request_refusal", "Interpreter / Language Assistance Request & Refusal Form"),
+                    plain("charity_care_application", "Indigent / Charity Care Financial Assistance Application"),
+                    plain("safeguarding_report", "Safeguarding Report (domestic violence, child abuse, vulnerable adult)"),
+                    plain("social_work_discharge_assessment", "Social Work Discharge & Home Care Placement Assessment"),
+                    plain("chaplaincy_visit_request", "Chaplaincy / Pastoral Visit Request"))));
 
     public static Optional<RegisterModule> byKey(String key) { return ALL.stream().filter(m -> m.key().equals(key)).findFirst(); }
 

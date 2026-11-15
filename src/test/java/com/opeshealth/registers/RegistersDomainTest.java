@@ -25,4 +25,14 @@ class RegistersDomainTest {
         assertThat(RegisterModules.ALL.stream().map(m -> m.key()).distinct().count()).isEqualTo(RegisterModules.ALL.size());
         assertThat(RegisterModules.ALL.stream().map(m -> m.number()).distinct().count()).isEqualTo(RegisterModules.ALL.size());
     }
+
+    @Test
+    void part2FlowsMatchTheBlueprintStatesExactly() {
+        var policy = RegisterModules.require("committees_policies").form("policy_sop_approval").orElseThrow();
+        assertThat(policy.statuses()).containsExactly("draft", "review", "approved", "published");
+        var grievance = RegisterModules.require("patient_relations").form("grievance_complaint_feedback").orElseThrow();
+        assertThat(grievance.statuses()).containsExactly("received", "acknowledged", "investigated", "response", "closed");
+        assertThat(RegisterModules.require("school_health").forms()).allMatch(f -> f.flow() == null);
+        assertThat(RegisterModules.require("correctional_health").forms()).allMatch(f -> f.flow() == null);
+    }
 }

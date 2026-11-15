@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 38 operations.
+Product slug: `clinical-records`. 59 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -11,6 +11,13 @@ Product slug: `clinical-records`. 38 operations.
 | GET | `/api/v1/clinical-media/records/{id}` | getClinicalMediaRecord |
 | PATCH | `/api/v1/clinical-media/records/{id}` | updateClinicalMediaRecord |
 | GET | `/api/v1/clinical-media/reports/counts` | getClinicalMediaCounts |
+| GET | `/api/v1/correctional-health/catalogue-entries` | listCorrectionalHealthCatalogueEntries |
+| POST | `/api/v1/correctional-health/catalogue-entries` | createCorrectionalHealthCatalogueEntry |
+| GET | `/api/v1/correctional-health/records` | listCorrectionalHealthRecords |
+| POST | `/api/v1/correctional-health/records` | createCorrectionalHealthRecord |
+| GET | `/api/v1/correctional-health/records/{id}` | getCorrectionalHealthRecord |
+| PATCH | `/api/v1/correctional-health/records/{id}` | updateCorrectionalHealthRecord |
+| GET | `/api/v1/correctional-health/reports/counts` | getCorrectionalHealthCounts |
 | POST | `/api/v1/hospital-operations/administrations` | recordAdministration |
 | POST | `/api/v1/hospital-operations/admission-requests` | requestAdmission |
 | POST | `/api/v1/hospital-operations/check-ins` | checkInPatient |
@@ -42,6 +49,20 @@ Product slug: `clinical-records`. 38 operations.
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
 | POST | `/api/v1/outpatient-clinical/remote-consults/{id}/status` | updateRemoteConsultStatus |
+| GET | `/api/v1/patient-relations/catalogue-entries` | listPatientRelationsCatalogueEntries |
+| POST | `/api/v1/patient-relations/catalogue-entries` | createPatientRelationsCatalogueEntry |
+| GET | `/api/v1/patient-relations/records` | listPatientRelationsRecords |
+| POST | `/api/v1/patient-relations/records` | createPatientRelationsRecord |
+| GET | `/api/v1/patient-relations/records/{id}` | getPatientRelationsRecord |
+| PATCH | `/api/v1/patient-relations/records/{id}` | updatePatientRelationsRecord |
+| GET | `/api/v1/patient-relations/reports/counts` | getPatientRelationsCounts |
+| GET | `/api/v1/school-health/catalogue-entries` | listSchoolHealthCatalogueEntries |
+| POST | `/api/v1/school-health/catalogue-entries` | createSchoolHealthCatalogueEntry |
+| GET | `/api/v1/school-health/records` | listSchoolHealthRecords |
+| POST | `/api/v1/school-health/records` | createSchoolHealthRecord |
+| GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
+| PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
+| GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
 
 ### `GET /api/v1/clinical-media/catalogue-entries`
 
@@ -193,6 +214,158 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | ClinicalMediaCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/correctional-health/catalogue-entries`
+
+Operation: `listCorrectionalHealthCatalogueEntries`  
+Tag: correctional_health
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CorrectionalHealthCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/correctional-health/catalogue-entries`
+
+Operation: `createCorrectionalHealthCatalogueEntry`  
+Tag: correctional_health
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CorrectionalHealthCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CorrectionalHealthCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/correctional-health/records`
+
+Operation: `listCorrectionalHealthRecords`  
+Tag: correctional_health
+
+Blueprint module 98. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (inmate_intake_screening, sick_call_request, supervised_medication_log, medical_clearance_transfer_court) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CorrectionalHealthRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/correctional-health/records`
+
+Operation: `createCorrectionalHealthRecord`  
+Tag: correctional_health
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CorrectionalHealthRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (inmate_intake_screening, sick_call_request, supervised_medication_log, medical_clearance_transfer_court) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CorrectionalHealthRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/correctional-health/records/{id}`
+
+Operation: `getCorrectionalHealthRecord`  
+Tag: correctional_health
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CorrectionalHealthRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/correctional-health/records/{id}`
+
+Operation: `updateCorrectionalHealthRecord`  
+Tag: correctional_health
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CorrectionalHealthRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CorrectionalHealthRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/correctional-health/reports/counts`
+
+Operation: `getCorrectionalHealthCounts`  
+Tag: correctional_health
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | CorrectionalHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/hospital-operations/administrations`
@@ -889,4 +1062,308 @@ Request body: `RemoteConsultStatusRequest`
 | 200 | Updated | RemoteConsult |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-relations/catalogue-entries`
+
+Operation: `listPatientRelationsCatalogueEntries`  
+Tag: patient_relations
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PatientRelationsCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-relations/catalogue-entries`
+
+Operation: `createPatientRelationsCatalogueEntry`  
+Tag: patient_relations
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PatientRelationsCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | PatientRelationsCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-relations/records`
+
+Operation: `listPatientRelationsRecords`  
+Tag: patient_relations
+
+Blueprint module 80. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (grievance_complaint_feedback, interpreter_request_refusal, charity_care_application, safeguarding_report, social_work_discharge_assessment, chaplaincy_visit_request) |
+| `status` | query | no | string (received, acknowledged, investigated, response, closed, recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PatientRelationsRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-relations/records`
+
+Operation: `createPatientRelationsRecord`  
+Tag: patient_relations
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PatientRelationsRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (grievance_complaint_feedback, interpreter_request_refusal, charity_care_application, safeguarding_report, social_work_discharge_assessment, chaplaincy_visit_request) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | PatientRelationsRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-relations/records/{id}`
+
+Operation: `getPatientRelationsRecord`  
+Tag: patient_relations
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PatientRelationsRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/patient-relations/records/{id}`
+
+Operation: `updatePatientRelationsRecord`  
+Tag: patient_relations
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `PatientRelationsRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (received, acknowledged, investigated, response, closed, recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | PatientRelationsRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-relations/reports/counts`
+
+Operation: `getPatientRelationsCounts`  
+Tag: patient_relations
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | PatientRelationsCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-health/catalogue-entries`
+
+Operation: `listSchoolHealthCatalogueEntries`  
+Tag: school_health
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SchoolHealthCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-health/catalogue-entries`
+
+Operation: `createSchoolHealthCatalogueEntry`  
+Tag: school_health
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SchoolHealthCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SchoolHealthCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-health/records`
+
+Operation: `listSchoolHealthRecords`  
+Tag: school_health
+
+Blueprint module 97. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (student_health_screening, school_clinic_visit_log, student_immunisation_record, parent_notification_referral_letter) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SchoolHealthRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-health/records`
+
+Operation: `createSchoolHealthRecord`  
+Tag: school_health
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SchoolHealthRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (student_health_screening, school_clinic_visit_log, student_immunisation_record, parent_notification_referral_letter) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SchoolHealthRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-health/records/{id}`
+
+Operation: `getSchoolHealthRecord`  
+Tag: school_health
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolHealthRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/school-health/records/{id}`
+
+Operation: `updateSchoolHealthRecord`  
+Tag: school_health
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `SchoolHealthRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | SchoolHealthRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-health/reports/counts`
+
+Operation: `getSchoolHealthCounts`  
+Tag: school_health
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | SchoolHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |

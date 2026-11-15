@@ -57,6 +57,10 @@ public final class ApiProducts {
         PREFIXES.put(api + "health-information-mgmt", "platform-governance");
         PREFIXES.put(api + "clinical-media", "clinical-records");
         PREFIXES.put(api + "long-term-care", "clinical-records");
+        PREFIXES.put(api + "school-health", "clinical-records");
+        PREFIXES.put(api + "correctional-health", "clinical-records");
+        PREFIXES.put(api + "committees-policies", "platform-governance");
+        PREFIXES.put(api + "patient-relations", "clinical-records");
     }
 
     private ApiProducts() {}
