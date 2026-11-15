@@ -644,11 +644,67 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/dental/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/dental/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/dental/reports/activity": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ent/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ent/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ent/reports/activity": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/hiv-program-records": [
   "admin",
   "clinician"
  ],
  "GET /api/v1/specialties/hiv-program-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/regimens": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/regimens/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/reports/activity": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ophthalmology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ophthalmology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ophthalmology/reports/activity": [
   "admin",
   "clinician"
  ],
@@ -1124,11 +1180,26 @@
  "POST /api/v1/revenue-cycle/tariff-prices": [
   "admin"
  ],
+ "POST /api/v1/specialties/dental/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/ent/records": [
+  "clinician"
+ ],
  "POST /api/v1/specialties/hiv-program-records": [
   "clinician"
  ],
  "POST /api/v1/specialties/migrations": [
   "admin"
+ ],
+ "POST /api/v1/specialties/oncology/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/oncology/regimens": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/ophthalmology/records": [
+  "clinician"
  ],
  "POST /api/v1/specialties/pregnancy-records": [
   "clinician"
@@ -1262,6 +1333,21 @@
  ],
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [
   "admin"
+ ],
+ "PUT /api/v1/specialties/dental/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/ent/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/oncology/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/oncology/regimens/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/ophthalmology/records/{id}": [
+  "clinician"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"

@@ -48,7 +48,8 @@ abstract class E2eBase {
     static final List<String> MODULE_FLAGS = List.of("api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle", "api.orders_medication",
             "api.inpatient_acute", "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
             "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks",
-            "api.anatomic_pathology", "api.procedure_diagnostics", "api.consent", "api.clinician_inbox");
+            "api.anatomic_pathology", "api.procedure_diagnostics", "api.consent", "api.clinician_inbox",
+            "api.ent", "api.oncology", "api.dental", "api.ophthalmology");   // Pass 11a group C specialty clinic modules (D524)
 
     static {
         try {

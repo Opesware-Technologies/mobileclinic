@@ -4907,6 +4907,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/ent/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEntFormRecords
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listEntFormRecords"];
+        put?: never;
+        /**
+         * createEntFormRecord
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Emits specialties.ent.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+         */
+        post: operations["createEntFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ent/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEntFormRecord
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician.
+         */
+        get: operations["getEntFormRecord"];
+        /**
+         * updateEntFormRecord
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. clinician. Revises notes and answers; emits specialties.ent.record_updated. Records are never deleted.
+         */
+        put: operations["updateEntFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ent/reports/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEntActivityReport
+         * @description Module 27 ENT & audiology (blueprint 2.23); flag api.ent. admin|clinician. Inclusive dates (UTC), at most 366 days.
+         */
+        get: operations["getEntActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ophthalmology/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOphthalmologyFormRecords
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listOphthalmologyFormRecords"];
+        put?: never;
+        /**
+         * createOphthalmologyFormRecord
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Emits specialties.ophthalmology.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+         */
+        post: operations["createOphthalmologyFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ophthalmology/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOphthalmologyFormRecord
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician.
+         */
+        get: operations["getOphthalmologyFormRecord"];
+        /**
+         * updateOphthalmologyFormRecord
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Revises notes and answers; emits specialties.ophthalmology.record_updated. Records are never deleted.
+         */
+        put: operations["updateOphthalmologyFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ophthalmology/reports/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOphthalmologyActivityReport
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician. Inclusive dates (UTC), at most 366 days.
+         */
+        get: operations["getOphthalmologyActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/dental/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDentalFormRecords
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listDentalFormRecords"];
+        put?: never;
+        /**
+         * createDentalFormRecord
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Emits specialties.dental.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+         */
+        post: operations["createDentalFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/dental/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDentalFormRecord
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician.
+         */
+        get: operations["getDentalFormRecord"];
+        /**
+         * updateDentalFormRecord
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. clinician. Revises notes and answers; emits specialties.dental.record_updated. Records are never deleted.
+         */
+        put: operations["updateDentalFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/dental/reports/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDentalActivityReport
+         * @description Module 25 dental & oral health (blueprint 2.22); flag api.dental. admin|clinician. Inclusive dates (UTC), at most 366 days.
+         */
+        get: operations["getDentalActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyFormRecords
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listOncologyFormRecords"];
+        put?: never;
+        /**
+         * createOncologyFormRecord
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. clinician. Emits specialties.oncology.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+         */
+        post: operations["createOncologyFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOncologyFormRecord
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician.
+         */
+        get: operations["getOncologyFormRecord"];
+        /**
+         * updateOncologyFormRecord
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. clinician. Revises notes and answers; emits specialties.oncology.record_updated. Records are never deleted.
+         */
+        put: operations["updateOncologyFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/reports/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOncologyActivityReport
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician. Inclusive dates (UTC), at most 366 days.
+         */
+        get: operations["getOncologyActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/regimens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyRegimens
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin|clinician.
+         */
+        get: operations["listOncologyRegimens"];
+        put?: never;
+        /**
+         * createOncologyRegimen
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin. Audited UPDATE_SYSTEM_CONFIG; emits specialties.oncology.regimen_created.
+         */
+        post: operations["createOncologyRegimen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/regimens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOncologyRegimen
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin|clinician.
+         */
+        get: operations["getOncologyRegimen"];
+        /**
+         * updateOncologyRegimen
+         * @description Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin. Renames, re-describes or (de)activates; never deleted. Audited UPDATE_SYSTEM_CONFIG.
+         */
+        put: operations["updateOncologyRegimen"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -9183,6 +9503,233 @@ export interface components {
                 /** Format: int64 */
                 count: number;
             }[];
+        };
+        SpecialtyTypeCount: {
+            formType: string;
+            /** Format: int64 */
+            count: number;
+        };
+        /** @description Blueprint staff report 'patients seen, procedures or sessions completed': record counts per form and distinct patients, in the caller's facility scope. Counts only. */
+        SpecialtyActivityReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            byFormType: components["schemas"]["SpecialtyTypeCount"][];
+            /** Format: int64 */
+            distinctPatients: number;
+        };
+        EntFormRequest: {
+            /** @description Required except for facility-level forms */
+            patientId?: string | null;
+            /** @description Facility-level forms only; patient forms take the patient's facility */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "pure_tone_audiogram_tympanometry" | "nasal_endoscopy_laryngoscopy" | "hearing_aid_fitting";
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Full replace of notes and answers; the form code and patient never change. */
+        EntFormRevision: {
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        EntFormRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "pure_tone_audiogram_tympanometry" | "nasal_endoscopy_laryngoscopy" | "hearing_aid_fitting";
+            notes?: string | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            /** @description Always null for this module */
+            regimenId?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EntFormRecordPage: {
+            items: components["schemas"]["EntFormRecord"][];
+            nextCursor?: string | null;
+        };
+        OphthalmologyFormRequest: {
+            /** @description Required except for facility-level forms */
+            patientId?: string | null;
+            /** @description Facility-level forms only; patient forms take the patient's facility */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "visual_acuity_refraction" | "intraocular_pressure_log" | "slit_lamp_exam" | "eyeglass_contact_lens_prescription" | "cataract_surgery_biometry";
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Full replace of notes and answers; the form code and patient never change. */
+        OphthalmologyFormRevision: {
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        OphthalmologyFormRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "visual_acuity_refraction" | "intraocular_pressure_log" | "slit_lamp_exam" | "eyeglass_contact_lens_prescription" | "cataract_surgery_biometry";
+            notes?: string | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            /** @description Always null for this module */
+            regimenId?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        OphthalmologyFormRecordPage: {
+            items: components["schemas"]["OphthalmologyFormRecord"][];
+            nextCursor?: string | null;
+        };
+        DentalFormRequest: {
+            /** @description Required except for facility-level forms */
+            patientId?: string | null;
+            /** @description Facility-level forms only; patient forms take the patient's facility */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "odontogram" | "periodontal_chart" | "endodontic_treatment" | "dental_lab_work_order" | "orthodontic_treatment_plan";
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Full replace of notes and answers; the form code and patient never change. */
+        DentalFormRevision: {
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        DentalFormRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "odontogram" | "periodontal_chart" | "endodontic_treatment" | "dental_lab_work_order" | "orthodontic_treatment_plan";
+            notes?: string | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            /** @description Always null for this module */
+            regimenId?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        DentalFormRecordPage: {
+            items: components["schemas"]["DentalFormRecord"][];
+            nextCursor?: string | null;
+        };
+        OncologyFormRequest: {
+            /** @description Required except for facility-level forms (chemotherapy_spill_cleanup_checklist) */
+            patientId?: string | null;
+            /** @description Facility-level forms only; patient forms take the patient's facility */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "tnm_staging" | "tumour_board_case_summary" | "bsa_chemotherapy_dosing_administration" | "chemotherapy_toxicity_grading_ctcae" | "chemotherapy_spill_cleanup_checklist" | "radiation_therapy_dosimetry_plan" | "radiotherapy_daily_treatment_record";
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+            /** @description Id of an ACTIVE entry of the clinic-configured regimen catalogue (empty by default); a reference only, nothing is computed from it */
+            regimenId?: string | null;
+        };
+        /** @description Full replace of notes and answers; the form code and patient never change. */
+        OncologyFormRevision: {
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+            /** @description Id of an ACTIVE entry of the clinic-configured regimen catalogue (empty by default); a reference only, nothing is computed from it */
+            regimenId?: string | null;
+        };
+        OncologyFormRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "tnm_staging" | "tumour_board_case_summary" | "bsa_chemotherapy_dosing_administration" | "chemotherapy_toxicity_grading_ctcae" | "chemotherapy_spill_cleanup_checklist" | "radiation_therapy_dosimetry_plan" | "radiotherapy_daily_treatment_record";
+            notes?: string | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            regimenId?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        OncologyFormRecordPage: {
+            items: components["schemas"]["OncologyFormRecord"][];
+            nextCursor?: string | null;
+        };
+        /** @description A clinic-written catalogue entry: a name and free description only (no drug, dose, cycle or BSA field; nothing is computed). */
+        OncologyRegimenRequest: {
+            name: string;
+            description?: string | null;
+            /** @description Default true on create; omitted on update keeps the current value */
+            active?: boolean | null;
+        };
+        OncologyRegimen: {
+            id: string;
+            name: string;
+            description?: string | null;
+            active: boolean;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        OncologyRegimenPage: {
+            items: components["schemas"]["OncologyRegimen"][];
+            nextCursor?: string | null;
         };
         SyncChange: {
             opId: string;
@@ -18254,6 +18801,708 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEntFormRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "pure_tone_audiogram_tympanometry" | "nasal_endoscopy_laryngoscopy" | "hearing_aid_fitting";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntFormRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEntFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEntFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntFormRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateEntFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency); 412 when stale */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntFormRevision"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEntActivityReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyActivityReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOphthalmologyFormRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "visual_acuity_refraction" | "intraocular_pressure_log" | "slit_lamp_exam" | "eyeglass_contact_lens_prescription" | "cataract_surgery_biometry";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OphthalmologyFormRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createOphthalmologyFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OphthalmologyFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OphthalmologyFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOphthalmologyFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OphthalmologyFormRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateOphthalmologyFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency); 412 when stale */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OphthalmologyFormRevision"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OphthalmologyFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOphthalmologyActivityReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyActivityReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDentalFormRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "odontogram" | "periodontal_chart" | "endodontic_treatment" | "dental_lab_work_order" | "orthodontic_treatment_plan";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DentalFormRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDentalFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DentalFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DentalFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDentalFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DentalFormRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDentalFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency); 412 when stale */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DentalFormRevision"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DentalFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDentalActivityReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyActivityReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyFormRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "tnm_staging" | "tumour_board_case_summary" | "bsa_chemotherapy_dosing_administration" | "chemotherapy_toxicity_grading_ctcae" | "chemotherapy_spill_cleanup_checklist" | "radiation_therapy_dosimetry_plan" | "radiotherapy_daily_treatment_record";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyFormRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createOncologyFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOncologyFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyFormRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateOncologyFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency); 412 when stale */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyFormRevision"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOncologyActivityReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyActivityReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyRegimens: {
+        parameters: {
+            query?: {
+                active?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyRegimenPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createOncologyRegimen: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyRegimenRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyRegimen"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOncologyRegimen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyRegimen"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateOncologyRegimen: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency); 412 when stale */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyRegimenRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyRegimen"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
