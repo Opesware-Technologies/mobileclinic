@@ -12341,6 +12341,9 @@ export interface components {
             /** @description Rule policy version used for the score (0 = default legacy-ported) */
             scorePolicyVersion: number;
             scorePolicyLabel: string;
+            /** @description Rule policy version used for the alerts (0 = default legacy-ported) */
+            alertsPolicyVersion: number;
+            alertsPolicyLabel: string;
         };
         QueueEntry: {
             preconsult: components["schemas"]["Preconsult"];
@@ -12357,6 +12360,9 @@ export interface components {
         };
         AlertList: {
             alerts: components["schemas"]["ClinicalAlert"][];
+            /** @description Rule policy version used (0 = default legacy-ported) */
+            policyVersion: number;
+            policyLabel: string;
         };
         PrescribedItem: {
             medicationId: string;
@@ -18626,6 +18632,9 @@ export interface components {
             responseConfigured: boolean;
             response?: components["schemas"]["News2EscalationLevel"] | null;
             notice: string;
+            /** @description Rule policy version used (0 = default legacy-ported) */
+            policyVersion: number;
+            policyLabel: string;
         };
         News2EscalationLevelList: {
             items: components["schemas"]["News2EscalationLevel"][];

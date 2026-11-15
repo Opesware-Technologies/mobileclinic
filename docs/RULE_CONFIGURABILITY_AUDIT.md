@@ -5,8 +5,8 @@ Owner instruction (2026-11-15): every rule is configurable (versioned, audited, 
 | Family key | Rule | What is now data | PR | Status |
 |---|---|---|---|---|
 | `triage_scoring` | BR-001 | band thresholds, points, trigger texts, cut-offs, outcome texts | 1 | done |
-| `decision_support_alerts` | BR-002 | alert thresholds and texts | 2 | planned |
-| `news2_scoring` | BR-003 | NEWS2 bands, risk cut-offs | 2 | planned |
+| `decision_support_alerts` | BR-002 | alert thresholds, age bands, formula, texts | 2 | done |
+| `news2_scoring` | BR-003 | NEWS2 bands, scores, cut-offs (scale 1; scale 2 stays UNSET) | 2 | done |
 | `dosing_suggestions` | BR-008, BR-009 | regimens, weight bands, quantities, paediatric patient definition | 3 | planned |
 | billing / stock | | numeric cashier/billing and reorder rules | 4 | planned |
 

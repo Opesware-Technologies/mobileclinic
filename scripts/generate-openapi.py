@@ -3416,6 +3416,16 @@ def typed_rule_policies(paths, schemas):
     schemas["TriageOutcome"]["required"] += ["scorePolicyVersion", "scorePolicyLabel"]
     schemas["TriageOutcome"]["properties"]["scorePolicyVersion"] = s_("integer", description="Rule policy version used for the score (0 = default legacy-ported)")
     schemas["TriageOutcome"]["properties"]["scorePolicyLabel"] = s_("string")
+    # D1204/D1205: decision-support alerts and NEWS2 report the policy version they ran under
+    schemas["TriageOutcome"]["required"] += ["alertsPolicyVersion", "alertsPolicyLabel"]
+    schemas["TriageOutcome"]["properties"]["alertsPolicyVersion"] = s_("integer", description="Rule policy version used for the alerts (0 = default legacy-ported)")
+    schemas["TriageOutcome"]["properties"]["alertsPolicyLabel"] = s_("string")
+    schemas["AlertList"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["AlertList"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["AlertList"]["properties"]["policyLabel"] = s_("string")
+    schemas["News2Result"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["News2Result"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["News2Result"]["properties"]["policyLabel"] = s_("string")
 
 
 def build():

@@ -42770,7 +42770,9 @@
           "alerts",
           "alertsEnabled",
           "scorePolicyVersion",
-          "scorePolicyLabel"
+          "scorePolicyLabel",
+          "alertsPolicyVersion",
+          "alertsPolicyLabel"
         ],
         "properties": {
           "preconsult": {
@@ -42797,6 +42799,13 @@
             "description": "Rule policy version used for the score (0 = default legacy-ported)"
           },
           "scorePolicyLabel": {
+            "type": "string"
+          },
+          "alertsPolicyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used for the alerts (0 = default legacy-ported)"
+          },
+          "alertsPolicyLabel": {
             "type": "string"
           }
         }
@@ -42856,7 +42865,9 @@
       "AlertList": {
         "type": "object",
         "required": [
-          "alerts"
+          "alerts",
+          "policyVersion",
+          "policyLabel"
         ],
         "properties": {
           "alerts": {
@@ -42864,6 +42875,13 @@
             "items": {
               "$ref": "#/components/schemas/ClinicalAlert"
             }
+          },
+          "policyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used (0 = default legacy-ported)"
+          },
+          "policyLabel": {
+            "type": "string"
           }
         }
       },
@@ -65446,7 +65464,9 @@
           "parameterScores",
           "triggerCode",
           "responseConfigured",
-          "notice"
+          "notice",
+          "policyVersion",
+          "policyLabel"
         ],
         "properties": {
           "score": {
@@ -65503,6 +65523,13 @@
             ]
           },
           "notice": {
+            "type": "string"
+          },
+          "policyVersion": {
+            "type": "integer",
+            "description": "Rule policy version used (0 = default legacy-ported)"
+          },
+          "policyLabel": {
             "type": "string"
           }
         }

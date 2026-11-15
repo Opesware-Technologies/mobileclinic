@@ -53,6 +53,9 @@ public class OutpatientConfig {
     com.opeshealth.platform.application.RuleFamilyDefinition triageRuleFamily() { return new com.opeshealth.outpatient_clinical.application.TriageRulePolicy(); }
 
     @Bean
+    com.opeshealth.platform.application.RuleFamilyDefinition cdsRuleFamily() { return new com.opeshealth.outpatient_clinical.application.CdsRulePolicy(); }
+
+    @Bean
     TriageService triageService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.ClinicalGates gates, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies) {
         return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withGates(gates)
