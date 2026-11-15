@@ -4,6 +4,24 @@ Event types that domain modules publish through the transactional outbox; the su
 
 Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersion`, `occurredAt`, `aggregateType`, `aggregateId`, `payload`.
 
+## clinical_media
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `clinical_media.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `clinical_media.record.created` | register_record | 1 |
+| `clinical_media.record.status_changed` | register_record | 1 |
+| `clinical_media.record.updated` | register_record | 1 |
+
+## data_master
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `data_master.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `data_master.record.created` | register_record | 1 |
+| `data_master.record.status_changed` | register_record | 1 |
+| `data_master.record.updated` | register_record | 1 |
+
 ## diagnostics
 
 | Event type | Aggregate | Schema version |
@@ -31,6 +49,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.rule.toggled` | workflow_rule | 1 |
 | `governance.terminology.imported` | terminology_import | 1 |
 
+## health_information_mgmt
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `health_information_mgmt.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `health_information_mgmt.record.created` | register_record | 1 |
+| `health_information_mgmt.record.status_changed` | register_record | 1 |
+| `health_information_mgmt.record.updated` | register_record | 1 |
+
 ## hospital_operations
 
 | Event type | Aggregate | Schema version |
@@ -54,6 +81,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `inpatient_acute.admission.discharged` | admission | 1 |
 | `inpatient_acute.icu_flowsheet.recorded` | icu_flowsheet | 1 |
 | `inpatient_acute.migration.completed` | migration_run | 1 |
+
+## long_term_care
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `long_term_care.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `long_term_care.record.created` | register_record | 1 |
+| `long_term_care.record.status_changed` | register_record | 1 |
+| `long_term_care.record.updated` | register_record | 1 |
 
 ## orders_medication
 

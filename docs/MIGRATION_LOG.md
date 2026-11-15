@@ -128,3 +128,4 @@
 | 10D zero-feature-loss parity audit + end-to-end import parity test over the TS seed export (no migration, no new operation; D460-D463) | agent/10d-parity-audit | draft PR | none (docs + tests + generated seed fixture only) |
 | 10B clinical remainders: ICU/NICU flowsheet entity (V6250), safe patient portal link (V18260), 47/23/45 audited as no TS (D420-D423) | agent/10b-clinical-remainders | draft PR | IcuFlowsheetTest (3), PortalServiceTest (3), mutation-checked | portal reads beyond identity, account provisioning: owner decisions in CLINICAL_REMAINDERS_MAP |
 | 10A billing remainders: payment gateway configs, gateway log, fail-closed ping (D400-D406) | agent/10a-billing-remainders | draft PR | revenue_cycle V10600 (payment_gateway, gateway_log append-only) |
+| 11D-1 registers part 1: V15300 governance.register_record + register_catalogue_entry (RLS forced, additive), platform V1798 flag list (+4 modules) (D650) | agent/11d-modules-b-1 | draft PR |

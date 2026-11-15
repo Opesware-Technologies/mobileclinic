@@ -1,0 +1,24 @@
+package com.opeshealth.registers.api;
+
+import com.opeshealth.platform.application.TenantFeatureFlags;
+import com.opeshealth.registers.application.RegistersService;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** One thin controller per blueprint module (path + flag only); the behaviour is {@link RegistersController}. */
+public final class RegisterModuleControllers {
+    private RegisterModuleControllers() {}
+
+    @RestController @RequestMapping("/api/v1/data-master") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class DataMaster extends RegistersController { public DataMaster(RegistersService s, TenantFeatureFlags f) { super("data_master", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/clinical-media") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class ClinicalMedia extends RegistersController { public ClinicalMedia(RegistersService s, TenantFeatureFlags f) { super("clinical_media", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/health-information-mgmt") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class HealthInformationMgmt extends RegistersController { public HealthInformationMgmt(RegistersService s, TenantFeatureFlags f) { super("health_information_mgmt", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/long-term-care") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class LongTermCare extends RegistersController { public LongTermCare(RegistersService s, TenantFeatureFlags f) { super("long_term_care", s, f); } }
+}
