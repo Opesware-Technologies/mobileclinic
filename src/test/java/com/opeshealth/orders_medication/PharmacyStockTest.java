@@ -290,4 +290,37 @@ class PharmacyStockTest {
         assertThatThrownBy(() -> tx.execute(a, () -> app.update("insert into orders_medication.stock_lot (tenant_id, id, name, generic_name, category, form, unit, min_threshold, batch_number, expiry_date, on_hand) "
                 + "values ('ten_s8','bad','n','g','sweets','kit','u',1,'b','2030-01-01',1)"))).isInstanceOf(DataIntegrityViolationException.class);   // category enum
     }
+
+    @Test
+    void manualDecrementClampsAtZeroWritesTheLedgerAndRecordsNoShortfall() {
+        // D590: port of the TypeScript decrementInventory(itemId, quantity): stock = max(0, stock - quantity), no shortfall
+        TenantContext c = ctx("ten_s10", "admin", "fac_m1");
+        StockLot lot = stock.receive(c, rec("fac_m1", "Manual Med", "MM-1", LocalDate.now().plusYears(1), 10, 2), "m0");
+        assertThat(stock.decrement(c, lot.id(), 4, "d1").onHand()).isEqualTo(6);
+        assertThat(stock.decrement(c, lot.id(), 4, "d1").onHand()).isEqualTo(6);   // replay: nothing deducted again
+        assertThat(stock.decrement(c, lot.id(), 50, "d2").onHand()).isZero();     // clamp at zero, as the TS does
+        assertThat(stock.decrement(c, lot.id(), 1, "d3").onHand()).isZero();      // nothing left: no movement, no error
+        var ledger = stock.movements(c, lot.id(), null, 10).items();
+        assertThat(ledger).extracting(StockMovement::quantity).containsExactlyInAnyOrder(10, -4, -6);
+        assertThat(ledger).filteredOn(m -> m.quantity() < 0).extracting(StockMovement::reference).containsExactlyInAnyOrder("manual:d1", "manual:d2");
+        assertThat(stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items()).isEmpty();
+    }
+
+    @Test
+    void manualDecrementValidatesRolesFacilityAndReplayAccess() {
+        TenantContext c = ctx("ten_s11", "clinician", "fac_m2");
+        StockLot lot = stock.receive(c, rec("fac_m2", "Guarded Med", "GM-1", LocalDate.now().plusYears(1), 10, 2), "g0");
+        assertThatThrownBy(() -> stock.decrement(c, lot.id(), 0, "k")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThatThrownBy(() -> stock.decrement(c, lot.id(), 1, " ")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThatThrownBy(() -> stock.decrement(c, "nope", 1, "k")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
+        assertThatThrownBy(() -> stock.decrement(ctx("ten_s11", "saas_admin", "*"), lot.id(), 1, "k")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThatThrownBy(() -> stock.decrement(ctx("ten_s11", "pharmacist", "*"), lot.id(), 1, "k")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThatThrownBy(() -> stock.decrement(ctx("ten_s11", "admin", "fac_other"), lot.id(), 1, "k")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FACILITY_FORBIDDEN));
+        stock.decrement(c, lot.id(), 1, "k2");
+        // a replay by a caller who has since lost the facility is refused
+        assertThatThrownBy(() -> stock.decrement(ctx("ten_s11", "clinician", "fac_other"), lot.id(), 1, "k2")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FACILITY_FORBIDDEN));
+        // another tenant cannot see the lot
+        assertThatThrownBy(() -> stock.decrement(ctx("ten_s12", "admin", "*"), lot.id(), 1, "k3")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
+        assertThat(stock.get(c, lot.id()).onHand()).isEqualTo(9);
+    }
 }

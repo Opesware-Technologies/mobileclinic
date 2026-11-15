@@ -58,6 +58,13 @@ public class StockController {
         return StockDtos.view(service.receive(ctx, StockDtos.receive(in), key));
     }
 
+    @PostMapping("/stock-lots/{id}/decrements")
+    public LotView decrement(@PathVariable String id, @RequestBody DecrementRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        if (in == null || in.quantity() == null) throw new StockException(Kind.INVALID, "quantity is required");
+        return StockDtos.view(service.decrement(ctx, id, in.quantity(), key));
+    }
+
     @GetMapping("/stock-lots/{id}/movements")
     public MovementPage movements(@PathVariable String id, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         var page = service.movements(gate(), id, cursor, bounded(limit));
