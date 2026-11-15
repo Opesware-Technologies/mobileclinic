@@ -438,6 +438,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/fhir-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * exportFhirBundle
+         * @description FHIR R4 transaction bundle (D592), exact port of the TypeScript generateFhirBundle (golden-vector tested). Read-only, facility-scoped. Exactly one of encounterId or patientId; no fallback to another record. CLINICAL-RISK constants kept from the TypeScript are listed in docs/CLINICAL_REVIEW_TODO.md.
+         */
+        get: operations["exportFhirBundle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/encounters/{id}": {
         parameters: {
             query?: never;
@@ -19090,6 +19110,35 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportFhirBundle: {
+        parameters: {
+            query?: {
+                encounterId?: string;
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FHIR Bundle (resourceType Bundle, type transaction) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
