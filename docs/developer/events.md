@@ -76,6 +76,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `data_master.record.status_changed` | register_record | 1 |
 | `data_master.record.updated` | register_record | 1 |
 
+## dermatology_wound_care
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `dermatology_wound_care.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `dermatology_wound_care.record.created` | modc_record | 1 |
+| `dermatology_wound_care.record.status_changed` | modc_record | 1 |
+| `dermatology_wound_care.record.updated` | modc_record | 1 |
+
 ## diagnostics
 
 | Event type | Aggregate | Schema version |
@@ -140,6 +149,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `housekeeping.record.status_changed` | modc_record | 1 |
 | `housekeeping.record.updated` | modc_record | 1 |
 
+## immunisation_cold_chain
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `immunisation_cold_chain.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `immunisation_cold_chain.record.created` | modc_record | 1 |
+| `immunisation_cold_chain.record.status_changed` | modc_record | 1 |
+| `immunisation_cold_chain.record.updated` | modc_record | 1 |
+
 ## inpatient_acute
 
 | Event type | Aggregate | Schema version |
@@ -166,6 +184,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `long_term_care.record.created` | register_record | 1 |
 | `long_term_care.record.status_changed` | register_record | 1 |
 | `long_term_care.record.updated` | register_record | 1 |
+
+## occupational_health
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `occupational_health.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `occupational_health.record.created` | modc_record | 1 |
+| `occupational_health.record.status_changed` | modc_record | 1 |
+| `occupational_health.record.updated` | modc_record | 1 |
 
 ## orders_medication
 
@@ -283,6 +310,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `specialties.migration.completed` | migration_run | 1 |
 | `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
 | `specialties.tb_dots.enrolled` | tb_dots_record | 1 |
+
+## sports_pain_integrative
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `sports_pain_integrative.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `sports_pain_integrative.record.created` | modc_record | 1 |
+| `sports_pain_integrative.record.status_changed` | modc_record | 1 |
+| `sports_pain_integrative.record.updated` | modc_record | 1 |
 
 ## workforce
 

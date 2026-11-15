@@ -36,7 +36,29 @@ public final class ModulesCCatalogue {
             new ModuleC("chw_mobile", 44, "Community Health Worker (CHW) Mobile", "public-health-surveillance", List.of(
                     plain("chw_field_form", "Community Health Worker (CHW) Field Form"),
                     plain("household_registration", "Household Registration Form"),
-                    plain("verbal_autopsy", "Verbal Autopsy Form"))));
+                    plain("verbal_autopsy", "Verbal Autopsy Form"))),
+            new ModuleC("immunisation_cold_chain", 43, "Immunisation (EPI) & Vaccine Cold Chain", "public-health-surveillance", List.of(
+                    plain("vaccination_register", "Child & Adult Vaccination Register"),
+                    plain("vaccine_stock_wastage_ledger", "Vaccine Stock & Wastage Ledger"),
+                    plain("international_vaccination_certificate", "Yellow Fever / International Vaccination Certificate"),
+                    plain("fridge_temperature_log", "Fridge / Freezer Temperature Monitoring Log (vaccines, blood, pharmacy)"))),
+            new ModuleC("dermatology_wound_care", 35, "Dermatology, Burns & Wound Care", "clinical-records", List.of(
+                    plain("body_map_lesion", "Body Map Lesion & Mole Diagram"),
+                    plain("burn_surface_area_chart", "Burn Surface Area (Rule of Nines / Lund-Browder) Chart"),
+                    plain("wound_dressing_chart", "Wound Care Dressing Chart"),
+                    plain("hbot_dive_pressure_log", "Hyperbaric Oxygen Therapy (HBOT) Dive & Pressure Log"))),
+            new ModuleC("sports_pain_integrative", 37, "Sports Medicine, Pain & Integrative Medicine", "clinical-records", List.of(
+                    plain("scat5_concussion", "Concussion Baseline & Return-to-Play Assessment (SCAT5)"),
+                    plain("diabetic_foot_screening", "Diabetic Foot, Neuropathy & Vascular Screening Sheet"),
+                    plain("spinal_manipulation_record", "Spinal Alignment & Musculoskeletal Manipulation Record"),
+                    plain("chronic_pain_body_diagram", "Chronic Pain Body Diagram"),
+                    plain("opioid_risk_agreement", "Opioid Risk Tool (ORT) Agreement"),
+                    plain("acupuncture_needle_chart", "Acupuncture Meridian & Needle Count Chart"),
+                    plain("herbal_formulation_sheet", "Herbal / Naturopathic Formulation Sheet"))),
+            new ModuleC("occupational_health", 40, "Occupational Health & Corporate Wellness", "clinical-records", List.of(
+                    plain("pre_employment_exam", "Pre-Employment Fitness Exam"),
+                    plain("workers_comp_claim", "Workers' Compensation Injury Claim"),
+                    plain("periodic_workplace_screening", "Periodic Workplace Health Screening"))));
 
     public static Optional<ModuleC> byKey(String key) { return ALL.stream().filter(m -> m.key().equals(key)).findFirst(); }
 

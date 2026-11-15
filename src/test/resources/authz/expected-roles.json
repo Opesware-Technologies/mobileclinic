@@ -168,6 +168,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/dermatology-wound-care/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dermatology-wound-care/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dermatology-wound-care/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/dermatology-wound-care/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/diagnostics/lab-orders": [
   "saas_admin",
   "admin",
@@ -343,6 +363,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/immunisation-cold-chain/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/admissions": [
   "saas_admin",
   "admin",
@@ -414,6 +454,26 @@
   "clinician"
  ],
  "GET /api/v1/long-term-care/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/occupational-health/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/occupational-health/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/occupational-health/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/occupational-health/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -872,6 +932,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/sports-pain-integrative/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/sports-pain-integrative/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/sports-pain-integrative/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/sports-pain-integrative/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/sync/pull": [
   "admin",
   "clinician"
@@ -928,6 +1008,10 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/dermatology-wound-care/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/health-information-mgmt/records/{id}": [
   "admin",
   "clinician"
@@ -936,11 +1020,23 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/immunisation-cold-chain/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/linen-laundry/records/{id}": [
   "admin",
   "clinician"
  ],
  "PATCH /api/v1/long-term-care/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/occupational-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/sports-pain-integrative/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1001,6 +1097,13 @@
   "admin"
  ],
  "POST /api/v1/data-master/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/dermatology-wound-care/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/dermatology-wound-care/records": [
   "admin",
   "clinician"
  ],
@@ -1143,6 +1246,13 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/immunisation-cold-chain/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/immunisation-cold-chain/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/admissions": [
   "admin",
   "clinician"
@@ -1183,6 +1293,13 @@
   "admin"
  ],
  "POST /api/v1/long-term-care/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/occupational-health/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/occupational-health/records": [
   "admin",
   "clinician"
  ],
@@ -1470,6 +1587,13 @@
   "clinician"
  ],
  "POST /api/v1/specialties/tb-dots-records": [
+  "clinician"
+ ],
+ "POST /api/v1/sports-pain-integrative/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/sports-pain-integrative/records": [
+  "admin",
   "clinician"
  ],
  "POST /api/v1/sync/push": [

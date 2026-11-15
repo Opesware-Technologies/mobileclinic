@@ -86,6 +86,18 @@
       "name": "chw_mobile"
     },
     {
+      "name": "immunisation_cold_chain"
+    },
+    {
+      "name": "dermatology_wound_care"
+    },
+    {
+      "name": "sports_pain_integrative"
+    },
+    {
+      "name": "occupational_health"
+    },
+    {
       "name": "data_master"
     },
     {
@@ -14298,6 +14310,10 @@
                 "clinical_coding_cdi",
                 "contact_centre",
                 "chw_mobile",
+                "immunisation_cold_chain",
+                "dermatology_wound_care",
+                "sports_pain_integrative",
+                "occupational_health",
                 "data_master",
                 "clinical_media",
                 "health_information_mgmt",
@@ -14309,7 +14325,11 @@
                 "charity_donor_grants",
                 "clinical_coding_cdi",
                 "contact_centre",
-                "chw_mobile"
+                "chw_mobile",
+                "immunisation_cold_chain",
+                "dermatology_wound_care",
+                "sports_pain_integrative",
+                "occupational_health"
               ]
             }
           },
@@ -14409,6 +14429,10 @@
                 "clinical_coding_cdi",
                 "contact_centre",
                 "chw_mobile",
+                "immunisation_cold_chain",
+                "dermatology_wound_care",
+                "sports_pain_integrative",
+                "occupational_health",
                 "data_master",
                 "clinical_media",
                 "health_information_mgmt",
@@ -14420,7 +14444,11 @@
                 "charity_donor_grants",
                 "clinical_coding_cdi",
                 "contact_centre",
-                "chw_mobile"
+                "chw_mobile",
+                "immunisation_cold_chain",
+                "dermatology_wound_care",
+                "sports_pain_integrative",
+                "occupational_health"
               ]
             }
           },
@@ -18091,6 +18119,1288 @@
           }
         },
         "summary": "getChwMobileCounts"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/records": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "listImmunisationColdChainRecords",
+        "x-opes-product": "public-health-surveillance",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vaccination_register",
+                "vaccine_stock_wastage_ledger",
+                "international_vaccination_certificate",
+                "fridge_temperature_log"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 43. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmunisationColdChainRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listImmunisationColdChainRecords"
+      },
+      "post": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "createImmunisationColdChainRecord",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImmunisationColdChainRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmunisationColdChainRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createImmunisationColdChainRecord"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/records/{id}": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "getImmunisationColdChainRecord",
+        "x-opes-product": "public-health-surveillance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmunisationColdChainRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImmunisationColdChainRecord"
+      },
+      "patch": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "updateImmunisationColdChainRecord",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImmunisationColdChainRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmunisationColdChainRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateImmunisationColdChainRecord"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/catalogue-entries": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "listImmunisationColdChainCatalogueEntries",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmunisationColdChainCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listImmunisationColdChainCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "createImmunisationColdChainCatalogueEntry",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImmunisationColdChainCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmunisationColdChainCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createImmunisationColdChainCatalogueEntry"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/reports/counts": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "getImmunisationColdChainCounts",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmunisationColdChainCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImmunisationColdChainCounts"
+      }
+    },
+    "/api/v1/dermatology-wound-care/records": {
+      "get": {
+        "tags": [
+          "dermatology_wound_care"
+        ],
+        "operationId": "listDermatologyWoundCareRecords",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "body_map_lesion",
+                "burn_surface_area_chart",
+                "wound_dressing_chart",
+                "hbot_dive_pressure_log"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 35. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DermatologyWoundCareRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDermatologyWoundCareRecords"
+      },
+      "post": {
+        "tags": [
+          "dermatology_wound_care"
+        ],
+        "operationId": "createDermatologyWoundCareRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DermatologyWoundCareRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DermatologyWoundCareRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDermatologyWoundCareRecord"
+      }
+    },
+    "/api/v1/dermatology-wound-care/records/{id}": {
+      "get": {
+        "tags": [
+          "dermatology_wound_care"
+        ],
+        "operationId": "getDermatologyWoundCareRecord",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DermatologyWoundCareRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDermatologyWoundCareRecord"
+      },
+      "patch": {
+        "tags": [
+          "dermatology_wound_care"
+        ],
+        "operationId": "updateDermatologyWoundCareRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DermatologyWoundCareRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DermatologyWoundCareRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateDermatologyWoundCareRecord"
+      }
+    },
+    "/api/v1/dermatology-wound-care/catalogue-entries": {
+      "get": {
+        "tags": [
+          "dermatology_wound_care"
+        ],
+        "operationId": "listDermatologyWoundCareCatalogueEntries",
+        "x-opes-product": "clinical-records",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DermatologyWoundCareCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDermatologyWoundCareCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "dermatology_wound_care"
+        ],
+        "operationId": "createDermatologyWoundCareCatalogueEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DermatologyWoundCareCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DermatologyWoundCareCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDermatologyWoundCareCatalogueEntry"
+      }
+    },
+    "/api/v1/dermatology-wound-care/reports/counts": {
+      "get": {
+        "tags": [
+          "dermatology_wound_care"
+        ],
+        "operationId": "getDermatologyWoundCareCounts",
+        "x-opes-product": "clinical-records",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DermatologyWoundCareCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDermatologyWoundCareCounts"
+      }
+    },
+    "/api/v1/sports-pain-integrative/records": {
+      "get": {
+        "tags": [
+          "sports_pain_integrative"
+        ],
+        "operationId": "listSportsPainIntegrativeRecords",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scat5_concussion",
+                "diabetic_foot_screening",
+                "spinal_manipulation_record",
+                "chronic_pain_body_diagram",
+                "opioid_risk_agreement",
+                "acupuncture_needle_chart",
+                "herbal_formulation_sheet"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 37. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportsPainIntegrativeRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSportsPainIntegrativeRecords"
+      },
+      "post": {
+        "tags": [
+          "sports_pain_integrative"
+        ],
+        "operationId": "createSportsPainIntegrativeRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SportsPainIntegrativeRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportsPainIntegrativeRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createSportsPainIntegrativeRecord"
+      }
+    },
+    "/api/v1/sports-pain-integrative/records/{id}": {
+      "get": {
+        "tags": [
+          "sports_pain_integrative"
+        ],
+        "operationId": "getSportsPainIntegrativeRecord",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportsPainIntegrativeRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSportsPainIntegrativeRecord"
+      },
+      "patch": {
+        "tags": [
+          "sports_pain_integrative"
+        ],
+        "operationId": "updateSportsPainIntegrativeRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SportsPainIntegrativeRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportsPainIntegrativeRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateSportsPainIntegrativeRecord"
+      }
+    },
+    "/api/v1/sports-pain-integrative/catalogue-entries": {
+      "get": {
+        "tags": [
+          "sports_pain_integrative"
+        ],
+        "operationId": "listSportsPainIntegrativeCatalogueEntries",
+        "x-opes-product": "clinical-records",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportsPainIntegrativeCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSportsPainIntegrativeCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "sports_pain_integrative"
+        ],
+        "operationId": "createSportsPainIntegrativeCatalogueEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SportsPainIntegrativeCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportsPainIntegrativeCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createSportsPainIntegrativeCatalogueEntry"
+      }
+    },
+    "/api/v1/sports-pain-integrative/reports/counts": {
+      "get": {
+        "tags": [
+          "sports_pain_integrative"
+        ],
+        "operationId": "getSportsPainIntegrativeCounts",
+        "x-opes-product": "clinical-records",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SportsPainIntegrativeCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSportsPainIntegrativeCounts"
+      }
+    },
+    "/api/v1/occupational-health/records": {
+      "get": {
+        "tags": [
+          "occupational_health"
+        ],
+        "operationId": "listOccupationalHealthRecords",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pre_employment_exam",
+                "workers_comp_claim",
+                "periodic_workplace_screening"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 40. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccupationalHealthRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOccupationalHealthRecords"
+      },
+      "post": {
+        "tags": [
+          "occupational_health"
+        ],
+        "operationId": "createOccupationalHealthRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OccupationalHealthRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccupationalHealthRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createOccupationalHealthRecord"
+      }
+    },
+    "/api/v1/occupational-health/records/{id}": {
+      "get": {
+        "tags": [
+          "occupational_health"
+        ],
+        "operationId": "getOccupationalHealthRecord",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccupationalHealthRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getOccupationalHealthRecord"
+      },
+      "patch": {
+        "tags": [
+          "occupational_health"
+        ],
+        "operationId": "updateOccupationalHealthRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OccupationalHealthRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccupationalHealthRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateOccupationalHealthRecord"
+      }
+    },
+    "/api/v1/occupational-health/catalogue-entries": {
+      "get": {
+        "tags": [
+          "occupational_health"
+        ],
+        "operationId": "listOccupationalHealthCatalogueEntries",
+        "x-opes-product": "clinical-records",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccupationalHealthCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOccupationalHealthCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "occupational_health"
+        ],
+        "operationId": "createOccupationalHealthCatalogueEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OccupationalHealthCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccupationalHealthCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createOccupationalHealthCatalogueEntry"
+      }
+    },
+    "/api/v1/occupational-health/reports/counts": {
+      "get": {
+        "tags": [
+          "occupational_health"
+        ],
+        "operationId": "getOccupationalHealthCounts",
+        "x-opes-product": "clinical-records",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccupationalHealthCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getOccupationalHealthCounts"
       }
     },
     "/api/v1/data-master/records": {
@@ -33062,6 +34372,10 @@
                 "clinical_coding_cdi",
                 "contact_centre",
                 "chw_mobile",
+                "immunisation_cold_chain",
+                "dermatology_wound_care",
+                "sports_pain_integrative",
+                "occupational_health",
                 "data_master",
                 "clinical_media",
                 "health_information_mgmt",
@@ -33073,7 +34387,11 @@
                 "charity_donor_grants",
                 "clinical_coding_cdi",
                 "contact_centre",
-                "chw_mobile"
+                "chw_mobile",
+                "immunisation_cold_chain",
+                "dermatology_wound_care",
+                "sports_pain_integrative",
+                "occupational_health"
               ]
             }
           }
@@ -33288,6 +34606,10 @@
               "clinical_coding_cdi",
               "contact_centre",
               "chw_mobile",
+              "immunisation_cold_chain",
+              "dermatology_wound_care",
+              "sports_pain_integrative",
+              "occupational_health",
               "data_master",
               "clinical_media",
               "health_information_mgmt",
@@ -33299,7 +34621,11 @@
               "charity_donor_grants",
               "clinical_coding_cdi",
               "contact_centre",
-              "chw_mobile"
+              "chw_mobile",
+              "immunisation_cold_chain",
+              "dermatology_wound_care",
+              "sports_pain_integrative",
+              "occupational_health"
             ]
           },
           "enabled": {
@@ -33779,6 +35105,10 @@
                 "clinical_coding_cdi",
                 "contact_centre",
                 "chw_mobile",
+                "immunisation_cold_chain",
+                "dermatology_wound_care",
+                "sports_pain_integrative",
+                "occupational_health",
                 "data_master",
                 "clinical_media",
                 "health_information_mgmt",
@@ -33790,7 +35120,11 @@
                 "charity_donor_grants",
                 "clinical_coding_cdi",
                 "contact_centre",
-                "chw_mobile"
+                "chw_mobile",
+                "immunisation_cold_chain",
+                "dermatology_wound_care",
+                "sports_pain_integrative",
+                "occupational_health"
               ]
             }
           }
@@ -36639,6 +37973,1142 @@
         }
       },
       "ChwMobileCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ImmunisationColdChainRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "vaccination_register",
+              "vaccine_stock_wastage_ledger",
+              "international_vaccination_certificate",
+              "fridge_temperature_log"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "ImmunisationColdChainRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "ImmunisationColdChainRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "vaccination_register",
+              "vaccine_stock_wastage_ledger",
+              "international_vaccination_certificate",
+              "fridge_temperature_log"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ImmunisationColdChainRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImmunisationColdChainRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ImmunisationColdChainCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ImmunisationColdChainCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ImmunisationColdChainCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImmunisationColdChainCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ImmunisationColdChainCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DermatologyWoundCareRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "body_map_lesion",
+              "burn_surface_area_chart",
+              "wound_dressing_chart",
+              "hbot_dive_pressure_log"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "DermatologyWoundCareRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "DermatologyWoundCareRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "body_map_lesion",
+              "burn_surface_area_chart",
+              "wound_dressing_chart",
+              "hbot_dive_pressure_log"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DermatologyWoundCareRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DermatologyWoundCareRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DermatologyWoundCareCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DermatologyWoundCareCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DermatologyWoundCareCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DermatologyWoundCareCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DermatologyWoundCareCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SportsPainIntegrativeRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "scat5_concussion",
+              "diabetic_foot_screening",
+              "spinal_manipulation_record",
+              "chronic_pain_body_diagram",
+              "opioid_risk_agreement",
+              "acupuncture_needle_chart",
+              "herbal_formulation_sheet"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "SportsPainIntegrativeRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "SportsPainIntegrativeRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "scat5_concussion",
+              "diabetic_foot_screening",
+              "spinal_manipulation_record",
+              "chronic_pain_body_diagram",
+              "opioid_risk_agreement",
+              "acupuncture_needle_chart",
+              "herbal_formulation_sheet"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SportsPainIntegrativeRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SportsPainIntegrativeRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SportsPainIntegrativeCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SportsPainIntegrativeCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SportsPainIntegrativeCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SportsPainIntegrativeCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SportsPainIntegrativeCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OccupationalHealthRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "pre_employment_exam",
+              "workers_comp_claim",
+              "periodic_workplace_screening"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "OccupationalHealthRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "OccupationalHealthRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "pre_employment_exam",
+              "workers_comp_claim",
+              "periodic_workplace_screening"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "OccupationalHealthRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OccupationalHealthRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OccupationalHealthCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OccupationalHealthCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OccupationalHealthCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OccupationalHealthCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OccupationalHealthCounts": {
         "type": "object",
         "required": [
           "module",

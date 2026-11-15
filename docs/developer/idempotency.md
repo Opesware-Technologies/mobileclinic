@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (77)
+## Operations that require the header (85)
 
 - `POST /api/v1/budgeting-treasury-assets/catalogue-entries`
 - `POST /api/v1/budgeting-treasury-assets/records`
@@ -24,6 +24,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/cssd/records`
 - `POST /api/v1/data-master/catalogue-entries`
 - `POST /api/v1/data-master/records`
+- `POST /api/v1/dermatology-wound-care/catalogue-entries`
+- `POST /api/v1/dermatology-wound-care/records`
 - `POST /api/v1/diagnostics/lab-orders`
 - `POST /api/v1/diagnostics/radiology-studies`
 - `POST /api/v1/governance/change-requests`
@@ -42,12 +44,16 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/hospital-operations/resources`
 - `POST /api/v1/housekeeping/catalogue-entries`
 - `POST /api/v1/housekeeping/records`
+- `POST /api/v1/immunisation-cold-chain/catalogue-entries`
+- `POST /api/v1/immunisation-cold-chain/records`
 - `POST /api/v1/inpatient-acute/admissions`
 - `POST /api/v1/inpatient-acute/icu-flowsheets`
 - `POST /api/v1/linen-laundry/catalogue-entries`
 - `POST /api/v1/linen-laundry/records`
 - `POST /api/v1/long-term-care/catalogue-entries`
 - `POST /api/v1/long-term-care/records`
+- `POST /api/v1/occupational-health/catalogue-entries`
+- `POST /api/v1/occupational-health/records`
 - `POST /api/v1/orders-medication/dispensations`
 - `POST /api/v1/orders-medication/medication-orders`
 - `POST /api/v1/orders-medication/stock-lots`
@@ -82,6 +88,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/specialties/hiv-program-records`
 - `POST /api/v1/specialties/pregnancy-records`
 - `POST /api/v1/specialties/tb-dots-records`
+- `POST /api/v1/sports-pain-integrative/catalogue-entries`
+- `POST /api/v1/sports-pain-integrative/records`
 - `POST /api/v1/workforce/payslips`
 - `POST /api/v1/workforce/staff-employees`
 - `POST /api/v1/workforce/staff-shifts`

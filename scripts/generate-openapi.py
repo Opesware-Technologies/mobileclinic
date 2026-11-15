@@ -47,6 +47,10 @@ MODULES_C = [
     ("clinical_coding_cdi", 54, "clinical-coding-cdi", "platform-governance", [("generic", None)]),
     ("contact_centre", 49, "contact-centre", "clinical-records", [("generic", None)]),
     ("chw_mobile", 44, "chw-mobile", "public-health-surveillance", [("chw_field_form", None), ("household_registration", None), ("verbal_autopsy", None)]),
+    ("immunisation_cold_chain", 43, "immunisation-cold-chain", "public-health-surveillance", [("vaccination_register", None), ("vaccine_stock_wastage_ledger", None), ("international_vaccination_certificate", None), ("fridge_temperature_log", None)]),
+    ("dermatology_wound_care", 35, "dermatology-wound-care", "clinical-records", [("body_map_lesion", None), ("burn_surface_area_chart", None), ("wound_dressing_chart", None), ("hbot_dive_pressure_log", None)]),
+    ("sports_pain_integrative", 37, "sports-pain-integrative", "clinical-records", [("scat5_concussion", None), ("diabetic_foot_screening", None), ("spinal_manipulation_record", None), ("chronic_pain_body_diagram", None), ("opioid_risk_agreement", None), ("acupuncture_needle_chart", None), ("herbal_formulation_sheet", None)]),
+    ("occupational_health", 40, "occupational-health", "clinical-records", [("pre_employment_exam", None), ("workers_comp_claim", None), ("periodic_workplace_screening", None)]),
 ]
 # MODC-END
 

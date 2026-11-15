@@ -22,6 +22,10 @@ export type ApiModule =
   | 'clinical_coding_cdi'
   | 'contact_centre'
   | 'chw_mobile'
+  | 'immunisation_cold_chain'
+  | 'dermatology_wound_care'
+  | 'sports_pain_integrative'
+  | 'occupational_health'
   /*MODC-END*/;
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */

@@ -64,6 +64,10 @@ public final class ApiProducts {
         PREFIXES.put(api + "clinical-coding-cdi", "platform-governance");
         PREFIXES.put(api + "contact-centre", "clinical-records");
         PREFIXES.put(api + "chw-mobile", "public-health-surveillance");
+        PREFIXES.put(api + "immunisation-cold-chain", "public-health-surveillance");
+        PREFIXES.put(api + "dermatology-wound-care", "clinical-records");
+        PREFIXES.put(api + "sports-pain-integrative", "clinical-records");
+        PREFIXES.put(api + "occupational-health", "clinical-records");
         /*MODC-END*/
     }
 

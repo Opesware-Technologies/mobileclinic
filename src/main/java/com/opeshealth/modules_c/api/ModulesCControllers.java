@@ -33,4 +33,16 @@ public final class ModulesCControllers {
 
     @RestController @RequestMapping("/api/v1/chw-mobile") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
     public static class ChwMobile extends ModulesCController { public ChwMobile(ModulesCService s, TenantFeatureFlags f) { super("chw_mobile", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/immunisation-cold-chain") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class ImmunisationColdChain extends ModulesCController { public ImmunisationColdChain(ModulesCService s, TenantFeatureFlags f) { super("immunisation_cold_chain", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/dermatology-wound-care") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class DermatologyWoundCare extends ModulesCController { public DermatologyWoundCare(ModulesCService s, TenantFeatureFlags f) { super("dermatology_wound_care", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/sports-pain-integrative") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class SportsPainIntegrative extends ModulesCController { public SportsPainIntegrative(ModulesCService s, TenantFeatureFlags f) { super("sports_pain_integrative", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/occupational-health") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class OccupationalHealth extends ModulesCController { public OccupationalHealth(ModulesCService s, TenantFeatureFlags f) { super("occupational_health", s, f); } }
 }
