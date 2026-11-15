@@ -2137,7 +2137,7 @@ REGISTERS = [
 ]
 
 
-def typed_registers(paths, schemas):
+def typed_op_registers(paths, schemas):
     """Configurable operational registers (D600). One contract shape, eleven operations per module; flag api.<module> (default OFF)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
@@ -2372,6 +2372,7 @@ def build():
     typed_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
+    typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
     for _m in REGISTER_MODULES:
