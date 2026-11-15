@@ -447,16 +447,22 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/outpatient-clinical/encounters` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/encounters` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/encounters/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/outpatient-clinical/encounters/{id}/addenda` | clinical-records | api.outpatient_clinical | admin, clinician, saas_admin | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/encounters/{id}/addenda` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/encounters/{id}/signature` | clinical-records | api.outpatient_clinical | admin, clinician, saas_admin | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/fhir-bundle` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/follow-ups` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `POST /api/v1/outpatient-clinical/follow-ups/bulk` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/follow-ups/bulk` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/follow-ups/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/outpatient-clinical/follow-ups/{id}/status` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/follow-ups/{id}/status` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/migrations` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/migrations/remote-consults` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/nursing/follow-ups/{id}/status` | clinical-records | api.outpatient_clinical | clinician, triage_nurse | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/nursing/preconsults` | clinical-records | api.outpatient_clinical | clinician, triage_nurse | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/record-access-log` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/remote-consults` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/remote-consults` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/remote-consults/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -817,16 +823,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 293 of 799
-- research_officer: 17 of 799
-- admin: 706 of 799
-- clinician: 549 of 799
-- patient: 6 of 799
-- fhir_partner: 4 of 799
-- platform_admin: 38 of 799
-- triage_nurse: 19 of 799
-- pharmacist: 8 of 799
-- cashier: 14 of 799
-- lab_technician: 22 of 799
-- radiographer: 16 of 799
-- hr_payroll: 16 of 799
+- saas_admin: 295 of 805
+- research_officer: 17 of 805
+- admin: 707 of 805
+- clinician: 554 of 805
+- patient: 6 of 805
+- fhir_partner: 4 of 805
+- platform_admin: 38 of 805
+- triage_nurse: 21 of 805
+- pharmacist: 8 of 805
+- cashier: 14 of 805
+- lab_technician: 22 of 805
+- radiographer: 16 of 805
+- hr_payroll: 16 of 805
