@@ -15,6 +15,10 @@ export type HivProgramRecord = S['HivProgramRecord'];
 export type HivProgramRecordPage = S['HivProgramRecordPage'];
 export type HivProgramRequest = S['HivProgramRequest'];
 
+export type TbDotsRecord = components['schemas']['TbDotsRecord'];
+export type TbDotsRecordPage = components['schemas']['TbDotsRecordPage'];
+export type TbDotsRequest = components['schemas']['TbDotsRequest'];
+
 export function createSpecialtiesApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/specialties');
   return {
@@ -24,6 +28,9 @@ export function createSpecialtiesApi(client: Client) {
     /** Sensitive programme data: the server restricts reads by role and audits access. */
     listHivProgramRecords: (o: ListOptions & { patientId?: string; status?: string } = {}) => m.get<HivProgramRecordPage>('/hiv-program-records', o),
     createHivProgramRecord: (input: HivProgramRequest, key?: string) => m.create<HivProgramRecord>('/hiv-program-records', input, key),
+    listTbDotsRecords: (o: ListOptions & { patientId?: string; status?: string } = {}) => m.get<TbDotsRecordPage>('/tb-dots-records', o),
+    createTbDotsRecord: (input: TbDotsRequest, key?: string) => m.create<TbDotsRecord>('/tb-dots-records', input, key),
+    getTbDotsRecord: (id: string) => m.get<TbDotsRecord>(`/tb-dots-records/${enc(id)}`),
     getHivProgramRecord: (id: string) => m.get<HivProgramRecord>(`/hiv-program-records/${enc(id)}`),
   };
 }
