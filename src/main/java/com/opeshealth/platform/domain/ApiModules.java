@@ -12,7 +12,7 @@ public final class ApiModules {
             "medical_education", "data_master", "clinical_media", "health_information_mgmt",
             "long_term_care", "school_health", "correctional_health", "committees_policies",
             "patient_relations", "infection_control", "medico_legal_roi", "document_services",
-            "vigilance");
+            "vigilance", "analytics_bi");
 
     private ApiModules() {}
 

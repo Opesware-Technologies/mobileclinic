@@ -14,7 +14,8 @@ export type ApiModule =
   | 'workforce' | 'governance' | 'research_ctms' | 'analytics_ai' | 'platform_admin' | 'keys' | 'webhooks'
   | 'data_master' | 'clinical_media' | 'health_information_mgmt' | 'long_term_care'
   | 'school_health' | 'correctional_health' | 'committees_policies' | 'patient_relations'
-  | 'infection_control' | 'medico_legal_roi' | 'document_services' | 'vigilance';
+  | 'infection_control' | 'medico_legal_roi' | 'document_services' | 'vigilance'
+  | 'analytics_bi';
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */
 export type ModuleFlags = Partial<Record<ApiModule, boolean>>;

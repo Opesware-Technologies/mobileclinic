@@ -45,4 +45,7 @@ public final class RegisterModuleControllers {
 
     @RestController @RequestMapping("/api/v1/vigilance") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
     public static class Vigilance extends RegistersController { public Vigilance(RegistersService s, TenantFeatureFlags f) { super("vigilance", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/analytics-bi") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class AnalyticsBi extends RegistersController { public AnalyticsBi(RegistersService s, TenantFeatureFlags f) { super("analytics_bi", s, f); } }
 }

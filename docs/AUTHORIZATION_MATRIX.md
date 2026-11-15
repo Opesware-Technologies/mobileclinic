@@ -19,6 +19,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/analytics-ai/ai-decisions/{id}` | analytics-ai | api.analytics_ai | admin | scope analytics-ai:read |  |
 | `PUT /api/v1/analytics-ai/ai-decisions/{id}` | analytics-ai | api.analytics_ai | admin, clinician | scope analytics-ai:write |  |
 | `POST /api/v1/analytics-ai/ner-scrub-requests` | analytics-ai | api.analytics_ai | admin, clinician | scope analytics-ai:write | also gated by a tenant/MFA precondition |
+| `GET /api/v1/analytics-bi/catalogue-entries` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
+| `POST /api/v1/analytics-bi/catalogue-entries` | analytics-ai | api.analytics_bi | admin | scope analytics-ai:write |  |
+| `GET /api/v1/analytics-bi/records` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
+| `POST /api/v1/analytics-bi/records` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:write |  |
+| `GET /api/v1/analytics-bi/records/{id}` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
+| `PATCH /api/v1/analytics-bi/records/{id}` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:write |  |
+| `GET /api/v1/analytics-bi/reports/counts` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
 | `GET /api/v1/clinical-media/catalogue-entries` | clinical-records | api.clinical_media | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/clinical-media/catalogue-entries` | clinical-records | api.clinical_media | admin | scope clinical-records:write |  |
 | `GET /api/v1/clinical-media/records` | clinical-records | api.clinical_media | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -463,10 +470,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 172 of 445
-- research_officer: 17 of 445
-- admin: 414 of 445
-- clinician: 262 of 445
-- patient: 6 of 445
-- fhir_partner: 4 of 445
-- platform_admin: 23 of 445
+- saas_admin: 176 of 452
+- research_officer: 17 of 452
+- admin: 421 of 452
+- clinician: 268 of 452
+- patient: 6 of 452
+- fhir_partner: 4 of 452
+- platform_admin: 23 of 452

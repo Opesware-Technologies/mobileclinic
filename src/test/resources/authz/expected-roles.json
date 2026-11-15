@@ -8,6 +8,26 @@
  "GET /api/v1/analytics-ai/ai-decisions/{id}": [
   "admin"
  ],
+ "GET /api/v1/analytics-bi/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/analytics-bi/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/analytics-bi/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/analytics-bi/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/clinical-media/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -1016,6 +1036,10 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/analytics-bi/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/clinical-media/records/{id}": [
   "admin",
   "clinician"
@@ -1065,6 +1089,13 @@
   "clinician"
  ],
  "POST /api/v1/analytics-ai/ner-scrub-requests": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/analytics-bi/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/analytics-bi/records": [
   "admin",
   "clinician"
  ],
