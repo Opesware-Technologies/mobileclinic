@@ -510,6 +510,19 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-engagement/notifications` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/notifications/{id}` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
 | `GET /api/v1/patient-engagement/notifications/{id}/delivery` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/secure-comms/on-call` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/on-call` | patient-messaging | api.secure_comms | admin | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/secure-comms/on-call/{id}/retirements` | patient-messaging | api.secure_comms | admin | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/threads` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/threads` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/threads/{id}` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/escalations/{id}` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-relations/catalogue-entries` | clinical-records | api.patient_relations | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/patient-relations/catalogue-entries` | clinical-records | api.patient_relations | admin | scope clinical-records:write |  |
 | `GET /api/v1/patient-relations/records` | clinical-records | api.patient_relations | saas_admin, admin, clinician | scope clinical-records:read |  |

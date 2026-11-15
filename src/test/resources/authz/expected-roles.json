@@ -1212,6 +1212,30 @@
  "GET /api/v1/patient-engagement/notifications/{id}/delivery": [
   "admin"
  ],
+ "GET /api/v1/patient-engagement/secure-comms/escalations": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/escalations/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/on-call": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/threads": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/threads/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/patient-relations/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -2731,6 +2755,32 @@
   "admin"
  ],
  "POST /api/v1/patient-engagement/notifications": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/escalations": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/on-call": [
+  "admin"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/on-call/{id}/retirements": [
+  "admin"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/threads": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages": [
   "admin",
   "clinician"
  ],

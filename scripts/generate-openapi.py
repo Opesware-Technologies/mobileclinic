@@ -1047,6 +1047,48 @@ def typed_patient_engagement(paths, schemas):
     paths[base + "/contact-opt-outs/{id}"] = {"get": {"tags": tag, "operationId": "getContactOptOut", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("ContactOptOut")), **nf, **err}}}
     paths[base + "/contact-opt-outs/{id}/revocations"] = {"post": {"tags": tag, "operationId": "revokeContactOptOut", "x-opes-product": prod, "description": "Opt-outs are revoked, never deleted.", "parameters": [pid],
         "responses": {**jok("200", "Revoked", ref("ContactOptOut")), **bad, **forb, **nf, **err}}}
+    # module 74 (D1600-D1609): secure clinical communication. Flag api.secure_comms (default OFF). Nothing is sent externally.
+    sc_tag, sc_prod = ["patient_engagement"], "patient-messaging"
+    sc_ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    sc_base = base + "/secure-comms"
+    schemas["OnCallRequest"] = {"type": "object", "required": ["roleLabel", "staffActor", "staffName", "startsAt", "endsAt"], "properties": {"facilityId": nul("string"), "roleLabel": s_("string", maxLength=120), "staffActor": s_("string"), "staffName": s_("string"),
+        "contactNote": nul("string", maxLength=300), "startsAt": s_("string", format="date-time"), "endsAt": s_("string", format="date-time")}}
+    schemas["OnCallEntry"] = {"type": "object", "required": ["id", "roleLabel", "staffActor", "staffName", "startsAt", "endsAt", "recordedBy", "recordedAt", "active"], "properties": {"id": s_("string"), "facilityId": nul("string"), "roleLabel": s_("string"), "staffActor": s_("string"), "staffName": s_("string"),
+        "contactNote": nul("string"), "startsAt": s_("string", format="date-time"), "endsAt": s_("string", format="date-time"), "recordedBy": s_("string"), "recordedAt": s_("string", format="date-time"), "active": s_("boolean"), "retiredBy": nul("string"), "retiredAt": nul("string", format="date-time")}}
+    schemas["OnCallLookup"] = {"type": "object", "required": ["items"], "properties": {"at": nul("string", format="date-time"), "items": arr(ref("OnCallEntry"))}}
+    schemas["ThreadMember"] = {"type": "object", "required": ["actorId"], "properties": {"actorId": s_("string"), "displayName": nul("string")}}
+    schemas["SecureThreadRequest"] = {"type": "object", "required": ["title"], "properties": {"facilityId": nul("string"), "title": s_("string", maxLength=200), "members": arr(ref("ThreadMember"))}}
+    schemas["SecureThread"] = {"type": "object", "required": ["id", "title", "channelId", "createdBy", "createdAt", "open", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "title": s_("string"), "channelId": s_("string", description="Messages live in the staff chat under this channel"),
+        "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "open": s_("boolean"), "closedBy": nul("string"), "closedAt": nul("string", format="date-time"), "version": s_("integer"), "members": {"type": ["array", "null"], "items": ref("ThreadMember")}}}
+    page("SecureThreadPage", "SecureThread")
+    schemas["SecureThreadPostRequest"] = {"type": "object", "required": ["text"], "properties": {"text": s_("string", maxLength=4000)}}
+    schemas["SecureThreadPost"] = {"type": "object", "required": ["id", "threadId", "senderActor", "senderName", "text", "sentAt"], "properties": {"id": s_("string"), "threadId": s_("string"), "senderActor": s_("string"), "senderName": s_("string"), "text": s_("string"), "sentAt": s_("string", format="date-time")}}
+    page("SecureThreadPostPage", "SecureThreadPost")
+    schemas["EscalationRequest"] = {"type": "object", "required": ["subject"], "properties": {"threadId": nul("string"), "onCallEntryId": nul("string", description="When given, the paged person is taken from this roster entry"), "escalatedFrom": nul("string", description="An earlier, unacknowledged escalation"),
+        "subject": s_("string", maxLength=300), "pagedActor": nul("string"), "pagedName": nul("string")}}
+    schemas["AcknowledgeRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=300)}}
+    schemas["Escalation"] = {"type": "object", "required": ["id", "subject", "pagedActor", "pagedName", "pagedBy", "pagedAt", "acknowledged", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "threadId": nul("string"), "onCallEntryId": nul("string"), "escalatedFrom": nul("string"),
+        "subject": s_("string"), "pagedActor": s_("string"), "pagedName": s_("string"), "pagedBy": s_("string"), "pagedAt": s_("string", format="date-time"), "acknowledged": s_("boolean"), "ackBy": nul("string"), "ackAt": nul("string", format="date-time"), "ackNote": nul("string"), "version": s_("integer")}}
+    page("EscalationPage", "Escalation")
+    sc_desc = "Flag api.secure_comms (default OFF => 404); messaging gate applies. Admin or clinician. Nothing is sent externally."
+    paths[sc_base + "/on-call"] = {
+        "get": {"tags": sc_tag, "operationId": "lookupOnCall", "x-opes-product": sc_prod, "description": sc_desc + " Returns only what the clinic entered as covering at the instant (default now); empty when nothing was entered.",
+                "parameters": [{"name": "at", "in": "query", "schema": s_("string", format="date-time")}, {"name": "roleLabel", "in": "query", "schema": s_("string")}], "responses": {**jok("200", "OK", ref("OnCallLookup")), **bad, **forb, **err}},
+        "post": {"tags": sc_tag, "operationId": "addOnCallEntry", "x-opes-product": sc_prod, "description": "Admin only. Clinic-entered roster line; no schedule is ever generated.", "parameters": [idp], "requestBody": jbody("OnCallRequest"), "responses": {**jok("201", "Recorded", ref("OnCallEntry")), **bad, **forb, **err}}}
+    paths[sc_base + "/on-call/{id}/retirements"] = {"post": {"tags": sc_tag, "operationId": "retireOnCallEntry", "x-opes-product": sc_prod, "description": "Admin only. Entries are retired, never deleted.", "parameters": [pid], "responses": {**jok("200", "Retired", ref("OnCallEntry")), **bad, **forb, **nf, **err}}}
+    paths[sc_base + "/threads"] = {
+        "get": {"tags": sc_tag, "operationId": "listSecureThreads", "x-opes-product": sc_prod, "description": sc_desc + " Members see their threads; admins see all.", "parameters": cl, "responses": {**jok("200", "Page", ref("SecureThreadPage")), **forb, **err}},
+        "post": {"tags": sc_tag, "operationId": "createSecureThread", "x-opes-product": sc_prod, "description": sc_desc, "parameters": [idp], "requestBody": jbody("SecureThreadRequest"), "responses": {**jok("201", "Created", ref("SecureThread")), **bad, **forb, **err}}}
+    paths[sc_base + "/threads/{id}"] = {"get": {"tags": sc_tag, "operationId": "getSecureThread", "x-opes-product": sc_prod, "description": "Members and admins. ETag carries the version for If-Match.", "parameters": [pid], "responses": {**jok("200", "OK", ref("SecureThread")), **forb, **nf, **err}}}
+    paths[sc_base + "/threads/{id}/closures"] = {"post": {"tags": sc_tag, "operationId": "closeSecureThread", "x-opes-product": sc_prod, "description": "Creator or admin.", "parameters": [pid, sc_ifm], "responses": {**jok("200", "Closed", ref("SecureThread")), **bad, **forb, **nf, **err}}}
+    paths[sc_base + "/threads/{id}/messages"] = {
+        "get": {"tags": sc_tag, "operationId": "listSecureThreadMessages", "x-opes-product": sc_prod, "description": "Members and admins. Messages are rows of the existing staff chat.", "parameters": [pid] + cl, "responses": {**jok("200", "Page", ref("SecureThreadPostPage")), **forb, **nf, **err}},
+        "post": {"tags": sc_tag, "operationId": "postSecureThreadMessage", "x-opes-product": sc_prod, "description": "Members only; the thread must be open.", "parameters": [pid, idp], "requestBody": jbody("SecureThreadPostRequest"), "responses": {**jok("201", "Posted", ref("SecureThreadPost")), **bad, **forb, **nf, **err}}}
+    paths[sc_base + "/escalations"] = {
+        "get": {"tags": sc_tag, "operationId": "listEscalations", "x-opes-product": sc_prod, "description": sc_desc, "parameters": [{"name": "acknowledged", "in": "query", "schema": s_("boolean")}, {"name": "pagedActor", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("EscalationPage")), **forb, **err}},
+        "post": {"tags": sc_tag, "operationId": "recordEscalation", "x-opes-product": sc_prod, "description": sc_desc + " Records who was paged and when; it does not page anyone.", "parameters": [idp], "requestBody": jbody("EscalationRequest"), "responses": {**jok("201", "Recorded", ref("Escalation")), **bad, **forb, **nf, **err}}}
+    paths[sc_base + "/escalations/{id}"] = {"get": {"tags": sc_tag, "operationId": "getEscalation", "x-opes-product": sc_prod, "description": "ETag carries the version for If-Match.", "parameters": [pid], "responses": {**jok("200", "OK", ref("Escalation")), **forb, **nf, **err}}}
+    paths[sc_base + "/escalations/{id}/acknowledgements"] = {"post": {"tags": sc_tag, "operationId": "acknowledgeEscalation", "x-opes-product": sc_prod, "description": "The paged person or an admin.", "parameters": [pid, sc_ifm], "requestBody": jbody("AcknowledgeRequest"), "responses": {**jok("200", "Acknowledged", ref("Escalation")), **bad, **forb, **nf, **err}}}
 
 
 def typed_governance(paths, schemas):
