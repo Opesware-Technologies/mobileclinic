@@ -1906,6 +1906,82 @@ def typed_platform_ops_6n(paths, schemas):
         "description": who + "Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.",
         "parameters": [pid], "responses": {**jok("200", "Health", ref("CpTenantHealth")), "403": pr, "404": pr, "default": pr}}}
 
+# D600: operational registers (blueprint modules 64, 65, 66, 67, 68, 69, 72, 73): (flag/tag key, URL segment, API product, operationId stem)
+REGISTERS = [
+    ("medical_waste", "medical-waste", "resource-scheduling", "MedicalWaste"),
+    ("facility_preparedness", "facility-preparedness", "resource-scheduling", "FacilityPreparedness"),
+    ("staff_learning", "staff-learning", "hr-payroll", "StaffLearning"),
+    ("medical_education", "medical-education", "hr-payroll", "MedicalEducation"),
+]
+
+
+def typed_registers(paths, schemas):
+    """Configurable operational registers (D600). One contract shape, eleven operations per module; flag api.<module> (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    num = {"type": "number"}
+    schemas["RegisterField"] = {"type": "object", "required": ["name", "type"], "properties": {"name": s_("string", pattern="^[a-zA-Z][a-zA-Z0-9_]{0,39}$"),
+        "type": s_("string", enum=["text", "number", "date", "boolean", "choice"]), "required": s_("boolean", default=False), "choices": arr(s_("string"))}}
+    item_props = {"code": s_("string", pattern="^[a-z0-9][a-z0-9_-]{0,59}$"), "name": s_("string", minLength=1, maxLength=200), "active": s_("boolean", default=True),
+        "flow": arr(s_("string")), "fields": arr(ref("RegisterField")), "minValue": nul("number"), "maxValue": nul("number"), "requiresReleaseCheck": s_("boolean", default=False)}
+    schemas["RegisterTypeRequest"] = {"type": "object", "required": ["code", "name"], "properties": {**item_props, "version": nul("integer", format="int64", description="Required on update (optimistic concurrency)")},
+        "description": "A clinic-defined record type. flow = an ordered subset of the module's blueprint states (default: all). minValue/maxValue = optional limits on a record's quantity; none is seeded."}
+    schemas["RegisterType"] = {"type": "object", "required": ["id", "code", "name", "active", "flow", "fields", "version"], "properties": {"id": s_("string"), **item_props, "version": s_("integer", format="int64"),
+        "createdAt": s_("string", format="date-time")}}
+    schemas["RegisterTypePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegisterType")), "nextCursor": nul("string")}}
+    rec_in = {"title": s_("string", minLength=1, maxLength=300), "subjectRef": nul("string", maxLength=200), "occurredAt": nul("string", format="date-time", description="Defaults to now"),
+              "quantity": nul("number"), "unit": nul("string", maxLength=30, description="Required with a quantity"),
+              "payload": {"type": "object", "additionalProperties": True, "description": "Form content; keys and types must match the record type's field definitions"}}
+    schemas["RegisterRecordRequest"] = {"type": "object", "required": ["kind", "title"], "properties": {"facilityId": nul("string"), "kind": s_("string", description="Code of an active record type"), **rec_in,
+        "linkedRecordId": nul("string", description="visitor_security only: the mortuary record a visitor exit is checked against")}}
+    schemas["RegisterRecordUpdate"] = {"type": "object", "required": ["title", "version"], "properties": {**rec_in, "version": s_("integer", format="int64")}}
+    schemas["RegisterTransitionRequest"] = {"type": "object", "required": ["to"], "properties": {"to": s_("string", description="A later state of the record type's flow; skipped states must be optional in the blueprint flow"), "note": nul("string", maxLength=500)}}
+    schemas["RegisterRecord"] = {"type": "object", "required": ["id", "kind", "status", "title", "occurredAt", "payload", "flagged", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "kind": s_("string"),
+        "status": s_("string"), "title": s_("string"), "subjectRef": nul("string"), "occurredAt": s_("string", format="date-time"), "quantity": nul("number"), "unit": nul("string"),
+        "payload": {"type": "object", "additionalProperties": True}, "flagged": s_("boolean", description="quantity is outside the limits configured on the record type"), "linkedRecordId": nul("string"),
+        "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["RegisterRecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegisterRecord")), "nextCursor": nul("string")}}
+    schemas["RegisterStatusEvent"] = {"type": "object", "required": ["toStatus", "at", "actor"], "properties": {"fromStatus": nul("string"), "toStatus": s_("string"), "at": s_("string", format="date-time"), "actor": s_("string"), "note": nul("string")}}
+    schemas["RegisterHistory"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegisterStatusEvent"))}}
+    schemas["RegisterSummary"] = {"type": "object", "required": ["module", "groups"], "properties": {"module": s_("string"), "groups": arr({"type": "object", "required": ["kind", "status", "count", "flaggedCount"], "properties": {
+        "kind": s_("string"), "status": s_("string"), "unit": nul("string"), "count": s_("integer", format="int64"), "totalQuantity": nul("number", description="Plain sum of the recorded quantities in that unit"),
+        "flaggedCount": s_("integer", format="int64")}})}}
+    schemas["RegisterTimedRecord"] = {"type": "object", "required": ["recordId", "kind", "status", "occurredAt", "transitions"], "properties": {"recordId": s_("string"), "kind": s_("string"), "status": s_("string"),
+        "occurredAt": s_("string", format="date-time"), "transitions": arr(ref("RegisterStatusEvent"))}}
+    schemas["RegisterTimedRecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegisterTimedRecord")), "nextCursor": nul("string")}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    period = [q("from", format="date-time"), q("to", format="date-time")]
+    for key, url, prod, stem in REGISTERS:
+        base, tag = f"/api/v1/{url}", [key]
+        op = lambda oid, desc=None, **k: {"tags": tag, "operationId": oid, "x-opes-product": prod, **({"description": desc} if desc else {}), **k}
+        paths[base + "/catalogue"] = {
+            "get": op("list" + stem + "Types", parameters=[{"name": "active", "in": "query", "schema": s_("boolean")}] + cl, responses={**jok("200", "Page", ref("RegisterTypePage")), **bad, **err}),
+            "post": op("create" + stem + "Type", "Admin only (placeholder). Defines a record type of this module; nothing is seeded.", parameters=[idp], requestBody=jbody("RegisterTypeRequest"),
+                       responses={**jok("201", "Created", ref("RegisterType")), **bad, **forb, **err})}
+        paths[base + "/catalogue/{id}"] = {"put": op("update" + stem + "Type", "Admin only. The code never changes; the flow cannot change once records of the type exist.", parameters=[pid], requestBody=jbody("RegisterTypeRequest"),
+                       responses={**jok("200", "Updated", ref("RegisterType")), **bad, **forb, **nf, **err})}
+        paths[base + "/records"] = {
+            "get": op("list" + stem + "Records", parameters=[q("kind"), q("status"), {"name": "flagged", "in": "query", "schema": s_("boolean")}, q("subjectRef")] + period + cl, responses={**jok("200", "Page", ref("RegisterRecordPage")), **bad, **err}),
+            "post": op("create" + stem + "Record", "Admin or clinician (placeholder). Starts in the first state of the record type's flow.", parameters=[idp], requestBody=jbody("RegisterRecordRequest"),
+                       responses={**jok("201", "Created", ref("RegisterRecord")), **bad, **forb, **nf, **err})}
+        paths[base + "/records/{id}"] = {
+            "get": op("get" + stem + "Record", parameters=[pid], responses={**jok("200", "OK", ref("RegisterRecord")), **nf, **err}),
+            "put": op("update" + stem + "Record", "Replaces the editable content; refused once the last state of the flow is reached.", parameters=[pid], requestBody=jbody("RegisterRecordUpdate"),
+                      responses={**jok("200", "Updated", ref("RegisterRecord")), **bad, **forb, **nf, **err})}
+        paths[base + "/records/{id}/transitions"] = {"post": op("move" + stem + "Record", "Moves the record to a later state of its flow; the time and actor are kept in the history.", parameters=[pid], requestBody=jbody("RegisterTransitionRequest"),
+                      responses={**jok("200", "Moved", ref("RegisterRecord")), **bad, **forb, **nf, **err})}
+        paths[base + "/records/{id}/history"] = {"get": op("get" + stem + "RecordHistory", parameters=[pid], responses={**jok("200", "OK", ref("RegisterHistory")), **nf, **err})}
+        paths[base + "/reports/summary"] = {"get": op("get" + stem + "Summary", "Counts per record type and state (plain sums of recorded quantities per unit); no formula.", parameters=period, responses={**jok("200", "OK", ref("RegisterSummary")), **bad, **err})}
+        paths[base + "/reports/status-times"] = {"get": op("list" + stem + "StatusTimes", "Records of the period with the time of each state they passed through.", parameters=period + cl, responses={**jok("200", "Page", ref("RegisterTimedRecordPage")), **bad, **err})}
+
 
 def build():
     paths, schemas, tags = {}, {}, []
@@ -2016,6 +2092,8 @@ def build():
     typed_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
+    typed_registers(paths, schemas)
+    tags.extend({"name": r[0]} for r in REGISTERS)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -2137,6 +2215,9 @@ def build():
     events["modules"]["outpatient_clinical"] += [{"eventType": "outpatient_clinical.remote_consult_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": "research_ctms.migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.cash_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
+    for key, _u, _p, _s in REGISTERS:   # D600
+        events["modules"][key] = [{"eventType": f"{key}.{e}", "aggregateType": a, "schemaVersion": 1} for e, a in [("catalogue_item.saved", "register_record_type"), ("record.created", "register_record"),
+            ("record.updated", "register_record"), ("record.status_changed", "register_record"), ("record.out_of_range", "register_record")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []

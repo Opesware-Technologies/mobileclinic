@@ -30,6 +30,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/diagnostics/radiology-studies` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/radiology-studies/{id}` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/radiology-studies/{id}/complete` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/facility-preparedness/catalogue` | resource-scheduling | api.facility_preparedness | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/facility-preparedness/catalogue` | resource-scheduling | api.facility_preparedness | admin | scope resource-scheduling:write |  |
+| `PUT /api/v1/facility-preparedness/catalogue/{id}` | resource-scheduling | api.facility_preparedness | admin | scope resource-scheduling:write |  |
+| `GET /api/v1/facility-preparedness/records` | resource-scheduling | api.facility_preparedness | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/facility-preparedness/records` | resource-scheduling | api.facility_preparedness | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/facility-preparedness/records/{id}` | resource-scheduling | api.facility_preparedness | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `PUT /api/v1/facility-preparedness/records/{id}` | resource-scheduling | api.facility_preparedness | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/facility-preparedness/records/{id}/history` | resource-scheduling | api.facility_preparedness | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/facility-preparedness/records/{id}/transitions` | resource-scheduling | api.facility_preparedness | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/facility-preparedness/reports/status-times` | resource-scheduling | api.facility_preparedness | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `GET /api/v1/facility-preparedness/reports/summary` | resource-scheduling | api.facility_preparedness | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/governance/audit-log-entries` | platform-governance | api.governance | admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/audit-log-entries/verifications` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/audit-log-entries/{id}` | platform-governance | api.governance | admin | scope platform-governance:read |  |
@@ -90,6 +101,28 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/inpatient-acute/wards` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/wards` | inpatient-ward-management | api.inpatient_acute | admin | scope inpatient-ward-management:write |  |
 | `POST /api/v1/inpatient-acute/wards/{id}/beds` | inpatient-ward-management | api.inpatient_acute | admin | scope inpatient-ward-management:write |  |
+| `GET /api/v1/medical-education/catalogue` | hr-payroll | api.medical_education | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/medical-education/catalogue` | hr-payroll | api.medical_education | admin | scope hr-payroll:write |  |
+| `PUT /api/v1/medical-education/catalogue/{id}` | hr-payroll | api.medical_education | admin | scope hr-payroll:write |  |
+| `GET /api/v1/medical-education/records` | hr-payroll | api.medical_education | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/medical-education/records` | hr-payroll | api.medical_education | admin, clinician | scope hr-payroll:write |  |
+| `GET /api/v1/medical-education/records/{id}` | hr-payroll | api.medical_education | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `PUT /api/v1/medical-education/records/{id}` | hr-payroll | api.medical_education | admin, clinician | scope hr-payroll:write |  |
+| `GET /api/v1/medical-education/records/{id}/history` | hr-payroll | api.medical_education | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/medical-education/records/{id}/transitions` | hr-payroll | api.medical_education | admin, clinician | scope hr-payroll:write |  |
+| `GET /api/v1/medical-education/reports/status-times` | hr-payroll | api.medical_education | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `GET /api/v1/medical-education/reports/summary` | hr-payroll | api.medical_education | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `GET /api/v1/medical-waste/catalogue` | resource-scheduling | api.medical_waste | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/medical-waste/catalogue` | resource-scheduling | api.medical_waste | admin | scope resource-scheduling:write |  |
+| `PUT /api/v1/medical-waste/catalogue/{id}` | resource-scheduling | api.medical_waste | admin | scope resource-scheduling:write |  |
+| `GET /api/v1/medical-waste/records` | resource-scheduling | api.medical_waste | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/medical-waste/records` | resource-scheduling | api.medical_waste | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/medical-waste/records/{id}` | resource-scheduling | api.medical_waste | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `PUT /api/v1/medical-waste/records/{id}` | resource-scheduling | api.medical_waste | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/medical-waste/records/{id}/history` | resource-scheduling | api.medical_waste | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/medical-waste/records/{id}/transitions` | resource-scheduling | api.medical_waste | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/medical-waste/reports/status-times` | resource-scheduling | api.medical_waste | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `GET /api/v1/medical-waste/reports/summary` | resource-scheduling | api.medical_waste | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/orders-medication/dispensations` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/orders-medication/dispensations` | (none) | api.orders_medication | admin, clinician | never |  |
 | `GET /api/v1/orders-medication/dispensations/{id}` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
@@ -282,6 +315,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/specialties/pregnancy-records` | specialty-programs | api.specialties | saas_admin, admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/pregnancy-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/pregnancy-records/{id}` | specialty-programs | api.specialties | saas_admin, admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/staff-learning/catalogue` | hr-payroll | api.staff_learning | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/staff-learning/catalogue` | hr-payroll | api.staff_learning | admin | scope hr-payroll:write |  |
+| `PUT /api/v1/staff-learning/catalogue/{id}` | hr-payroll | api.staff_learning | admin | scope hr-payroll:write |  |
+| `GET /api/v1/staff-learning/records` | hr-payroll | api.staff_learning | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/staff-learning/records` | hr-payroll | api.staff_learning | admin, clinician | scope hr-payroll:write |  |
+| `GET /api/v1/staff-learning/records/{id}` | hr-payroll | api.staff_learning | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `PUT /api/v1/staff-learning/records/{id}` | hr-payroll | api.staff_learning | admin, clinician | scope hr-payroll:write |  |
+| `GET /api/v1/staff-learning/records/{id}/history` | hr-payroll | api.staff_learning | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/staff-learning/records/{id}/transitions` | hr-payroll | api.staff_learning | admin, clinician | scope hr-payroll:write |  |
+| `GET /api/v1/staff-learning/reports/status-times` | hr-payroll | api.staff_learning | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `GET /api/v1/staff-learning/reports/summary` | hr-payroll | api.staff_learning | saas_admin, admin, clinician | scope hr-payroll:read |  |
 | `GET /api/v1/sync/pull` | (none) | - | admin, clinician | never |  |
 | `POST /api/v1/sync/push` | (none) | - | admin, clinician | never |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
@@ -306,10 +350,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 288
-- research_officer: 17 of 288
-- admin: 261 of 288
-- clinician: 142 of 288
-- patient: 4 of 288
-- fhir_partner: 4 of 288
-- platform_admin: 22 of 288
+- saas_admin: 117 of 332
+- research_officer: 17 of 332
+- admin: 305 of 332
+- clinician: 178 of 332
+- patient: 4 of 332
+- fhir_partner: 4 of 332
+- platform_admin: 22 of 332

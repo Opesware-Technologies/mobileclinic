@@ -26,6 +26,14 @@ public class OperationsConfig {
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys operationsIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean OperationsRepository operationsRepository(JdbcTemplate jdbc) { return new JdbcOperationsRepository(jdbc); }
     @Bean OperationsEvents operationsEvents(JdbcTemplate jdbc) { return new OutboxOperationsEvents(jdbc); }
+
+    // D600: operational registers (modules 64, 65, 66, 67, 68, 69, 72, 73)
+    @Bean com.opeshealth.hospital_operations.application.RegisterRepository registerRepository(JdbcTemplate jdbc, tools.jackson.databind.json.JsonMapper mapper) { return new JdbcRegisterRepository(jdbc, mapper); }
+
+    @Bean
+    com.opeshealth.hospital_operations.application.RegisterService registerService(TenantScopedTransactions tx, com.opeshealth.hospital_operations.application.RegisterRepository repo, OperationsEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.hospital_operations.application.RegisterService(tx, repo, events, idem, clock).withAudit(auditRecorder);
+    }
     @Bean(name = "operationsPatientDirectory") PatientDirectory operationsPatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
     @Bean

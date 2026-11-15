@@ -1,3 +1,4 @@
+11C: configurable operational registers for blueprint modules 64, 69, 72, 73 (PR 1, simplest first) and 66, 67, 65, 68 (PR 2): one engine, clinic-defined record types and fields, blueprint flow states, quantity limits only if the clinic sets them (D600).
 10D: zero-feature-loss parity audit (docs/PARITY_AUDIT.md: 66 screens, 65 entities, importer matrix) + ImportParityE2eTest over the TypeScript seed export through all 20 importers; found TB DOTS and emergency broadcast with no Java home, seed-vs-Java rejections (D460-D463).
 9G: configurable SaaS pricing on the control plane: owner price band (5000..55000 XAF default, configurable), per-plan entitlements (empty by default), trial support, invoice preview (D360-D368).
 9A: authorization matrix sweep over all 266 operations + generated docs/AUTHORIZATION_MATRIX.md; found and fixed missing role checks on generic document-store routes and /sync, and unique violations answering 500 (D290-D292).
