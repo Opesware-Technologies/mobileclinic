@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 19 operations.
+Product slug: `patient-health-id`. 20 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -14,6 +14,7 @@ Product slug: `patient-health-id`. 19 operations.
 | PUT | `/api/v1/patient-access/numbering/{id}` | updatePatientNumbering |
 | GET | `/api/v1/patient-access/patients` | listPatients |
 | POST | `/api/v1/patient-access/patients` | registerPatient |
+| GET | `/api/v1/patient-access/patients/age-bracket-stats` | getPatientAgeBracketStats |
 | GET | `/api/v1/patient-access/patients/{id}` | getPatient |
 | PUT | `/api/v1/patient-access/patients/{id}` | updatePatient |
 | POST | `/api/v1/patient-access/patients/{id}/archive` | archivePatient |
@@ -234,6 +235,22 @@ Request body: `PatientInput`
 | 201 | Registered | Patient |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/patients/age-bracket-stats`
+
+Operation: `getPatientAgeBracketStats`  
+Tag: patient_access
+
+Patient counts per age bracket over the caller's facility scope (the patient directory header numbers).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `includeArchived` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | AgeBracketStats |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-access/patients/{id}`

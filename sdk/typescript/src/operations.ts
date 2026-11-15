@@ -326,6 +326,7 @@ export const OPERATIONS = {
   getOphthalmologyFormRecord: { method: "get", path: "/api/v1/specialties/ophthalmology/records/{id}", product: "specialty-programs", idempotencyRequired: false },
   getPathologyRecord: { method: "get", path: "/api/v1/diagnostics/pathology-records/{id}", product: "lab-imaging-results", idempotencyRequired: false },
   getPatient: { method: "get", path: "/api/v1/patient-access/patients/{id}", product: "patient-health-id", idempotencyRequired: false },
+  getPatientAgeBracketStats: { method: "get", path: "/api/v1/patient-access/patients/age-bracket-stats", product: "patient-health-id", idempotencyRequired: false },
   getPatientNumbering: { method: "get", path: "/api/v1/patient-access/numbering/{id}", product: "patient-health-id", idempotencyRequired: false },
   getPatientRelationsCounts: { method: "get", path: "/api/v1/patient-relations/reports/counts", product: "clinical-records", idempotencyRequired: false },
   getPatientRelationsRecord: { method: "get", path: "/api/v1/patient-relations/records/{id}", product: "clinical-records", idempotencyRequired: false },
