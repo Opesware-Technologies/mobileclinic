@@ -54,7 +54,8 @@ public class CatalogueItemsController extends RevenueApi {
         } else if (in.items() != null) {
             rows = in.items().stream().map(r -> new CatalogueService.ImportRow(r.kind(), r.code(), r.name(), r.tariffCode(), r.active())).toList();
         } else throw new RevenueException(RevenueException.Kind.INVALID, "provide items or csv");
-        var r = service.importItems(ctx, rows);
-        return new CatalogueImportView(r.created(), r.updated(), r.unchanged());
+        // dryRun (D766): the would-be created / updated / unchanged / rejected counts; nothing is written
+        var r = service.importItems(ctx, rows, Boolean.TRUE.equals(in.dryRun()));
+        return new CatalogueImportView(r.created(), r.updated(), r.unchanged(), r.dryRun(), r.rejected(), r.rejects().stream().map(x -> new CatalogueImportReject(x.row(), x.reason())).toList(), r.rejectsTruncated());
     }
 }

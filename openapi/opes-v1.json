@@ -2515,6 +2515,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the lab_technician (D760); a lab technician cannot order or cancel.",
         "summary": "listLabOrders"
       },
       "post": {
@@ -2601,6 +2602,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the lab_technician (D760); a lab technician cannot order or cancel.",
         "summary": "getLabOrder"
       }
     },
@@ -2611,7 +2613,7 @@
         ],
         "operationId": "updateLabSpecimen",
         "x-opes-product": "lab-imaging-results",
-        "description": "collected/received stamp their time the first time only; completed or cancelled orders are final.",
+        "description": "collected/received stamp their time the first time only; completed or cancelled orders are final. Also the lab_technician (D760); a lab technician cannot order or cancel.",
         "parameters": [
           {
             "name": "id",
@@ -2669,7 +2671,7 @@
         ],
         "operationId": "recordLabResults",
         "x-opes-product": "lab-imaging-results",
-        "description": "CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical.",
+        "description": "CLINICAL-RISK. Completes the order; results are insert-only. A critical flag raises diagnostics.lab_result.critical. Also the lab_technician (D760); a lab technician cannot order or cancel.",
         "parameters": [
           {
             "name": "id",
@@ -2832,6 +2834,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the radiographer (D760); a radiographer cannot order.",
         "summary": "listRadiologyStudies"
       },
       "post": {
@@ -2917,6 +2920,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the radiographer (D760); a radiographer cannot order.",
         "summary": "getRadiologyStudy"
       }
     },
@@ -2927,7 +2931,7 @@
         ],
         "operationId": "completeRadiologyStudy",
         "x-opes-product": "lab-imaging-results",
-        "description": "CLINICAL-RISK. Records findings and interpretation.",
+        "description": "CLINICAL-RISK. Records findings and interpretation. Also the radiographer (D760); a radiographer cannot order.",
         "parameters": [
           {
             "name": "id",
@@ -3956,6 +3960,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the cashier (D760).",
         "summary": "listInvoices"
       },
       "post": {
@@ -4045,6 +4050,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the cashier (D760).",
         "summary": "getInvoice"
       }
     },
@@ -4089,6 +4095,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the cashier (D760).",
         "summary": "listInvoicePayments"
       },
       "post": {
@@ -4097,7 +4104,7 @@
         ],
         "operationId": "recordPayment",
         "x-opes-product": "billing-payments",
-        "description": "CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it).",
+        "description": "CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it). Also the cashier (D760); invoices are still created by an admin.",
         "parameters": [
           {
             "name": "id",
@@ -4191,6 +4198,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the cashier (D760).",
         "summary": "listPayments"
       }
     },
@@ -4229,6 +4237,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "Also the cashier (D760).",
         "summary": "getPayment"
       }
     },
@@ -8396,7 +8405,7 @@
         ],
         "operationId": "listWorkQueue",
         "x-opes-product": "clinical-records",
-        "description": "Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events.",
+        "description": "Role worklist, oldest first, facility scoped, cursor paginated. Default status open. Fed automatically by the clinic workflow events. Desk roles (D760) see ONLY their own queue (triage_nurse: triage, pharmacist: pharmacy, cashier: cashier, lab_technician: lab, radiographer: imaging); another queue is 403.",
         "parameters": [
           {
             "name": "queue",
@@ -8509,6 +8518,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "A desk role reads only an item of its own queue (403 otherwise).",
         "summary": "getWorkItem"
       }
     },
@@ -8519,7 +8529,7 @@
         ],
         "operationId": "completeWorkItem",
         "x-opes-product": "clinical-records",
-        "description": "Admin or clinician. Pharmacy items are completed by dispensing.",
+        "description": "Admin or clinician. Pharmacy items are completed by dispensing. Also triage_nurse, lab_technician and radiographer for items of their own queue only (the cashier queue closes when the bill is paid).",
         "parameters": [
           {
             "name": "id",
@@ -8567,7 +8577,7 @@
         ],
         "operationId": "dispenseWorkItem",
         "x-opes-product": "clinical-records",
-        "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent.",
+        "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only).",
         "parameters": [
           {
             "name": "id",
@@ -8615,7 +8625,7 @@
         ],
         "operationId": "checkInPatient",
         "x-opes-product": "clinical-records",
-        "description": "A returning patient joins the triage queue (first registration does it automatically).",
+        "description": "A returning patient joins the triage queue (first registration does it automatically). Also the triage_nurse.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -8985,7 +8995,7 @@
         ],
         "operationId": "importCatalogueItems",
         "x-opes-product": "billing-payments",
-        "description": "Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing.",
+        "description": "Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing. dryRun=true (D766): the same validation and the same created/updated/unchanged decision per row, but nothing is written and a bad row is counted as rejected (with row number and reason) instead of failing the file.",
         "requestBody": {
           "required": true,
           "content": {
@@ -21456,6 +21466,134 @@
           }
         },
         "summary": "getDietaryFoodServicesCounts"
+      }
+    },
+    "/api/v1/hospital-operations/worklist-items/{id}/bed-assignment": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "operationId": "assignBedToAdmissionRequest",
+        "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK (bed occupancy). Admin or clinician. Bed check-in: puts the patient of an OPEN admission-queue item (the doctor's admission order) in a bed through inpatient_acute's own admission (bed occupied, admission recorded, event and audit there; nothing duplicated) and marks the request done. Only admission requests; a done or cancelled request is refused. Idempotent on the Idempotency-Key.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BedAssignmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Admitted to the bed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BedAssignment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "assignBedToAdmissionRequest"
+      }
+    },
+    "/api/v1/revenue-cycle/invoices/{id}/lines/{position}/price": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "priceInvoiceLine",
+        "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing). Admin or cashier. Prices ONE unpriced charge line (the clinic had no tariff for it) of an open invoice (draft, unpaid or partial) at the unit price supplied; subtotal, total and balance are recalculated from the lines in whole XAF. Locks the invoice; a paid or void invoice is refused (400); a line that is already priced is refused (400), pricing it again at the SAME price is a replay (nothing changes), at another price is 409. Audited; the pricing (who, when, price) is stored insert-only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "description": "Index of the line in invoice.lines (0 based)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceLineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Priced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedInvoiceLine"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "priceInvoiceLine"
       }
     },
     "/api/v1/medical-waste/catalogue": {
@@ -44546,7 +44684,7 @@
       },
       "CatalogueImportRequest": {
         "type": "object",
-        "description": "Either items (JSON) or csv (header kind,code,name,tariffCode[,active]); at most 2000 rows.",
+        "description": "Either items (JSON) or csv (header kind,code,name,tariffCode[,active]); at most 2000 rows. With dryRun=true nothing is written: the response carries the would-be counts.",
         "properties": {
           "items": {
             "type": "array",
@@ -44559,6 +44697,13 @@
               "string",
               "null"
             ]
+          },
+          "dryRun": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "true = validate and count only: no row, no audit entry is written. Default false."
           }
         }
       },
@@ -44567,7 +44712,11 @@
         "required": [
           "created",
           "updated",
-          "unchanged"
+          "unchanged",
+          "dryRun",
+          "rejected",
+          "rejects",
+          "rejectsTruncated"
         ],
         "properties": {
           "created": {
@@ -44578,6 +44727,23 @@
           },
           "unchanged": {
             "type": "integer"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "rejected": {
+            "type": "integer",
+            "description": "Dry run only: rows that would be refused (a real import fails whole on the first bad row, so it is always 0 there)"
+          },
+          "rejects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueImportReject"
+            }
+          },
+          "rejectsTruncated": {
+            "type": "boolean",
+            "description": "true when more than 50 rows were rejected (only the first 50 are listed)"
           }
         }
       },
@@ -51129,7 +51295,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The complete new set. A tenant admin may grant only the grantable roles (placeholder: admin, clinician)"
+            "description": "The complete new set. A tenant admin may grant only the grantable roles (placeholder default: admin, clinician and the five desk roles triage_nurse, pharmacist, cashier, lab_technician, radiographer, D760); never saas_admin, platform_admin, research_officer, patient or fhir_partner"
           },
           "version": {
             "type": "integer",
@@ -56247,6 +56413,108 @@
                 }
               }
             }
+          }
+        }
+      },
+      "BedAssignmentRequest": {
+        "type": "object",
+        "required": [
+          "bedId"
+        ],
+        "properties": {
+          "bedId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A bed of inpatient_acute; it must be available"
+          },
+          "wardId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional: must be the ward the bed belongs to"
+          }
+        }
+      },
+      "BedAssignment": {
+        "type": "object",
+        "required": [
+          "item",
+          "admissionId",
+          "bedId",
+          "replay"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/WorkItem"
+          },
+          "admissionId": {
+            "type": "string",
+            "description": "The inpatient_acute admission this created"
+          },
+          "bedId": {
+            "type": "string"
+          },
+          "wardId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replay": {
+            "type": "boolean",
+            "description": "true when the same Idempotency-Key was already applied: nothing new was admitted"
+          }
+        }
+      },
+      "PriceLineRequest": {
+        "type": "object",
+        "required": [
+          "unitPrice"
+        ],
+        "properties": {
+          "unitPrice": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Whole XAF per unit, supplied by the caller. The server never guesses or looks up a price."
+          }
+        }
+      },
+      "PricedInvoiceLine": {
+        "type": "object",
+        "required": [
+          "invoice",
+          "position",
+          "replay"
+        ],
+        "properties": {
+          "invoice": {
+            "$ref": "#/components/schemas/Invoice"
+          },
+          "position": {
+            "type": "integer",
+            "description": "Index of the line in invoice.lines"
+          },
+          "replay": {
+            "type": "boolean",
+            "description": "true when the line was already priced at exactly this price: nothing changed"
+          }
+        }
+      },
+      "CatalogueImportReject": {
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "description": "1-based row of the file"
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },

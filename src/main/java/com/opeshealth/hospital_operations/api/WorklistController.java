@@ -57,6 +57,18 @@ public class WorklistController extends OperationsApi {
     @PostMapping("/worklist-items/{id}/dispense")
     public DispenseView dispense(@PathVariable String id) { return WorkflowDtos.view(service.dispense(gate(), id)); }
 
+    /**
+     * Bed check-in (D765): puts the patient of an open admission request into a bed through inpatient_acute's own admission (nothing is duplicated here) and closes the request.
+     * admin|clinician. Idempotent on the Idempotency-Key.
+     */
+    @PostMapping("/worklist-items/{id}/bed-assignment")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BedAssignmentView assignBed(@PathVariable String id, @RequestBody BedAssignmentRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requireWorkRole(ctx);
+        return WorkflowDtos.view(service.assignBed(ctx, id, in.bedId(), in.wardId(), requireKey(key)));
+    }
+
     /** Records a treatment / procedure / service / medication given; the charge is added to the open invoice at the clinic tariff. */
     @PostMapping("/administrations")
     @ResponseStatus(HttpStatus.CREATED)

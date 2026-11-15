@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 40 operations.
+Product slug: `billing-payments`. 41 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,7 @@ Product slug: `billing-payments`. 40 operations.
 | GET | `/api/v1/revenue-cycle/invoices` | listInvoices |
 | POST | `/api/v1/revenue-cycle/invoices` | createInvoice |
 | GET | `/api/v1/revenue-cycle/invoices/{id}` | getInvoice |
+| POST | `/api/v1/revenue-cycle/invoices/{id}/lines/{position}/price` | priceInvoiceLine |
 | GET | `/api/v1/revenue-cycle/invoices/{id}/payments` | listInvoicePayments |
 | POST | `/api/v1/revenue-cycle/invoices/{id}/payments` | recordPayment |
 | GET | `/api/v1/revenue-cycle/journal-entries` | listJournalEntries |
@@ -188,13 +189,14 @@ Request body: `CatalogueItemRequest`
 Operation: `importCatalogueItems`  
 Tag: revenue_cycle
 
-Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing.
+Admin only. JSON or CSV (also for catalogue data exported from the TypeScript app). Upserts by (kind, code): a second identical import changes nothing. All or nothing. dryRun=true (D766): the same validation and the same created/updated/unchanged decision per row, but nothing is written and a bad row is counted as rejected (with row number and reason) instead of failing the file.
 
 Request body: `CatalogueImportRequest`
 
 | Field | Type | Required |
 |---|---|---|
 | `csv` | string or null | no |
+| `dryRun` | boolean or null | no |
 | `items` | array of CatalogueImportRow | no |
 
 | Response | Meaning | Schema |
@@ -310,6 +312,8 @@ Request body: `GatewayLogRequest`
 Operation: `listInvoices`  
 Tag: revenue_cycle
 
+Also the cashier (D760).
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `patientId` | query | no | string |
@@ -360,6 +364,8 @@ Request body: `InvoiceRequest`
 Operation: `getInvoice`  
 Tag: revenue_cycle
 
+Also the cashier (D760).
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
@@ -370,10 +376,39 @@ Tag: revenue_cycle
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/revenue-cycle/invoices/{id}/lines/{position}/price`
+
+Operation: `priceInvoiceLine`  
+Tag: revenue_cycle
+
+CLINICAL-RISK (billing). Admin or cashier. Prices ONE unpriced charge line (the clinic had no tariff for it) of an open invoice (draft, unpaid or partial) at the unit price supplied; subtotal, total and balance are recalculated from the lines in whole XAF. Locks the invoice; a paid or void invoice is refused (400); a line that is already priced is refused (400), pricing it again at the SAME price is a replay (nothing changes), at another price is 409. Audited; the pricing (who, when, price) is stored insert-only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `position` | path | yes | string |
+
+Request body: `PriceLineRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `unitPrice` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Priced | PricedInvoiceLine |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/revenue-cycle/invoices/{id}/payments`
 
 Operation: `listInvoicePayments`  
 Tag: revenue_cycle
+
+Also the cashier (D760).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -392,7 +427,7 @@ Tag: revenue_cycle
 Operation: `recordPayment`  
 Tag: revenue_cycle
 
-CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it).
+CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it). Also the cashier (D760); invoices are still created by an admin.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -821,6 +856,8 @@ Admin only. FAILS CLOSED: reports offline and records lastPing*; no provider is 
 Operation: `listPayments`  
 Tag: revenue_cycle
 
+Also the cashier (D760).
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `invoiceId` | query | no | string |
@@ -837,6 +874,8 @@ Tag: revenue_cycle
 
 Operation: `getPayment`  
 Tag: revenue_cycle
+
+Also the cashier (D760).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

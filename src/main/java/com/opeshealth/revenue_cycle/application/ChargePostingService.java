@@ -30,7 +30,7 @@ public class ChargePostingService {
     private AuditRecorder audit = AuditRecorder.NONE;
     public ChargePostingService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
 
-    public static final Set<String> POST_ROLES = Set.of("admin", "clinician", "system");
+    public static final Set<String> POST_ROLES = Set.of("admin", "clinician", "system", "pharmacist");   // pharmacist (D760): only reachable through the dispense hand-off, there is no route to post a charge
 
     /** The kinds of service a charge can be for (public API of this module; maps 1:1 to the catalogue kinds). */
     public enum ChargeKind { MEDICATION, LAB_TEST, IMAGING, SERVICE, BED }

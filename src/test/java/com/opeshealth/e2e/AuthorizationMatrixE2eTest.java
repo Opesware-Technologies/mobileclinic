@@ -44,7 +44,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     static final String X = "ten_x";   // owner of the data, every module flag ON
     static final String Y = "ten_y";   // the attacker tenant, every module flag ON too (so the flag gate is NOT what keeps X's data away)
     static final String MARK = "AZMX";
-    static final List<String> ROLES = List.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin");
+    static final List<String> ROLES = List.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin",
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");   // D760: + the five DESK login roles; each is refused on every route its desk does not own (step 3)
     /** The ONLY routes reachable without credentials. Spec operations: none. Outside the spec: the actuator health probe. */
     static final Set<String> PUBLIC_ROUTES = Set.of("GET /actuator/health");
     /** Operations whose body is validated BEFORE the role is checked (known, no write, recorded in docs/BLOCKERS.md AUTHZ-2): a refused role may see 400 instead of 403 there. */
@@ -53,6 +54,12 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     static final Map<String, String> ALLOWED_BUT_GATED = Map.of(
             "POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant",
             "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "");
+    /** DESK roles (D760) pass the route gate but may meet a 403 on an item of ANOTHER desk's queue: the text such a refusal must carry (the same table row still asserts the role gate for everyone else). */
+    static final Map<String, String> OWN_QUEUE_ONLY = Map.of(
+            "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",
+            "POST /api/v1/hospital-operations/worklist-items/{id}/complete", "role not permitted for this queue",
+            "POST /api/v1/hospital-operations/worklist-items/{id}/dispense", "role not permitted for this queue");
+    static final Set<String> DESK_ROLES = Set.of("triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
     /** Routes that are open to every authenticated role on purpose, with the reason (shown in the matrix document). */
     static final Map<String, String> OPEN_BY_DESIGN = Map.of(
             "GET /api/v1/platform/api-flags", "the caller's own tenant's module switches, so any client knows which modules to call",
@@ -392,7 +399,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             boolean keyable = !p.isEmpty() && !p.equals("platform");
             s.append("| `").append(o.method()).append(' ').append(o.path()).append("` | ").append(p.isEmpty() ? "(none)" : p).append(" | ").append(flag.isEmpty() ? "-" : flag).append(" | ")
              .append(String.join(", ", TABLE_ROLES.getOrDefault(o.key(), List.of("?")))).append(" | ").append(keyable ? "scope " + p + (o.writes() ? ":write" : ":read") : "never").append(" | ")
-             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : "")).append(" |\n");
+             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : OWN_QUEUE_ONLY.containsKey(o.key()) ? "desk roles: items of their own queue only" : o.path().endsWith("/queues/{queue}") ? "desk roles: their own queue only (another queue is 403)" : "")).append(" |\n");
         }
         Map<String, Integer> perRole = new TreeMap<>();
         for (Op o : OPS) for (String r : TABLE_ROLES.getOrDefault(o.key(), List.of())) perRole.merge(r, 1, Integer::sum);
@@ -576,7 +583,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                 if (r.getStatus() >= 500) bad.add(op.key() + " as " + role + " -> " + r.getStatus() + " " + r.getContentAsString());
                 if (r.getStatus() != 401 && r.getStatus() != 403) seen.add(role);
                 st.append(r.getStatus()).append(' ');
-                boolean gated = r.getStatus() == 403 && ALLOWED_BUT_GATED.containsKey(op.key()) && r.getContentAsString().contains(ALLOWED_BUT_GATED.get(op.key()));
+                boolean gated = r.getStatus() == 403 && ((ALLOWED_BUT_GATED.containsKey(op.key()) && r.getContentAsString().contains(ALLOWED_BUT_GATED.get(op.key())))
+                        || (DESK_ROLES.contains(role) && OWN_QUEUE_ONLY.containsKey(op.key()) && r.getContentAsString().contains(OWN_QUEUE_ONLY.get(op.key()))));
                 if (TABLE_ROLES.getOrDefault(op.key(), List.of()).contains(role) && (r.getStatus() == 401 || r.getStatus() == 403) && !gated) bad.add(op.key() + " table allows " + role + " but got " + r.getStatus() + " " + r.getContentAsString());
             }
             observed.put(op.key(), seen);

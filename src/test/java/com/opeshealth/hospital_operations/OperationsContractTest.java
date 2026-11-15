@@ -46,7 +46,7 @@ class OperationsContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(23);   // + 6 emergency-broadcast operations and its importer (10E, D483-D487, intentional contract extension); + the legacy-export importer (5C) + the 7 care-workflow operations (D370, intentional contract extension)
+        assertThat(declared).hasSize(24);   // + the bed check-in operation (D765, intentional contract extension); + 6 emergency-broadcast operations and its importer (10E, D483-D487, intentional contract extension); + the legacy-export importer (5C) + the 7 care-workflow operations (D370, intentional contract extension)
         for (String create : new String[] {"/api/v1/hospital-operations/resources", "/api/v1/hospital-operations/bookings"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
