@@ -798,6 +798,28 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/visitor-security/records/{id}/transitions` | resource-scheduling | api.visitor_security | admin, clinician | scope resource-scheduling:write |  |
 | `GET /api/v1/visitor-security/reports/status-times` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `GET /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | admin | scope clinical-records:write |  |
+| `PUT /api/v1/retention-policy/catalogue/{id}` | clinical-records | api.retention_policy | admin | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/records` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records/{id}` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PUT /api/v1/retention-policy/records/{id}` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records/{id}/history` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/records/{id}/transitions` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/reports/status-times` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/retention-policy/reports/summary` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
+| `PUT /api/v1/partner-ecosystem/catalogue/{id}` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/records` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records/{id}` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `PUT /api/v1/partner-ecosystem/records/{id}` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records/{id}/history` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/records/{id}/transitions` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/reports/status-times` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `GET /api/v1/partner-ecosystem/reports/summary` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/pay-changes` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
