@@ -159,6 +159,9 @@ Full details logged in [`docs/DECISIONS_LOG.md`](file:///home/antigravity/exerat
 
 ---
 
+### Slice 14 item 3: replay facility guard (D570)
+ReplayFacilityGuardTest scans every idempotent replay branch and fails the build if one returns a stored resource without a facility re-check (allowlist with reasons; stale entries fail). Audit of current main: no gaps.
+
 ## 3. Blockers & Deferred Work
 Full details logged in [`docs/BLOCKERS.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/BLOCKERS.md):
 1. **Google Cloud Pub/Sub & Storage Integration Testing**: Pub/Sub emulator and GCS live integration tests deferred to GitHub Actions CI because Docker/emulator binaries are not installed on the VM.
