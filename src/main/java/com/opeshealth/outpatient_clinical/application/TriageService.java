@@ -13,6 +13,7 @@ import com.opeshealth.outpatient_clinical.domain.VitalSigns;
 import com.opeshealth.patient_access.application.PatientSummary;
 import com.opeshealth.platform.application.ClinicalGates;
 import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.RulePolicies;
 import com.opeshealth.platform.domain.ClinicalGate;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
@@ -45,6 +46,14 @@ public class TriageService {
         return this;
     }
 
+    /** Versioned rule policies (D1200). Default {@link RulePolicies#LEGACY}: the legacy-ported values, exactly as before, until a real source is wired. */
+    private RulePolicies policies = RulePolicies.LEGACY;
+
+    public TriageService withRulePolicies(RulePolicies policies) {
+        this.policies = java.util.Objects.requireNonNull(policies, "policies");
+        return this;
+    }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> CLINICAL_WRITE_ROLES = Set.of("clinician");
 
@@ -52,7 +61,8 @@ public class TriageService {
                               boolean tookPriorMedication, String priorMedicationDetails, int painScore, VitalSigns vitals) {}
 
     /** {@code alertsEnabled=false}: the gate decision_support_alerts is OFF, so {@code alerts} is empty because the rule did not run (not because nothing was found). */
-    public record TriageOutcome(Preconsult preconsult, TriageVitals vitals, TriageScoring.Result score, List<ClinicalDecisionSupport.Alert> alerts, boolean alertsEnabled) {}
+    public record TriageOutcome(Preconsult preconsult, TriageVitals vitals, TriageScoring.Result score, List<ClinicalDecisionSupport.Alert> alerts, boolean alertsEnabled,
+                                int scorePolicyVersion, String scorePolicyLabel) {}
 
     private final TenantScopedTransactions tx;
     private final OutpatientRepository repo;
@@ -69,6 +79,7 @@ public class TriageService {
         requireRole(ctx, CLINICAL_WRITE_ROLES);
         gates.require(ctx, ClinicalGate.TRIAGE_SCORING);                       // BR-001: acuity is computed server-side only when the tenant signed the rule
         boolean alertsOn = gates.isOn(ctx, ClinicalGate.DECISION_SUPPORT_ALERTS);
+        var rules = TriageRulePolicy.resolve(policies, ctx);                  // D1200: the tenant's approved, effective policy version (default = legacy-ported)
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {
@@ -83,7 +94,7 @@ public class TriageService {
             }
             PatientSummary pt = patient(ctx, in.patientId());
             // "vitals present" is non-null as in TypeScript (an empty object still goes through the scoring path)
-            TriageScoring.Result score = TriageScoring.score(in.vitals() == null ? null : in.vitals().forRules(), in.painScore());
+            TriageScoring.Result score = TriageScoring.score(in.vitals() == null ? null : in.vitals().forRules(), in.painScore(), rules.params());
             Instant now = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
             Preconsult p;
             try {
@@ -103,7 +114,7 @@ public class TriageService {
                     "{\"preconsultId\":\"" + p.id() + "\",\"patientId\":\"" + pt.id() + "\",\"acuity\":\"" + score.acuity().db() + "\"}");
             audit.record(ctx, pt.facilityId(), "CREATE_TRIAGE", p.id(), "Recorded pre-consult triage " + p.id());
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
-            return new TriageOutcome(p, tv, score, alertsOn ? alertsFor(in.vitals(), pt.ageYears()) : List.of(), alertsOn);
+            return new TriageOutcome(p, tv, score, alertsOn ? alertsFor(in.vitals(), pt.ageYears()) : List.of(), alertsOn, rules.versionNo(), rules.label());
         });
     }
 
@@ -129,9 +140,10 @@ public class TriageService {
     private TriageOutcome outcomeOf(TenantContext ctx, Preconsult p, boolean alertsOn) {
         var entry = repo.waitingQueue(ctx.tenantId(), p.id(), ctx.allowedFacilityIds(), null, 1).items().stream().findFirst();
         var vitals = entry.flatMap(QueueEntry::latestVitals).orElse(null);
-        TriageScoring.Result score = TriageScoring.score(vitals == null ? null : vitals.vitals().forRules(), p.painScore());
+        var rules = TriageRulePolicy.resolve(policies, ctx, p.createdAt());                                   // a replay is scored with the policy that was in force when the visit was recorded
+        TriageScoring.Result score = TriageScoring.score(vitals == null ? null : vitals.vitals().forRules(), p.painScore(), rules.params());
         int age = patient(ctx, p.patientId()).ageYears();
-        return new TriageOutcome(p, vitals, score, vitals == null || !alertsOn ? List.of() : alertsFor(vitals.vitals(), age), alertsOn);
+        return new TriageOutcome(p, vitals, score, vitals == null || !alertsOn ? List.of() : alertsFor(vitals.vitals(), age), alertsOn, rules.versionNo(), rules.label());
     }
 
     private PatientSummary patient(TenantContext ctx, String patientId) {

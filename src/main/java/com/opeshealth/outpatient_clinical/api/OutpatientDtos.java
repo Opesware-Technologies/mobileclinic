@@ -36,7 +36,7 @@ public final class OutpatientDtos {
 
     public record TriageVitalsView(String id, String recordedBy, String recordedAt, String acuity, VitalsDto vitals) {}
 
-    public record TriageOutcomeView(PreconsultView preconsult, TriageVitalsView vitals, ScoreView score, List<AlertView> alerts, boolean alertsEnabled) {}
+    public record TriageOutcomeView(PreconsultView preconsult, TriageVitalsView vitals, ScoreView score, List<AlertView> alerts, boolean alertsEnabled, int scorePolicyVersion, String scorePolicyLabel) {}
 
     public record QueueEntryView(PreconsultView preconsult, TriageVitalsView latestVitals) {}
 
@@ -127,7 +127,7 @@ public final class OutpatientDtos {
     static TriageVitalsView view(TriageVitals v) { return v == null ? null : new TriageVitalsView(v.id(), v.recordedBy(), v.recordedAt().toString(), v.acuity().db(), dto(v.vitals())); }
 
     static TriageOutcomeView view(TriageService.TriageOutcome o) {
-        return new TriageOutcomeView(view(o.preconsult()), view(o.vitals()), view(o.score()), o.alerts().stream().map(OutpatientDtos::view).toList(), o.alertsEnabled());
+        return new TriageOutcomeView(view(o.preconsult()), view(o.vitals()), view(o.score()), o.alerts().stream().map(OutpatientDtos::view).toList(), o.alertsEnabled(), o.scorePolicyVersion(), o.scorePolicyLabel());
     }
 
     static QueuePage view(OutpatientRepository.Page<OutpatientRepository.QueueEntry> p) {

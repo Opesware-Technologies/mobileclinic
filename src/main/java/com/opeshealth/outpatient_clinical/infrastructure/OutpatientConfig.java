@@ -48,10 +48,15 @@ public class OutpatientConfig {
     @Bean OutpatientEvents outpatientEvents(JdbcTemplate jdbc) { return new OutboxOutpatientEvents(jdbc); }
     @Bean(name = "outpatientPatientDirectory") PatientDirectory patientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
+    /** The triage score as configurable, versioned data (D1200). */
+    @Bean
+    com.opeshealth.platform.application.RuleFamilyDefinition triageRuleFamily() { return new com.opeshealth.outpatient_clinical.application.TriageRulePolicy(); }
+
     @Bean
     TriageService triageService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
-            com.opeshealth.platform.application.ClinicalGates gates) {
-        return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withGates(gates);
+            com.opeshealth.platform.application.ClinicalGates gates, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies) {
+        return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withGates(gates)
+                .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY));
     }
 
     @Bean
