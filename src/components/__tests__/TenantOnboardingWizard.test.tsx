@@ -38,7 +38,7 @@ async function fillTenant(fee = '') {
   fill('Tenant ID (lowercase letters, digits, - _)', 'synth-clinic'); fill('Display name', 'Synthetic Clinic'); fill('MINSANTE code', 'SYN-001');
   fill('Region', 'Synthetic Region'); fill('District', 'Synthetic District'); fill('Address', '1 Synthetic Road');
   fill('Administrator name', 'Synthetic Admin'); fill('Administrator email', 'admin@synthetic.invalid');
-  fill('Plan', 'district'); if (fee) fill('Monthly fee in XAF', fee);
+  fill('Plan', 'district'); fill('Billing cycle', 'monthly'); if (fee) fill('Monthly fee in XAF', fee);
 }
 
 beforeEach(() => { window.localStorage.clear(); window.sessionStorage.clear(); });
