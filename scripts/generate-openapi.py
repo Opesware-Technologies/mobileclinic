@@ -3134,6 +3134,7 @@ def build():
     typed_ops_remainders_10c(paths, schemas)
     typed_pricing(paths, schemas)
     typed_pricing_config(paths, schemas)
+    typed_pay_config(paths, schemas)
     typed_platform_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)

@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 42 operations.
+Product slug: `hr-payroll`. 54 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -28,6 +28,18 @@ Product slug: `hr-payroll`. 42 operations.
 | GET | `/api/v1/staff-learning/reports/summary` | getStaffLearningSummary |
 | POST | `/api/v1/workforce/migrations` | runWorkforceMigration |
 | POST | `/api/v1/workforce/migrations/staff-shifts` | runShiftMigration |
+| GET | `/api/v1/workforce/pay-configurations` | listPayConfigurations |
+| GET | `/api/v1/workforce/pay-configurations/employees/{employeeId}` | getEmployeePayConfiguration |
+| PUT | `/api/v1/workforce/pay-configurations/employees/{employeeId}` | putEmployeePayConfiguration |
+| PUT | `/api/v1/workforce/pay-configurations/employees/{employeeId}/login-link` | linkEmployeeLogin |
+| GET | `/api/v1/workforce/pay-configurations/export` | exportPayConfigurations |
+| POST | `/api/v1/workforce/pay-configurations/import` | importPayConfigurations |
+| GET | `/api/v1/workforce/pay-configurations/me` | getMyPayConfiguration |
+| GET | `/api/v1/workforce/pay-configurations/readiness` | getPayConfigurationReadiness |
+| GET | `/api/v1/workforce/pay-period-settings` | getPayPeriodSettings |
+| PUT | `/api/v1/workforce/pay-period-settings` | putPayPeriodSettings |
+| GET | `/api/v1/workforce/pay-scales` | listPayScales |
+| PUT | `/api/v1/workforce/pay-scales/{gradeCode}` | putPayScale |
 | GET | `/api/v1/workforce/payslips` | listPayslips |
 | POST | `/api/v1/workforce/payslips` | generatePayslip |
 | GET | `/api/v1/workforce/payslips/{id}` | getPayslip |
@@ -621,6 +633,265 @@ Request body: `ShiftMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/pay-configurations`
+
+Operation: `listPayConfigurations`  
+Tag: workforce
+
+Admin and hr_payroll. Every active employee with the configuration in force on asOf (current.config is null where none).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Employees | EmployeePayList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/pay-configurations/employees/{employeeId}`
+
+Operation: `getEmployeePayConfiguration`  
+Tag: workforce
+
+Admin and hr_payroll. The configuration in force on asOf and the full version history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `employeeId` | path | yes | string |
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Record | EmployeePay |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/pay-configurations/employees/{employeeId}`
+
+Operation: `putEmployeePayConfiguration`  
+Tag: workforce
+
+Adds a NEW version effective from a date (insert-only; the same values for the same date are a no-op, created=false). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `employeeId` | path | yes | string |
+
+Request body: `PayConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `baseSalaryXaf` | integer or null (int64) | no |
+| `bonusXaf` | integer (int64) | no |
+| `clinicalRiskAllowanceXaf` | integer (int64) | no |
+| `effectiveFrom` | string (date) | yes |
+| `expectedVersion` | integer or null (int64) | no |
+| `fixedDeductionsXaf` | integer (int64) | no |
+| `gradeCode` | string or null | no |
+| `note` | string or null | no |
+| `onCallAllowanceXaf` | integer (int64) | no |
+| `otherAllowancesXaf` | integer (int64) | no |
+| `overtimeRatePerHourXaf` | integer (int64) | no |
+| `transportHousingAllowanceXaf` | integer (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | PayConfigUpsert |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/pay-configurations/employees/{employeeId}/login-link`
+
+Operation: `linkEmployeeLogin`  
+Tag: workforce
+
+Names the login subject that IS this employee, so they can read their own record at /pay-configurations/me. Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `employeeId` | path | yes | string |
+
+Request body: `EmployeeLoginLinkRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `subjectId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 204 | Linked |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/pay-configurations/export`
+
+Operation: `exportPayConfigurations`  
+Tag: workforce
+
+Admin and hr_payroll. CSV, one row per active employee (header employeeNumber,fullName,effectiveFrom,gradeCode,baseSalaryXaf,onCallAllowanceXaf,clinicalRiskAllowanceXaf,transportHousingAllowanceXaf,otherAllowancesXaf,bonusXaf,fixedDeductionsXaf,overtimeRatePerHourXaf,note); blank cells where unconfigured. Audited (EXPORT_DATA).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | CSV | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/pay-configurations/import`
+
+Operation: `importPayConfigurations`  
+Tag: workforce
+
+Imports the export format back: employeeNumber and effectiveFrom required; gradeCode or baseSalaryXaf required; blank amount = 0; whole XAF only. dryRun=true lists per-row rejection reasons and writes nothing; apply is all or nothing (any rejected row aborts it, 400) and idempotent; every new version is audited. Writes: admin and hr_payroll. The role is checked before the body is read.
+
+Request body: `PayCsvRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `csv` | string | yes |
+| `dryRun` | boolean or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | PayCsvResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/pay-configurations/me`
+
+Operation: `getMyPayConfiguration`  
+Tag: workforce
+
+The caller's OWN pay record: the employee whose login link names the caller (any staff role). 404 when no employee is linked; never another person's record.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Own record | EmployeePay |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/pay-configurations/readiness`
+
+Operation: `getPayConfigurationReadiness`  
+Tag: workforce
+
+Admin and hr_payroll. Active employees with no pay configuration (or none that yields a base salary) on asOf, with counts.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Readiness | PayReadiness |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/pay-period-settings`
+
+Operation: `getPayPeriodSettings`  
+Tag: workforce
+
+Admin and hr_payroll. Version 0 and null fields until the clinic saves its settings.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | PayPeriodSettings |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/pay-period-settings`
+
+Operation: `putPayPeriodSettings`  
+Tag: workforce
+
+Pay day and default payment method (the period is monthly). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion.
+
+Request body: `PayPeriodSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `defaultPaymentMethod` | string or null | no |
+| `expectedVersion` | integer or null (int64) | no |
+| `payDayOfMonth` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | PayPeriodSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/pay-scales`
+
+Operation: `listPayScales`  
+Tag: workforce
+
+Admin and hr_payroll. The clinic's own grades: the scale in force on asOf per grade, or every version with history=true. Empty until the clinic defines grades.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+| `history` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Scales | PayScaleList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/pay-scales/{gradeCode}`
+
+Operation: `putPayScale`  
+Tag: workforce
+
+Adds a NEW version of a grade (insert-only; the same values again are a no-op). Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `gradeCode` | path | yes | string |
+
+Request body: `PayScaleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `baseSalaryXaf` | integer (int64) | yes |
+| `effectiveFrom` | string (date) | yes |
+| `expectedVersion` | integer or null (int64) | no |
+| `label` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | PayScaleUpsert |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/workforce/payslips`
