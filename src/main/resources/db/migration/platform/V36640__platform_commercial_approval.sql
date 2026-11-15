@@ -66,7 +66,7 @@ CREATE TABLE platform.cp_contract_terms (
     created_by        varchar(120) NOT NULL,
     UNIQUE (tenant_id, effective_from)
 );
-CREATE INDEX cp_contract_terms_tenant_idx ON platform.cp_contract_terms (tenant_id, effective_from DESC, id DESC);
+CREATE INDEX cp_contract_terms_tenant_idx ON platform.cp_contract_terms (tenant_id, created_at DESC, id DESC);
 CREATE INDEX cp_trial_campaign_tenant_idx ON platform.cp_trial_campaign (tenant_id, created_at DESC, id DESC);
 
 DO $$
