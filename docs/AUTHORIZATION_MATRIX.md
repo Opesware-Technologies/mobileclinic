@@ -132,6 +132,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve` | e-prescribing-pharmacy | api.orders_medication | admin, clinician | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/stock-summaries/{id}` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/outpatient-clinical/decision-support/alerts` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/emergency/form-records` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/emergency/form-records` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/emergency/form-records/{id}` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:read |  |
+| `PUT /api/v1/outpatient-clinical/emergency/form-records/{id}` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/emergency/visits` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/emergency/visits` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/emergency/visits/{id}` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:read |  |
+| `PUT /api/v1/outpatient-clinical/emergency/visits/{id}` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/emergency/visits/{id}/transition` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/encounters` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/encounters` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/encounters/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -327,10 +336,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 309
-- research_officer: 17 of 309
-- admin: 273 of 309
-- clinician: 163 of 309
-- patient: 4 of 309
-- fhir_partner: 4 of 309
-- platform_admin: 22 of 309
+- saas_admin: 93 of 318
+- research_officer: 17 of 318
+- admin: 277 of 318
+- clinician: 172 of 318
+- patient: 4 of 318
+- fhir_partner: 4 of 318
+- platform_admin: 22 of 318

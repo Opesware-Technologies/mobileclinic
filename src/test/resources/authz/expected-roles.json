@@ -253,6 +253,22 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/emergency/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/visits": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/visits/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/encounters": [
   "saas_admin",
   "admin",
@@ -823,6 +839,15 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/emergency/form-records": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency/visits": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency/visits/{id}/transition": [
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/encounters": [
   "clinician"
  ],
@@ -1134,6 +1159,12 @@
  ],
  "PUT /api/v1/orders-medication/prescriptions/{id}": [
   "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/outpatient-clinical/emergency/form-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
  "PUT /api/v1/patient-access/appointments/{id}": [

@@ -21,7 +21,9 @@ class ClinicalRecords11aBContractTest {
             com.opeshealth.diagnostics.api.bloodbank.BloodBankFormRecordsController.class,
             com.opeshealth.diagnostics.api.bloodbank.BloodUnitsController.class,
             com.opeshealth.inpatient_acute.api.theatre.TheatreFormRecordsController.class,
-            com.opeshealth.inpatient_acute.api.theatre.TheatreCasesController.class);
+            com.opeshealth.inpatient_acute.api.theatre.TheatreCasesController.class,
+            com.opeshealth.outpatient_clinical.api.emergency.EmergencyFormRecordsController.class,
+            com.opeshealth.outpatient_clinical.api.emergency.EmergencyVisitsController.class);
 
     static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();

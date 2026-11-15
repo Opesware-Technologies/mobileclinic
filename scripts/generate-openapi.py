@@ -1549,6 +1549,13 @@ CLINICAL_RECORDS_11A_B = [
     ("/api/v1/inpatient-acute/theatre/cases", "inpatient_acute", "inpatient-ward-management", "api.theatre", "TheatreCase", ["theatre_case"],
      ["booked", "pre_op", "safety_checklist", "operation", "pacu", "transferred"], ["ward", "home"],
      "admin|clinician", "clinician", "Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists)."),
+    ("/api/v1/outpatient-clinical/emergency/form-records", "outpatient_clinical", "clinical-records", "api.emergency", "EmergencyFormRecord",
+     ["trauma_resuscitation_flow_sheet", "sepsis_screening", "code_blue_cpr_record", "rapid_response_call", "restraint_seclusion_log", "elopement_risk_incident",
+      "mci_triage_tag", "ambulance_handover"], [], [],
+     "admin|clinician", "clinician", "Module 20 (blueprint 2.4, ED parts). Triage acuity stays in module 5 (preconsults); pre-hospital ePCR is module 67. Answers stored as entered."),
+    ("/api/v1/outpatient-clinical/emergency/visits", "outpatient_clinical", "clinical-records", "api.emergency", "EmergencyVisit", ["emergency_visit"],
+     ["arrival", "triage", "bay", "treatment", "disposition"], ["discharge", "admit", "theatre", "transfer", "death"],
+     "admin|clinician", "clinician", "Module 20 ED visit (13.2): created in state arrival; audited CREATE_ENCOUNTER. Disposition records its time (outcomeAt, default now)."),
 ]
 
 
