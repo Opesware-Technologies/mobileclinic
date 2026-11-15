@@ -5,6 +5,10 @@
  * to English, never to an empty label. Wording only: no behaviour depends on these strings. Placeholders {n} {req} {ded} {miss} are kept.
  */
 const FR: Record<string, string> = {
+  'Pending tariff changes': 'Modifications de tarifs en attente', 'No pending changes.': 'Aucune modification en attente.', 'Proposed by': 'Proposé par', 'Note': 'Note',
+  'Approve': 'Approuver', 'Reject': 'Rejeter', 'Retire': 'Retirer', 'Reason (to retire a tariff)': 'Motif (pour retirer un tarif)',
+  'A note is required to reject.': 'Une note est obligatoire pour rejeter.', 'A reason is required to retire a tariff.': 'Un motif est obligatoire pour retirer un tarif.',
+  'Change approved.': 'Modification approuvée.', 'Change rejected.': 'Modification rejetée.',
   'Triage desk': 'Poste de triage', 'Doctor desk': 'Poste du médecin', 'Pharmacy desk': 'Poste de pharmacie', 'Laboratory desk': 'Poste du laboratoire',
   'Imaging desk': 'Poste d’imagerie', 'Admission desk': 'Poste d’admission', 'Cashier desk': 'Poste de caisse',
   'Refresh': 'Actualiser', 'Updated': 'Mis à jour', 'Loading…': 'Chargement…',
