@@ -24,6 +24,13 @@ public class PatientAccessConfig {
     @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
 
 
+    @Bean com.opeshealth.patient_access.application.GatewayRepository gatewayRepository(JdbcTemplate jdbc) { return new JdbcGatewayRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.patient_access.application.GatewayService gatewayService(TenantScopedTransactions tx, com.opeshealth.patient_access.application.GatewayRepository repo, IdempotencyStore idem, Clock clock) {
+        return new com.opeshealth.patient_access.application.GatewayService(tx, repo, idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean @ConditionalOnMissingBean Clock clock() { return Clock.systemUTC(); }
     @Bean PatientRepository patientRepository(JdbcTemplate jdbc) { return new JdbcPatientRepository(jdbc); }
     @Bean InsuranceRepository insuranceRepository(JdbcTemplate jdbc) { return new JdbcInsuranceRepository(jdbc); }

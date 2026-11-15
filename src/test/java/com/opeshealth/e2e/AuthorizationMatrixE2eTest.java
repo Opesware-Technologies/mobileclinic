@@ -82,6 +82,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
         boolean writes() { return !method.equals("GET"); }
         String flag() {
             String tag = node.get("tags").get(0).asString();
+            if (path.startsWith("/api/v1/patient-access/gateway")) return "api.integration_gateway";
             if (!"platform".equals(tag)) return "api." + tag;
             if (path.startsWith("/api/v1/platform/control-plane")) return "api.platform_admin";
             if (path.startsWith("/api/v1/platform/webhooks")) return "api.webhooks";

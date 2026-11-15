@@ -1132,6 +1132,30 @@
   "admin",
   "clinician"
  ],
+ "DELETE /api/v1/patient-access/gateway/nodes/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/patient-access/gateway/nodes": [
+  "admin"
+ ],
+ "GET /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/mpi/import-check": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/mpi/search": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/nodes": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
+  "admin"
+ ],
+ "PUT /api/v1/patient-access/gateway/nodes/{id}": [
+  "admin"
+ ],
  "GET /api/v1/patient-access/duplicate-candidates": [
   "admin",
   "clinician"
