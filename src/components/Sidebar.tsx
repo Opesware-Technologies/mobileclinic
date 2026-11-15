@@ -173,6 +173,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'user-memberships', label: 'User Memberships', icon: Users },
               { id: 'sync-review', label: 'Sync Review Queue', icon: ShieldCheck },
               { id: 'tenant-onboarding', label: 'Tenant Onboarding', icon: Globe2 },
+              { id: 'platform-pricing', label: language === 'fr' ? 'Tarification plateforme' : 'Platform pricing', icon: Coins },
               { id: 'facility', label: 'Active Facility EMR', icon: LayoutGrid },
               { id: 'admin-hub', label: 'Facility Admin & Tariffs', icon: Building2 },
               { id: 'mobile', label: 'Mobile App Simulator', icon: Smartphone },
