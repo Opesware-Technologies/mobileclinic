@@ -12,6 +12,7 @@ OPES_DB_URL=jdbc:postgresql://db.internal.invalid:5432/opes
 OPES_DB_USER=opes_runtime
 OPES_DB_PASSWORD=synthetic-db-password-not-real
 OPES_JWT_ISSUER_URI=https://idp.internal.invalid/realms/opes
+OPES_KEYCLOAK_AUDIENCE=opes-api
 OPES_SECURITY_STEP_UP_SECRET=synthetic-step-up-secret-0123456789abcdef
 EXPORT_HMAC_MASTER_SECRET=synthetic-hmac-secret-0123456789abcdef
 ENV
@@ -40,6 +41,10 @@ expect 1 permit-all-by-typo                OPES_SECURITY_MODE=Keycloak-off
 expect 1 header-auth                       OPES_SECURITY_HEADER_AUTH_ENABLED=true
 expect 1 demo-environment                  OPES_SECURITY_ENVIRONMENT=demo
 expect 1 missing-issuer                    OPES_JWT_ISSUER_URI=__UNSET__
+expect 1 missing-audience                  OPES_KEYCLOAK_AUDIENCE=__UNSET__
+expect 1 issuer-without-realm-path         OPES_JWT_ISSUER_URI=https://idp.internal.invalid/auth
+expect 1 issuer-trailing-slash             OPES_JWT_ISSUER_URI=https://idp.internal.invalid/realms/opes/
+expect 1 issuer-localhost                  OPES_JWT_ISSUER_URI=https://localhost/realms/opes
 expect 1 unknown-claim-source              OPES_IDENTITY_CLAIM_SOURCE=header
 expect 0 keycloak-membership               OPES_IDENTITY_CLAIM_SOURCE=membership
 expect 1 keycloak-with-exchange            OPES_IDENTITY_EXCHANGE_ENABLED=true OPES_IDENTITY_EXCHANGE_SECRET=synthetic-exchange-secret-0123456789abcdef

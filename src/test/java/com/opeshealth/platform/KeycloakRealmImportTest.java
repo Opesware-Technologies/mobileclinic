@@ -52,4 +52,25 @@ class KeycloakRealmImportTest {
         assertThat(r.has("users")).isFalse(); // no users, no credentials in git
         assertThat(r.toString()).doesNotContain("\"secret\"").doesNotContain("\"password\"");
     }
+
+    @Test
+    void amrMapperAndOtpReferenceLetTheBackendSeeMfa() throws Exception {
+        JsonNode r = realm();
+        boolean mapper = false;
+        for (JsonNode m : r.at("/clientScopes/0/protocolMappers")) {
+            if ("oidc-amr-mapper".equals(m.get("protocolMapper").asText())) {
+                mapper = true;
+                assertThat(m.at("/config/access.token.claim").asText()).isEqualTo("true"); // the API reads the access token
+            }
+        }
+        assertThat(mapper).as("amr protocol mapper in the opes-tenant scope").isTrue();
+        // the OTP execution carries a reference so amr contains "otp" (KeycloakJwtConverter.mfaVerified accepts otp or mfa)
+        String alias = null;
+        for (JsonNode f : r.get("authenticationFlows")) {
+            if (!"opes-browser mfa".equals(f.get("alias").asText())) continue;
+            for (JsonNode e : f.get("authenticationExecutions")) if ("auth-otp-form".equals(e.path("authenticator").asText())) alias = e.path("authenticatorConfig").asText(null);
+        }
+        assertThat(alias).isNotNull();
+        for (JsonNode c : r.get("authenticatorConfig")) if (alias.equals(c.get("alias").asText())) assertThat(c.at("/config/default.reference.value").asText()).isIn("otp", "mfa");
+    }
 }

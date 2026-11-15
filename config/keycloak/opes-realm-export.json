@@ -132,6 +132,16 @@
             "id.token.claim": "false",
             "access.token.claim": "true"
           }
+        },
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
         }
       ]
     }
@@ -176,6 +186,13 @@
       "config": {
         "condUserRole": "patient",
         "negate": "true"
+      }
+    },
+    {
+      "alias": "opes-otp-amr",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "36000"
       }
     }
   ],
@@ -244,6 +261,7 @@
         },
         {
           "authenticator": "auth-otp-form",
+          "authenticatorConfig": "opes-otp-amr",
           "requirement": "REQUIRED",
           "priority": 20,
           "userSetupAllowed": false,
