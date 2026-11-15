@@ -7,10 +7,10 @@ public final class ApiModules {
     public static final List<String> ALL = List.of(
             "patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties",
             "public_health", "patient_engagement", "revenue_cycle", "hospital_operations", "workforce", "governance",
-            "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks",
-            "anatomic_pathology", "procedure_diagnostics", "consent", "clinician_inbox",
-            "ent", "ophthalmology", "dental", "oncology",
-            "rehabilitation", "neurology", "cardiology", "nephrology", "behavioural_health");
+            "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks", "data_master",
+            "clinical_media", "health_information_mgmt", "long_term_care", "anatomic_pathology", "procedure_diagnostics", "consent",
+            "clinician_inbox", "ent", "ophthalmology", "dental", "oncology", "rehabilitation",
+            "neurology", "cardiology", "nephrology", "behavioural_health");
 
     private ApiModules() {}
 

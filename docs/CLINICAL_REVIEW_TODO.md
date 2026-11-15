@@ -220,6 +220,13 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+
+## 10E TB DOTS and emergency broadcast
+- **Emergency checklists** (per code) are the TypeScript wording verbatim and unreviewed clinically/operationally (e.g. "Fire Department Dispatched (118)", "Blood Bank O-Negative Units Thawed").
+- **Roles** (placeholders): TB enrol clinician, TB read admin|clinician; broadcast act admin|clinician, read +saas_admin; importers admin.
+- **TB adherencePct** bound 0..100 is structural only; no adherence threshold or phase-transition rule exists in the TypeScript and none was added.
+- **Broadcast delivery** is `queued` only (no push channel); a real dispatcher, escalation and acknowledgement deadlines are owner decisions.
+- **Broadcast patientName** is free text copied from the TS (name + clinic number); consider storing only patientId.
 - **ICU/NICU flowsheet ranges (D420)**: SOFA, APACHE II, RASS, FiO2, PEEP and fluid balance are stored as given; the TypeScript defines no formula and no valid range, so none is enforced. Clinical owner to supply ranges (configurable placeholder, none today) and whether NICU-only fields (phototherapy, kangaroo care) are refused outside NICU.
 - **Patient portal (D421-D423)**: which records a patient may read and when (results release after review), minors/guardians, who may link an account. Roles are placeholders (link = admin, reads = patient).
 
@@ -228,6 +235,12 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Notification retry policy (10C, D443)**: `opes.notifications.retry.max-attempts` 5, `base-seconds` 60, `max-seconds` 3600 are placeholders (not in the TS, which never sent anything); the owner decides retry count/backoff per channel. No provider adapter ships (D441); opt-out, quiet hours, delivery receipts are not built.
 - **Terminology import limits (10C, D444)**: `opes.terminology.import.max-rows` 100000 is a placeholder; the owner must supply licensed ICD-10/LOINC/ATC files and the MINSANTE category/French display policy for each import (never guessed).
 
+## Register modules batch 11d (D650)
+- **REGISTER_ROLES placeholder**: records read admin|clinician|saas_admin, write admin|clinician, catalogue write admin (`RegistersService`). Real per-module roles (records officer, social worker, school nurse, ...) wait for the RBAC work.
+- **Form fields**: the blueprint lists form names only; `data` is an unvalidated JSON object (max 200 keys). Each clinic/owner must define required fields per form (Q-B answers) before any field rule is added.
+- **Status flows**: only the states the blueprint's flow line names (79 chart tracer: requested, tracked_out, tracked_in). No retention periods, completeness thresholds or destruction rules are implemented (REGISTER_RETENTION_RULES: owner/legal input needed, module 79).
+- **Catalogues** (master lists, wards, locations): empty; clinic-configured.
+- **REGISTER_AUDIT_ACTIONS**: the tenant audit action list is closed (TypeScript AuditAction + DB CHECK), so register writes reuse `SUBMIT_VERSIONED_FORM` (records) and `ADD_TERMINOLOGY_CONCEPT` (catalogue); the entry details name the module, form and record id. Owner/audit decision: add dedicated actions in one coordinated vocabulary migration.
 ## 11a group A: modules 4, 6, 13, 15 (D500-D511): placeholders and owner questions
 - **No form fields defined (modules 4, 13, 15)**: the blueprint lists form names only. Every form body is a free `answers` object checked for shape. The clinical content of each form (e.g. synoptic cancer report items, ECG interpretation fields, sedation record fields) must be supplied by the clinical owner, ideally as governance versioned forms.
 - **Placeholder roles (D37)**: pathology and procedure records are written and signed by `clinician`; there is no pathologist, histotechnologist, cardiac physiologist or endoscopy nurse role. Who may sign a pathology / procedure report?

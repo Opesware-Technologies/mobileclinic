@@ -44,11 +44,16 @@ public final class ApiProducts {
         PREFIXES.put(api + "public-health", "public-health-surveillance");
         PREFIXES.put(api + "patient-engagement", "patient-messaging");
         PREFIXES.put(api + "revenue-cycle", "billing-payments");
-        for (String r : new String[] {"bookings", "resources", "migrations"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
+        for (String r : new String[] {"bookings", "resources", "migrations", "emergency-broadcasts"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
         // care workflow (D370, D380): the role worklists and the actions on them are clinical records, not resource scheduling
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        // configurable register modules (D650): product per module, whole module prefix
+        PREFIXES.put(api + "data-master", "platform-governance");
+        PREFIXES.put(api + "health-information-mgmt", "platform-governance");
+        PREFIXES.put(api + "clinical-media", "clinical-records");
+        PREFIXES.put(api + "long-term-care", "clinical-records");
     }
 
     private ApiProducts() {}
