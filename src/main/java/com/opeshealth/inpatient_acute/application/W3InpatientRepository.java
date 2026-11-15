@@ -16,6 +16,9 @@ public interface W3InpatientRepository {
     /** Serialises concurrent admissions of one patient (the check "one active admission" and the insert are then atomic). */
     void lockPatient(String tenantId, String patientId);
     Optional<String> activeAdmissionOf(String tenantId, String patientId);
+    int activeAdmissionCount(String tenantId, String patientId);
+    int maxActivePerPatient(String tenantId, String facilityId);
+    void setMaxActivePerPatient(String tenantId, String facilityId, int max, String by, Instant at);
     int activeAdmissionsInWard(String tenantId, String wardId);
     int bedsInWard(String tenantId, String wardId);
     boolean moveAdmission(String tenantId, String admissionId, String wardId, String bedId, long expectedVersion);

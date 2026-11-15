@@ -26,6 +26,17 @@ public class JdbcW3InpatientRepository implements W3InpatientRepository {
     @Override public Optional<String> activeAdmissionOf(String t, String patientId) {
         return jdbc.query("select id from inpatient_acute.admission where tenant_id = ? and patient_id = ? and status = 'admitted' limit 1", (rs, i) -> rs.getString(1), t, patientId).stream().findFirst();
     }
+    @Override public int activeAdmissionCount(String t, String patientId) {
+        Integer n = jdbc.queryForObject("select count(*) from inpatient_acute.admission where tenant_id = ? and patient_id = ? and status = 'admitted'", Integer.class, t, patientId);
+        return n == null ? 0 : n;
+    }
+    @Override public int maxActivePerPatient(String t, String facilityId) {
+        return jdbc.query("select max_active_per_patient from inpatient_acute.admission_policy where tenant_id = ? and facility_id = ?", (rs, i) -> rs.getInt(1), t, facilityId == null ? "" : facilityId).stream().findFirst().orElse(1);
+    }
+    @Override public void setMaxActivePerPatient(String t, String facilityId, int max, String by, Instant at) {
+        jdbc.update("insert into inpatient_acute.admission_policy (tenant_id, facility_id, max_active_per_patient, set_by, set_at) values (?,?,?,?,?) on conflict (tenant_id, facility_id) do update set max_active_per_patient = excluded.max_active_per_patient, set_by = excluded.set_by, set_at = excluded.set_at",
+                t, facilityId == null ? "" : facilityId, max, by, ts(at));
+    }
     @Override public int activeAdmissionsInWard(String t, String wardId) {
         Integer n = jdbc.queryForObject("select count(*) from inpatient_acute.admission where tenant_id = ? and ward_id = ? and status = 'admitted'", Integer.class, t, wardId);
         return n == null ? 0 : n;

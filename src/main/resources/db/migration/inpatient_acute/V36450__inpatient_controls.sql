@@ -74,6 +74,17 @@ CREATE TABLE inpatient_acute.discharge_summary (
     FOREIGN KEY (tenant_id, admission_id) REFERENCES inpatient_acute.admission (tenant_id, id)
 );
 
+-- Facility policy (owner baseline item 11): how many ACTIVE admissions one patient may hold at once. Absent row = 1. Historical readmissions are always allowed; there is no lifetime limit.
+CREATE TABLE inpatient_acute.admission_policy (
+    tenant_id   varchar(64) NOT NULL REFERENCES platform.tenants (tenant_id),
+    facility_id varchar(64) NOT NULL,
+    max_active_per_patient integer NOT NULL CHECK (max_active_per_patient >= 1),
+    set_by      varchar(120) NOT NULL,
+    set_at      timestamptz NOT NULL,
+    PRIMARY KEY (tenant_id, facility_id)
+);
+SELECT platform.enable_tenant_rls('inpatient_acute.admission_policy');
+GRANT SELECT, INSERT, UPDATE ON inpatient_acute.admission_policy TO opes_app;
 SELECT platform.enable_tenant_rls('inpatient_acute.census_signoff');
 SELECT platform.enable_tenant_rls('inpatient_acute.bed_transfer');
 SELECT platform.enable_tenant_rls('inpatient_acute.bed_reservation');

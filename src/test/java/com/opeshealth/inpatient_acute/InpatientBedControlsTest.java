@@ -165,6 +165,10 @@ class InpatientBedControlsTest {
         signCensus(t);
         svc.admit(c, admit(p3, beds(t, w2).get(0)), "k6");
         assertThat(a1.status()).isEqualTo(AdmissionStatus.ADMITTED);
+        // facility policy: raise the limit to 2 and the same patient may hold two active admissions; past admissions never block readmission
+        assertThat(ctl.admissionPolicy(c, "f1")).isEqualTo(1);
+        ctl.setAdmissionPolicy(ctx(t, "admin", "f1"), "f1", 2);
+        assertThat(ctl.admissionPolicy(c, "f1")).isEqualTo(2);
     }
 
     @Test
