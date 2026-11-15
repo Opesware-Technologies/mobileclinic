@@ -361,3 +361,9 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
 - The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
 
+
+## G1 modules 8, 9, 10 (D1330-D1344): placeholders and open items
+- Order-set contents, CDS rules (interaction pairs, allergy and condition rules, critical-value bounds, preventive reminders) are clinic-authored; the platform ships none. The `severity` label is a display choice, not a clinical grading.
+- Verbal-order co-signature window and refill expiry are UNSET until the clinic sets them.
+- Controlled-substance policy, PDMP checks, 2FA for controlled prescribing, eRx to retail/mail-order pharmacies: not built.
+- Medication reconciliation has no drug-matching or allergy cross-check.
