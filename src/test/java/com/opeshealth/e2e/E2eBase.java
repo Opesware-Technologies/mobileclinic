@@ -117,6 +117,15 @@ abstract class E2eBase {
         return authentication(new JwtAuthenticationToken(jwt, KeycloakJwtConverter.authorities(jwt)));
     }
 
+    /** A write with an If-Match header (optimistic concurrency). */
+    ResultActions sendMatch(String method, String url, RequestPostProcessor who, String body, String idemKey, long ifMatch) throws Exception {
+        MockHttpServletRequestBuilder r = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(org.springframework.http.HttpMethod.valueOf(method), url).header("If-Match", ifMatch);
+        if (body != null) r.contentType(MediaType.APPLICATION_JSON).content(body);
+        if (idemKey != null) r.header("Idempotency-Key", idemKey);
+        if (who != null) r.with(who);
+        return mvc.perform(r);
+    }
+
     ResultActions send(String method, String url, RequestPostProcessor who, String body, String idemKey) throws Exception {
         MockHttpServletRequestBuilder r = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(org.springframework.http.HttpMethod.valueOf(method), url);
         if (body != null) r.contentType(MediaType.APPLICATION_JSON).content(body);

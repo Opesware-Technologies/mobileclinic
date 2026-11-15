@@ -339,3 +339,11 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - **Terminology licences (90)**: no code system content bundled; licensing is the owner's.
 - **Rule evaluator semantics (91)**: no rule executes until the owner supplies definitions.
 - **Notification consent and quiet hours (92)**: send only with recorded consent; message text is clinic content.
+
+## W4/W5 platform billing standing (D1120-D1124): open items for the owner
+- Grace days and the action after grace are NOT set for any tenant (UNCONFIGURED). Each signed contract must state them; the operator then configures them in the control plane.
+- Billing frequency stays on the subscription (`billing_cycle`, required since D1075-D1079); only the grace and consequence are per-contract here.
+- READ_ONLY currently lets care, patient registration, user administration and sync push through and blocks other writes (revenue cycle, workforce, research, analytics, governance, messaging, data master and similar). The owner and clinical lead must confirm that list (for example whether collecting patient payments or ordering stock may continue) and the wording of the banner shown to staff.
+- Whether and how a suspended subscription (`status = suspended`) maps to read-only instead of the identity layer's blocked statuses: the identity default blocks only deprovisioned tenants; confirm that suspended must never lock out existing records.
+- Overdue detection is manual (the operator records the date); linking it to the platform invoice due date is future work.
+

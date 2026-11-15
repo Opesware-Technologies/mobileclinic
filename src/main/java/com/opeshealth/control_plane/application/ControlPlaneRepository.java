@@ -37,6 +37,17 @@ public interface ControlPlaneRepository {
     /** Inserts a new set; @throws DuplicateException when the code already has a set with this effective date. */
     long addStatutorySet(String code, java.time.LocalDate effectiveFrom, String paramsJson, String status, String sourceNote);
 
+    /** Per-contract platform billing terms (V36830); null grace or action = UNCONFIGURED. */
+    record BillingTerms(String tenantId, String contractReference, Integer graceDays, String afterGraceAction, Instant overdueSince, long version, Instant updatedAt, String updatedBy) {}
+
+    Optional<BillingTerms> billingTerms(String tenantId);
+
+    /** New version; -1 = no such tenant, -2 = version conflict (expectedVersion 0 = never set). */
+    long setBillingTerms(String tenantId, String contractReference, Integer graceDays, String afterGraceAction, long expectedVersion, String reason, Instant now);
+
+    /** Marks or clears (null) the overdue date; new version, -1 = no such tenant. */
+    long setBillingOverdue(String tenantId, Instant overdueSince, String reason, Instant now);
+
     void bindActor(String actorId);
 
     PricingRow pricing();

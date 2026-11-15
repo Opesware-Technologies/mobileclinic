@@ -7071,6 +7071,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/control-plane/tenants/{id}/billing-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTenantBillingTerms
+         * @description Role: platform_admin. The tenant's contract billing terms and its computed standing.
+         */
+        get: operations["getTenantBillingTerms"];
+        /**
+         * setTenantBillingTerms
+         * @description Role: platform_admin (checked before the body). Sets grace days and the action after grace for ONE signed contract; audited with a written reason and kept in an append-only history.
+         */
+        put: operations["setTenantBillingTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/billing-overdue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setTenantBillingOverdue
+         * @description Role: platform_admin. Marks (or clears with null) the date from which the tenant's platform invoice is overdue; audited.
+         */
+        put: operations["setTenantBillingOverdue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing-standing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBillingStanding
+         * @description Roles: admin, saas_admin, clinician. The caller's own organisation's platform billing standing (for a banner).
+         */
+        get: operations["getBillingStanding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/medical-waste/catalogue": {
         parameters: {
             query?: never;
@@ -17295,6 +17359,55 @@ export interface components {
             /** @description 1-based row of the file */
             row: number;
             reason: string;
+        };
+        BillingTerms: {
+            tenantId: string;
+            contractReference?: string | null;
+            /** @description null = UNCONFIGURED */
+            graceDays?: number | null;
+            /**
+             * @description null = UNCONFIGURED
+             * @enum {string|null}
+             */
+            afterGraceAction?: "notify_only" | "read_only" | null;
+            /** Format: date-time */
+            overdueSince?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            updatedBy?: string | null;
+            /** @enum {string} */
+            state: "UNCONFIGURED" | "CURRENT" | "GRACE" | "READ_ONLY" | "OVERDUE_NO_RESTRICTION";
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            unconfigured: boolean;
+        };
+        BillingTermsRequest: {
+            contractReference?: string | null;
+            graceDays?: number | null;
+            /** @enum {string|null} */
+            afterGraceAction?: "notify_only" | "read_only" | null;
+            /** @description Set graceDays and afterGraceAction together, or neither (UNCONFIGURED) */
+            reason: string;
+        };
+        BillingOverdueRequest: {
+            /**
+             * Format: date-time
+             * @description null clears it
+             */
+            overdueSince?: string | null;
+            reason: string;
+        };
+        BillingStanding: {
+            /** @enum {string} */
+            state: "UNCONFIGURED" | "CURRENT" | "GRACE" | "READ_ONLY" | "OVERDUE_NO_RESTRICTION";
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            /** Format: date-time */
+            overdueSince?: string | null;
+            /** @description true only in READ_ONLY. Even then reads, care modules (including emergency), user administration and the sync push are never refused; other writes get 403 BILLING_READ_ONLY */
+            restrictsWrites: boolean;
         };
         RegisterField: {
             name: string;
@@ -32641,6 +32754,117 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTenantBillingTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Terms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTerms"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setTenantBillingTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the billing terms (0 = never set) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTerms"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setTenantBillingOverdue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingOverdueRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTerms"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBillingStanding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Standing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingStanding"];
+                };
+            };
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

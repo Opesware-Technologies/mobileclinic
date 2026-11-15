@@ -507,6 +507,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/api-keys/{id}/revoke` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-keys/{id}/rotate` | platform | api.keys | admin | never |  |
 | `GET /api/v1/platform/api-usage` | platform | api.keys | admin | never |  |
+| `GET /api/v1/platform/billing-standing` | platform | - | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/platform/control-plane/impersonations/{id}/end` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/metrics` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/plans` | platform | api.platform_admin | platform_admin | never |  |
@@ -528,6 +529,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/api-flags` | platform | api.platform_admin | platform_admin | never |  |
 | `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | platform | api.platform_admin | platform_admin | never |  |
+| `PUT /api/v1/platform/control-plane/tenants/{id}/billing-overdue` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/tenants/{id}/billing-terms` | platform | api.platform_admin | platform_admin | never |  |
+| `PUT /api/v1/platform/control-plane/tenants/{id}/billing-terms` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/tenants/{id}/first-admin` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/tenants/{id}/health` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/tenants/{id}/impersonations` | platform | api.platform_admin | platform_admin | never | also gated by a tenant/MFA precondition |
@@ -787,16 +791,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 280 of 769
-- research_officer: 17 of 769
-- admin: 685 of 769
-- clinician: 526 of 769
-- patient: 6 of 769
-- fhir_partner: 4 of 769
-- platform_admin: 35 of 769
-- triage_nurse: 9 of 769
-- pharmacist: 11 of 769
-- cashier: 14 of 769
-- lab_technician: 12 of 769
-- radiographer: 11 of 769
-- hr_payroll: 16 of 769
+- saas_admin: 281 of 773
+- research_officer: 17 of 773
+- admin: 686 of 773
+- clinician: 527 of 773
+- patient: 6 of 773
+- fhir_partner: 4 of 773
+- platform_admin: 38 of 773
+- triage_nurse: 9 of 773
+- pharmacist: 11 of 773
+- cashier: 14 of 773
+- lab_technician: 12 of 773
+- radiographer: 11 of 773
+- hr_payroll: 16 of 773

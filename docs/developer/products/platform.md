@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 72 operations.
+Product slug: `platform`. 76 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,6 +13,7 @@ Product slug: `platform`. 72 operations.
 | POST | `/api/v1/platform/api-keys/{id}/revoke` | revokeApiKey |
 | POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
 | GET | `/api/v1/platform/api-usage` | getApiUsage |
+| GET | `/api/v1/platform/billing-standing` | getBillingStanding |
 | POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
 | GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
@@ -34,6 +35,9 @@ Product slug: `platform`. 72 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/api-flags` | getCpTenantFlags |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | setCpTenantFlag |
 | DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
+| PUT | `/api/v1/platform/control-plane/tenants/{id}/billing-overdue` | setTenantBillingOverdue |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/billing-terms` | getTenantBillingTerms |
+| PUT | `/api/v1/platform/control-plane/tenants/{id}/billing-terms` | setTenantBillingTerms |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/first-admin` | createCpFirstAdmin |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/health` | getCpTenantHealth |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
@@ -266,6 +270,19 @@ The caller's own tenant, aggregated per day, key and product (UTC days, at most 
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/billing-standing`
+
+Operation: `getBillingStanding`  
+Tag: platform
+
+Roles: admin, saas_admin, clinician. The caller's own organisation's platform billing standing (for a banner).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Standing | BillingStanding |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/platform/control-plane/impersonations/{id}/end`
@@ -705,6 +722,80 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Cleared | CpFlagResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/tenants/{id}/billing-overdue`
+
+Operation: `setTenantBillingOverdue`  
+Tag: platform
+
+Role: platform_admin. Marks (or clears with null) the date from which the tenant's platform invoice is overdue; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `BillingOverdueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `overdueSince` | string or null (date-time) | no |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | BillingTerms |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/billing-terms`
+
+Operation: `getTenantBillingTerms`  
+Tag: platform
+
+Role: platform_admin. The tenant's contract billing terms and its computed standing.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Terms | BillingTerms |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/tenants/{id}/billing-terms`
+
+Operation: `setTenantBillingTerms`  
+Tag: platform
+
+Role: platform_admin (checked before the body). Sets grace days and the action after grace for ONE signed contract; audited with a written reason and kept in an append-only history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `BillingTermsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `afterGraceAction` | string or null (notify_only, read_only) | no |
+| `contractReference` | string or null | no |
+| `graceDays` | integer or null | no |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | BillingTerms |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

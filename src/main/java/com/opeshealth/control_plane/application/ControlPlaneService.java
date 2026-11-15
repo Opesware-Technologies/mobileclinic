@@ -259,6 +259,57 @@ public class ControlPlaneService {
         });
     }
 
+    // ---- platform billing terms per contract (W4/W5, D1120-D1129) ---------------------------------------------------------------------
+    public record BillingTermsView(String tenantId, String contractReference, Integer graceDays, String afterGraceAction, Instant overdueSince, long version, Instant updatedAt, String updatedBy,
+                                   String state, Instant graceEndsAt, boolean unconfigured) {}
+
+    /** Role first (called by the controller before it reads the body). */
+    public void requirePlatformAdminRole(TenantContext ctx) { requirePlatformAdmin(ctx); }
+
+    private BillingTermsView termsView(String tenant, java.util.Optional<ControlPlaneRepository.BillingTerms> t) {
+        var standing = com.opeshealth.platform.domain.BillingStanding.evaluate(t.map(ControlPlaneRepository.BillingTerms::graceDays).orElse(null), t.map(ControlPlaneRepository.BillingTerms::afterGraceAction).orElse(null),
+                t.map(ControlPlaneRepository.BillingTerms::overdueSince).orElse(null), now());
+        return new BillingTermsView(tenant, t.map(ControlPlaneRepository.BillingTerms::contractReference).orElse(null), t.map(ControlPlaneRepository.BillingTerms::graceDays).orElse(null),
+                t.map(ControlPlaneRepository.BillingTerms::afterGraceAction).orElse(null), t.map(ControlPlaneRepository.BillingTerms::overdueSince).orElse(null), t.map(ControlPlaneRepository.BillingTerms::version).orElse(0L),
+                t.map(ControlPlaneRepository.BillingTerms::updatedAt).orElse(null), t.map(ControlPlaneRepository.BillingTerms::updatedBy).orElse(null), standing.state().name(), standing.graceEndsAt(),
+                standing.state() == com.opeshealth.platform.domain.BillingStanding.State.UNCONFIGURED);
+    }
+
+    public BillingTermsView billingTerms(TenantContext ctx, String tenantId) {
+        return run(ctx, () -> termsView(tenantId, repo.billingTerms(tenantId)));
+    }
+
+    /** Sets the grace period (days) and what happens after it for ONE signed contract. A null grace or action leaves the term UNCONFIGURED. A written reason is required; audited. */
+    public BillingTermsView setBillingTerms(TenantContext ctx, String tenantId, String contractReference, Integer graceDays, String afterGraceAction, long expectedVersion, String reason) {
+        requirePlatformAdmin(ctx);
+        if (reason == null || reason.isBlank() || reason.length() > 500) throw new ControlPlaneException(Kind.INVALID, "reason (1-500 characters) is required");
+        if (graceDays != null && (graceDays < 0 || graceDays > 3650)) throw new ControlPlaneException(Kind.INVALID, "graceDays must be a whole number of days from 0");
+        if (afterGraceAction != null && !afterGraceAction.equals("notify_only") && !afterGraceAction.equals("read_only")) throw new ControlPlaneException(Kind.INVALID, "afterGraceAction must be notify_only or read_only");
+        if ((graceDays == null) != (afterGraceAction == null)) throw new ControlPlaneException(Kind.INVALID, "set both graceDays and afterGraceAction, or neither (UNCONFIGURED)");
+        String contract = contractReference == null || contractReference.isBlank() ? null : contractReference.trim();
+        if (contract != null && contract.length() > 120) throw new ControlPlaneException(Kind.INVALID, "contractReference is at most 120 characters");
+        return run(ctx, () -> {
+            long v = repo.setBillingTerms(tenantId, contract, graceDays, afterGraceAction, expectedVersion, reason.trim(), now());
+            if (v == -1) throw new ControlPlaneException(Kind.NOT_FOUND, "tenant not found");
+            if (v == -2) throw new ControlPlaneException(Kind.CONFLICT, "the billing terms were changed by someone else (version mismatch)");
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Billing terms of tenant " + tenantId + " set: contract " + (contract == null ? "-" : contract) + ", grace "
+                    + (graceDays == null ? "UNCONFIGURED" : graceDays + " days") + ", after grace " + (afterGraceAction == null ? "UNCONFIGURED" : afterGraceAction) + "; reason: " + reason.trim());
+            return termsView(tenantId, repo.billingTerms(tenantId));
+        });
+    }
+
+    /** Marks the date from which the tenant's platform invoice is overdue (null clears it). Audited. */
+    public BillingTermsView setBillingOverdue(TenantContext ctx, String tenantId, Instant overdueSince, String reason) {
+        requirePlatformAdmin(ctx);
+        if (reason == null || reason.isBlank() || reason.length() > 500) throw new ControlPlaneException(Kind.INVALID, "reason (1-500 characters) is required");
+        return run(ctx, () -> {
+            long v = repo.setBillingOverdue(tenantId, overdueSince, reason.trim(), now());
+            if (v == -1) throw new ControlPlaneException(Kind.NOT_FOUND, "tenant not found");
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Billing of tenant " + tenantId + (overdueSince == null ? " marked not overdue" : " marked overdue since " + overdueSince) + "; reason: " + reason.trim());
+            return termsView(tenantId, repo.billingTerms(tenantId));
+        });
+    }
+
     public List<PlanDetail> planDetails(TenantContext ctx) { return run(ctx, repo::planDetails); }
 
     /** Replaces one plan's entitlements (null limit = unlimited; empty modules = none). Takes effect on the next create (limits) and the next provisioning (modules). */

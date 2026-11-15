@@ -3058,6 +3058,35 @@ def typed_desk_roles(paths, schemas):
         note(path, method, "Also the radiographer (D760); a radiographer cannot order.")
 
 
+def typed_w4_billing_standing(paths, schemas):
+    """W4/W5 (D1120-D1129): platform billing terms per signed contract (grace days and what follows; UNCONFIGURED restricts nothing) and the tenant's own standing. Read-only never blocks care, reads or user administration."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    P = {"$ref": "#/components/responses/Problem"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version of the billing terms (0 = never set)"}
+    schemas["BillingTerms"] = {"type": "object", "required": ["tenantId", "version", "state", "unconfigured"], "properties": {
+        "tenantId": s_("string"), "contractReference": nul("string"), "graceDays": nul("integer", minimum=0, description="null = UNCONFIGURED"), "afterGraceAction": nul("string", enum=["notify_only", "read_only"], description="null = UNCONFIGURED"),
+        "overdueSince": nul("string", format="date-time"), "version": s_("integer", format="int64"), "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string"),
+        "state": s_("string", enum=["UNCONFIGURED", "CURRENT", "GRACE", "READ_ONLY", "OVERDUE_NO_RESTRICTION"]), "graceEndsAt": nul("string", format="date-time"), "unconfigured": s_("boolean")}}
+    schemas["BillingTermsRequest"] = {"type": "object", "required": ["reason"], "properties": {"contractReference": nul("string", maxLength=120), "graceDays": nul("integer", minimum=0, maximum=3650),
+        "afterGraceAction": nul("string", enum=["notify_only", "read_only"]), "reason": s_("string", minLength=1, maxLength=500, description="Set graceDays and afterGraceAction together, or neither (UNCONFIGURED)")}}
+    schemas["BillingOverdueRequest"] = {"type": "object", "required": ["reason"], "properties": {"overdueSince": nul("string", format="date-time", description="null clears it"), "reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["BillingStanding"] = {"type": "object", "required": ["state", "restrictsWrites"], "properties": {
+        "state": s_("string", enum=["UNCONFIGURED", "CURRENT", "GRACE", "READ_ONLY", "OVERDUE_NO_RESTRICTION"]), "graceEndsAt": nul("string", format="date-time"), "overdueSince": nul("string", format="date-time"),
+        "restrictsWrites": s_("boolean", description="true only in READ_ONLY. Even then reads, care modules (including emergency), user administration and the sync push are never refused; other writes get 403 BILLING_READ_ONLY")}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    tid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    b = "/api/v1/platform/control-plane/tenants/{id}"
+    paths[b + "/billing-terms"] = {
+        "get": {"tags": tag, "operationId": "getTenantBillingTerms", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin. The tenant's contract billing terms and its computed standing.", "parameters": [tid], "responses": {**jok("200", "Terms", ref("BillingTerms")), "403": P, "404": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setTenantBillingTerms", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin (checked before the body). Sets grace days and the action after grace for ONE signed contract; audited with a written reason and kept in an append-only history.",
+                "parameters": [tid, ifm], "requestBody": jbody("BillingTermsRequest"), "responses": {**jok("200", "Saved", ref("BillingTerms")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/billing-overdue"] = {"put": {"tags": tag, "operationId": "setTenantBillingOverdue", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin. Marks (or clears with null) the date from which the tenant's platform invoice is overdue; audited.",
+        "parameters": [tid], "requestBody": jbody("BillingOverdueRequest"), "responses": {**jok("200", "Saved", ref("BillingTerms")), "400": P, "403": P, "404": P, "default": P}}}
+    paths["/api/v1/platform/billing-standing"] = {"get": {"tags": tag, "operationId": "getBillingStanding", "x-opes-product": prod, "description": "Roles: admin, saas_admin, clinician. The caller's own organisation's platform billing standing (for a banner).",
+        "responses": {**jok("200", "Standing", ref("BillingStanding")), "403": P, "default": P}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -3176,6 +3205,7 @@ def build():
     typed_identity(paths, schemas)
     typed_modules_c(paths, schemas)
     typed_desk_roles(paths, schemas)
+    typed_w4_billing_standing(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)

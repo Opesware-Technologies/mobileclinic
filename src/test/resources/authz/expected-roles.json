@@ -1238,6 +1238,11 @@
  "GET /api/v1/platform/api-usage": [
   "admin"
  ],
+ "GET /api/v1/platform/billing-standing": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/platform/control-plane/metrics": [
   "platform_admin"
  ],
@@ -1257,6 +1262,9 @@
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/price-readiness": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/billing-terms": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/items": [
@@ -3064,6 +3072,12 @@
   "platform_admin"
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
+  "platform_admin"
+ ],
+ "PUT /api/v1/platform/control-plane/tenants/{id}/billing-overdue": [
+  "platform_admin"
+ ],
+ "PUT /api/v1/platform/control-plane/tenants/{id}/billing-terms": [
   "platform_admin"
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [

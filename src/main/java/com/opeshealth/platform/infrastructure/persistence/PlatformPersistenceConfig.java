@@ -35,6 +35,12 @@ public class PlatformPersistenceConfig {
         return new JdbcTenantFeatureFlags(tx, jdbcTemplate);
     }
 
+    /** Platform billing standing of the caller's own tenant (W4/W5): read-only only when the contract says so; UNCONFIGURED restricts nothing. */
+    @Bean
+    com.opeshealth.platform.application.BillingStandingService billingStandingService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate, org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {
+        return new com.opeshealth.platform.application.BillingStandingService(tx, jdbcTemplate, clock.getIfAvailable(java.time.Clock::systemUTC));
+    }
+
     @Bean
     com.opeshealth.platform.application.RoleCatalogueService roleCatalogueService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
             org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {

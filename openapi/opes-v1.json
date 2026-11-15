@@ -23440,6 +23440,214 @@
         "summary": "priceInvoiceLine"
       }
     },
+    "/api/v1/platform/control-plane/tenants/{id}/billing-terms": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getTenantBillingTerms",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Role: platform_admin. The tenant's contract billing terms and its computed standing.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Terms",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingTerms"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTenantBillingTerms"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setTenantBillingTerms",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Role: platform_admin (checked before the body). Sets grace days and the action after grace for ONE signed contract; audited with a written reason and kept in an append-only history.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version of the billing terms (0 = never set)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingTermsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingTerms"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setTenantBillingTerms"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/billing-overdue": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setTenantBillingOverdue",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Role: platform_admin. Marks (or clears with null) the date from which the tenant's platform invoice is overdue; audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingOverdueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingTerms"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setTenantBillingOverdue"
+      }
+    },
+    "/api/v1/platform/billing-standing": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getBillingStanding",
+        "x-opes-product": "platform",
+        "description": "Roles: admin, saas_admin, clinician. The caller's own organisation's platform billing standing (for a banner).",
+        "responses": {
+          "200": {
+            "description": "Standing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingStanding"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getBillingStanding"
+      }
+    },
     "/api/v1/medical-waste/catalogue": {
       "get": {
         "tags": [
@@ -61046,6 +61254,186 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "BillingTerms": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "version",
+          "state",
+          "unconfigured"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "contractReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "graceDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "null = UNCONFIGURED"
+          },
+          "afterGraceAction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "notify_only",
+              "read_only"
+            ],
+            "description": "null = UNCONFIGURED"
+          },
+          "overdueSince": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "UNCONFIGURED",
+              "CURRENT",
+              "GRACE",
+              "READ_ONLY",
+              "OVERDUE_NO_RESTRICTION"
+            ]
+          },
+          "graceEndsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "unconfigured": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BillingTermsRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "contractReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "graceDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 3650
+          },
+          "afterGraceAction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "notify_only",
+              "read_only"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Set graceDays and afterGraceAction together, or neither (UNCONFIGURED)"
+          }
+        }
+      },
+      "BillingOverdueRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "overdueSince": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "null clears it"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "BillingStanding": {
+        "type": "object",
+        "required": [
+          "state",
+          "restrictsWrites"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "UNCONFIGURED",
+              "CURRENT",
+              "GRACE",
+              "READ_ONLY",
+              "OVERDUE_NO_RESTRICTION"
+            ]
+          },
+          "graceEndsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "overdueSince": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "restrictsWrites": {
+            "type": "boolean",
+            "description": "true only in READ_ONLY. Even then reads, care modules (including emergency), user administration and the sync push are never refused; other writes get 403 BILLING_READ_ONLY"
           }
         }
       },
