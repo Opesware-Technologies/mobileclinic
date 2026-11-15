@@ -355,3 +355,50 @@ test('medical_waste ON (mortuary OFF): More modules lists only the ON module; cr
     assert.equal(api.requests.filter((r) => r.path.startsWith('/api/v1/mortuary')).length, 0);
   });
 });
+
+test('theatre ON (emergency OFF): Clinical modules lists only the ON module; pick a patient, create a case, move it to the next step; Idempotency-Key and If-Match sent', async () => {
+  const TH = '/api/v1/inpatient-acute/theatre';
+  const cases = [];
+  const api = mockApi({ theatre: true, patient_access: true, emergency: false }, {
+    'GET /api/v1/patient-access/patients': () => ({ status: 200, body: { items: [patient('srv-7', 'MC-0700', 'Synthetic Theatre Patient')], nextCursor: null } }),
+    [`GET ${TH}/cases`]: () => ({ status: 200, body: { items: cases, nextCursor: null } }),
+    [`POST ${TH}/cases`]: (r) => {
+      const rec = { id: 'tc-1', facilityId: 'fac-1', patientId: r.body.patientId, kind: 'theatre_case', reference: r.body.reference, status: 'booked', outcome: null, answers: r.body.answers, notes: null,
+        recordedBy: 'syn-clin', recordedAt: '2026-11-14T08:00:00Z', updatedBy: 'syn-clin', updatedAt: '2026-11-14T08:00:00Z', version: 1 };
+      cases.push(rec);
+      return { status: 201, body: rec };
+    },
+    [`POST ${TH}/cases/tc-1/transition`]: (r) => { Object.assign(cases[0], { status: r.body.to, version: 2 }); return { status: 200, body: cases[0] }; },
+  });
+  await scenario('clinical_theatre', api, 'clinician', async (page) => {
+    await page.getByRole('button', { name: 'Operating Theatre, Anaesthesia & Surgery' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Emergency Department' }).count(), 0);
+    await nav(page, 'Operating Theatre, Anaesthesia & Surgery');
+    await page.getByRole('heading', { name: 'Operating Theatre, Anaesthesia & Surgery' }).waitFor();
+    const picker = page.getByTestId('clin-theatre-screen-picker');
+    await picker.getByRole('textbox').fill('Synthetic');
+    await picker.getByRole('button', { name: 'Search patients' }).click();
+    await picker.getByRole('button', { name: /Synthetic Theatre Patient/ }).click();
+    await page.getByTestId('clin-theatre-screen-selected').waitFor();
+    await page.getByRole('button', { name: 'New record' }).click();
+    const form = page.getByTestId('clin-form');
+    await form.getByLabel('Reference').fill('CASE-E2E');
+    await form.getByRole('button', { name: 'Add field' }).click();
+    await form.getByLabel('Field name').fill('room');
+    await form.getByLabel('Value').fill('Theatre 1');
+    const sent = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${TH}/cases`));
+    await form.getByRole('button', { name: 'Create record' }).click();
+    const req = await sent;
+    assert.ok(req.headers()['idempotency-key']);
+    assert.deepEqual(req.postDataJSON().answers, { room: 'Theatre 1' });
+    assert.equal(req.postDataJSON().patientId, 'srv-7');
+    await page.getByText('Record created.').waitFor();
+    const moved = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/cases/tc-1/transition'));
+    await page.getByRole('button', { name: /Move to Pre op/ }).click();
+    const t = await moved;
+    assert.deepEqual(t.postDataJSON(), { to: 'pre_op' });
+    assert.equal(t.headers()['if-match'], '1');
+    await page.getByText('Moved to Pre op.').waitFor();
+    assert.equal(api.requests.filter((r) => r.path.startsWith('/api/v1/outpatient-clinical/emergency')).length, 0);
+  });
+});

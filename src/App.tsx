@@ -68,6 +68,8 @@ import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJa
 import { DeskQueue } from './components/DeskQueue.tsx';
 import { RegisterModuleScreen } from './components/RegisterModuleScreen.tsx';
 import { getRegisterModule } from './api/registerApi';
+import { ClinicalFormsScreen } from './components/ClinicalFormsScreen.tsx';
+import { getClinicalModule } from './api/clinicalApi';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
 import { DESKS } from './api/workflowApi';
 import { useAuth } from './context/AuthContext.tsx';
@@ -456,6 +458,9 @@ export default function App() {
             {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} language={language === 'fr' ? 'fr' : 'en'} />)}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
               <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} language={language === 'fr' ? 'fr' : 'en'} />
+            )}
+            {currentTab.startsWith('clin-') && getClinicalModule(currentTab.slice(5)) && (
+              <ClinicalFormsScreen key={currentTab} def={getClinicalModule(currentTab.slice(5))!} role={role} language={language === 'fr' ? 'fr' : 'en'} />
             )}
             {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
