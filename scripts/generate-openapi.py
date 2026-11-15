@@ -2044,12 +2044,18 @@ def typed_sync_review(paths, schemas):
         "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["pending", "resolved"])}, {"name": "entity", "in": "query", "schema": s_("string")},
                        {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
         "responses": {**jok("200", "Page of review items", ref("SyncReviewPage")), "400": P, "403": P, "default": P}}}
+    schemas["SyncReviewHealth"] = {"type": "object", "required": ["pending", "resolved", "resolvedLast24h", "rejectedLast24h"], "properties": {
+        "pending": s_("integer", format="int64"), "resolved": s_("integer", format="int64"), "oldestPendingAt": nul("string", format="date-time"),
+        "resolvedLast24h": s_("integer", format="int64"), "rejectedLast24h": s_("integer", format="int64")}}
+    paths[base + "/health"] = {"get": {"tags": tag, "operationId": "getSyncReviewHealth", "x-opes-product": prod, "security": sec, "description": adm + " Counts only items the caller may see.",
+        "responses": {**jok("200", "Sync review health", ref("SyncReviewHealth")), "403": P, "default": P}}}
     paths[base + "/{reviewId}"] = {"get": {"tags": tag, "operationId": "getSyncReviewItem", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [rid],
         "responses": {**jok("200", "Review item", ref("SyncReviewItem")), "403": P, "404": P, "default": P}}}
     paths[base + "/{reviewId}/resolution"] = {"post": {"tags": tag, "operationId": "resolveSyncReviewItem", "x-opes-product": prod, "security": sec,
         "description": adm + " Resolves once and appends a resolution record. accept_server / reject write nothing to business data; reapply_client pushes the parked change again through the normal sync path against the current server version (the module handler validates it). Repeating the same decision returns the existing resolution; a different one is 409.",
-        "parameters": [rid], "requestBody": jbody("SyncReviewResolveRequest"),
-        "responses": {**jok("200", "Resolved item", ref("SyncReviewItem")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+        "parameters": [rid, {"name": "If-Match", "in": "header", "required": False, "schema": s_("string"), "description": "ETag from GET of the item; a stale tag on a pending item is 412."},
+                       {"name": "Idempotency-Key", "in": "header", "required": False, "schema": s_("string", maxLength=128)}], "requestBody": jbody("SyncReviewResolveRequest"),
+        "responses": {**jok("200", "Resolved item", ref("SyncReviewItem")), "400": P, "403": P, "404": P, "409": P, "412": P, "default": P}}}
 
 
 def typed_roles(paths, schemas):

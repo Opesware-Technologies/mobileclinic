@@ -589,6 +589,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/roles/permission-history` | platform | - | admin | never |  |
 | `PUT /api/v1/platform/roles/{roleKey}/permissions/{code}` | platform | - | admin | never |  |
 | `GET /api/v1/platform/sync-review` | platform | - | admin | never |  |
+| `GET /api/v1/platform/sync-review/health` | platform | - | admin | never |  |
 | `GET /api/v1/platform/sync-review/{reviewId}` | platform | - | admin | never |  |
 | `POST /api/v1/platform/sync-review/{reviewId}/resolution` | platform | - | admin | never |  |
 | `GET /api/v1/platform/user-memberships` | platform | - | admin | never |  |

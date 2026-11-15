@@ -367,6 +367,7 @@ export const OPERATIONS = {
   getStockLot: { method: "get", path: "/api/v1/orders-medication/stock-lots/{id}", product: "e-prescribing-pharmacy", idempotencyRequired: false },
   getStockShortfall: { method: "get", path: "/api/v1/orders-medication/stock-shortfalls/{id}", product: "e-prescribing-pharmacy", idempotencyRequired: false },
   getStockSummary: { method: "get", path: "/api/v1/orders-medication/stock-summaries/{id}", product: "e-prescribing-pharmacy", idempotencyRequired: false },
+  getSyncReviewHealth: { method: "get", path: "/api/v1/platform/sync-review/health", product: "platform", idempotencyRequired: false },
   getSyncReviewItem: { method: "get", path: "/api/v1/platform/sync-review/{reviewId}", product: "platform", idempotencyRequired: false },
   getTariffChange: { method: "get", path: "/api/v1/revenue-cycle/tariff-changes/{id}", product: "billing-payments", idempotencyRequired: false },
   getTariffPrice: { method: "get", path: "/api/v1/revenue-cycle/tariff-prices/{id}", product: "billing-payments", idempotencyRequired: false },

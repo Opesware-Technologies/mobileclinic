@@ -4086,6 +4086,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/sync-review/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getSyncReviewHealth
+         * @description Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Counts only items the caller may see.
+         */
+        get: operations["getSyncReviewHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/sync-review/{reviewId}": {
         parameters: {
             query?: never;
@@ -15520,6 +15540,18 @@ export interface components {
             /** @enum {string} */
             decision: "accept_server" | "reapply_client" | "reject";
             note?: string | null;
+        };
+        SyncReviewHealth: {
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            resolved: number;
+            /** Format: date-time */
+            oldestPendingAt?: string | null;
+            /** Format: int64 */
+            resolvedLast24h: number;
+            /** Format: int64 */
+            rejectedLast24h: number;
         };
         WebhookSubscriptionRequest: {
             /**
@@ -28545,6 +28577,28 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getSyncReviewHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sync review health */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncReviewHealth"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getSyncReviewItem: {
         parameters: {
             query?: never;
@@ -28573,7 +28627,11 @@ export interface operations {
     resolveSyncReviewItem: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description ETag from GET of the item; a stale tag on a pending item is 412. */
+                "If-Match"?: string;
+                "Idempotency-Key"?: string;
+            };
             path: {
                 reviewId: string;
             };
@@ -28598,6 +28656,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

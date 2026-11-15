@@ -13671,6 +13671,40 @@
         "summary": "listSyncReviewItems"
       }
     },
+    "/api/v1/platform/sync-review/health": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getSyncReviewHealth",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Counts only items the caller may see.",
+        "responses": {
+          "200": {
+            "description": "Sync review health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncReviewHealth"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSyncReviewHealth"
+      }
+    },
     "/api/v1/platform/sync-review/{reviewId}": {
       "get": {
         "tags": [
@@ -13741,6 +13775,24 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from GET of the item; a stale tag on a pending item is 412."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
           }
         ],
         "requestBody": {
@@ -13774,6 +13826,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {
@@ -54314,6 +54369,40 @@
               "null"
             ],
             "maxLength": 500
+          }
+        }
+      },
+      "SyncReviewHealth": {
+        "type": "object",
+        "required": [
+          "pending",
+          "resolved",
+          "resolvedLast24h",
+          "rejectedLast24h"
+        ],
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "oldestPendingAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolvedLast24h": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejectedLast24h": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

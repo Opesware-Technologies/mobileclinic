@@ -1386,6 +1386,9 @@
  "GET /api/v1/platform/sync-review": [
   "admin"
  ],
+ "GET /api/v1/platform/sync-review/health": [
+  "admin"
+ ],
  "GET /api/v1/platform/sync-review/{reviewId}": [
   "admin"
  ],

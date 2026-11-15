@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 97 operations.
+Product slug: `platform`. 98 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -79,6 +79,7 @@ Product slug: `platform`. 97 operations.
 | GET | `/api/v1/platform/roles/permission-history` | listRolePermissionHistory |
 | PUT | `/api/v1/platform/roles/{roleKey}/permissions/{code}` | setRolePermission |
 | GET | `/api/v1/platform/sync-review` | listSyncReviewItems |
+| GET | `/api/v1/platform/sync-review/health` | getSyncReviewHealth |
 | GET | `/api/v1/platform/sync-review/{reviewId}` | getSyncReviewItem |
 | POST | `/api/v1/platform/sync-review/{reviewId}/resolution` | resolveSyncReviewItem |
 | GET | `/api/v1/platform/user-memberships` | listUserMemberships |
@@ -1771,6 +1772,19 @@ Tenant admin only; facility-scoped (items of facilities the caller may not acces
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/sync-review/health`
+
+Operation: `getSyncReviewHealth`  
+Tag: platform
+
+Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Counts only items the caller may see.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Sync review health | SyncReviewHealth |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/sync-review/{reviewId}`
 
 Operation: `getSyncReviewItem`  
@@ -1799,6 +1813,8 @@ Tenant admin only; facility-scoped (items of facilities the caller may not acces
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `reviewId` | path | yes | string (uuid) |
+| `If-Match` | header | no | string |
+| `Idempotency-Key` | header | no | string |
 
 Request body: `SyncReviewResolveRequest`
 
@@ -1814,6 +1830,7 @@ Request body: `SyncReviewResolveRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/user-memberships`

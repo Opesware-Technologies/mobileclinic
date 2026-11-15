@@ -1,7 +1,7 @@
 package com.opeshealth.platform.application;
 
 public class SyncReviewException extends RuntimeException {
-    public enum Kind { NOT_FOUND, FORBIDDEN, INVALID, CONFLICT }
+    public enum Kind { NOT_FOUND, FORBIDDEN, INVALID, CONFLICT, PRECONDITION_FAILED }
 
     private final Kind kind;
 
