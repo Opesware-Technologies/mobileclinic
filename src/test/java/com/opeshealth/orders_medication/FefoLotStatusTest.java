@@ -75,6 +75,8 @@ class FefoLotStatusTest {
         return new ReceiveInput(fac, name, "generic " + name, Category.ANTIMALARIAL, Form.TABLET, "strips", qty, 5, batch, expiry);
     }
 
+    private static TenantContext rd(TenantContext c) { return new TenantContext(c.tenantId(), c.allowedFacilityIds(), "u-reader", Set.of("admin"), false); }
+
     private static int count(TenantContext c, String sql, Object... a) { return tx.execute(c, () -> app.queryForObject(sql, Integer.class, a)); }
 
     private static void kind(Runnable r, Kind k) { assertThatThrownBy(r::run).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(k)); }
@@ -115,16 +117,16 @@ class FefoLotStatusTest {
         var d = stock.dispense(ph, "fac_1", late.id(), 9, "rx:1");   // the reference lot is the LATE one, FEFO still starts at the early lot
         assertThat(d.deducted()).isEqualTo(9);
         assertThat(d.lotId()).isEqualTo(early.id());
-        assertThat(stock.get(ph, early.id()).onHand()).isZero();
-        assertThat(stock.get(ph, late.id()).onHand()).isEqualTo(7);
+        assertThat(stock.get(rd(ph), early.id()).onHand()).isZero();
+        assertThat(stock.get(rd(ph), late.id()).onHand()).isEqualTo(7);
         assertThat(stock.dispense(ph, "fac_1", late.id(), 9, "rx:1").replay()).isTrue();   // idempotent on the source key
-        assertThat(stock.get(ph, late.id()).onHand()).isEqualTo(7);
+        assertThat(stock.get(rd(ph), late.id()).onHand()).isEqualTo(7);
         var rec = stock.recommend(ph, early.id());
         assertThat(rec.recommended().id()).isEqualTo(late.id());   // the early lot is empty now
         var over = stock.dispense(ph, "fac_1", late.id(), 10, "rx:2");   // only 7 valid units left
         assertThat(over.deducted()).isEqualTo(7);
         assertThat(over.missing()).isEqualTo(3);
-        assertThat(stock.shortfalls(ph, Shortfall.Status.OPEN, null, 10).items()).hasSize(1);
+        assertThat(stock.shortfalls(rd(ph), Shortfall.Status.OPEN, null, 10).items()).hasSize(1);
         assertThat(count(ph, "select count(*) from orders_medication.stock_lot where on_hand < 0")).isZero();
     }
 
@@ -139,16 +141,16 @@ class FefoLotStatusTest {
         assertThat(noExpiry.expiryDate()).isNull();
         var d = stock.dispense(ph, "fac_2", expired.id(), 4, "rx:a");
         assertThat(d.lotId()).isEqualTo(good.id());
-        assertThat(stock.get(ph, expired.id()).onHand()).isEqualTo(10);
-        assertThat(stock.get(ph, noExpiry.id()).onHand()).isEqualTo(10);
-        assertThat(stock.get(ph, expired.id()).effectiveStatus(TODAY)).isEqualTo(Status.EXPIRED);
+        assertThat(stock.get(rd(ph), expired.id()).onHand()).isEqualTo(10);
+        assertThat(stock.get(rd(ph), noExpiry.id()).onHand()).isEqualTo(10);
+        assertThat(stock.get(rd(ph), expired.id()).effectiveStatus(TODAY)).isEqualTo(Status.EXPIRED);
         // the only valid lot is recalled: nothing can be dispensed, the whole quantity is a shortfall
-        var rec = stock.get(ph, good.id());
+        var rec = stock.get(rd(ph), good.id());
         stock.changeStatus(ph, good.id(), Status.RECALLED, "manufacturer recall notice", null, rec.version(), "rc1");
         var none = stock.dispense(ph, "fac_2", good.id(), 3, "rx:b");
         assertThat(none.deducted()).isZero();
         assertThat(none.missing()).isEqualTo(3);
-        assertThat(stock.shortfalls(ph, Shortfall.Status.OPEN, null, 10).items()).anyMatch(s -> s.reason().contains("no usable lot"));
+        assertThat(stock.shortfalls(rd(ph), Shortfall.Status.OPEN, null, 10).items()).anyMatch(s -> s.reason().contains("no usable lot"));
     }
 
     @Test
@@ -162,7 +164,7 @@ class FefoLotStatusTest {
         kind(() -> stock.dispense(ph, "fac_3", good.id(), 1, "s2", quarantined.id(), "needed it"), Kind.LOT_BLOCKED);
         kind(() -> stock.dispense(ph, "fac_3", good.id(), 1, "s3", expired.id(), null), Kind.LOT_BLOCKED);   // the block comes before the reason check
         kind(() -> stock.decrement(adm, expired.id(), 1, "m1"), Kind.LOT_BLOCKED);
-        assertThat(stock.get(ph, expired.id()).onHand()).isEqualTo(10);
+        assertThat(stock.get(rd(ph), expired.id()).onHand()).isEqualTo(10);
         assertThat(count(ph, "select count(*) from orders_medication.stock_movement where kind = 'dispense'")).isZero();
     }
 
@@ -180,7 +182,7 @@ class FefoLotStatusTest {
         int before = AUDIT.size();
         var d = stock.dispense(ph, "fac_4", first.id(), 2, "n4", second.id(), "the first lot packaging is damaged");
         assertThat(d.lotId()).isEqualTo(second.id());
-        var mv = stock.movements(ph, second.id(), null, 5).items().get(0);
+        var mv = stock.movements(rd(ph), second.id(), null, 5).items().get(0);
         assertThat(mv.fefoOverrideReason()).isEqualTo("the first lot packaging is damaged");
         assertThat(mv.fefoRecommendedLot()).isEqualTo(first.id());
         assertThat(mv.fefoAuthorisedBy()).isEqualTo("u-pharmacist");
@@ -206,7 +208,7 @@ class FefoLotStatusTest {
         assertThat(stock.dispenseOnRequest(ph, "fac_5", lot.id(), 3, null, null, "d1").deducted()).isEqualTo(3);
         assertThat(stock.dispenseOnRequest(ph, "fac_5", lot.id(), 3, null, null, "d1").replay()).isTrue();
         kind(() -> stock.dispenseOnRequest(ph, "fac_5", lot.id(), 4, null, null, "d1"), Kind.IDEMPOTENCY_CONFLICT);
-        assertThat(stock.get(ph, lot.id()).onHand()).isEqualTo(7);
+        assertThat(stock.get(rd(ph), lot.id()).onHand()).isEqualTo(7);
         kind(() -> stock.dispenseOnRequest(ctx("ten_f5", "pharmacist", "fac_other"), "fac_5", lot.id(), 3, null, null, "d1"), Kind.FACILITY_FORBIDDEN);   // replay re-checks facility access
     }
 
