@@ -954,6 +954,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient-acute/icu-flowsheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIcuFlowsheets */
+        get: operations["listIcuFlowsheets"];
+        put?: never;
+        /**
+         * recordIcuFlowsheet
+         * @description CLINICAL-RISK. Append-only critical-care entry (admin or clinician). Patient name, author and time are the server's. Idempotent on the key.
+         */
+        post: operations["recordIcuFlowsheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/icu-flowsheets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIcuFlowsheet */
+        get: operations["getIcuFlowsheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPortalLinks
+         * @description Admin only.
+         */
+        get: operations["listPortalLinks"];
+        put?: never;
+        /**
+         * linkPortalAccount
+         * @description Admin only. Links a portal account (the subject of a patient token) to a patient; idempotent (an active link is returned unchanged). Without a link a patient token reads nothing.
+         */
+        post: operations["linkPortalAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal-links/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokePortalLink
+         * @description Admin only. The link stays as history.
+         */
+        post: operations["revokePortalLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalPatients
+         * @description Role patient only: the patients linked to the caller's account.
+         */
+        get: operations["listMyPortalPatients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalPatient
+         * @description Role patient only. A patient that is not linked to the caller answers 404, the same as one that does not exist.
+         */
+        get: operations["getMyPortalPatient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revenue-cycle/invoices": {
         parameters: {
             query?: never;
@@ -5528,6 +5650,82 @@ export interface components {
         NursingNotePage: {
             items: components["schemas"]["NursingNote"][];
             nextCursor?: string | null;
+        };
+        /** @description Recorded values as in the TypeScript IcuNicuFlowsheetRecord. The scores and ventilator numbers have no range in the TypeScript, so none is enforced (CLINICAL_REVIEW_TODO). */
+        IcuFlowsheetRequest: {
+            /** @enum {string} */
+            unitType: "ICU" | "HDU" | "NICU";
+            bedCode: string;
+            patientId: string;
+            sofaScore: number;
+            apacheIiScore: number;
+            rassSedationScore: number;
+            /** @enum {string} */
+            ventilatorMode: "SIMV" | "CPAP" | "HFNC" | "ROOM_AIR";
+            fio2Pct: number;
+            peepCmH2o: number;
+            nicuPhototherapyActive?: boolean;
+            kangarooMotherCare?: boolean;
+            fluidBalanceMl24h: number;
+        };
+        IcuFlowsheet: {
+            id: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            unitType: "ICU" | "HDU" | "NICU";
+            bedCode: string;
+            patientId: string;
+            /** @description Read from the patient record, never from the client */
+            patientName?: string;
+            sofaScore?: number;
+            apacheIiScore?: number;
+            rassSedationScore?: number;
+            /** @enum {string} */
+            ventilatorMode: "SIMV" | "CPAP" | "HFNC" | "ROOM_AIR";
+            fio2Pct?: number;
+            peepCmH2o?: number;
+            nicuPhototherapyActive?: boolean;
+            kangarooMotherCare?: boolean;
+            fluidBalanceMl24h?: number;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        IcuFlowsheetPage: {
+            items: components["schemas"]["IcuFlowsheet"][];
+            nextCursor?: string | null;
+        };
+        PortalLinkRequest: {
+            patientId: string;
+            /** @description The subject (sub) of the patient's token */
+            accountId: string;
+        };
+        PortalLink: {
+            id: string;
+            patientId: string;
+            accountId: string;
+            /** @enum {string} */
+            status: "active" | "revoked";
+            linkedBy: string;
+            /** Format: date-time */
+            linkedAt: string;
+            revokedBy?: string | null;
+            /** Format: date-time */
+            revokedAt?: string | null;
+        };
+        PortalLinkPage: {
+            items: components["schemas"]["PortalLink"][];
+            nextCursor?: string | null;
+        };
+        PortalPatient: {
+            id: string;
+            clinicNumber: string;
+            fullName: string;
+            ageYears: number;
+            gender: string;
+            preferredLanguage?: string | null;
+        };
+        PortalPatientList: {
+            items: components["schemas"]["PortalPatient"][];
         };
         InvoiceLineRequest: {
             description: string;
@@ -10699,6 +10897,226 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listIcuFlowsheets: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                unitType?: "ICU" | "HDU" | "NICU";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcuFlowsheetPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordIcuFlowsheet: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IcuFlowsheetRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcuFlowsheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getIcuFlowsheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcuFlowsheet"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPortalLinks: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                accountId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    linkPortalAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Linked */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLink"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokePortalLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLink"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalPatients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPatientList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPatient"];
+                };
+            };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
