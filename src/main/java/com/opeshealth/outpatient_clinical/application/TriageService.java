@@ -63,7 +63,9 @@ public class TriageService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new OutpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return outcomeOf(ctx, repo.findPreconsult(ctx.tenantId(), prior.get().resultId()).orElseThrow());
+                    var replayed = repo.findPreconsult(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    if (!ctx.canAccessFacility(replayed.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");   // D521
+                    return outcomeOf(ctx, replayed);
                 }
             }
             PatientSummary pt = patient(ctx, in.patientId());

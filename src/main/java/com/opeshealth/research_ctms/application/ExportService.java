@@ -78,7 +78,7 @@ public class ExportService {
         return tx.execute(ctx, () -> {
             String material = "export|" + req.pipelineId() + "|" + req.irbProtocol() + "|" + req.intendedUse() + "|" + req.kAnonymityThreshold() + "|" + new TreeSet<>(req.facilityIds());
             String replay = replay(ctx, key, material);
-            if (replay != null) return load(ctx, replay);
+            if (replay != null) { JobResult replayed = load(ctx, replay); if (!visible(ctx, replayed.job())) throw new ResearchException(Kind.NOT_FOUND, "export job not found"); return replayed; }   // D521: mirrors get
 
             Pipeline pipeline = repo.findPipeline(ctx.tenantId(), req.pipelineId(), false).orElseThrow(() -> new ResearchException(Kind.NOT_FOUND, "pipeline not found"));
             if (pipeline.retired()) throw new ResearchException(Kind.INVALID, "a retired pipeline cannot be used");

@@ -69,6 +69,7 @@ public class EncounterService {
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new OutpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                     Encounter e = repo.findEncounter(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    if (!ctx.canAccessFacility(e.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");   // D521
                     return new Recorded(e, null, 0);
                 }
             }

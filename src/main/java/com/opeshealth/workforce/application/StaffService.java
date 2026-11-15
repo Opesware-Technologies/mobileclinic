@@ -51,7 +51,7 @@ public class StaffService {
         requireFacility(ctx, in.facilityId());
         return tx.execute(ctx, () -> {
             var replay = replay(ctx, key, "employee|" + in);
-            if (replay != null) return repo.findEmployee(ctx.tenantId(), replay, false).orElseThrow();
+            if (replay != null) { var replayed = repo.findEmployee(ctx.tenantId(), replay, false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
             Instant now = now();
             int year = now.atZone(ZoneOffset.UTC).getYear();
             long seq = repo.nextSequence(ctx.tenantId(), "employee", String.valueOf(year), 1);

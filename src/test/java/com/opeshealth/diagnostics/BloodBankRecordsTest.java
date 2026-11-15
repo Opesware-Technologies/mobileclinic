@@ -59,6 +59,8 @@ class BloodBankRecordsTest {
         assertThat(u.reference()).isEqualTo("UNIT-0001");
         assertThat(u.facilityId()).isEqualTo("f1");
         assertThat(units.create(admin, new CreateInput("blood_unit", null, null, "f1", "UNIT-0001", json("{\"component\":\"as labelled\"}"), null), "u1").id()).isEqualTo(u.id());   // replay
+        // D521: a replay by a caller who has since lost the facility is refused, not answered with the stored record
+        assertThat(kind(() -> units.create(ctx("ten_bb2", "admin", "f2"), new CreateInput("blood_unit", null, null, "f1", "UNIT-0001", json("{\"component\":\"as labelled\"}"), null), "u1"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
         assertThat(kind(() -> units.create(admin, new CreateInput("blood_unit", null, null, "f1", "UNIT-0001", null, null), "u2"))).isEqualTo(Kind.DUPLICATE);
         assertThat(kind(() -> units.create(admin, new CreateInput("blood_unit", null, null, "f1", " ", null, null), "u3"))).isEqualTo(Kind.INVALID);
         assertThat(kind(() -> units.create(admin, new CreateInput("blood_unit", null, null, null, "UNIT-2", null, null), "u4"))).isEqualTo(Kind.INVALID);

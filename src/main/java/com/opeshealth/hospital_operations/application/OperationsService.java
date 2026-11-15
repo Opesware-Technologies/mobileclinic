@@ -51,7 +51,7 @@ public class OperationsService {
         requireFacility(ctx, in.facilityId());
         return tx.execute(ctx, () -> {
             var replay = replay(ctx, key, "resource|" + in);
-            if (replay != null) return repo.findResource(ctx.tenantId(), replay, false).orElseThrow();
+            if (replay != null) { var replayed = repo.findResource(ctx.tenantId(), replay, false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
             Resource r = valid(() -> new Resource(UUID.randomUUID().toString(), in.facilityId(), in.name() == null ? null : in.name().trim(), in.category(), in.description(), in.status(), in.location(), ctx.actorId(), now(), 1));
             if (repo.resourceNameExists(ctx.tenantId(), r.facilityId(), r.name())) throw new OperationsException(Kind.INVALID, "a resource with this name already exists");
             repo.insertResource(ctx.tenantId(), r);
@@ -89,7 +89,7 @@ public class OperationsService {
         requireRole(ctx, BOOK_ROLES);
         return tx.execute(ctx, () -> {
             var replay = replay(ctx, key, "booking|" + in);
-            if (replay != null) return repo.findBooking(ctx.tenantId(), replay, false).orElseThrow();
+            if (replay != null) { var replayed = repo.findBooking(ctx.tenantId(), replay, false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
             Resource res = loadResource(ctx, in.resourceId(), true);                 // row lock: serializes bookings of this resource
             if (res.status() != ResourceStatus.AVAILABLE) throw new OperationsException(Kind.INVALID, "the resource is " + res.status().db() + " and cannot be booked");
             if (in.patientId() != null && patients.find(ctx, in.patientId()).isEmpty()) throw new OperationsException(Kind.NOT_FOUND, "patient not found");

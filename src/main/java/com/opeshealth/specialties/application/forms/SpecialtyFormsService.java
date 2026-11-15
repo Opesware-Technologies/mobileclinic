@@ -66,7 +66,9 @@ public class SpecialtyFormsService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new SpecialtiesException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.find(module, ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    FormRecord replay = repo.find(module, ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    requireFacility(ctx, replay.facilityId());   // replay re-checks facility access
+                    return replay;
                 }
             }
             String facilityId;

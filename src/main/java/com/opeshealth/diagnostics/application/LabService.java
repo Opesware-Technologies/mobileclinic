@@ -69,7 +69,7 @@ public class LabService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new DiagnosticsException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.findLab(ctx.tenantId(), prior.get().resultId(), false).orElseThrow();
+                    { var replayed = repo.findLab(ctx.tenantId(), prior.get().resultId(), false).orElseThrow(); if (!ctx.canAccessFacility(replayed.facilityId())) throw new DiagnosticsException(Kind.FACILITY_FORBIDDEN, "facility not allowed"); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new DiagnosticsException(Kind.NOT_FOUND, "patient not found"));

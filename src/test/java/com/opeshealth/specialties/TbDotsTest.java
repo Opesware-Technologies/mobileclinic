@@ -148,6 +148,8 @@ class TbDotsTest {
         assertThat(a.enrollmentDate()).isEqualTo(LocalDate.now(java.time.ZoneOffset.UTC));
         assertThat(a.facilityId()).isEqualTo("f1");
         assertThat(service.enroll(c, in, "k1").id()).isEqualTo(a.id());
+        // D521: replay by a user without the record's facility is refused (direct canAccessFacility check)
+        assertThatThrownBy(() -> service.enroll(ctx("ten_tb1", "clinician", "f_other"), in, "k1")).extracting(e -> ((SpecialtiesException) e).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
         assertThat(count(c, "select count(*) from specialties.tb_dots_record")).isEqualTo(1);
         assertThat(count(c, "select count(*) from platform.outbox_events where event_type = 'specialties.tb_dots.enrolled'")).isEqualTo(1);
         assertThatThrownBy(() -> service.enroll(c, new Input(p.id(), null, TbDots.Phase.CONTINUATION, TbDots.GeneXpert.MTB_DETECTED_RIF_SENSITIVE, null, null), "k1")).extracting(e -> ((SpecialtiesException) e).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);

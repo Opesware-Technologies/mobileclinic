@@ -106,7 +106,7 @@ public class FormService {
                 var prior = idempotency.find(ctx.tenantId(), key);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new GovernanceException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.findSubmission(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    { var replayed = repo.findSubmission(ctx.tenantId(), prior.get().resultId()).orElseThrow(); if (!ctx.canAccessFacility(replayed.facilityId())) throw new GovernanceException(Kind.FACILITY_FORBIDDEN, "facility not allowed"); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             Detail d = detail(ctx, formId);

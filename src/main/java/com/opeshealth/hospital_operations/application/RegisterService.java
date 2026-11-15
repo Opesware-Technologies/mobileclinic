@@ -117,7 +117,7 @@ public class RegisterService {
         return tx.execute(ctx, () -> {
             String material = "record|" + module + "|" + in;
             String replay = replay(ctx, key, material);
-            if (replay != null) return repo.findRecord(ctx.tenantId(), module, replay, false).orElseThrow();
+            if (replay != null) { var replayed = repo.findRecord(ctx.tenantId(), module, replay, false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
             if (in.kind() == null) throw new OperationsException(Kind.INVALID, "kind is required");
             CatalogueItem item = repo.findItemByCode(ctx.tenantId(), module, in.kind(), false).orElseThrow(() -> new OperationsException(Kind.INVALID, "unknown record type '" + in.kind() + "' (create it in the catalogue first)"));
             if (!item.active()) throw new OperationsException(Kind.INVALID, "record type '" + item.code() + "' is not active");

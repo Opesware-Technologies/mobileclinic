@@ -259,6 +259,8 @@ class OutpatientServicesTest {
         var in = enc(p.id(), null, true, LocalDate.now().plusDays(3), List.of());
         var first = encounters.record(c, in, "enc-key");
         assertThat(encounters.record(c, in, "enc-key").encounter().id()).isEqualTo(first.encounter().id());
+        // D521: the same key replayed by a clinician without fac_e2 is refused, not answered with the stored encounter
+        assertThatThrownBy(() -> encounters.record(ctx("ten_o8", "clinician", "fac_other"), in, "enc-key")).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FACILITY_FORBIDDEN));
         assertThat(count(c, "select count(*) from outpatient_clinical.encounter where patient_id = ?", p.id())).isEqualTo(1);
         assertThat(count(c, "select count(*) from outpatient_clinical.follow_up where patient_id = ?", p.id())).isEqualTo(1);
         assertThatThrownBy(() -> encounters.record(c, enc(p.id(), null, false, null, List.of()), "enc-key")).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT));

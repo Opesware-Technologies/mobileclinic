@@ -127,6 +127,8 @@ class ProgramsAndAlertsTest {
         assertThat(a.status()).isEqualTo(PregnancyStatus.ACTIVE);
         assertThat(a.riskFactors()).containsExactly("anaemia", "previous c-section");
         assertThat(programs.enrollPregnancy(c, in, "k1").id()).isEqualTo(a.id());
+        // D521: replay by a clinician without f1 is refused (helper-based facility check)
+        assertThatThrownBy(() -> programs.enrollPregnancy(ctx("ten_p1", "clinician", "f2"), in, "k1")).extracting(e -> ((SpecialtiesException) e).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
         assertThat(count(c, "select count(*) from specialties.pregnancy_record")).isEqualTo(1);
         assertThat(count(c, "select count(*) from platform.outbox_events where event_type = 'specialties.pregnancy.enrolled'")).isEqualTo(1);
         assertThatThrownBy(() -> programs.enrollPregnancy(c, new PregnancyInput(p.id(), LocalDate.now(), 1, 0, null, null), "k1")).extracting(e -> ((SpecialtiesException) e).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);

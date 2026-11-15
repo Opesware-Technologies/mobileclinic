@@ -86,7 +86,7 @@ public class CashService {
         requireRole(ctx, WRITE_ROLES);
         return tx.execute(ctx, () -> {
             var replay = replay(ctx, key, "pec|" + in);
-            if (replay != null) return repo.findLetter(ctx.tenantId(), replay.resultId(), false).orElseThrow();
+            if (replay != null) { var replayed = repo.findLetter(ctx.tenantId(), replay.resultId(), false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "patient not found"));
             Convention conv = repo.findConvention(ctx.tenantId(), in.conventionId()).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "convention not found"));
             int year = now().atZone(ZoneOffset.UTC).getYear();
@@ -130,7 +130,7 @@ public class CashService {
         if (in.facilityId() != null && !ctx.canAccessFacility(in.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
         return tx.execute(ctx, () -> {
             var replay = replay(ctx, key, "shift|" + in);
-            if (replay != null) return repo.findShift(ctx.tenantId(), replay.resultId(), false).orElseThrow();
+            if (replay != null) { var replayed = repo.findShift(ctx.tenantId(), replay.resultId(), false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
             if (repo.findOpenShiftOf(ctx.tenantId(), ctx.actorId(), false).isPresent()) throw new RevenueException(Kind.INVALID, "this cashier already has an open shift");
             Instant now = now();
             String day = now.atZone(ZoneOffset.UTC).toLocalDate().toString().replace("-", "");

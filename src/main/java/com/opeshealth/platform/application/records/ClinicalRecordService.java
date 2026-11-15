@@ -66,7 +66,7 @@ public class ClinicalRecordService {
                 var prior = idempotency.find(ctx.tenantId(), key);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new ClinicalRecordException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return store.find(spec.table(), ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    return load(ctx, prior.get().resultId());   // replay re-checks facility access (facility scope is app-enforced, not RLS)
                 }
             }
             String kind = requireKind(in.kind());
