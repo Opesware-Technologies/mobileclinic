@@ -220,6 +220,12 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+- **ICU/NICU flowsheet ranges (D420)**: SOFA, APACHE II, RASS, FiO2, PEEP and fluid balance are stored as given; the TypeScript defines no formula and no valid range, so none is enforced. Clinical owner to supply ranges (configurable placeholder, none today) and whether NICU-only fields (phototherapy, kangaroo care) are refused outside NICU.
+- **Patient portal (D421-D423)**: which records a patient may read and when (results release after review), minors/guardians, who may link an account. Roles are placeholders (link = admin, reads = patient).
+
+- **Billing remainders (Pass 10A, D400-D406)**: the TypeScript defines NO rule for invoice void, refund, credit note, insurer/patient co-pay split, claim submission or denial handling. These need an owner/accountant specification before any code (who may void, effect on payments and journal, refund tender and cashier shift effect, which co-pay percentage applies, claim format). Not implemented, nothing invented.
+- **Gateway placeholders (D402-D405)**: roles (`admin`/`saas_admin`/`system`), "inactive until a key reference exists", one gateway per provider+environment, snippet cap 500 chars and phone masking to the last 3 digits are safety placeholders, not TS rules. A real MTN MoMo / Orange Money adapter needs provider contracts, sandbox credentials and a secrets store (see BLOCKERS); the shipped ping adapter never contacts a provider.
+
 
 ## Pass 11a group C, specialty clinic modules 25-28 (D524-D535): nothing below is clinically validated
 - **No form fields exist.** The blueprint names each form (2.14, 2.19, 2.22, 2.23) without fields; records store a free JSON `answers` object checked for shape only. The clinic/owner must supply the field list per form (then a typed schema can replace the free object without losing data).
@@ -228,7 +234,6 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Revisions are allowed** (If-Match) with no sign-off/lock rule; decide whether a signed clinical form must become read-only.
 - **Activity report** counts records per form and distinct patients only; no procedure/session definition was invented.
 - 27 ENT: no audiogram thresholds, hearing-loss grading or tympanogram classification is implemented or seeded.
-
 - 26 ophthalmology: no IOP alert threshold, visual-acuity notation/conversion, refraction transposition or cataract biometry (IOL power) formula is implemented or seeded; the eyeglass/contact-lens prescription is a recorded value set only (no validity period rule).
 - 25 dental: no tooth-numbering system (FDI/Universal/Palmer) is imposed, no periodontal pocket-depth threshold or staging, no treatment-plan quote/price (would come from the clinic tariff catalogue), no lab work-order states or recall interval.
 - **28 oncology (CLINICAL-RISK)**: NO chemotherapy regimen, drug, dose, cycle, BSA formula (Mosteller/DuBois etc.), dose rounding/banding, maximum-dose cap, CTCAE grading table, TNM edition/table or radiotherapy fractionation is implemented or seeded. The regimen catalogue (`specialties.oncology_regimen`) is EMPTY by default and holds clinic-written names/descriptions only; doses are recorded values. Owner/oncology-pharmacy questions: who may write the catalogue (placeholder `admin`); whether regimens need structured drug/dose lines with pharmacist double-check; cycle scheduling and pre-cycle check states; whether the spill checklist must be linked to an incident report.
