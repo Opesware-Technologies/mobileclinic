@@ -41,6 +41,7 @@ import { useEnabledRegisterModules } from '../api/useRegisterModules';
 import { useEnabledClinicalModules } from '../api/useClinicalModules';
 import { clinicalModuleName, clinT } from '../i18n/clinicalScreens';
 import { registerModuleName, regT } from '../i18n/registerScreens';
+import { prT } from '../i18n/pricingScreens';
 import { wfT } from '../i18n/workflowScreens.ts';
 
 interface SidebarProps {
@@ -129,6 +130,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'acute-java-hub', label: 'Acute Care & Java 15-Domain (#6,17,19-24)', icon: Activity },
               { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
               { id: 'platform-admin', label: 'SaaS Platform Admin', icon: Globe2 },
+              { id: 'prices-setup', label: prT(language)('Prices and setup'), icon: Coins },
+              { id: 'salaries-setup', label: language === 'fr' ? 'Salaires' : 'Salaries', icon: Wallet },
               { id: 'api-access', label: 'API Keys & Webhooks', icon: Network },
               { id: 'go-live', label: 'Go-live Status', icon: Network },
               { id: 'deid-exports', label: 'Research De-identified Exports', icon: Network },
@@ -171,6 +174,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'user-memberships', label: 'User Memberships', icon: Users },
               { id: 'sync-review', label: 'Sync Review Queue', icon: ShieldCheck },
               { id: 'tenant-onboarding', label: 'Tenant Onboarding', icon: Globe2 },
+              { id: 'platform-pricing', label: language === 'fr' ? 'Tarification plateforme' : 'Platform pricing', icon: Coins },
               { id: 'facility', label: 'Active Facility EMR', icon: LayoutGrid },
               { id: 'admin-hub', label: 'Facility Admin & Tariffs', icon: Building2 },
               { id: 'mobile', label: 'Mobile App Simulator', icon: Smartphone },

@@ -25,6 +25,7 @@ export type CpFirstAdminRequest = S['CpFirstAdminRequest'];
 export type CpFirstAdmin = S['CpFirstAdmin'];
 export type CpPricingView = S['CpPricingView'];
 export type CpPricingSettings = S['CpPricingSettings'];
+export type CpPricingRequest = S['CpPricingRequest'];
 export type CpInvoicePreview = S['CpInvoicePreview'];
 
 export function createControlPlaneApi(client: Client) {
@@ -46,6 +47,8 @@ export function createControlPlaneApi(client: Client) {
       client.call<CpFlagResult>('PUT', `/api/v1/platform/control-plane/tenants/${enc(tenantId)}/api-flags/${enc(module)}`, { enabled }, { 'Idempotency-Key': key }),
     /** D710: the configured price band, cycle discounts and trial length (platform_admin only). */
     getPricingSettings: () => m.get<CpPricingView>('/pricing-settings'),
+    /** docs/PRICING.md: PUT /pricing-settings (band, cycle discounts, trial months). Null/absent fields keep the current value. */
+    setPricingSettings: (input: CpPricingRequest) => m.put<CpPricingView>('/pricing-settings', input),
     /** D710: creates the FIRST administrator membership (the identity must already exist in the identity provider; no credential is accepted). */
     createFirstAdmin: (tenantId: string, input: CpFirstAdminRequest) => m.post<CpFirstAdmin>(`/tenants/${enc(tenantId)}/first-admin`, input),
     /** D710: read-only invoice preview of one billing period (optional what-if cycle). Nothing is stored. */

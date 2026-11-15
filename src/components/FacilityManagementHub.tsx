@@ -40,6 +40,7 @@ import {
   AccountingJournalEntry,
   PayrollSlipRecord,
 } from '../types/index.ts';
+import { salaryFor } from '../salary/salaryStore.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { usePayrollSource } from '../api/workforceDataSource';
 import { errorMessage } from '../api/dataSourceCommon';
@@ -104,10 +105,11 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
     employeeId: 'STF-2026-001',
     periodMonth: '2026-06',
     cnpsMatricule: 'CNPS-309-88412-C',
-    baseSalaryXaf: 650000,
-    onCallAllowanceXaf: 120000,
-    hazardAllowanceXaf: 65000,
-    housingTransportAllowanceXaf: 85000,
+    // Salary amounts come from the clinic's own salary configuration (Salaries screen); nothing is pre-filled here (D617).
+    baseSalaryXaf: 0,
+    onCallAllowanceXaf: 0,
+    hazardAllowanceXaf: 0,
+    housingTransportAllowanceXaf: 0,
   });
 
   // Tariff & Accounting State
@@ -278,11 +280,16 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
     const staff =
       staffList.find((s) => s.id === newPayslipForm.employeeId) || staffList[0];
     if (!staff) return;
+    if (!(Number(newPayslipForm.baseSalaryXaf) > 0)) {
+      setPayrollError('Payslip not generated: this employee has no configured base salary. Set it on the Salaries screen first.');
+      return;
+    }
+    setPayrollError(null);
 
     offlineDb.generateEmployeePayslip({
       employeeId: staff.id,
       periodMonth: newPayslipForm.periodMonth,
-      baseSalaryXaf: Number(newPayslipForm.baseSalaryXaf) || 350000,
+      baseSalaryXaf: Number(newPayslipForm.baseSalaryXaf),
       onCallAllowanceXaf: Number(newPayslipForm.onCallAllowanceXaf) || 0,
       clinicalRiskAllowanceXaf: Number(newPayslipForm.hazardAllowanceXaf) || 0,
       transportHousingAllowanceXaf:
@@ -884,12 +891,9 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   </h3>
                   <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700 text-xs space-y-2">
                     <p className="font-semibold text-slate-800 dark:text-slate-200">
-                      Standard MINSANTE Public Health Tariff Model Pre-configured:
+                      No prices are pre-configured: the clinic sets its own in Prices and setup.
                     </p>
                     <ul className="list-disc pl-5 space-y-1 text-slate-600 dark:text-slate-400">
-                      <li>General Consultation: 1,500 XAF (Account 7061)</li>
-                      <li>Inpatient Bed Day: 3,000 XAF (Account 7063)</li>
-                      <li>Malaria RDT: 500 XAF (Account 7062)</li>
                       <li>CNPS Universal Co-Pay standard: 80% coverage on registered insured patients</li>
                     </ul>
                     <p className="text-slate-500 italic">
@@ -1795,12 +1799,17 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   <label className="block font-semibold mb-1">Staff Member</label>
                   <select
                     value={newPayslipForm.employeeId}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const cfg = salaryFor(e.target.value);
                       setNewPayslipForm({
                         ...newPayslipForm,
                         employeeId: e.target.value,
-                      })
-                    }
+                        baseSalaryXaf: cfg?.baseSalaryXaf ?? 0,
+                        onCallAllowanceXaf: cfg?.onCallAllowanceXaf ?? 0,
+                        hazardAllowanceXaf: cfg?.clinicalRiskAllowanceXaf ?? 0,
+                        housingTransportAllowanceXaf: cfg?.transportHousingAllowanceXaf ?? 0,
+                      });
+                    }}
                     className="w-full px-3 py-2 rounded-lg"
                   >
                     {(payrollApi && !payroll.loadError ? (payroll.snapshot?.staff ?? []) : staffList).map((s) => (

@@ -45,6 +45,9 @@ import { toProblemInfo } from '../api/apiCommon';
 import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
 import { createDiagnosticsApi } from '../api/diagnosticsApi';
 import { usePharmacyStockSource } from '../api/pharmacyStockSource';
+import { usePriceBook } from '../pricing/usePriceBook.ts';
+import { lookupPrice, lookupItemPrice, formatXaf, type PriceLookup } from '../pricing/priceBook.ts';
+import { UnpricedNotice } from '../pricing/UnpricedNotice.tsx';
 import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PrescriptionHelper } from './PrescriptionHelper.tsx';
@@ -150,6 +153,13 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const [notification, setNotification] = useState<string | null>(null);
   const [showVitalsChart, setShowVitalsChart] = useState(true);
   const [autoGenerateInvoice, setAutoGenerateInvoice] = useState(true);
+  // Every price comes from the clinic's own tariff list (D612); an item without a price is UNPRICED, never defaulted.
+  const { book: priceBook } = usePriceBook();
+  const invoiceEstimate = useMemo(() => {
+    const all = [lookupPrice(priceBook, 'consultation'), ...labTests.map((lt) => lookupItemPrice(priceBook, 'laboratory', lt.testName)), ...prescriptions.map((rx) => lookupItemPrice(priceBook, 'pharmacy', rx.medicationName))];
+    return { unpriced: all.filter((l) => l.status === 'unpriced').length, total: all.reduce((s, l) => s + (l.status === 'priced' ? l.priceXaf : 0), 0) };
+  }, [priceBook, labTests, prescriptions]);
+  const consultLookup = useMemo(() => lookupPrice(priceBook, 'consultation'), [priceBook]);
 
   const selectedInventoryItem = inventory.find((i) => i.id === selectedMedId);
 
@@ -326,31 +336,32 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
     let billingNote = '';
     if (autoGenerateInvoice) {
+      const labLookups = labTests.map((lt) => lookupItemPrice(priceBook, 'laboratory', lt.testName));
+      const rxLookups = prescriptions.map((rx) => lookupItemPrice(priceBook, 'pharmacy', rx.medicationName));
+      const missing = [consultLookup, ...labLookups, ...rxLookups].filter((l) => l.status === 'unpriced').length;
+      if (missing > 0) {
+        billingNote = ` · No invoice was created: ${missing} item(s) are UNPRICED. Set the clinic prices in Prices and setup, then bill from Revenue & Billing.`;
+      }
+    }
+    if (autoGenerateInvoice && billingNote === '') {
+      const price = (l: PriceLookup) => (l.status === 'priced' ? l.priceXaf : 0);
       const invoiceLines: InvoiceLine[] = [
         {
           id: `ln-cons-${Date.now()}`,
-          description: `MINSANTE Medical Consultation (${primaryDiagnosis.trim()})`,
+          description: `${consultLookup.status === 'priced' ? consultLookup.entry.name : 'Medical Consultation'} (${primaryDiagnosis.trim()})`,
           category: 'consultation',
           quantity: 1,
-          unitPrice: 2500,
-          total: 2500,
+          unitPrice: price(consultLookup),
+          total: price(consultLookup),
         },
-        ...labTests.map((lt, idx) => ({
-          id: `ln-lab-${Date.now()}-${idx}`,
-          description: `Diagnostic Lab: ${lt.testName}`,
-          category: 'lab' as const,
-          quantity: 1,
-          unitPrice: 1500,
-          total: 1500,
-        })),
-        ...prescriptions.map((rx, idx) => ({
-          id: `ln-rx-${Date.now()}-${idx}`,
-          description: `CENAME Pharmacy: ${rx.medicationName} (${rx.dosage})`,
-          category: 'pharmacy' as const,
-          quantity: 1,
-          unitPrice: 1000,
-          total: 1000,
-        })),
+        ...labTests.map((lt, idx) => {
+          const p = price(lookupItemPrice(priceBook, 'laboratory', lt.testName));
+          return { id: `ln-lab-${Date.now()}-${idx}`, description: `Diagnostic Lab: ${lt.testName}`, category: 'lab' as const, quantity: 1, unitPrice: p, total: p };
+        }),
+        ...prescriptions.map((rx, idx) => {
+          const p = price(lookupItemPrice(priceBook, 'pharmacy', rx.medicationName));
+          return { id: `ln-rx-${Date.now()}-${idx}`, description: `Pharmacy: ${rx.medicationName} (${rx.dosage})`, category: 'pharmacy' as const, quantity: 1, unitPrice: p, total: p };
+        }),
       ];
       const subtotal = invoiceLines.reduce((sum, ln) => sum + ln.total, 0);
       const activePolicy = offlineDb
@@ -1326,9 +1337,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   />
                   <Wallet className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                   <span>
-                    Auto-Generate MINSANTE Hospital Invoice ({(2500 + labTests.length * 1500 + prescriptions.length * 1000).toLocaleString()} XAF gross · CNPS Co-Pay Auto-Applied)
+                    Auto-Generate Hospital Invoice ({invoiceEstimate.unpriced > 0 ? `${invoiceEstimate.unpriced} UNPRICED` : formatXaf(invoiceEstimate.total)} gross · CNPS Co-Pay Auto-Applied)
                   </span>
                 </label>
+                {autoGenerateInvoice && invoiceEstimate.unpriced > 0 && (
+                  <UnpricedNotice item={`${invoiceEstimate.unpriced} item(s)`} category={consultLookup.status === 'unpriced' ? 'consultation' : undefined} language={language} />
+                )}
               </div>
 
               <button
