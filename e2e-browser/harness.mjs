@@ -55,7 +55,7 @@ export function mockApi(flags, routes = {}) {
   const requests = [];
   const cors = {
     'access-control-allow-origin': APP,
-    'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
+    'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     'access-control-allow-headers': 'authorization,content-type,idempotency-key,if-match',
   };
   const handle = async (route) => {
