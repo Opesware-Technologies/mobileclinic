@@ -52,6 +52,8 @@ expect 1 firebase-skew-too-large           OPES_SECURITY_MODE=firebase OPES_FIRE
 expect 1 exchange-without-secret           OPES_SECURITY_MODE=firebase OPES_FIREBASE_PROJECT_ID=synthetic-test-project OPES_IDENTITY_EXCHANGE_ENABLED=true
 expect 1 exchange-weak-secret              OPES_SECURITY_MODE=firebase OPES_FIREBASE_PROJECT_ID=synthetic-test-project OPES_IDENTITY_EXCHANGE_ENABLED=true OPES_IDENTITY_EXCHANGE_SECRET=short
 expect 0 exchange-complete                 OPES_SECURITY_MODE=firebase OPES_FIREBASE_PROJECT_ID=synthetic-test-project OPES_IDENTITY_EXCHANGE_ENABLED=true OPES_IDENTITY_EXCHANGE_SECRET=synthetic-exchange-secret-0123456789abcdef
+expect 1 suspended-sync-typo                OPES_IDENTITY_SUSPENDED_OFFLINE_SYNC=always
+expect 0 suspended-sync-refuse              OPES_IDENTITY_SUSPENDED_OFFLINE_SYNC=refuse
 expect 1 deprovisioned-unblocked           OPES_SECURITY_IDENTITY_BLOCKED_TENANT_STATUSES=suspended
 expect 1 auth-rate-limit-off               OPES_SECURITY_AUTH_RATE_LIMIT_ENABLED=false
 expect 1 hsts-off                          OPES_SECURITY_HEADERS_HSTS_ENABLED=false

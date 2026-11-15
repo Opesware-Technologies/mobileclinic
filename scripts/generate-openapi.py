@@ -1867,7 +1867,9 @@ def typed_identity(paths, schemas):
     arr = lambda items: {"type": "array", "items": items}
     schemas["IdentityMe"] = {"type": "object", "required": ["tenantId", "actorId", "roles", "facilityIds", "mfaVerified", "permissions"], "properties": {
         "tenantId": s_("string"), "actorId": s_("string"), "roles": arr(s_("string")), "facilityIds": {**arr(s_("string")), "description": "Server facility ids the caller may access; '*' = whole tenant"},
-        "mfaVerified": s_("boolean"), "permissions": arr(s_("string"))}}
+        "mfaVerified": s_("boolean"), "permissions": arr(s_("string")),
+        "tenantStatus": nul("string", description="Subscription status of the caller's organisation; null when it has no control-plane record"),
+        "warnings": {**arr(s_("string", enum=["tenant_suspended"])), "description": "Conditions the user must be told about. tenant_suspended: the organisation's subscription is suspended; work continues and nothing is deleted"}}}
     schemas["MembershipLoginRoles"] = {"type": "object", "required": ["subjectId", "roles", "version"], "properties": {"subjectId": s_("string"),
         "roles": {**arr(s_("string")), "description": "Login roles of the membership (the roles the modules check today, e.g. admin, clinician)"},
         "version": s_("integer", format="int64", description="Version of the membership (shared optimistic lock with the other membership changes)")}}

@@ -346,7 +346,7 @@ class IdentityTokenVerifierTest {
     }
 
     private static IdentityProperties props(String claimSource, boolean exchange) {
-        return new IdentityProperties(claimSource, null, null, null, null, null, new IdentityProperties.Exchange(exchange, null, null));
+        return new IdentityProperties(claimSource, null, null, null, null, null, new IdentityProperties.Exchange(exchange, null, null), null);
     }
 
     @Test
@@ -361,6 +361,12 @@ class IdentityTokenVerifierTest {
         assertThatCode(() -> IdentityBridgeFactory.validate(IdentityProperties.defaults(), false)).doesNotThrowAnyException();
         assertThat(IdentityProperties.defaults().membershipClaims()).as("the shipped default stays the signed-claim path of main").isFalse();
         assertThat(IdentityProperties.defaults().exchangeEnabled()).isFalse();
+        // owner decision: queued offline work of a suspended user is accepted by default; the switch takes exactly two values
+        assertThat(IdentityBridgeFactory.policy(IdentityProperties.defaults()).acceptSuspendedOfflineSync()).isTrue();
+        IdentityProperties refuse = new IdentityProperties(null, null, null, null, null, null, null, "refuse");
+        assertThat(IdentityBridgeFactory.policy(refuse).acceptSuspendedOfflineSync()).isFalse();
+        for (String bad : List.of("always", "true", "Accept "))
+            assertThatThrownBy(() -> IdentityBridgeFactory.validate(new IdentityProperties(null, null, null, null, null, null, null, bad + "x"), true)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

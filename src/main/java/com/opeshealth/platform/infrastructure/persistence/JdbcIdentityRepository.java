@@ -61,6 +61,9 @@ public class JdbcIdentityRepository implements IdentityDirectory, LoginRoleRepos
     }
 
     @Override
+    public String tenantStatus() { return jdbc.queryForObject("select platform.identity_tenant_status()", String.class); }
+
+    @Override
     public Optional<Row> find(String subjectId, boolean forUpdate) {
         // tenant predicate explicit as well as by RLS: the auth-lookup policy must never widen a tenant-bound read
         return jdbc.query("select subject_id, status, facility_ids, login_roles, version from platform.user_memberships where tenant_id = platform.current_tenant_id() and subject_id = ?"

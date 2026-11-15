@@ -184,6 +184,9 @@ cs, cssrc = get("opes.security.identity.claim-source")
 cs = cs or "token"
 if cs not in ("token", "membership"):
     fail(f"opes.security.identity.claim-source must be token or membership, effective '{cs}' from {cssrc} (the application refuses to start)")
+so, sosrc = get("opes.security.identity.suspended-user-offline-sync")
+if (so or "accept") not in ("accept", "refuse"):
+    fail(f"opes.security.identity.suspended-user-offline-sync must be accept or refuse, effective '{so}' from {sosrc} (the application refuses to start)")
 xe, _ = get("opes.security.identity.exchange.enabled")
 exchange = xe is not None and truthy(xe)
 if mode == "firebase":
