@@ -4805,6 +4805,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/control-plane/price-catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpPriceCatalogue
+         * @description platform_admin only; role checked before the body. The platform price catalogue as it stands on asOf (default today), one entry per item. Empty until the owner enters prices; nothing is defaulted.
+         */
+        get: operations["getCpPriceCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/price-catalogue/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpPriceHistory
+         * @description platform_admin only; role checked before the body. Every stored version of one catalogue item, oldest first.
+         */
+        get: operations["getCpPriceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/price-catalogue/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * addCpPrice
+         * @description platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
+         */
+        post: operations["addCpPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/price-catalogue/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * exportCpPriceList
+         * @description platform_admin only; role checked before the body. Every catalogue version and per-tenant override as CSV in the import format. Audited.
+         */
+        get: operations["exportCpPriceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/price-catalogue/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * importCpPriceList
+         * @description platform_admin only; role checked before the body. Dry run (dryRun=true: per-row reasons, nothing written) or apply (all or nothing, idempotent, every created version audited).
+         */
+        post: operations["importCpPriceList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/price-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpPriceReadiness
+         * @description platform_admin only; role checked before the body. Platform items used or metered by a live tenant that have no usable price (UNPRICED).
+         */
+        get: operations["getCpPriceReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/price-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpTenantPriceOverrides
+         * @description platform_admin only; role checked before the body. Every override version of ONE tenant.
+         */
+        get: operations["listCpTenantPriceOverrides"];
+        put?: never;
+        /**
+         * addCpTenantPriceOverride
+         * @description platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
+         */
+        post: operations["addCpTenantPriceOverride"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpTenantItems
+         * @description platform_admin only; role checked before the body. Items assigned to ONE tenant (add-ons, support tier, storage, messaging, discounts ...), every version.
+         */
+        get: operations["listCpTenantItems"];
+        put?: never;
+        /**
+         * addCpTenantItem
+         * @description platform_admin only; role checked before the body. Assigns an item to a tenant from a date (insert-only; quantity 0 ends it). Audited.
+         */
+        post: operations["addCpTenantItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/user-memberships": {
         parameters: {
             query?: never;
@@ -14688,6 +14856,7 @@ export interface components {
             invoice: components["schemas"]["CpInvoice"];
             trial: components["schemas"]["CpTrialHealth"];
             note?: string;
+            charges?: components["schemas"]["CpPlatformCharges"] | null;
         };
         PricingCsvRequest: {
             /** @description The CSV file content (header row required; at most 2000 rows) */
@@ -14812,6 +14981,189 @@ export interface components {
             status: "unconfirmed" | "confirmed";
             /** @description The legal source */
             sourceNote: string;
+        };
+        /** @description One new price version. Nothing is defaulted: amount and currency are required. Insert-only: a change is a later effectiveFrom; active=false withdraws the item from that date. Discount and tax use unit percent_bp (basis points, 100 = 1 %). A per-tenant override also needs a note (the reason). */
+        CpPriceRequest: {
+            /** @enum {string} */
+            kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+            /** @description Item code (for kind plan: the plan id; for api_metering: api_calls.<module> or domain_events.<module>; for tax: platform_tax) */
+            code: string;
+            /**
+             * @description per_month (x quantity x months), per_year (x quantity x months / 12), once (when the use starts in the period), per_unit (x quantity), per_1000 (x quantity / 1000), percent_bp
+             * @enum {string}
+             */
+            unit: "per_month" | "per_year" | "once" | "per_unit" | "per_1000" | "percent_bp";
+            /**
+             * Format: int64
+             * @description Whole units of the currency; basis points for percent_bp (0-10000)
+             */
+            amount: number;
+            currency: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** @description default true; false withdraws the item from effectiveFrom */
+            active?: boolean | null;
+            note?: string | null;
+        };
+        CpPriceVersion: {
+            /** Format: int64 */
+            id: number;
+            /** @description null = catalogue; set = per-tenant override */
+            tenantId?: string | null;
+            /** @enum {string} */
+            kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+            code: string;
+            /** @enum {string} */
+            unit: "per_month" | "per_year" | "once" | "per_unit" | "per_1000" | "percent_bp";
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** Format: date */
+            effectiveFrom: string;
+            active: boolean;
+            note?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+        };
+        /** @description The item as it stands on asOf. scheduled = no version has started yet (amount fields null). */
+        CpCatalogueItem: {
+            /** @enum {string} */
+            kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+            code: string;
+            /** @enum {string|null} */
+            unit?: "per_month" | "per_year" | "once" | "per_unit" | "per_1000" | "percent_bp" | null;
+            /** Format: int64 */
+            amount?: number | null;
+            currency?: string | null;
+            /** Format: date */
+            effectiveFrom?: string | null;
+            active?: boolean | null;
+            note?: string | null;
+            /** @enum {string} */
+            state: "in_force" | "withdrawn" | "scheduled";
+            /**
+             * Format: date
+             * @description effective date of the next later version
+             */
+            nextChangeFrom?: string | null;
+        };
+        CpCatalogue: {
+            /** Format: date */
+            asOf: string;
+            items: components["schemas"]["CpCatalogueItem"][];
+        };
+        /** @description Assign an item to a tenant from a date (insert-only). quantity is a count of units (GB, messages ...) or 1 for a flat item; 0 ends the use. */
+        CpItemRequest: {
+            /** @enum {string} */
+            kind: "module" | "addon" | "storage" | "data" | "support" | "licence" | "research_licence" | "messaging" | "discount";
+            code: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: date */
+            effectiveFrom: string;
+            note?: string | null;
+        };
+        CpItemUse: {
+            /** Format: int64 */
+            id: number;
+            tenantId: string;
+            /** @enum {string} */
+            kind: "module" | "addon" | "storage" | "data" | "support" | "licence" | "research_licence" | "messaging" | "discount";
+            code: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: date */
+            effectiveFrom: string;
+            note?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+        };
+        CpPriceGap: {
+            /** @enum {string} */
+            kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+            code: string;
+            /** @enum {string} */
+            reason: "NO_PRICE" | "WITHDRAWN" | "CURRENCY_MISMATCH";
+            tenantsAffected: number;
+            tenantIds: string[];
+            /** @description true when more than 20 tenants are affected */
+            tenantIdsTruncated: boolean;
+        };
+        /** @description Platform items used or metered by a live tenant with no usable price. ready = no gaps. */
+        CpPriceReadiness: {
+            /** Format: date */
+            asOf: string;
+            ready: boolean;
+            /** @description true when a platform_tax price is in force */
+            taxConfigured: boolean;
+            tenantsChecked: number;
+            gaps: components["schemas"]["CpPriceGap"][];
+        };
+        CpPriceCsvRequest: {
+            /** @description Header tenantId,kind,code,unit,amount,currency,effectiveFrom,active,note; one row per price version; blank tenantId = catalogue row, filled = per-tenant override (note = reason). At most 2000 rows. */
+            csv: string;
+            /** @description true = validate and count only: nothing written, no audit entry */
+            dryRun?: boolean | null;
+        };
+        /** @description All or nothing: if any row is rejected nothing is written and applied is false. Re-importing the same file creates nothing (created 0, unchanged N). */
+        CpPriceImportResult: {
+            dryRun: boolean;
+            applied: boolean;
+            /** @description new versions (would be created, on a dry run) */
+            created: number;
+            unchanged: number;
+            rejected: number;
+            rejects: {
+                /** @description 1-based data row */
+                row: number;
+                reason: string;
+            }[];
+            rejectsTruncated: boolean;
+        };
+        /** @description Charges beyond the plan fee for one billing period, priced ONLY from the price catalogue and the tenant's overrides. Unpriced items are flagged and left out; complete=false then. */
+        CpPlatformCharges: {
+            currency: string;
+            lines: {
+                kind: string;
+                code: string;
+                unit?: string | null;
+                /** Format: int64 */
+                quantity: number;
+                /** Format: int64 */
+                unitAmount?: number | null;
+                currency?: string | null;
+                /** @enum {string} */
+                source?: "override" | "catalogue" | "none";
+                /**
+                 * Format: int64
+                 * @description negative for a discount line; null when unpriced
+                 */
+                amount?: number | null;
+                unpriced: boolean;
+                /** @description NO_PRICE | WITHDRAWN | CURRENCY_MISMATCH when unpriced */
+                reason?: string | null;
+            }[];
+            /** Format: int64 */
+            chargesXaf: number;
+            /** Format: int64 */
+            cycleDiscountXaf?: number;
+            /** Format: int64 */
+            extraDiscountXaf?: number;
+            /** Format: int64 */
+            taxableXaf?: number;
+            taxBp?: number | null;
+            taxConfigured: boolean;
+            /** Format: int64 */
+            taxXaf?: number;
+            /**
+             * Format: int64
+             * @description plan amount due + charges - discounts + tax
+             */
+            totalDueXaf: number;
+            unpriced: string[];
+            complete: boolean;
         };
         UserMembership: {
             /** @description External identity (Firebase uid); belongs to exactly one tenant */
@@ -27222,6 +27574,270 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpPriceCatalogue: {
+        parameters: {
+            query?: {
+                kind?: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+                asOf?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpCatalogue"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpPriceHistory: {
+        parameters: {
+            query: {
+                kind: "plan" | "module" | "addon" | "storage" | "data" | "api_metering" | "support" | "licence" | "research_licence" | "messaging" | "discount" | "tax";
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPriceVersion"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addCpPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPriceVersion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportCpPriceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importCpPriceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPriceCsvRequest"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPriceImportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpPriceReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Readiness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPriceReadiness"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpTenantPriceOverrides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overrides */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPriceVersion"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addCpTenantPriceOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPriceVersion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpTenantItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpItemUse"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addCpTenantItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpItemUse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
