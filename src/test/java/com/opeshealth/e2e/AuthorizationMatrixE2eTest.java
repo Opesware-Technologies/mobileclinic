@@ -47,7 +47,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     static final String Y = "ten_y";   // the attacker tenant, every module flag ON too (so the flag gate is NOT what keeps X's data away)
     static final String MARK = "AZMX";
     static final List<String> ROLES = List.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin",
-            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");   // D760: + the five DESK login roles; each is refused on every route its desk does not own (step 3)
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll");   // D831: + hr_payroll; D760: + the five DESK login roles; each is refused on every route its desk does not own (step 3)
     /** The ONLY routes reachable without credentials. Spec operations: none. Outside the spec: the actuator health probe. */
     static final Set<String> PUBLIC_ROUTES = Set.of("GET /actuator/health");
     /** Operations whose body is validated BEFORE the role is checked (known, no write, recorded in docs/BLOCKERS.md AUTHZ-2): a refused role may see 400 instead of 403 there. */
@@ -302,6 +302,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                     if (pass == 2 && sr.getStatus() >= 300) System.out.println("AUTHZ seed " + op.key() + " -> " + sr.getStatus() + " " + sr.getContentAsString().replaceAll("\\s+", " ").substring(0, Math.min(160, sr.getContentAsString().length())));
                 } catch (Exception ignored) { /* seeding only */ }
               }
+              if (pass == 0) OWNER.update("insert into workforce.employee_pay_config (tenant_id, id, employee_id, version_no, effective_from, base_salary_xaf, created_at, created_by) "
+                      + "select tenant_id, 'azs-pay-' || id, id, 1, date '2000-01-01', 100000, now(), 'azs-seed' from workforce.staff_employee where tenant_id = ? on conflict do nothing", X);   // D834: a payslip needs the clinic's pay configuration (synthetic test figure), so the payslip routes still have real rows to attack
               harvested = harvest();
             }
             System.out.println("AUTHZ harvested tables: " + harvested.keySet());

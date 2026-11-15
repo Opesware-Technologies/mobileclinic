@@ -333,3 +333,15 @@ Nothing clinical is computed; every item below is an owner question, no placehol
 - NEWS2 escalation: levels (low, red single parameter, medium, high), who is called and how fast are NOT defined; the clinical and nursing leads fill `news2_escalation_level`. SpO2 SCALE_2 thresholds are NOT supplied (422 until they are). Adult age limit 18 is the published adult definition; a clinic with another rule must say so.
 - Dosing: the drug identifier to regimen map is empty. Each regimen's weight bands, doses, quantities and wording are the old app's numbers and need pharmacy sign-off; there is no maximum dose, allergy, interaction or renal check (`PrescribingGuard` reports NOT_CONFIGURED).
 - Triage: a recorded 0 now meets the existing thresholds (D1006); the clinical lead must confirm that a 0 reading should be treated as a real (very abnormal) value and not as an entry error.
+## G1 placeholders to be built (modules 2, 3, 7, 8, 9, 10, 19, 21, 23), none seeded
+Each is a clinic-editable catalogue or setting that ships empty and shows UNSET: overbooking limit and visit types (2); wait-time targets (3); referral and counter-referral letter wording (7); order-set contents (8); controlled-substance policy, PDMP and 2FA rules (9); drug-drug, drug-allergy, drug-condition rules and critical-value thresholds (10); Braden, Morse and pain scoring tables (19); SOFA, APACHE II, sedation and delirium scores (21); partograph alert lines and ANC schedule (23).
+## G4 platform, privacy and interoperability (modules 85-95; policy, owner/legal sign-off)
+- **Cross-facility observatory (TS getOmniscientMasterRecords, module 85)**: reads patients of every tenant; not ported; owner/legal decide whether any cross-tenant read exists (default none).
+- **Subscription payment records (85)**: amount is payer-entered; no prices bundled; owner confirms providers and status vocabulary.
+- **Data subject access, erasure, retention (87)**: periods and approvers are legal; build empty and default-deny.
+- **Break-glass access (87)**: who may invoke and review is policy.
+- **HL7 v2, DICOM, FHIR ingest partners (86)**: allow-list, sharing agreements, consent basis are legal; default-deny.
+- **White-label, marketplace, quota numbers (89)**: UNSET until the owner supplies them.
+- **Terminology licences (90)**: no code system content bundled; licensing is the owner's.
+- **Rule evaluator semantics (91)**: no rule executes until the owner supplies definitions.
+- **Notification consent and quiet hours (92)**: send only with recorded consent; message text is clinic content.

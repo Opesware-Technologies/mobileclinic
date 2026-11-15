@@ -43,8 +43,19 @@ public class WorkforceConfig {
 
     @Bean com.opeshealth.workforce.application.PayrollParameters payrollParameters(JdbcTemplate jdbc) { return new JdbcPayrollParameters(jdbc); }
 
+    @Bean com.opeshealth.workforce.application.PayConfigRepository payConfigRepository(JdbcTemplate jdbc) { return new JdbcPayConfigRepository(jdbc); }
+
+    /** Clinic salary configuration (D830-D839): grades, per-employee pay components, pay period settings, readiness and CSV tools. */
     @Bean
-    StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock, com.opeshealth.workforce.application.PayrollParameters payrollParameters) { return new StaffService(tx, repo, events, idem, clock).withAudit(auditRecorder).withPayrollParameters(payrollParameters); }
+    com.opeshealth.workforce.application.PayConfigService payConfigService(TenantScopedTransactions tx, com.opeshealth.workforce.application.PayConfigRepository repo, Clock clock) {
+        return new com.opeshealth.workforce.application.PayConfigService(tx, repo, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock, com.opeshealth.workforce.application.PayrollParameters payrollParameters,
+                              com.opeshealth.workforce.application.PayConfigRepository payConfig) {
+        return new StaffService(tx, repo, events, idem, clock).withAudit(auditRecorder).withPayrollParameters(payrollParameters).withPayConfig(payConfig);
+    }
 
     @Bean
     ShiftService shiftService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new ShiftService(tx, repo, events, idem, clock).withAudit(auditRecorder); }
