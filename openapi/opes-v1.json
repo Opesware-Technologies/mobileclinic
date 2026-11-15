@@ -15312,7 +15312,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).",
+        "description": "platform_admin only. Price band, cycle discounts and trial length (all UNCONFIGURED until a platform admin sets them; W5 D1076).",
         "responses": {
           "200": {
             "description": "Settings",
@@ -52538,27 +52538,42 @@
         ],
         "properties": {
           "minMonthlyFeeXaf": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
             "minimum": 0
           },
           "maxMonthlyFeeXaf": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64",
             "minimum": 0
           },
           "quarterlyDiscountPct": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0,
             "maximum": 100
           },
           "annualDiscountPct": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0,
             "maximum": 100
           },
           "trialMonths": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0,
             "maximum": 24
           }
@@ -52585,6 +52600,13 @@
               "string",
               "null"
             ]
+          },
+          "unconfigured": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of settings nobody has configured (UNCONFIGURED)."
           }
         }
       },
@@ -52763,6 +52785,12 @@
           },
           "note": {
             "type": "string"
+          },
+          "unconfigured": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "charges": {
             "anyOf": [

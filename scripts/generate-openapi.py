@@ -2408,9 +2408,9 @@ def typed_pricing(paths, schemas):
     schemas["CpPlanEntitlementRequest"] = {"type": "object", "description": "Full replace. A null limit means unlimited; empty apiModules means none.", "properties": {
         "maxBeds": nul("integer", minimum=0), "maxActiveStaffUsers": nul("integer", minimum=0), "maxFacilities": nul("integer", minimum=0), "apiModules": arr(s_("string", enum=mods))}}
     schemas["CpPricingSettings"] = {"type": "object", "required": ["minMonthlyFeeXaf", "maxMonthlyFeeXaf", "quarterlyDiscountPct", "annualDiscountPct", "trialMonths"], "properties": {
-        "minMonthlyFeeXaf": s_("integer", format="int64", minimum=0), "maxMonthlyFeeXaf": s_("integer", format="int64", minimum=0),
-        "quarterlyDiscountPct": s_("integer", minimum=0, maximum=100), "annualDiscountPct": s_("integer", minimum=0, maximum=100), "trialMonths": s_("integer", minimum=0, maximum=24)}}
-    schemas["CpPricingView"] = {"type": "object", "required": ["settings"], "properties": {"settings": ref("CpPricingSettings"), "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string")}}
+        "minMonthlyFeeXaf": nul("integer", format="int64", minimum=0), "maxMonthlyFeeXaf": nul("integer", format="int64", minimum=0),
+        "quarterlyDiscountPct": nul("integer", minimum=0, maximum=100), "annualDiscountPct": nul("integer", minimum=0, maximum=100), "trialMonths": nul("integer", minimum=0, maximum=24)}}   # null = UNCONFIGURED (W5, D1076)
+    schemas["CpPricingView"] = {"type": "object", "required": ["settings"], "properties": {"settings": ref("CpPricingSettings"), "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string"), "unconfigured": {"type": "array", "items": {"type": "string"}, "description": "Names of settings nobody has configured (UNCONFIGURED)."}}}
     schemas["CpPricingRequest"] = {"type": "object", "description": "Null/absent fields keep the current value. Existing subscription fees are not re-validated; the band applies to every later set-fee, provisioning and subscription change.",
         "properties": {k: nul(v[0], **v[1]) for k, v in {"minMonthlyFeeXaf": ("integer", {"format": "int64", "minimum": 0}), "maxMonthlyFeeXaf": ("integer", {"format": "int64", "minimum": 0}),
         "quarterlyDiscountPct": ("integer", {"minimum": 0, "maximum": 100}), "annualDiscountPct": ("integer", {"minimum": 0, "maximum": 100}), "trialMonths": ("integer", {"minimum": 0, "maximum": 24})}.items()}}
@@ -2422,7 +2422,7 @@ def typed_pricing(paths, schemas):
         "state": s_("string", enum=["NONE", "ACTIVE", "EXPIRED", "CONVERTED"]), "startedAt": nul("string", format="date-time"), "endsAt": nul("string", format="date-time"),
         "daysRemaining": nul("integer", format="int64"), "daysOverdue": nul("integer", format="int64")}}
     schemas["CpInvoicePreview"] = {"type": "object", "required": ["tenantId", "invoice", "trial"], "properties": {"tenantId": s_("string"), "planId": nul("string"), "status": nul("string"),
-        "invoice": ref("CpInvoice"), "trial": ref("CpTrialHealth"), "note": s_("string")}}
+        "invoice": ref("CpInvoice"), "trial": ref("CpTrialHealth"), "note": s_("string"), "unconfigured": {"type": "array", "items": {"type": "string"}}}}
     schemas["CpTenantHealth"]["properties"].update({"planId": nul("string"), "status": nul("string"), "trial": ref("CpTrialHealth")})   # D369: trial state added to the D351 health view
     pr = {"$ref": "#/components/responses/Problem"}
     tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
@@ -2433,7 +2433,7 @@ def typed_pricing(paths, schemas):
         "description": who + "Sets a plan's limits (beds, active staff users, facilities) and included api.<module> flags; audited (CONFIG_UPDATED). Limits are enforced only when set; modules are applied at provisioning.",
         "parameters": [pid], "requestBody": jbody("CpPlanEntitlementRequest"), "responses": {**jok("200", "Updated", ref("CpPlan")), "400": pr, "403": pr, "404": pr, "default": pr}}}
     paths[base + "/pricing-settings"] = {
-        "get": {"tags": tag, "operationId": "getCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).",
+        "get": {"tags": tag, "operationId": "getCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Price band, cycle discounts and trial length (all UNCONFIGURED until a platform admin sets them; W5 D1076).",
                 "responses": {**jok("200", "Settings", ref("CpPricingView")), "403": pr, "default": pr}},
         "put": {"tags": tag, "operationId": "setCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Changes the band, discounts or trial length; audited (CONFIG_UPDATED).",
                 "requestBody": jbody("CpPricingRequest"), "responses": {**jok("200", "Updated", ref("CpPricingView")), "400": pr, "403": pr, "default": pr}}}

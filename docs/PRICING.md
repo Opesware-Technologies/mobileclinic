@@ -1,14 +1,14 @@
 # SaaS pricing (Pass 9G, D360-D368)
 
-Everything about price is configuration owned by the platform owner. The code defines no plan price, limit, discount or module list. The only shipped values are the owner's stated price range (5,000 to 55,000 XAF per month) as the DEFAULT band, a 0 % default for every discount and the planned 3-month trial; all three are settings you can change.
+Everything about price is configuration owned by the platform owner. The code defines no plan price, limit, discount or module list. Nothing is shipped as a value (W5, D1075): the price band, the cycle discounts and the trial length start as UNCONFIGURED and stay so until a platform admin sets them. UNCONFIGURED means no band is enforced, no discount is applied, no trial end date is invented, and `pricing-settings` and `invoice-preview` list the missing items in `unconfigured`. The billing cycle has no default: provisioning needs it, as a term of the signed contract.
 
 ## What is configurable
 
 | Setting | Where | Default | Change with |
 |---|---|---|---|
-| Allowed monthly price band | `platform.cp_pricing_settings` | 5000 .. 55000 XAF | `PUT /pricing-settings` |
-| Quarterly / annual discount % | same | 0 / 0 | `PUT /pricing-settings` |
-| Trial length (months) | same | 3 | `PUT /pricing-settings` |
+| Allowed monthly price band | `platform.cp_pricing_settings` | UNCONFIGURED | `PUT /pricing-settings` |
+| Quarterly / annual discount % | same | UNCONFIGURED | `PUT /pricing-settings` |
+| Trial length (months) | same | UNCONFIGURED | `PUT /pricing-settings` |
 | Plan monthly fee | `cp_plans.monthly_fee_xaf` | NULL (not configured) | `PUT /plans/{id}/price` |
 | Plan limits (beds, active staff users, facilities) | `cp_plan_entitlements` | NULL = unlimited | `PUT /plans/{id}/entitlements` |
 | Modules a plan includes (`api.<module>`) | `cp_plan_entitlements.api_modules` | empty | `PUT /plans/{id}/entitlements` |

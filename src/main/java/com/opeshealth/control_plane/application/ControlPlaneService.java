@@ -44,10 +44,12 @@ public class ControlPlaneService {
 
     public record EntitlementInput(Integer maxBeds, Integer maxActiveStaffUsers, Integer maxFacilities, List<String> apiModules) {}
 
-    public record PricingView(Pricing.Settings settings, Instant updatedAt, String updatedBy) {}
+    public record PricingView(Pricing.Settings settings, Instant updatedAt, String updatedBy, java.util.List<String> unconfigured) {
+        public PricingView(Pricing.Settings settings, Instant updatedAt, String updatedBy) { this(settings, updatedAt, updatedBy, settings.missing()); }
+    }
 
     /** {@code charges} = everything beyond the plan fee priced from the platform price catalogue (D850), with unpriced items flagged; null only when no catalogue is wired. */
-    public record InvoicePreview(String tenantId, String planId, String status, Pricing.Invoice invoice, Pricing.TrialHealth trial, String note, com.opeshealth.control_plane.domain.PlatformPricing.Charges charges) {}
+    public record InvoicePreview(String tenantId, String planId, String status, Pricing.Invoice invoice, Pricing.TrialHealth trial, String note, com.opeshealth.control_plane.domain.PlatformPricing.Charges charges, java.util.List<String> unconfigured) {}
 
     public record Grant(String sessionId, String tenantId, Instant startedAt, Instant expiresAt, Set<String> grantedRoles) {}
 
@@ -292,7 +294,9 @@ public class ControlPlaneService {
             String note = trial.state() == Pricing.TrialState.ACTIVE ? "tenant is on a trial; whether a trial period is invoiced is an owner decision, amounts shown are the list amounts"
                     : charges == null ? "no tax is applied (owner decision)" : charges.taxConfigured() ? "platform tax applied from the price catalogue" : "no platform tax is configured in the price catalogue";
             if (charges != null && !charges.complete()) note += "; INCOMPLETE: " + charges.unpriced().size() + " item(s) have no usable price and are left out (see charges.unpriced)";
-            return new InvoicePreview(t, row.planId(), row.status(), inv, trial, note, charges);
+            java.util.List<String> missing = new java.util.ArrayList<>(settings.missing());
+            if (c == BillingCycle.QUARTERLY && settings.quarterlyDiscountPct() == null || c == BillingCycle.ANNUAL && settings.annualDiscountPct() == null) note += "; UNCONFIGURED: the discount for this billing cycle is not set, none is applied";
+            return new InvoicePreview(t, row.planId(), row.status(), inv, trial, note, charges, java.util.List.copyOf(missing));
         });
     }
 
@@ -368,7 +372,7 @@ public class ControlPlaneService {
                 throw new ControlPlaneException(Kind.INVALID, "unknown subscription plan");
             }
             repo.enableFlags(p.tenantId(), plan.apiModules());   // the plan's included api.<module> switches (empty until the owner configures the plan)
-            if (SubscriptionStatus.TRIAL.db().equals(p.status())) repo.setTrial(p.tenantId(), p.now(), Pricing.trialEnd(p.now(), pricing.trialMonths()));
+            if (SubscriptionStatus.TRIAL.db().equals(p.status()) && pricing.trialMonths() != null) repo.setTrial(p.tenantId(), p.now(), Pricing.trialEnd(p.now(), pricing.trialMonths()));   // trial length UNCONFIGURED: no end date is invented
             audit.recordPlatform(auditContext(ctx), "FACILITY_PROVISIONED", p.facilityId(), p.facilityName(),
                     "Tenant " + p.tenantId() + " provisioned with first facility " + p.facilityId() + ", plan " + p.planId() + ", status " + p.status() + ", fee " + fee + " XAF "
                             + p.billingCycle() + "; plan modules enabled: " + (plan.apiModules().isEmpty() ? "none" : String.join(",", plan.apiModules()))
@@ -382,7 +386,8 @@ public class ControlPlaneService {
         SubscriptionStatus status = in.status() == null || in.status().isBlank() ? SubscriptionStatus.ACTIVE : parseStatus(in.status());
         if (status == SubscriptionStatus.DEPROVISIONED || status == SubscriptionStatus.SUSPENDED || status == SubscriptionStatus.PAST_DUE)
             throw new ControlPlaneValidationException("a new subscription starts as active, trial or pending");
-        BillingCycle cycle = in.billingCycle() == null || in.billingCycle().isBlank() ? BillingCycle.MONTHLY : parseCycle(in.billingCycle());
+        if (in.billingCycle() == null || in.billingCycle().isBlank()) throw new ControlPlaneValidationException("billingCycle is required: it is a term of the signed contract, not a default");
+        BillingCycle cycle = parseCycle(in.billingCycle());
         String category = ControlPlane.required(in.category(), "category", 40);
         if (!ControlPlane.CATEGORIES.contains(category)) throw new ControlPlaneValidationException("unknown category");
         List<String> modules = in.activeModules() == null ? List.of() : in.activeModules().stream().map(m -> ControlPlane.required(m, "module", 80)).distinct().toList();
@@ -432,7 +437,7 @@ public class ControlPlaneService {
             } catch (UnknownReferenceException e) {
                 throw new ControlPlaneException(Kind.INVALID, "unknown subscription plan");
             }
-            if (status == SubscriptionStatus.TRIAL) repo.setTrial(t, now(), Pricing.trialEnd(now(), repo.pricing().settings().trialMonths()));   // set once, never reset
+            if (status == SubscriptionStatus.TRIAL && repo.pricing().settings().trialMonths() != null) repo.setTrial(t, now(), Pricing.trialEnd(now(), repo.pricing().settings().trialMonths()));   // set once, never reset
             TenantContext actx = auditContext(ctx);
             TenantRow row = repo.tenants(t, null, 1).get(0);
             String facility = row.facilityIds().isEmpty() ? null : row.facilityIds().get(0);

@@ -41,7 +41,7 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
   const [resumeId, setResumeId] = useState('');
   const [f, setF] = useState({
     tenantId: '', displayName: '', minsanteCode: '', category: CATEGORIES[2] as string, region: '', district: '', address: '',
-    adminName: '', adminEmail: '', bedCapacity: '0', planId: '', status: 'trial', billingCycle: 'monthly', fee: '',
+    adminName: '', adminEmail: '', bedCapacity: '0', planId: '', status: 'trial', billingCycle: '', fee: '',
   });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const [flags, setFlags] = useState<{ module: string; enabled: boolean; explicit: boolean }[] | null>(null);
@@ -79,9 +79,10 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
     if (![f.displayName, f.minsanteCode, f.region, f.district, f.address, f.adminName, f.adminEmail].every((v) => v.trim())) problems.push(t('All identity fields are required.'));
     const feeGiven = f.fee.trim() !== '';
     const fee = Number(f.fee);
-    if (feeGiven && (!Number.isInteger(fee) || fee < 0 || (band && (fee < band.minMonthlyFeeXaf || fee > band.maxMonthlyFeeXaf)))) problems.push(t('The monthly fee is outside the allowed band.'));
+    if (feeGiven && (!Number.isInteger(fee) || fee < 0 || (band && band.minMonthlyFeeXaf != null && band.maxMonthlyFeeXaf != null && (fee < band.minMonthlyFeeXaf || fee > band.maxMonthlyFeeXaf)))) problems.push(t('The monthly fee is outside the allowed band.'));
     if (!feeGiven && plan && plan.monthlyFeeXaf == null) problems.push(t('This plan has no configured price: enter the monthly fee explicitly.'));
     if (!f.planId) problems.push(t('Choose a plan'));
+    if (!f.billingCycle) problems.push(t('Choose the billing cycle from the signed contract.'));
     return problems;
   };
 
@@ -94,7 +95,7 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
       tenantId: f.tenantId.trim(), displayName: f.displayName.trim(), minsanteCode: f.minsanteCode.trim(), category: f.category as CpProvisionRequest['category'],
       region: f.region.trim(), district: f.district.trim(), address: f.address.trim(), adminEmail: f.adminEmail.trim(), adminName: f.adminName.trim(),
       bedCapacity: Math.max(0, Math.floor(Number(f.bedCapacity) || 0)), planId: f.planId,
-      status: f.status as 'trial' | 'active' | 'pending', billingCycle: f.billingCycle as 'monthly',
+      status: f.status as 'trial' | 'active' | 'pending', billingCycle: f.billingCycle as CpProvisionRequest['billingCycle'],
       ...(f.fee.trim() ? { monthlyFeeXaf: Number(f.fee) } : {}),
     };
     setError(null);
@@ -175,7 +176,7 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
           {pricing.loadError && <div role="alert" className="p-2 rounded bg-amber-50 text-amber-900">{t('Pricing settings could not be loaded; the price band is unknown.')} {pricing.loadError}</div>}
           {band && (
             <p data-testid="price-band">
-              {t('Allowed price band')}: <strong>{xaf(band.minMonthlyFeeXaf)} {t('to')} {xaf(band.maxMonthlyFeeXaf)}</strong>. {t('Trial length')}: <strong>{band.trialMonths} {t('months')}</strong>.
+              {t('Allowed price band')}: <strong>{band.minMonthlyFeeXaf == null || band.maxMonthlyFeeXaf == null ? t('UNCONFIGURED') : `${xaf(band.minMonthlyFeeXaf)} ${t('to')} ${xaf(band.maxMonthlyFeeXaf)}`}</strong>. {t('Trial length')}: <strong>{band.trialMonths == null ? t('UNCONFIGURED') : `${band.trialMonths} ${t('months')}`}</strong>.
             </p>
           )}
           <form className="grid md:grid-cols-2 gap-2" onSubmit={provision} noValidate>
@@ -196,7 +197,7 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
             <select aria-label={t('Status at creation')} value={f.status} onChange={set('status')} className={inputCls}>
               <option value="trial">{t('Trial')}</option><option value="active">{t('Active')}</option><option value="pending">{t('Pending')}</option>
             </select>
-            <select aria-label={t('Billing cycle')} value={f.billingCycle} onChange={set('billingCycle')} className={inputCls}>{CYCLES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+            <select aria-label={t('Billing cycle')} value={f.billingCycle} onChange={set('billingCycle')} className={inputCls}><option value="">{t('Billing cycle (from the contract)')}</option>{CYCLES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
             <input aria-label={t('Monthly fee in XAF')} type="number" min={0} placeholder={plan?.monthlyFeeXaf != null ? `${t('Plan price')}: ${plan.monthlyFeeXaf}` : t('Monthly fee (XAF)')} value={f.fee} onChange={set('fee')} className={inputCls} />
             {problems.length > 0 && (
               <div role="alert" className="md:col-span-2 p-2 rounded bg-amber-50 text-amber-900">

@@ -62,6 +62,15 @@ management:
           include: readinessState,db,migrations
 
 opes:
+  # W5 (D1075): PLACEHOLDER safety starting values for partner API keys, owner-editable, never plan prices or quotas. Per-plan limits belong to plan entitlements (data).
+  api-keys:
+    enabled: false
+    per-key-per-minute: 60
+    per-tenant-per-minute: 600
+    default-ttl-days: 90
+    max-ttl-days: 365
+    rotation-overlap-days: 7
+    max-overlap-days: 30
   http:
     max-body-bytes: 10485760   # D314: request bodies above this are refused with 413 before being read
   cors:
