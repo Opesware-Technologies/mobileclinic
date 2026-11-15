@@ -206,6 +206,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/forms/{id}/submissions` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/governance/forms/{id}/versions` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/forms/{id}/versions` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/generated-documents` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/generated-documents` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/generated-documents/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/generated-documents/{id}/void` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
 | `POST /api/v1/governance/migrations` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `POST /api/v1/governance/migrations/audit-entries` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `POST /api/v1/governance/migrations/form-submissions` | platform-governance | api.governance | admin | scope platform-governance:write |  |
@@ -748,15 +752,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 273 of 730
-- research_officer: 17 of 730
-- admin: 660 of 730
-- clinician: 516 of 730
-- patient: 6 of 730
-- fhir_partner: 4 of 730
-- platform_admin: 23 of 730
-- triage_nurse: 8 of 730
-- pharmacist: 7 of 730
-- cashier: 13 of 730
-- lab_technician: 11 of 730
-- radiographer: 10 of 730
+- saas_admin: 275 of 734
+- research_officer: 17 of 734
+- admin: 664 of 734
+- clinician: 520 of 734
+- patient: 6 of 734
+- fhir_partner: 4 of 734
+- platform_admin: 23 of 734
+- triage_nurse: 8 of 734
+- pharmacist: 7 of 734
+- cashier: 13 of 734
+- lab_technician: 11 of 734
+- radiographer: 10 of 734
