@@ -5134,6 +5134,362 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/infection-control/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listInfectionControlRecords
+         * @description Blueprint module 75. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listInfectionControlRecords"];
+        put?: never;
+        /**
+         * createInfectionControlRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createInfectionControlRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/infection-control/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getInfectionControlRecord */
+        get: operations["getInfectionControlRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateInfectionControlRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateInfectionControlRecord"];
+        trace?: never;
+    };
+    "/api/v1/infection-control/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listInfectionControlCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listInfectionControlCatalogueEntries"];
+        put?: never;
+        /**
+         * createInfectionControlCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createInfectionControlCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/infection-control/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getInfectionControlCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getInfectionControlCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medico-legal-roi/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMedicoLegalRoiRecords
+         * @description Blueprint module 78. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listMedicoLegalRoiRecords"];
+        put?: never;
+        /**
+         * createMedicoLegalRoiRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createMedicoLegalRoiRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medico-legal-roi/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getMedicoLegalRoiRecord */
+        get: operations["getMedicoLegalRoiRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateMedicoLegalRoiRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateMedicoLegalRoiRecord"];
+        trace?: never;
+    };
+    "/api/v1/medico-legal-roi/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMedicoLegalRoiCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listMedicoLegalRoiCatalogueEntries"];
+        put?: never;
+        /**
+         * createMedicoLegalRoiCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createMedicoLegalRoiCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medico-legal-roi/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMedicoLegalRoiCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getMedicoLegalRoiCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-services/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDocumentServicesRecords
+         * @description Blueprint module 93. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listDocumentServicesRecords"];
+        put?: never;
+        /**
+         * createDocumentServicesRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createDocumentServicesRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-services/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getDocumentServicesRecord */
+        get: operations["getDocumentServicesRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateDocumentServicesRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateDocumentServicesRecord"];
+        trace?: never;
+    };
+    "/api/v1/document-services/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDocumentServicesCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listDocumentServicesCatalogueEntries"];
+        put?: never;
+        /**
+         * createDocumentServicesCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createDocumentServicesCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-services/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDocumentServicesCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getDocumentServicesCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vigilance/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listVigilanceRecords
+         * @description Blueprint module 99. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listVigilanceRecords"];
+        put?: never;
+        /**
+         * createVigilanceRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createVigilanceRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vigilance/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getVigilanceRecord */
+        get: operations["getVigilanceRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateVigilanceRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateVigilanceRecord"];
+        trace?: never;
+    };
+    "/api/v1/vigilance/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listVigilanceCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listVigilanceCatalogueEntries"];
+        put?: never;
+        /**
+         * createVigilanceCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createVigilanceCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vigilance/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getVigilanceCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getVigilanceCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -8682,7 +9038,7 @@ export interface components {
             maxActiveStaffUsers?: number | null;
             /** @description null = unlimited */
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -8720,7 +9076,7 @@ export interface components {
         };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -8793,7 +9149,7 @@ export interface components {
             maxBeds?: number | null;
             maxActiveStaffUsers?: number | null;
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance")[];
         };
         CpPricingSettings: {
             /** Format: int64 */
@@ -9577,6 +9933,318 @@ export interface components {
             nextCursor?: string | null;
         };
         PatientRelationsCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        InfectionControlRecordRequest: {
+            /** @enum {string} */
+            formKey: "hai_log" | "clabsi_bundle_checklist" | "ssi_surveillance" | "hand_hygiene_ppe_audit" | "needle_stick_exposure_report" | "isolation_precaution_entry_log";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        InfectionControlRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "identified" | "confirmed" | "reported" | "recorded" | null;
+        };
+        InfectionControlRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "hai_log" | "clabsi_bundle_checklist" | "ssi_surveillance" | "hand_hygiene_ppe_audit" | "needle_stick_exposure_report" | "isolation_precaution_entry_log";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "identified" | "confirmed" | "reported" | "recorded";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        InfectionControlRecordPage: {
+            items: components["schemas"]["InfectionControlRecord"][];
+            nextCursor?: string | null;
+        };
+        InfectionControlCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        InfectionControlCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        InfectionControlCataloguePage: {
+            items: components["schemas"]["InfectionControlCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        InfectionControlCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        MedicoLegalRoiRecordRequest: {
+            /** @enum {string} */
+            formKey: "roi_request_fee_invoice" | "subpoena_court_order_log" | "police_case_documentation";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        MedicoLegalRoiRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "requested" | "authority_checked" | "approved" | "redacted" | "released" | "recorded" | null;
+        };
+        MedicoLegalRoiRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "roi_request_fee_invoice" | "subpoena_court_order_log" | "police_case_documentation";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "requested" | "authority_checked" | "approved" | "redacted" | "released" | "recorded";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        MedicoLegalRoiRecordPage: {
+            items: components["schemas"]["MedicoLegalRoiRecord"][];
+            nextCursor?: string | null;
+        };
+        MedicoLegalRoiCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        MedicoLegalRoiCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        MedicoLegalRoiCataloguePage: {
+            items: components["schemas"]["MedicoLegalRoiCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        MedicoLegalRoiCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        DocumentServicesRecordRequest: {
+            /** @enum {string} */
+            formKey: "generic";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        DocumentServicesRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "recorded" | null;
+        };
+        DocumentServicesRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "generic";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "recorded";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        DocumentServicesRecordPage: {
+            items: components["schemas"]["DocumentServicesRecord"][];
+            nextCursor?: string | null;
+        };
+        DocumentServicesCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        DocumentServicesCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        DocumentServicesCataloguePage: {
+            items: components["schemas"]["DocumentServicesCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        DocumentServicesCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        VigilanceRecordRequest: {
+            /** @enum {string} */
+            formKey: "adr_report" | "adr_authority_notification" | "device_incident_report" | "product_recall_quarantine";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        VigilanceRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "reported" | "assessed" | "causality_assessed" | "submitted" | "recorded" | null;
+        };
+        VigilanceRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "adr_report" | "adr_authority_notification" | "device_incident_report" | "product_recall_quarantine";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "reported" | "assessed" | "causality_assessed" | "submitted" | "recorded";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        VigilanceRecordPage: {
+            items: components["schemas"]["VigilanceRecord"][];
+            nextCursor?: string | null;
+        };
+        VigilanceCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        VigilanceCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        VigilanceCataloguePage: {
+            items: components["schemas"]["VigilanceCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        VigilanceCounts: {
             module: string;
             items: {
                 formKey: string;
@@ -17119,7 +17787,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance";
             };
             cookie?: never;
         };
@@ -17153,7 +17821,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance";
             };
             cookie?: never;
         };
@@ -19202,6 +19870,762 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientRelationsCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInfectionControlRecords: {
+        parameters: {
+            query?: {
+                formKey?: "hai_log" | "clabsi_bundle_checklist" | "ssi_surveillance" | "hand_hygiene_ppe_audit" | "needle_stick_exposure_report" | "isolation_precaution_entry_log";
+                status?: "identified" | "confirmed" | "reported" | "recorded";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfectionControlRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createInfectionControlRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InfectionControlRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfectionControlRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInfectionControlRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfectionControlRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateInfectionControlRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InfectionControlRecordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfectionControlRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInfectionControlCatalogueEntries: {
+        parameters: {
+            query?: {
+                catalogueKey?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfectionControlCataloguePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createInfectionControlCatalogueEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InfectionControlCatalogueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfectionControlCatalogueEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInfectionControlCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfectionControlCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMedicoLegalRoiRecords: {
+        parameters: {
+            query?: {
+                formKey?: "roi_request_fee_invoice" | "subpoena_court_order_log" | "police_case_documentation";
+                status?: "requested" | "authority_checked" | "approved" | "redacted" | "released" | "recorded";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicoLegalRoiRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMedicoLegalRoiRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicoLegalRoiRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicoLegalRoiRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMedicoLegalRoiRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicoLegalRoiRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMedicoLegalRoiRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicoLegalRoiRecordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicoLegalRoiRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMedicoLegalRoiCatalogueEntries: {
+        parameters: {
+            query?: {
+                catalogueKey?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicoLegalRoiCataloguePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMedicoLegalRoiCatalogueEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicoLegalRoiCatalogueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicoLegalRoiCatalogueEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMedicoLegalRoiCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicoLegalRoiCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDocumentServicesRecords: {
+        parameters: {
+            query?: {
+                formKey?: "generic";
+                status?: "recorded";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentServicesRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDocumentServicesRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentServicesRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentServicesRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDocumentServicesRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentServicesRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDocumentServicesRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentServicesRecordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentServicesRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDocumentServicesCatalogueEntries: {
+        parameters: {
+            query?: {
+                catalogueKey?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentServicesCataloguePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDocumentServicesCatalogueEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentServicesCatalogueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentServicesCatalogueEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDocumentServicesCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentServicesCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listVigilanceRecords: {
+        parameters: {
+            query?: {
+                formKey?: "adr_report" | "adr_authority_notification" | "device_incident_report" | "product_recall_quarantine";
+                status?: "reported" | "assessed" | "causality_assessed" | "submitted" | "recorded";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VigilanceRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createVigilanceRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VigilanceRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VigilanceRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVigilanceRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VigilanceRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateVigilanceRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VigilanceRecordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VigilanceRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listVigilanceCatalogueEntries: {
+        parameters: {
+            query?: {
+                catalogueKey?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VigilanceCataloguePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createVigilanceCatalogueEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VigilanceCatalogueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VigilanceCatalogueEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVigilanceCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VigilanceCounts"];
                 };
             };
             default: components["responses"]["Problem"];

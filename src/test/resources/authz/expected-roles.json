@@ -108,6 +108,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/document-services/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/document-services/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/document-services/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/document-services/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/governance/audit-log-entries": [
   "admin"
  ],
@@ -233,6 +253,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/infection-control/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/infection-control/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/infection-control/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/infection-control/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/admissions": [
   "saas_admin",
   "admin",
@@ -284,6 +324,26 @@
   "clinician"
  ],
  "GET /api/v1/long-term-care/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medico-legal-roi/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medico-legal-roi/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medico-legal-roi/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medico-legal-roi/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -763,6 +823,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/vigilance/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/vigilance/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/vigilance/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/vigilance/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/workforce/payslips": [
   "admin"
  ],
@@ -799,11 +879,23 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/document-services/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/health-information-mgmt/records/{id}": [
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/infection-control/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/long-term-care/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/medico-legal-roi/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -812,6 +904,10 @@
   "clinician"
  ],
  "PATCH /api/v1/school-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/vigilance/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -869,6 +965,13 @@
   "clinician"
  ],
  "POST /api/v1/diagnostics/radiology-studies/{id}/complete": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/document-services/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/document-services/records": [
   "admin",
   "clinician"
  ],
@@ -957,6 +1060,13 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/infection-control/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/infection-control/records": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/admissions": [
   "admin",
   "clinician"
@@ -990,6 +1100,13 @@
   "admin"
  ],
  "POST /api/v1/long-term-care/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/medico-legal-roi/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/medico-legal-roi/records": [
   "admin",
   "clinician"
  ],
@@ -1276,6 +1393,13 @@
   "clinician"
  ],
  "POST /api/v1/sync/push": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/vigilance/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/vigilance/records": [
   "admin",
   "clinician"
  ],

@@ -58,6 +58,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/diagnostics/radiology-studies` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/radiology-studies/{id}` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/radiology-studies/{id}/complete` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/document-services/catalogue-entries` | platform-governance | api.document_services | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/document-services/catalogue-entries` | platform-governance | api.document_services | admin | scope platform-governance:write |  |
+| `GET /api/v1/document-services/records` | platform-governance | api.document_services | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/document-services/records` | platform-governance | api.document_services | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/document-services/records/{id}` | platform-governance | api.document_services | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `PATCH /api/v1/document-services/records/{id}` | platform-governance | api.document_services | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/document-services/reports/counts` | platform-governance | api.document_services | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/audit-log-entries` | platform-governance | api.governance | admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/audit-log-entries/verifications` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/audit-log-entries/{id}` | platform-governance | api.governance | admin | scope platform-governance:read |  |
@@ -113,6 +120,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/hospital-operations/worklist-items/{id}` | clinical-records | api.hospital_operations | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/hospital-operations/worklist-items/{id}/complete` | clinical-records | api.hospital_operations | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/hospital-operations/worklist-items/{id}/dispense` | clinical-records | api.hospital_operations | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/infection-control/catalogue-entries` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/infection-control/catalogue-entries` | clinical-records | api.infection_control | admin | scope clinical-records:write |  |
+| `GET /api/v1/infection-control/records` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/infection-control/records` | clinical-records | api.infection_control | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/infection-control/records/{id}` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PATCH /api/v1/infection-control/records/{id}` | clinical-records | api.infection_control | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/infection-control/reports/counts` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/inpatient-acute/admissions` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/admissions` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/admissions/{id}` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
@@ -135,6 +149,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/long-term-care/records/{id}` | clinical-records | api.long_term_care | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/long-term-care/records/{id}` | clinical-records | api.long_term_care | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/long-term-care/reports/counts` | clinical-records | api.long_term_care | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/medico-legal-roi/catalogue-entries` | clinical-records | api.medico_legal_roi | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/medico-legal-roi/catalogue-entries` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:write |  |
+| `GET /api/v1/medico-legal-roi/records` | clinical-records | api.medico_legal_roi | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/medico-legal-roi/records` | clinical-records | api.medico_legal_roi | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/medico-legal-roi/records/{id}` | clinical-records | api.medico_legal_roi | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PATCH /api/v1/medico-legal-roi/records/{id}` | clinical-records | api.medico_legal_roi | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/medico-legal-roi/reports/counts` | clinical-records | api.medico_legal_roi | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/orders-medication/dispensations` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/orders-medication/dispensations` | (none) | api.orders_medication | admin, clinician | never |  |
 | `GET /api/v1/orders-medication/dispensations/{id}` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
@@ -348,6 +369,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/specialties/pregnancy-records/{id}` | specialty-programs | api.specialties | saas_admin, admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/sync/pull` | (none) | - | admin, clinician | never |  |
 | `POST /api/v1/sync/push` | (none) | - | admin, clinician | never |  |
+| `GET /api/v1/vigilance/catalogue-entries` | clinical-records | api.vigilance | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/vigilance/catalogue-entries` | clinical-records | api.vigilance | admin | scope clinical-records:write |  |
+| `GET /api/v1/vigilance/records` | clinical-records | api.vigilance | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/vigilance/records` | clinical-records | api.vigilance | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/vigilance/records/{id}` | clinical-records | api.vigilance | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PATCH /api/v1/vigilance/records/{id}` | clinical-records | api.vigilance | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/vigilance/reports/counts` | clinical-records | api.vigilance | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
@@ -370,10 +398,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 127 of 352
-- research_officer: 17 of 352
-- admin: 323 of 352
-- clinician: 193 of 352
-- patient: 6 of 352
-- fhir_partner: 4 of 352
-- platform_admin: 22 of 352
+- saas_admin: 143 of 380
+- research_officer: 17 of 380
+- admin: 351 of 380
+- clinician: 217 of 380
+- patient: 6 of 380
+- fhir_partner: 4 of 380
+- platform_admin: 22 of 380

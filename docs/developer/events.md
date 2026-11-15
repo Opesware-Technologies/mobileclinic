@@ -53,6 +53,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `diagnostics.radiology_study.completed` | radiology_study | 1 |
 | `diagnostics.radiology_study.ordered` | radiology_study | 1 |
 
+## document_services
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `document_services.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `document_services.record.created` | register_record | 1 |
+| `document_services.record.status_changed` | register_record | 1 |
+| `document_services.record.updated` | register_record | 1 |
+
 ## governance
 
 | Event type | Aggregate | Schema version |
@@ -90,6 +99,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `hospital_operations.worklist.completed` | worklist_item | 1 |
 | `hospital_operations.worklist.dispensed` | worklist_item | 1 |
 
+## infection_control
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `infection_control.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `infection_control.record.created` | register_record | 1 |
+| `infection_control.record.status_changed` | register_record | 1 |
+| `infection_control.record.updated` | register_record | 1 |
+
 ## inpatient_acute
 
 | Event type | Aggregate | Schema version |
@@ -107,6 +125,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `long_term_care.record.created` | register_record | 1 |
 | `long_term_care.record.status_changed` | register_record | 1 |
 | `long_term_care.record.updated` | register_record | 1 |
+
+## medico_legal_roi
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `medico_legal_roi.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `medico_legal_roi.record.created` | register_record | 1 |
+| `medico_legal_roi.record.status_changed` | register_record | 1 |
+| `medico_legal_roi.record.updated` | register_record | 1 |
 
 ## orders_medication
 
@@ -235,6 +262,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `specialties.hiv_program.enrolled` | hiv_program_record | 1 |
 | `specialties.migration.completed` | migration_run | 1 |
 | `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
+
+## vigilance
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `vigilance.catalogue_entry.created` | register_catalogue_entry | 1 |
+| `vigilance.record.created` | register_record | 1 |
+| `vigilance.record.status_changed` | register_record | 1 |
+| `vigilance.record.updated` | register_record | 1 |
 
 ## workforce
 

@@ -317,7 +317,7 @@ Request body: `CpPlanEntitlementRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `apiModules` | array of string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations) | no |
+| `apiModules` | array of string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance) | no |
 | `maxActiveStaffUsers` | integer or null | no |
 | `maxBeds` | integer or null | no |
 | `maxFacilities` | integer or null | no |
@@ -504,7 +504,7 @@ platform_admin only. Sets api.<module> on or off for the tenant. Only the fixed 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
-| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations) |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance) |
 | `Idempotency-Key` | header | yes | string |
 
 Request body: `CpFlagRequest`
@@ -532,7 +532,7 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
-| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations) |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance) |
 | `Idempotency-Key` | header | yes | string |
 
 | Response | Meaning | Schema |

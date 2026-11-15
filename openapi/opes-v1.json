@@ -86,6 +86,18 @@
       "name": "patient_relations"
     },
     {
+      "name": "infection_control"
+    },
+    {
+      "name": "medico_legal_roi"
+    },
+    {
+      "name": "document_services"
+    },
+    {
+      "name": "vigilance"
+    },
+    {
       "name": "platform"
     }
   ],
@@ -13325,7 +13337,11 @@
                 "school_health",
                 "correctional_health",
                 "committees_policies",
-                "patient_relations"
+                "patient_relations",
+                "infection_control",
+                "medico_legal_roi",
+                "document_services",
+                "vigilance"
               ]
             }
           },
@@ -13424,7 +13440,11 @@
                 "school_health",
                 "correctional_health",
                 "committees_policies",
-                "patient_relations"
+                "patient_relations",
+                "infection_control",
+                "medico_legal_roi",
+                "document_services",
+                "vigilance"
               ]
             }
           },
@@ -17023,6 +17043,1296 @@
           }
         },
         "summary": "getPatientRelationsCounts"
+      }
+    },
+    "/api/v1/infection-control/records": {
+      "get": {
+        "tags": [
+          "infection_control"
+        ],
+        "operationId": "listInfectionControlRecords",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hai_log",
+                "clabsi_bundle_checklist",
+                "ssi_surveillance",
+                "hand_hygiene_ppe_audit",
+                "needle_stick_exposure_report",
+                "isolation_precaution_entry_log"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "identified",
+                "confirmed",
+                "reported",
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 75. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfectionControlRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listInfectionControlRecords"
+      },
+      "post": {
+        "tags": [
+          "infection_control"
+        ],
+        "operationId": "createInfectionControlRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InfectionControlRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfectionControlRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createInfectionControlRecord"
+      }
+    },
+    "/api/v1/infection-control/records/{id}": {
+      "get": {
+        "tags": [
+          "infection_control"
+        ],
+        "operationId": "getInfectionControlRecord",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfectionControlRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getInfectionControlRecord"
+      },
+      "patch": {
+        "tags": [
+          "infection_control"
+        ],
+        "operationId": "updateInfectionControlRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InfectionControlRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfectionControlRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateInfectionControlRecord"
+      }
+    },
+    "/api/v1/infection-control/catalogue-entries": {
+      "get": {
+        "tags": [
+          "infection_control"
+        ],
+        "operationId": "listInfectionControlCatalogueEntries",
+        "x-opes-product": "clinical-records",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfectionControlCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listInfectionControlCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "infection_control"
+        ],
+        "operationId": "createInfectionControlCatalogueEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InfectionControlCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfectionControlCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createInfectionControlCatalogueEntry"
+      }
+    },
+    "/api/v1/infection-control/reports/counts": {
+      "get": {
+        "tags": [
+          "infection_control"
+        ],
+        "operationId": "getInfectionControlCounts",
+        "x-opes-product": "clinical-records",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfectionControlCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getInfectionControlCounts"
+      }
+    },
+    "/api/v1/medico-legal-roi/records": {
+      "get": {
+        "tags": [
+          "medico_legal_roi"
+        ],
+        "operationId": "listMedicoLegalRoiRecords",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "roi_request_fee_invoice",
+                "subpoena_court_order_log",
+                "police_case_documentation"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "authority_checked",
+                "approved",
+                "redacted",
+                "released",
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 78. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicoLegalRoiRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicoLegalRoiRecords"
+      },
+      "post": {
+        "tags": [
+          "medico_legal_roi"
+        ],
+        "operationId": "createMedicoLegalRoiRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicoLegalRoiRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicoLegalRoiRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMedicoLegalRoiRecord"
+      }
+    },
+    "/api/v1/medico-legal-roi/records/{id}": {
+      "get": {
+        "tags": [
+          "medico_legal_roi"
+        ],
+        "operationId": "getMedicoLegalRoiRecord",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicoLegalRoiRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicoLegalRoiRecord"
+      },
+      "patch": {
+        "tags": [
+          "medico_legal_roi"
+        ],
+        "operationId": "updateMedicoLegalRoiRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicoLegalRoiRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicoLegalRoiRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMedicoLegalRoiRecord"
+      }
+    },
+    "/api/v1/medico-legal-roi/catalogue-entries": {
+      "get": {
+        "tags": [
+          "medico_legal_roi"
+        ],
+        "operationId": "listMedicoLegalRoiCatalogueEntries",
+        "x-opes-product": "clinical-records",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicoLegalRoiCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicoLegalRoiCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "medico_legal_roi"
+        ],
+        "operationId": "createMedicoLegalRoiCatalogueEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicoLegalRoiCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicoLegalRoiCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMedicoLegalRoiCatalogueEntry"
+      }
+    },
+    "/api/v1/medico-legal-roi/reports/counts": {
+      "get": {
+        "tags": [
+          "medico_legal_roi"
+        ],
+        "operationId": "getMedicoLegalRoiCounts",
+        "x-opes-product": "clinical-records",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicoLegalRoiCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMedicoLegalRoiCounts"
+      }
+    },
+    "/api/v1/document-services/records": {
+      "get": {
+        "tags": [
+          "document_services"
+        ],
+        "operationId": "listDocumentServicesRecords",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "generic"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 93. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentServicesRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDocumentServicesRecords"
+      },
+      "post": {
+        "tags": [
+          "document_services"
+        ],
+        "operationId": "createDocumentServicesRecord",
+        "x-opes-product": "platform-governance",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicesRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentServicesRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDocumentServicesRecord"
+      }
+    },
+    "/api/v1/document-services/records/{id}": {
+      "get": {
+        "tags": [
+          "document_services"
+        ],
+        "operationId": "getDocumentServicesRecord",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentServicesRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDocumentServicesRecord"
+      },
+      "patch": {
+        "tags": [
+          "document_services"
+        ],
+        "operationId": "updateDocumentServicesRecord",
+        "x-opes-product": "platform-governance",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicesRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentServicesRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateDocumentServicesRecord"
+      }
+    },
+    "/api/v1/document-services/catalogue-entries": {
+      "get": {
+        "tags": [
+          "document_services"
+        ],
+        "operationId": "listDocumentServicesCatalogueEntries",
+        "x-opes-product": "platform-governance",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentServicesCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDocumentServicesCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "document_services"
+        ],
+        "operationId": "createDocumentServicesCatalogueEntry",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentServicesCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentServicesCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDocumentServicesCatalogueEntry"
+      }
+    },
+    "/api/v1/document-services/reports/counts": {
+      "get": {
+        "tags": [
+          "document_services"
+        ],
+        "operationId": "getDocumentServicesCounts",
+        "x-opes-product": "platform-governance",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentServicesCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDocumentServicesCounts"
+      }
+    },
+    "/api/v1/vigilance/records": {
+      "get": {
+        "tags": [
+          "vigilance"
+        ],
+        "operationId": "listVigilanceRecords",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "formKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "adr_report",
+                "adr_authority_notification",
+                "device_incident_report",
+                "product_recall_quarantine"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "reported",
+                "assessed",
+                "causality_assessed",
+                "submitted",
+                "recorded"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Blueprint module 99. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).",
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VigilanceRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVigilanceRecords"
+      },
+      "post": {
+        "tags": [
+          "vigilance"
+        ],
+        "operationId": "createVigilanceRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician (placeholder). Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VigilanceRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VigilanceRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createVigilanceRecord"
+      }
+    },
+    "/api/v1/vigilance/records/{id}": {
+      "get": {
+        "tags": [
+          "vigilance"
+        ],
+        "operationId": "getVigilanceRecord",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VigilanceRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getVigilanceRecord"
+      },
+      "patch": {
+        "tags": [
+          "vigilance"
+        ],
+        "operationId": "updateVigilanceRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VigilanceRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VigilanceRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateVigilanceRecord"
+      }
+    },
+    "/api/v1/vigilance/catalogue-entries": {
+      "get": {
+        "tags": [
+          "vigilance"
+        ],
+        "operationId": "listVigilanceCatalogueEntries",
+        "x-opes-product": "clinical-records",
+        "description": "Clinic-configurable catalogue (nothing is seeded).",
+        "parameters": [
+          {
+            "name": "catalogueKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VigilanceCataloguePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVigilanceCatalogueEntries"
+      },
+      "post": {
+        "tags": [
+          "vigilance"
+        ],
+        "operationId": "createVigilanceCatalogueEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. A code is unique per catalogue (case-insensitive).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VigilanceCatalogueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VigilanceCatalogueEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createVigilanceCatalogueEntry"
+      }
+    },
+    "/api/v1/vigilance/reports/counts": {
+      "get": {
+        "tags": [
+          "vigilance"
+        ],
+        "operationId": "getVigilanceCounts",
+        "x-opes-product": "clinical-records",
+        "description": "Record counts per form and status (plain counts, no formulas).",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VigilanceCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getVigilanceCounts"
       }
     },
     "/api/v1/sync/push": {
@@ -29762,7 +31072,11 @@
                 "school_health",
                 "correctional_health",
                 "committees_policies",
-                "patient_relations"
+                "patient_relations",
+                "infection_control",
+                "medico_legal_roi",
+                "document_services",
+                "vigilance"
               ]
             }
           }
@@ -29908,7 +31222,11 @@
               "school_health",
               "correctional_health",
               "committees_policies",
-              "patient_relations"
+              "patient_relations",
+              "infection_control",
+              "medico_legal_roi",
+              "document_services",
+              "vigilance"
             ]
           },
           "enabled": {
@@ -30206,7 +31524,11 @@
                 "school_health",
                 "correctional_health",
                 "committees_policies",
-                "patient_relations"
+                "patient_relations",
+                "infection_control",
+                "medico_legal_roi",
+                "document_services",
+                "vigilance"
               ]
             }
           }
@@ -33091,6 +34413,1158 @@
         }
       },
       "PatientRelationsCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "InfectionControlRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "hai_log",
+              "clabsi_bundle_checklist",
+              "ssi_surveillance",
+              "hand_hygiene_ppe_audit",
+              "needle_stick_exposure_report",
+              "isolation_precaution_entry_log"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "InfectionControlRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "identified",
+              "confirmed",
+              "reported",
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "InfectionControlRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "hai_log",
+              "clabsi_bundle_checklist",
+              "ssi_surveillance",
+              "hand_hygiene_ppe_audit",
+              "needle_stick_exposure_report",
+              "isolation_precaution_entry_log"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "identified",
+              "confirmed",
+              "reported",
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "InfectionControlRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfectionControlRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "InfectionControlCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "InfectionControlCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "InfectionControlCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfectionControlCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "InfectionControlCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "MedicoLegalRoiRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "roi_request_fee_invoice",
+              "subpoena_court_order_log",
+              "police_case_documentation"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "MedicoLegalRoiRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "requested",
+              "authority_checked",
+              "approved",
+              "redacted",
+              "released",
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "MedicoLegalRoiRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "roi_request_fee_invoice",
+              "subpoena_court_order_log",
+              "police_case_documentation"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "authority_checked",
+              "approved",
+              "redacted",
+              "released",
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MedicoLegalRoiRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedicoLegalRoiRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MedicoLegalRoiCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MedicoLegalRoiCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MedicoLegalRoiCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedicoLegalRoiCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MedicoLegalRoiCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DocumentServicesRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "generic"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "DocumentServicesRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "DocumentServicesRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "generic"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DocumentServicesRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentServicesRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DocumentServicesCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DocumentServicesCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DocumentServicesCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentServicesCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DocumentServicesCounts": {
+        "type": "object",
+        "required": [
+          "module",
+          "items"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "formKey",
+                "status",
+                "count"
+              ],
+              "properties": {
+                "formKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "VigilanceRecordRequest": {
+        "type": "object",
+        "required": [
+          "formKey",
+          "title"
+        ],
+        "properties": {
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "adr_report",
+              "adr_authority_notification",
+              "device_incident_report",
+              "product_recall_quarantine"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Free reference (e.g. a patient or resident number); not validated against another module"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The form's content as a JSON object (blueprint lists no fields)"
+          }
+        }
+      },
+      "VigilanceRecordUpdate": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "reported",
+              "assessed",
+              "causality_assessed",
+              "submitted",
+              "recorded"
+            ],
+            "description": "Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed"
+          }
+        }
+      },
+      "VigilanceRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formKey",
+          "title",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "formKey": {
+            "type": "string",
+            "enum": [
+              "adr_report",
+              "adr_authority_notification",
+              "device_incident_report",
+              "product_recall_quarantine"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assessed",
+              "causality_assessed",
+              "submitted",
+              "recorded"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "VigilanceRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VigilanceRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VigilanceCatalogueRequest": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "code",
+          "labelEn"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "labelEn": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VigilanceCatalogueEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "catalogueKey",
+          "code",
+          "labelEn",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "catalogueKey": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VigilanceCataloguePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VigilanceCatalogueEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VigilanceCounts": {
         "type": "object",
         "required": [
           "module",
