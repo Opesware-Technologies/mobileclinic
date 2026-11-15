@@ -1,5 +1,6 @@
 package com.opeshealth.platform.application.forms;
 
+import com.opeshealth.platform.application.formengine.FormEngine;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.application.forms.FormRegister.*;
@@ -7,12 +8,10 @@ import com.opeshealth.platform.application.forms.FormRegister.Failure.Kind;
 import com.opeshealth.platform.domain.TenantContext;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Generic form register (D500). Roles are checked first, before any body validation. Stage moves are one step forward along the
@@ -22,7 +21,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class FormRegisterService {
     /** Technical shape bound for the answers document (not a clinical rule). */
     public static final int MAX_ANSWERS_BYTES = 65_536;
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final Spec spec;
     private final TenantScopedTransactions tx;
@@ -180,11 +178,7 @@ public class FormRegisterService {
     }
 
     private static String answers(Map<String, Object> answers) {
-        if (answers == null) return "{}";
-        for (String k : answers.keySet()) if (k == null || k.isBlank() || k.length() > 100) throw invalid("answers keys must be non-blank (max 100 chars)");
-        String json = JSON.writeValueAsString(answers);
-        if (json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_ANSWERS_BYTES) throw invalid("answers too large");
-        return json;
+        return FormEngine.mapAnswers(answers, MAX_ANSWERS_BYTES, "answers keys must be non-blank (max 100 chars)", "answers too large", FormRegisterService::invalid);
     }
 
     private static String text(String v, int max, String what) {
@@ -193,15 +187,15 @@ public class FormRegisterService {
         return v.isBlank() ? null : v;
     }
 
-    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+    private Instant now() { return FormEngine.now(clock); }
 
     private static Failure invalid(String m) { return new Failure(Kind.INVALID, m); }
 
     private static void requireFacility(TenantContext ctx, String facilityId) {
-        if (!ctx.canAccessFacility(facilityId)) throw new Failure(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        FormEngine.requireFacility(ctx, facilityId, new Failure(Kind.FACILITY_FORBIDDEN, "facility not allowed"));
     }
 
     private static void requireRole(TenantContext ctx, Set<String> allowed) {
-        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new Failure(Kind.FORBIDDEN, "role not permitted");
+        FormEngine.requireRole(ctx, allowed, new Failure(Kind.FORBIDDEN, "role not permitted"));
     }
 }

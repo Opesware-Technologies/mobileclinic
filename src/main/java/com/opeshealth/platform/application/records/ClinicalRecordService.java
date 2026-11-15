@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.UUID;
-import tools.jackson.core.JacksonException;
+import com.opeshealth.platform.application.formengine.FormEngine;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -194,24 +194,18 @@ public class ClinicalRecordService {
     }
 
     private static String answers(JsonNode n) {
-        if (n == null || n.isNull()) return "{}";
-        if (!n.isObject()) throw new ClinicalRecordException(Kind.INVALID, "answers must be a JSON object");
-        String s;
-        try { s = JSON.writeValueAsString(n); } catch (JacksonException e) { throw new ClinicalRecordException(Kind.INVALID, "answers are not valid JSON"); }
-        if (s.length() > MAX_ANSWERS_CHARS) throw new ClinicalRecordException(Kind.INVALID, "answers are too large");
-        return s;
+        return FormEngine.objectAnswers(n, MAX_ANSWERS_CHARS, 0, ANSWER_MESSAGES, m -> new ClinicalRecordException(Kind.INVALID, m));
     }
+
+    private static final FormEngine.AnswerMessages ANSWER_MESSAGES = new FormEngine.AnswerMessages("answers must be a JSON object", "answers are not valid JSON", "answers are too large", null);
 
     private static String text(String v, String what, int max) {
-        if (v == null || v.isBlank()) return null;
-        String t = v.trim();
-        if (t.length() > max) throw new ClinicalRecordException(Kind.INVALID, what + " is too long");
-        return t;
+        return FormEngine.trimmedText(v, max, what + " is too long", m -> new ClinicalRecordException(Kind.INVALID, m));
     }
 
-    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+    private Instant now() { return FormEngine.now(clock); }
 
     private static void requireRole(TenantContext ctx, java.util.Set<String> allowed) {
-        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new ClinicalRecordException(Kind.FORBIDDEN, "role not permitted");
+        FormEngine.requireRole(ctx, allowed, new ClinicalRecordException(Kind.FORBIDDEN, "role not permitted"));
     }
 }
