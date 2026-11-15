@@ -238,8 +238,10 @@ class StaffServiceTest {
         send("/api/v1/workforce/staff-employees", emp.replace("2025-01-01", "yesterday"), "h3").andExpect(status().isBadRequest());
         mvc.perform(put("/api/v1/workforce/staff-employees/" + e.get("id").asString()).contentType(MediaType.APPLICATION_JSON).content(emp.replace("Http Staff", "Renamed"))).andExpect(status().isOk());
         send("/api/v1/workforce/payslips", "{\"employeeId\":\"" + e.get("id").asString() + "\",\"periodMonth\":\"2026-11\",\"paymentMethod\":\"MTN MoMo Corporate\"}", "h3b").andExpect(status().isUnprocessableEntity());   // no pay configuration yet: fails closed
-        payCfg.upsert(ctx("ten_w9", "admin", "u-admin-http"), e.get("id").asString(), new com.opeshealth.workforce.application.PayConfigService.ConfigInput(LocalDate.of(2026, 1, 1),
+        var proposed = payCfg.upsert(ctx("ten_w9", "admin", "u-admin-http"), e.get("id").asString(), new com.opeshealth.workforce.application.PayConfigService.ConfigInput(LocalDate.of(2026, 1, 1),
                 new com.opeshealth.workforce.domain.PayConfig.Components(null, 200_000L, 0, 0, 0, 0, 0, 0, 0), null, null));
+        send("/api/v1/workforce/payslips", "{\"employeeId\":\"" + e.get("id").asString() + "\",\"periodMonth\":\"2026-11\",\"paymentMethod\":\"MTN MoMo Corporate\"}", "h3c").andExpect(status().isUnprocessableEntity());   // proposed but not approved: still no pay
+        payCfg.approve(ctx("ten_w9", "admin", "u-second-admin"), proposed.value().id(), null);   // D1090: a second person approves
         JsonNode p = body(send("/api/v1/workforce/payslips", "{\"employeeId\":\"" + e.get("id").asString() + "\",\"periodMonth\":\"2026-11\",\"paymentMethod\":\"MTN MoMo Corporate\"}", "h4").andExpect(status().isCreated()));
         assertThat(p.get("grossSalaryXaf").asLong()).isEqualTo(200_000);
         assertThat(p.get("netPayableXaf").asLong()).isGreaterThan(0);

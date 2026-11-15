@@ -16,17 +16,19 @@ public final class PayConfigDtos {
     public record EmployeePayView(String employeeId, String employeeNumber, String fullName, String asOf, CurrentPayView current, List<PayConfigView> history) {}
     public record EmployeePayItem(String employeeId, String employeeNumber, String fullName, CurrentPayView current) {}
     public record EmployeePayList(String asOf, List<EmployeePayItem> items) {}
-    public record PayConfigUpsertView(PayConfigView config, boolean created) {}
+    public record PayConfigUpsertView(PayChangeView change, boolean created) {}
+    public record PayChangeView(String id, String kind, String subjectKey, java.util.Map<String, Object> proposed, String status, String proposedBy, String proposedAt, String decidedBy, String decidedAt, String decisionNote, String appliedId) {}
+    public record PayChangeList(List<PayChangeView> items) {}
     public record ScaleView(String id, String gradeCode, String label, String effectiveFrom, long baseSalaryXaf, int version, String createdAt, String createdBy) {}
     public record ScaleList(String asOf, List<ScaleView> items) {}
-    public record ScaleUpsertView(ScaleView scale, boolean created) {}
+    public record ScaleUpsertView(PayChangeView change, boolean created) {}
     public record SettingsView(String periodType, Integer payDayOfMonth, String defaultPaymentMethod, String updatedAt, String updatedBy, long version) {}
     public record RejectView(int row, String reason) {}
     public record ImportView(boolean dryRun, int created, int unchanged, int skipped, int rejected, List<RejectView> rejects, boolean rejectsTruncated) {}
     public record GapView(String employeeId, String employeeNumber, String fullName, String reason) {}
     public record ReadinessView(boolean ready, String asOf, int employees, int configured, int unconfigured, List<GapView> gaps, boolean gapsTruncated, int gradesDefined, boolean periodSettingsConfigured) {}
     public record PaySourceView(String payslipId, String payConfigId, int payConfigVersion, String payConfigEffectiveFrom, String gradeCode, boolean baseFromScale, long statutorySetId,
-                                long otherAllowancesXaf, long bonusXaf, long fixedDeductionsXaf, long overtimeRatePerHourXaf, List<String> notApplied, String createdAt) {}
+                                long otherAllowancesXaf, long bonusXaf, long fixedDeductionsXaf, long overtimeRatePerHourXaf, List<String> notApplied, String createdAt, String approvalId) {}
 
     static PayConfigView view(Config c) {
         var k = c.c();
@@ -64,6 +66,11 @@ public final class PayConfigDtos {
         if (s.fixedDeductionsXaf() > 0) notApplied.add("fixedDeductionsXaf");
         if (s.overtimeRatePerHourXaf() > 0) notApplied.add("overtimeRatePerHourXaf");
         return new PaySourceView(s.payslipId(), s.payConfigId(), s.payConfigVersion(), s.payConfigEffectiveFrom().toString(), s.gradeCode(), s.baseFromScale(), s.statutorySetId(), s.otherAllowancesXaf(), s.bonusXaf(),
-                s.fixedDeductionsXaf(), s.overtimeRatePerHourXaf(), notApplied, s.createdAt().toString());
+                s.fixedDeductionsXaf(), s.overtimeRatePerHourXaf(), notApplied, s.createdAt().toString(), s.approvalId());
+    }
+
+    public static PayChangeView view(com.opeshealth.workforce.domain.PayConfig.PayChange c) {
+        if (c == null) return null;
+        return new PayChangeView(c.id(), c.kind(), c.subjectKey(), c.payload(), c.status(), c.maker(), c.madeAt().toString(), c.checker(), c.decidedAt() == null ? null : c.decidedAt().toString(), c.decisionNote(), c.appliedRef());
     }
 }

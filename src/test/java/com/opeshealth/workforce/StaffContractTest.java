@@ -47,7 +47,7 @@ class StaffContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(32);   // + the legacy-export importers (5C, 6E shifts); + the 12 salary-configuration operations and the payslip pay-source read (D830-D839, intentional contract extension)
+        assertThat(declared).hasSize(36);   // + the 4 pay-change maker-checker operations (D1090); + the legacy-export importers (5C, 6E shifts); + the 12 salary-configuration operations and the payslip pay-source read (D830-D839, intentional contract extension)
         for (String create : new String[] {"/api/v1/workforce/staff-employees", "/api/v1/workforce/payslips", "/api/v1/workforce/staff-shifts"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

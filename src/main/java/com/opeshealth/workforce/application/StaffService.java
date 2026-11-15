@@ -153,7 +153,7 @@ public class StaffService {
             if (payConfig == null) throw new WorkforceException(Kind.PAY_NOT_CONFIGURED, "salary configuration is not available");
             YearMonth period = YearMonth.parse(in.periodMonth());
             LocalDate firstDay = period.atDay(1);
-            var resolved = payConfig.resolve(ctx.tenantId(), e.id(), firstDay).orElseThrow(() -> new WorkforceException(Kind.PAY_NOT_CONFIGURED, "no pay configuration is in force for this employee on " + firstDay + ": configure the salary first"));
+            var resolved = payConfig.resolve(ctx.tenantId(), e.id(), firstDay).orElseThrow(() -> new WorkforceException(Kind.PAY_NOT_CONFIGURED, "no APPROVED pay configuration is in force for this employee on " + firstDay + ": configure the salary and have a second person approve it first"));
             if (resolved.baseSalaryXaf() == null) throw new WorkforceException(Kind.PAY_NOT_CONFIGURED, "no base salary is configured for this employee on " + firstDay + " (the grade has no scale amount in force)");
             String method = in.paymentMethod() != null && !in.paymentMethod().isBlank() ? in.paymentMethod() : payConfig.settings(ctx.tenantId()).map(com.opeshealth.workforce.domain.PayConfig.Settings::defaultPaymentMethod).orElse(null);
             if (method == null) throw new WorkforceException(Kind.INVALID, "paymentMethod is required (or set a default payment method in the pay period settings)");

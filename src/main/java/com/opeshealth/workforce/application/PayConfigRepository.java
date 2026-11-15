@@ -18,7 +18,10 @@ public interface PayConfigRepository {
     Optional<Scale> latestScale(String tenantId, String gradeCode);
     Optional<Scale> scaleInForce(String tenantId, String gradeCode, LocalDate on);
     boolean gradeExists(String tenantId, String gradeCode);
-    void insertScale(String tenantId, Scale s);
+    /** Applies an APPROVED scale version (the approval id is stamped on the row). */
+    void insertScale(String tenantId, Scale s, String approvalId);
+    /** A draft scale for this grade is waiting for a second person. */
+    boolean gradePending(String tenantId, String gradeCode);
     /** The scale in force on {@code on} for every grade (newest version per grade), or every version when {@code history}. */
     List<Scale> scales(String tenantId, LocalDate on, boolean history);
 
@@ -28,11 +31,18 @@ public interface PayConfigRepository {
     Optional<Config> latestVersion(String tenantId, String employeeId);
     /** The newest version recorded for exactly this effective date, if any. */
     Optional<Config> latestAtDate(String tenantId, String employeeId, LocalDate effectiveFrom);
-    void insertConfig(String tenantId, Config c);
+    void insertConfig(String tenantId, Config c, String approvalId);
     List<Config> history(String tenantId, String employeeId);
     /** Every non-offboarded employee with the configuration in force on {@code on}, ordered by employee number. */
     List<Row> rows(String tenantId, LocalDate on);
     Optional<Row> row(String tenantId, String employeeId, LocalDate on);
+
+    // ---- maker-checker (D1090)
+    void insertChange(String tenantId, PayChange c);
+    Optional<PayChange> findChange(String tenantId, String id, boolean forUpdate);
+    List<PayChange> changes(String tenantId, String status, int limit);
+    boolean decideChange(String tenantId, String id, String status, String checker, Instant at, String note, String appliedRef);
+    boolean draftExists(String tenantId, PayChange c);
 
     // ---- settings and login link
     Optional<Settings> settings(String tenantId);
