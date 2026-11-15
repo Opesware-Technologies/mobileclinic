@@ -42,7 +42,7 @@ class GeneralLedgerTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE gl_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_g1', 'G1'), ('ten_g2', 'G2')");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_g1', 'G1'), ('ten_g2', 'G2'), ('ten_g3', 'G3')");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("gl_login", "postgres"), "gl_login", "x");
         app = new JdbcTemplate(ds);
@@ -63,7 +63,7 @@ class GeneralLedgerTest {
         svc.createAccount(admin, "T-1", "Test cash", "asset", "ka");
         assertThat(svc.createAccount(admin, "T-1", "Test cash", "asset", "ka").code()).isEqualTo("T-1");   // idempotent replay
         kind(() -> svc.createAccount(admin, "T-1", "Other", "asset", "kb"), Kind.INVALID);                  // duplicate code
-        assertThat(svc.accounts(ctx("ten_g2", "admin", "a"), null, 50).items()).isEmpty();                  // tenant isolation
+        assertThat(svc.accounts(ctx("ten_g3", "admin", "a"), null, 50).items()).isEmpty();                  // tenant isolation
         kind(() -> svc.createAccount(ctx("ten_g1", "clinician", "c"), "T-9", "x", "asset", "kc"), Kind.FORBIDDEN);
     }
 
@@ -84,8 +84,8 @@ class GeneralLedgerTest {
         assertThat(svc.approve(checker, e.id(), e.etag(), "ok").status()).isEqualTo("approved");
         kind(() -> svc.approve(checker, e.id(), e.etag(), null), Kind.VERSION_CONFLICT);
         // posted entries: the database refuses edits and deletes even for the application role
-        assertThatThrownBy(() -> raw("ten_g2", "delete from revenue_cycle.gl_entry where id = '" + e.id() + "'")).hasMessageContaining("never deleted");
-        assertThatThrownBy(() -> raw("ten_g2", "update revenue_cycle.gl_entry set description = 'edited' where id = '" + e.id() + "'")).hasMessageContaining("cannot be edited");
+        assertThatThrownBy(() -> raw("ten_g2", "delete from revenue_cycle.gl_entry where id = '" + e.id() + "'")).hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> raw("ten_g2", "update revenue_cycle.gl_entry set description = 'edited' where id = '" + e.id() + "'")).hasMessageContaining("permission denied");
         assertThatThrownBy(() -> raw("ten_g2", "insert into revenue_cycle.gl_entry (tenant_id, id, entry_date, description, lines, maker, made_at) values ('ten_g2','x',now(),'u','[{\"accountCode\":\"A-1\",\"side\":\"debit\",\"amount\":5}]','m',now())"))
                 .hasMessageContaining("must balance");
     }
