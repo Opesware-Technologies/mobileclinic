@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 169 operations.
+Product slug: `clinical-records`. 170 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -125,6 +125,7 @@ Product slug: `clinical-records`. 169 operations.
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
 | GET | `/api/v1/outpatient-clinical/encounters/{id}` | getEncounter |
+| GET | `/api/v1/outpatient-clinical/fhir-bundle` | exportFhirBundle |
 | GET | `/api/v1/outpatient-clinical/follow-ups` | listFollowUps |
 | POST | `/api/v1/outpatient-clinical/follow-ups/bulk` | bulkAssignFollowUps |
 | GET | `/api/v1/outpatient-clinical/follow-ups/{id}` | getFollowUp |
@@ -2885,6 +2886,26 @@ Tag: outpatient_clinical
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | Encounter |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/fhir-bundle`
+
+Operation: `exportFhirBundle`  
+Tag: outpatient_clinical
+
+FHIR R4 transaction bundle (D592), exact port of the TypeScript generateFhirBundle (golden-vector tested). Read-only, facility-scoped. Exactly one of encounterId or patientId; no fallback to another record. CLINICAL-RISK constants kept from the TypeScript are listed in docs/CLINICAL_REVIEW_TODO.md.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `encounterId` | query | no | string |
+| `patientId` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | FHIR Bundle (resourceType Bundle, type transaction) | object |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 

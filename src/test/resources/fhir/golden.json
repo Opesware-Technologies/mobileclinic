@@ -1,0 +1,1151 @@
+{
+ "frozenNow": "2026-03-14T10:20:30.456Z",
+ "patients": [
+  {
+   "id": "p-syn-1",
+   "clinicNumber": "CLN-2026-0042",
+   "nationalHealthId": "CM-INS-SYN-0001",
+   "fullName": "Synthetic Patient One",
+   "age": 34,
+   "gender": "female",
+   "phone": "+237600000001",
+   "village": "Synthetic Village",
+   "region": "Centre",
+   "healthDistrict": "Synthetic HD",
+   "knownAllergies": [],
+   "chronicConditions": [],
+   "registeredAt": "2026-01-01T00:00:00Z"
+  },
+  {
+   "id": "p-syn-2",
+   "clinicNumber": "CLN-2026-0107",
+   "fullName": "Synthetic Patient Two",
+   "age": 61,
+   "gender": "male",
+   "phone": "+237600000002",
+   "village": "Other Village",
+   "knownAllergies": [],
+   "chronicConditions": [],
+   "registeredAt": "2026-01-02T00:00:00Z"
+  },
+  {
+   "id": "p-syn-3",
+   "clinicNumber": "CLN-2026-0300",
+   "nationalHealthId": "",
+   "fullName": "Synthetic Patient Three",
+   "age": 0,
+   "gender": "other",
+   "phone": "+237600000003",
+   "village": "Third Village",
+   "region": "",
+   "healthDistrict": "",
+   "knownAllergies": [],
+   "chronicConditions": [],
+   "registeredAt": "2026-01-03T00:00:00Z"
+  }
+ ],
+ "encounters": [
+  {
+   "id": "enc-syn-malaria",
+   "patientId": "p-syn-1",
+   "patientName": "Synthetic Patient One",
+   "clinicNumber": "CLN-2026-0042",
+   "clinicianName": "Dr Synthetic",
+   "clinicianRole": "doctor",
+   "date": "2026-03-10",
+   "chiefComplaint": "Fever for three days",
+   "examinationNotes": "n",
+   "primaryDiagnosis": "Paludisme simple",
+   "vitals": {
+    "systolicBp": 128,
+    "diastolicBp": 82,
+    "heartRate": 76,
+    "temperatureC": 37.2,
+    "spO2Percent": 98
+   },
+   "labTests": [],
+   "prescriptions": [
+    {
+     "medicationId": "lot-1",
+     "medicationName": "Synthetic ACT",
+     "dosage": "1 tab",
+     "frequency": "BID",
+     "durationDays": 3,
+     "quantityDispensed": 6,
+     "instructions": "After food"
+    },
+    {
+     "medicationId": "lot-2",
+     "medicationName": "Synthetic Paracetamol",
+     "dosage": "500 mg",
+     "frequency": "TID",
+     "durationDays": 2,
+     "quantityDispensed": 6,
+     "instructions": "If fever"
+    }
+   ],
+   "followUpRequired": false
+  },
+  {
+   "id": "enc-syn-htn",
+   "patientId": "p-syn-2",
+   "patientName": "Synthetic Patient Two",
+   "clinicNumber": "CLN-2026-0107",
+   "clinicianName": "Nurse Synthetic",
+   "clinicianRole": "nurse",
+   "date": "2026-02-01",
+   "chiefComplaint": "Headache",
+   "examinationNotes": "n",
+   "primaryDiagnosis": "Essential HYPERtension",
+   "vitals": {
+    "systolicBp": 162.5,
+    "diastolicBp": 101
+   },
+   "labTests": [],
+   "prescriptions": [],
+   "followUpRequired": true
+  },
+  {
+   "id": "enc-syn-diab",
+   "patientId": "p-syn-3",
+   "patientName": "Synthetic Patient Three",
+   "clinicNumber": "CLN-2026-0300",
+   "clinicianName": "Dr Synthetic",
+   "clinicianRole": "doctor",
+   "date": "2026-01-15",
+   "chiefComplaint": "Thirst",
+   "examinationNotes": "n",
+   "primaryDiagnosis": "Type 2 diabetes",
+   "vitals": {
+    "systolicBp": 0,
+    "diastolicBp": 80
+   },
+   "labTests": [],
+   "prescriptions": [],
+   "followUpRequired": false
+  },
+  {
+   "id": "enc-syn-other",
+   "patientId": "p-syn-1",
+   "patientName": "Synthetic Patient One",
+   "clinicNumber": "CLN-2026-0042",
+   "clinicianName": "Dr Synthetic",
+   "clinicianRole": "doctor",
+   "date": "2026-03-12",
+   "chiefComplaint": "Cough",
+   "examinationNotes": "n",
+   "primaryDiagnosis": "Acute bronchitis",
+   "vitals": {
+    "heartRate": 90
+   },
+   "labTests": [],
+   "prescriptions": [],
+   "followUpRequired": false
+  }
+ ],
+ "cases": [
+  {
+   "name": "encounter enc-syn-malaria",
+   "encounterId": "enc-syn-malaria",
+   "expected": {
+    "resourceType": "Bundle",
+    "id": "bundle-enc-syn-malaria",
+    "meta": {
+     "lastUpdated": "2026-03-14T10:20:30.456Z",
+     "profile": [
+      "http://hl7.org/fhir/StructureDefinition/Bundle"
+     ],
+     "tag": [
+      {
+       "system": "urn:minsante:gov:cm:emr",
+       "code": "mobile-emr-outreach",
+       "display": "Cameroon MobileEMR Outreach Visit"
+      }
+     ]
+    },
+    "type": "transaction",
+    "entry": [
+     {
+      "fullUrl": "urn:uuid:patient-p-syn-1",
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p-syn-1",
+       "identifier": [
+        {
+         "use": "official",
+         "system": "urn:minsante:gov:cm:ins",
+         "value": "CM-INS-SYN-0001"
+        },
+        {
+         "use": "secondary",
+         "system": "urn:mobileemr:clinic-number",
+         "value": "CLN-2026-0042"
+        }
+       ],
+       "active": true,
+       "name": [
+        {
+         "use": "official",
+         "text": "Synthetic Patient One"
+        }
+       ],
+       "telecom": [
+        {
+         "system": "phone",
+         "value": "+237600000001",
+         "use": "mobile"
+        }
+       ],
+       "gender": "female",
+       "birthDate": "1992-03-13",
+       "address": [
+        {
+         "use": "home",
+         "line": [
+          "Synthetic Village"
+         ],
+         "city": "Synthetic HD",
+         "state": "Centre",
+         "country": "Cameroon",
+         "postalCode": "CM-237"
+        }
+       ]
+      },
+      "request": {
+       "method": "PUT",
+       "url": "Patient/p-syn-1"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:encounter-enc-syn-malaria",
+      "resource": {
+       "resourceType": "Encounter",
+       "id": "enc-syn-malaria",
+       "status": "finished",
+       "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB",
+        "display": "Ambulatory / Mobile Outreach"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-1",
+        "display": "Synthetic Patient One"
+       },
+       "participant": [
+        {
+         "individual": {
+          "display": "Dr Synthetic",
+          "identifier": {
+           "system": "urn:minsante:gov:cm:practitioner",
+           "value": "CM-ONMC-4821"
+          }
+         }
+        }
+       ],
+       "period": {
+        "start": "2026-03-10T08:30:00Z",
+        "end": "2026-03-10T09:15:00Z"
+       },
+       "reasonCode": [
+        {
+         "text": "Fever for three days"
+        }
+       ],
+       "diagnosis": [
+        {
+         "condition": {
+          "reference": "urn:uuid:condition-enc-syn-malaria-1",
+          "display": "Paludisme simple"
+         },
+         "use": {
+          "coding": [
+           {
+            "code": "AD",
+            "display": "Admission / Primary Diagnosis"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "request": {
+       "method": "POST",
+       "url": "Encounter"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:condition-enc-syn-malaria-1",
+      "resource": {
+       "resourceType": "Condition",
+       "id": "cond-enc-syn-malaria-1",
+       "clinicalStatus": {
+        "coding": [
+         {
+          "code": "active",
+          "display": "Active"
+         }
+        ]
+       },
+       "verificationStatus": {
+        "coding": [
+         {
+          "code": "confirmed",
+          "display": "Confirmed"
+         }
+        ]
+       },
+       "category": [
+        {
+         "coding": [
+          {
+           "code": "encounter-diagnosis",
+           "display": "Encounter Diagnosis"
+          }
+         ]
+        }
+       ],
+       "code": {
+        "coding": [
+         {
+          "system": "http://hl7.org/fhir/sid/icd-10",
+          "code": "B54",
+          "display": "Paludisme simple"
+         }
+        ],
+        "text": "Paludisme simple"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-1"
+       }
+      },
+      "request": {
+       "method": "POST",
+       "url": "Condition"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:obs-bp-enc-syn-malaria",
+      "resource": {
+       "resourceType": "Observation",
+       "id": "obs-bp-enc-syn-malaria",
+       "status": "final",
+       "category": [
+        {
+         "coding": [
+          {
+           "code": "vital-signs",
+           "display": "Vital Signs"
+          }
+         ]
+        }
+       ],
+       "code": {
+        "coding": [
+         {
+          "system": "http://loinc.org",
+          "code": "85354-9",
+          "display": "Blood pressure panel"
+         }
+        ]
+       },
+       "subject": {
+        "reference": "Patient/p-syn-1"
+       },
+       "component": [
+        {
+         "code": {
+          "coding": [
+           {
+            "system": "http://loinc.org",
+            "code": "8480-6",
+            "display": "Systolic blood pressure"
+           }
+          ]
+         },
+         "valueQuantity": {
+          "value": 128,
+          "unit": "mmHg",
+          "system": "http://unitsofmeasure.org",
+          "code": "mm[Hg]"
+         }
+        },
+        {
+         "code": {
+          "coding": [
+           {
+            "system": "http://loinc.org",
+            "code": "8462-4",
+            "display": "Diastolic blood pressure"
+           }
+          ]
+         },
+         "valueQuantity": {
+          "value": 82,
+          "unit": "mmHg",
+          "system": "http://unitsofmeasure.org",
+          "code": "mm[Hg]"
+         }
+        }
+       ]
+      },
+      "request": {
+       "method": "POST",
+       "url": "Observation"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:medrx-enc-syn-malaria-0",
+      "resource": {
+       "resourceType": "MedicationRequest",
+       "id": "medrx-enc-syn-malaria-0",
+       "status": "active",
+       "intent": "order",
+       "medicationCodeableConcept": {
+        "text": "Synthetic ACT"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-1"
+       },
+       "dosageInstruction": [
+        {
+         "text": "1 tab - BID for 3 days. After food"
+        }
+       ],
+       "dispenseRequest": {
+        "quantity": {
+         "value": 6,
+         "unit": "units"
+        }
+       }
+      },
+      "request": {
+       "method": "POST",
+       "url": "MedicationRequest"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:medrx-enc-syn-malaria-1",
+      "resource": {
+       "resourceType": "MedicationRequest",
+       "id": "medrx-enc-syn-malaria-1",
+       "status": "active",
+       "intent": "order",
+       "medicationCodeableConcept": {
+        "text": "Synthetic Paracetamol"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-1"
+       },
+       "dosageInstruction": [
+        {
+         "text": "500 mg - TID for 2 days. If fever"
+        }
+       ],
+       "dispenseRequest": {
+        "quantity": {
+         "value": 6,
+         "unit": "units"
+        }
+       }
+      },
+      "request": {
+       "method": "POST",
+       "url": "MedicationRequest"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "encounter enc-syn-htn",
+   "encounterId": "enc-syn-htn",
+   "expected": {
+    "resourceType": "Bundle",
+    "id": "bundle-enc-syn-htn",
+    "meta": {
+     "lastUpdated": "2026-03-14T10:20:30.456Z",
+     "profile": [
+      "http://hl7.org/fhir/StructureDefinition/Bundle"
+     ],
+     "tag": [
+      {
+       "system": "urn:minsante:gov:cm:emr",
+       "code": "mobile-emr-outreach",
+       "display": "Cameroon MobileEMR Outreach Visit"
+      }
+     ]
+    },
+    "type": "transaction",
+    "entry": [
+     {
+      "fullUrl": "urn:uuid:patient-p-syn-2",
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p-syn-2",
+       "identifier": [
+        {
+         "use": "official",
+         "system": "urn:minsante:gov:cm:ins",
+         "value": "CM-INS-2024-20260107"
+        },
+        {
+         "use": "secondary",
+         "system": "urn:mobileemr:clinic-number",
+         "value": "CLN-2026-0107"
+        }
+       ],
+       "active": true,
+       "name": [
+        {
+         "use": "official",
+         "text": "Synthetic Patient Two"
+        }
+       ],
+       "telecom": [
+        {
+         "system": "phone",
+         "value": "+237600000002",
+         "use": "mobile"
+        }
+       ],
+       "gender": "male",
+       "birthDate": "1965-03-14",
+       "address": [
+        {
+         "use": "home",
+         "line": [
+          "Other Village"
+         ],
+         "city": "Health District",
+         "state": "Littoral",
+         "country": "Cameroon",
+         "postalCode": "CM-237"
+        }
+       ]
+      },
+      "request": {
+       "method": "PUT",
+       "url": "Patient/p-syn-2"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:encounter-enc-syn-htn",
+      "resource": {
+       "resourceType": "Encounter",
+       "id": "enc-syn-htn",
+       "status": "finished",
+       "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB",
+        "display": "Ambulatory / Mobile Outreach"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-2",
+        "display": "Synthetic Patient Two"
+       },
+       "participant": [
+        {
+         "individual": {
+          "display": "Nurse Synthetic",
+          "identifier": {
+           "system": "urn:minsante:gov:cm:practitioner",
+           "value": "CM-ONMC-4821"
+          }
+         }
+        }
+       ],
+       "period": {
+        "start": "2026-02-01T08:30:00Z",
+        "end": "2026-02-01T09:15:00Z"
+       },
+       "reasonCode": [
+        {
+         "text": "Headache"
+        }
+       ],
+       "diagnosis": [
+        {
+         "condition": {
+          "reference": "urn:uuid:condition-enc-syn-htn-1",
+          "display": "Essential HYPERtension"
+         },
+         "use": {
+          "coding": [
+           {
+            "code": "AD",
+            "display": "Admission / Primary Diagnosis"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "request": {
+       "method": "POST",
+       "url": "Encounter"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:condition-enc-syn-htn-1",
+      "resource": {
+       "resourceType": "Condition",
+       "id": "cond-enc-syn-htn-1",
+       "clinicalStatus": {
+        "coding": [
+         {
+          "code": "active",
+          "display": "Active"
+         }
+        ]
+       },
+       "verificationStatus": {
+        "coding": [
+         {
+          "code": "confirmed",
+          "display": "Confirmed"
+         }
+        ]
+       },
+       "category": [
+        {
+         "coding": [
+          {
+           "code": "encounter-diagnosis",
+           "display": "Encounter Diagnosis"
+          }
+         ]
+        }
+       ],
+       "code": {
+        "coding": [
+         {
+          "system": "http://hl7.org/fhir/sid/icd-10",
+          "code": "I10",
+          "display": "Essential HYPERtension"
+         }
+        ],
+        "text": "Essential HYPERtension"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-2"
+       }
+      },
+      "request": {
+       "method": "POST",
+       "url": "Condition"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:obs-bp-enc-syn-htn",
+      "resource": {
+       "resourceType": "Observation",
+       "id": "obs-bp-enc-syn-htn",
+       "status": "final",
+       "category": [
+        {
+         "coding": [
+          {
+           "code": "vital-signs",
+           "display": "Vital Signs"
+          }
+         ]
+        }
+       ],
+       "code": {
+        "coding": [
+         {
+          "system": "http://loinc.org",
+          "code": "85354-9",
+          "display": "Blood pressure panel"
+         }
+        ]
+       },
+       "subject": {
+        "reference": "Patient/p-syn-2"
+       },
+       "component": [
+        {
+         "code": {
+          "coding": [
+           {
+            "system": "http://loinc.org",
+            "code": "8480-6",
+            "display": "Systolic blood pressure"
+           }
+          ]
+         },
+         "valueQuantity": {
+          "value": 162.5,
+          "unit": "mmHg",
+          "system": "http://unitsofmeasure.org",
+          "code": "mm[Hg]"
+         }
+        },
+        {
+         "code": {
+          "coding": [
+           {
+            "system": "http://loinc.org",
+            "code": "8462-4",
+            "display": "Diastolic blood pressure"
+           }
+          ]
+         },
+         "valueQuantity": {
+          "value": 101,
+          "unit": "mmHg",
+          "system": "http://unitsofmeasure.org",
+          "code": "mm[Hg]"
+         }
+        }
+       ]
+      },
+      "request": {
+       "method": "POST",
+       "url": "Observation"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "encounter enc-syn-diab",
+   "encounterId": "enc-syn-diab",
+   "expected": {
+    "resourceType": "Bundle",
+    "id": "bundle-enc-syn-diab",
+    "meta": {
+     "lastUpdated": "2026-03-14T10:20:30.456Z",
+     "profile": [
+      "http://hl7.org/fhir/StructureDefinition/Bundle"
+     ],
+     "tag": [
+      {
+       "system": "urn:minsante:gov:cm:emr",
+       "code": "mobile-emr-outreach",
+       "display": "Cameroon MobileEMR Outreach Visit"
+      }
+     ]
+    },
+    "type": "transaction",
+    "entry": [
+     {
+      "fullUrl": "urn:uuid:patient-p-syn-3",
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p-syn-3",
+       "identifier": [
+        {
+         "use": "official",
+         "system": "urn:minsante:gov:cm:ins",
+         "value": "CM-INS-2024-20260300"
+        },
+        {
+         "use": "secondary",
+         "system": "urn:mobileemr:clinic-number",
+         "value": "CLN-2026-0300"
+        }
+       ],
+       "active": true,
+       "name": [
+        {
+         "use": "official",
+         "text": "Synthetic Patient Three"
+        }
+       ],
+       "telecom": [
+        {
+         "system": "phone",
+         "value": "+237600000003",
+         "use": "mobile"
+        }
+       ],
+       "gender": "other",
+       "birthDate": "2026-03-14",
+       "address": [
+        {
+         "use": "home",
+         "line": [
+          "Third Village"
+         ],
+         "city": "Health District",
+         "state": "Littoral",
+         "country": "Cameroon",
+         "postalCode": "CM-237"
+        }
+       ]
+      },
+      "request": {
+       "method": "PUT",
+       "url": "Patient/p-syn-3"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:encounter-enc-syn-diab",
+      "resource": {
+       "resourceType": "Encounter",
+       "id": "enc-syn-diab",
+       "status": "finished",
+       "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB",
+        "display": "Ambulatory / Mobile Outreach"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-3",
+        "display": "Synthetic Patient Three"
+       },
+       "participant": [
+        {
+         "individual": {
+          "display": "Dr Synthetic",
+          "identifier": {
+           "system": "urn:minsante:gov:cm:practitioner",
+           "value": "CM-ONMC-4821"
+          }
+         }
+        }
+       ],
+       "period": {
+        "start": "2026-01-15T08:30:00Z",
+        "end": "2026-01-15T09:15:00Z"
+       },
+       "reasonCode": [
+        {
+         "text": "Thirst"
+        }
+       ],
+       "diagnosis": [
+        {
+         "condition": {
+          "reference": "urn:uuid:condition-enc-syn-diab-1",
+          "display": "Type 2 diabetes"
+         },
+         "use": {
+          "coding": [
+           {
+            "code": "AD",
+            "display": "Admission / Primary Diagnosis"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "request": {
+       "method": "POST",
+       "url": "Encounter"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:condition-enc-syn-diab-1",
+      "resource": {
+       "resourceType": "Condition",
+       "id": "cond-enc-syn-diab-1",
+       "clinicalStatus": {
+        "coding": [
+         {
+          "code": "active",
+          "display": "Active"
+         }
+        ]
+       },
+       "verificationStatus": {
+        "coding": [
+         {
+          "code": "confirmed",
+          "display": "Confirmed"
+         }
+        ]
+       },
+       "category": [
+        {
+         "coding": [
+          {
+           "code": "encounter-diagnosis",
+           "display": "Encounter Diagnosis"
+          }
+         ]
+        }
+       ],
+       "code": {
+        "coding": [
+         {
+          "system": "http://hl7.org/fhir/sid/icd-10",
+          "code": "E11",
+          "display": "Type 2 diabetes"
+         }
+        ],
+        "text": "Type 2 diabetes"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-3"
+       }
+      },
+      "request": {
+       "method": "POST",
+       "url": "Condition"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "encounter enc-syn-other",
+   "encounterId": "enc-syn-other",
+   "expected": {
+    "resourceType": "Bundle",
+    "id": "bundle-enc-syn-other",
+    "meta": {
+     "lastUpdated": "2026-03-14T10:20:30.456Z",
+     "profile": [
+      "http://hl7.org/fhir/StructureDefinition/Bundle"
+     ],
+     "tag": [
+      {
+       "system": "urn:minsante:gov:cm:emr",
+       "code": "mobile-emr-outreach",
+       "display": "Cameroon MobileEMR Outreach Visit"
+      }
+     ]
+    },
+    "type": "transaction",
+    "entry": [
+     {
+      "fullUrl": "urn:uuid:patient-p-syn-1",
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p-syn-1",
+       "identifier": [
+        {
+         "use": "official",
+         "system": "urn:minsante:gov:cm:ins",
+         "value": "CM-INS-SYN-0001"
+        },
+        {
+         "use": "secondary",
+         "system": "urn:mobileemr:clinic-number",
+         "value": "CLN-2026-0042"
+        }
+       ],
+       "active": true,
+       "name": [
+        {
+         "use": "official",
+         "text": "Synthetic Patient One"
+        }
+       ],
+       "telecom": [
+        {
+         "system": "phone",
+         "value": "+237600000001",
+         "use": "mobile"
+        }
+       ],
+       "gender": "female",
+       "birthDate": "1992-03-13",
+       "address": [
+        {
+         "use": "home",
+         "line": [
+          "Synthetic Village"
+         ],
+         "city": "Synthetic HD",
+         "state": "Centre",
+         "country": "Cameroon",
+         "postalCode": "CM-237"
+        }
+       ]
+      },
+      "request": {
+       "method": "PUT",
+       "url": "Patient/p-syn-1"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:encounter-enc-syn-other",
+      "resource": {
+       "resourceType": "Encounter",
+       "id": "enc-syn-other",
+       "status": "finished",
+       "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB",
+        "display": "Ambulatory / Mobile Outreach"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-1",
+        "display": "Synthetic Patient One"
+       },
+       "participant": [
+        {
+         "individual": {
+          "display": "Dr Synthetic",
+          "identifier": {
+           "system": "urn:minsante:gov:cm:practitioner",
+           "value": "CM-ONMC-4821"
+          }
+         }
+        }
+       ],
+       "period": {
+        "start": "2026-03-12T08:30:00Z",
+        "end": "2026-03-12T09:15:00Z"
+       },
+       "reasonCode": [
+        {
+         "text": "Cough"
+        }
+       ],
+       "diagnosis": [
+        {
+         "condition": {
+          "reference": "urn:uuid:condition-enc-syn-other-1",
+          "display": "Acute bronchitis"
+         },
+         "use": {
+          "coding": [
+           {
+            "code": "AD",
+            "display": "Admission / Primary Diagnosis"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "request": {
+       "method": "POST",
+       "url": "Encounter"
+      }
+     },
+     {
+      "fullUrl": "urn:uuid:condition-enc-syn-other-1",
+      "resource": {
+       "resourceType": "Condition",
+       "id": "cond-enc-syn-other-1",
+       "clinicalStatus": {
+        "coding": [
+         {
+          "code": "active",
+          "display": "Active"
+         }
+        ]
+       },
+       "verificationStatus": {
+        "coding": [
+         {
+          "code": "confirmed",
+          "display": "Confirmed"
+         }
+        ]
+       },
+       "category": [
+        {
+         "coding": [
+          {
+           "code": "encounter-diagnosis",
+           "display": "Encounter Diagnosis"
+          }
+         ]
+        }
+       ],
+       "code": {
+        "coding": [
+         {
+          "system": "http://hl7.org/fhir/sid/icd-10",
+          "code": "R69",
+          "display": "Acute bronchitis"
+         }
+        ],
+        "text": "Acute bronchitis"
+       },
+       "subject": {
+        "reference": "Patient/p-syn-1"
+       }
+      },
+      "request": {
+       "method": "POST",
+       "url": "Condition"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "patient only p-syn-2",
+   "patientId": "p-syn-2",
+   "expected": {
+    "resourceType": "Bundle",
+    "id": "bundle-export-1773483630456",
+    "meta": {
+     "lastUpdated": "2026-03-14T10:20:30.456Z",
+     "profile": [
+      "http://hl7.org/fhir/StructureDefinition/Bundle"
+     ],
+     "tag": [
+      {
+       "system": "urn:minsante:gov:cm:emr",
+       "code": "mobile-emr-outreach",
+       "display": "Cameroon MobileEMR Outreach Visit"
+      }
+     ]
+    },
+    "type": "transaction",
+    "entry": [
+     {
+      "fullUrl": "urn:uuid:patient-p-syn-2",
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p-syn-2",
+       "identifier": [
+        {
+         "use": "official",
+         "system": "urn:minsante:gov:cm:ins",
+         "value": "CM-INS-2024-20260107"
+        },
+        {
+         "use": "secondary",
+         "system": "urn:mobileemr:clinic-number",
+         "value": "CLN-2026-0107"
+        }
+       ],
+       "active": true,
+       "name": [
+        {
+         "use": "official",
+         "text": "Synthetic Patient Two"
+        }
+       ],
+       "telecom": [
+        {
+         "system": "phone",
+         "value": "+237600000002",
+         "use": "mobile"
+        }
+       ],
+       "gender": "male",
+       "birthDate": "1965-03-14",
+       "address": [
+        {
+         "use": "home",
+         "line": [
+          "Other Village"
+         ],
+         "city": "Health District",
+         "state": "Littoral",
+         "country": "Cameroon",
+         "postalCode": "CM-237"
+        }
+       ]
+      },
+      "request": {
+       "method": "PUT",
+       "url": "Patient/p-syn-2"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

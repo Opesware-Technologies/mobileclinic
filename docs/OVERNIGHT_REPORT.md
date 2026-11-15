@@ -179,6 +179,8 @@ Port of `decrementInventory`: `POST stock-lots/{id}/decrements`, clamp at zero, 
 
 ### Slice 14: parity, generated documents (D593)
 Save/list/get of generated clinical documents; the TS hard delete is a retained void. Hard tenant delete recorded as an owner/legal decision, not built.
+### Slice 14: parity, FHIR R4 bundle export (D592)
+Exact port of `generateFhirBundle`, golden vectors generated from the TypeScript itself; read-only, facility-scoped; demo fallbacks not ported; CLINICAL-RISK constants listed for the owner.
 
 ## 4. Items Needing Clinical, Financial & Security Review
 Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/CLINICAL_REVIEW_TODO.md):
