@@ -6,6 +6,7 @@ import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.specialties.application.PatientDirectory;
 import com.opeshealth.specialties.application.SpecialtiesEvents;
 import com.opeshealth.specialties.application.ent.EntModule;
+import com.opeshealth.specialties.application.ophthalmology.OphthalmologyModule;
 import com.opeshealth.specialties.application.forms.SpecialtyFormsRepository;
 import com.opeshealth.specialties.application.forms.SpecialtyFormsService;
 import com.opeshealth.specialties.application.forms.SpecialtyModule;
@@ -38,4 +39,5 @@ public class SpecialtyFormsConfig {
     }
 
     @Bean SpecialtyFormsService entFormsService(SpecialtyFormsRepository repo) { return service(EntModule.SPEC, repo); }
+    @Bean SpecialtyFormsService ophthalmologyFormsService(SpecialtyFormsRepository repo) { return service(OphthalmologyModule.SPEC, repo); }
 }

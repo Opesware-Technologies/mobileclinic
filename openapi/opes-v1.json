@@ -65,6 +65,9 @@
       "name": "ent"
     },
     {
+      "name": "ophthalmology"
+    },
+    {
       "name": "platform"
     }
   ],
@@ -14312,6 +14315,283 @@
         "summary": "getEntActivityReport"
       }
     },
+    "/api/v1/specialties/ophthalmology/records": {
+      "get": {
+        "tags": [
+          "ophthalmology"
+        ],
+        "operationId": "listOphthalmologyFormRecords",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician; newest first, in the caller's facility scope.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "visual_acuity_refraction",
+                "intraocular_pressure_log",
+                "slit_lamp_exam",
+                "eyeglass_contact_lens_prescription",
+                "cataract_surgery_biometry"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OphthalmologyFormRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOphthalmologyFormRecords"
+      },
+      "post": {
+        "tags": [
+          "ophthalmology"
+        ],
+        "operationId": "createOphthalmologyFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Emits specialties.ophthalmology.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OphthalmologyFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OphthalmologyFormRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createOphthalmologyFormRecord"
+      }
+    },
+    "/api/v1/specialties/ophthalmology/records/{id}": {
+      "get": {
+        "tags": [
+          "ophthalmology"
+        ],
+        "operationId": "getOphthalmologyFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OphthalmologyFormRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getOphthalmologyFormRecord"
+      },
+      "put": {
+        "tags": [
+          "ophthalmology"
+        ],
+        "operationId": "updateOphthalmologyFormRecord",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Revises notes and answers; emits specialties.ophthalmology.record_updated. Records are never deleted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency); 412 when stale"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OphthalmologyFormRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OphthalmologyFormRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateOphthalmologyFormRecord"
+      }
+    },
+    "/api/v1/specialties/ophthalmology/reports/activity": {
+      "get": {
+        "tags": [
+          "ophthalmology"
+        ],
+        "operationId": "getOphthalmologyActivityReport",
+        "x-opes-product": "specialty-programs",
+        "description": "Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician. Inclusive dates (UTC), at most 366 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtyActivityReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getOphthalmologyActivityReport"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -28001,6 +28281,161 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EntFormRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OphthalmologyFormRequest": {
+        "type": "object",
+        "required": [
+          "formType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required except for facility-level forms"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Facility-level forms only; patient forms take the patient's facility"
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "visual_acuity_refraction",
+              "intraocular_pressure_log",
+              "slit_lamp_exam",
+              "eyeglass_contact_lens_prescription",
+              "cataract_surgery_biometry"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form."
+          }
+        }
+      },
+      "OphthalmologyFormRevision": {
+        "type": "object",
+        "description": "Full replace of notes and answers; the form code and patient never change.",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form."
+          }
+        }
+      },
+      "OphthalmologyFormRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "formType",
+          "answers",
+          "recordedBy",
+          "recordedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formType": {
+            "type": "string",
+            "enum": [
+              "visual_acuity_refraction",
+              "intraocular_pressure_log",
+              "slit_lamp_exam",
+              "eyeglass_contact_lens_prescription",
+              "cataract_surgery_biometry"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "regimenId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Always null for this module"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "OphthalmologyFormRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OphthalmologyFormRecord"
             }
           },
           "nextCursor": {

@@ -1,6 +1,6 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 12 operations.
+Product slug: `specialty-programs`. 17 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,6 +13,11 @@ Product slug: `specialty-programs`. 12 operations.
 | POST | `/api/v1/specialties/hiv-program-records` | createHivProgramRecord |
 | GET | `/api/v1/specialties/hiv-program-records/{id}` | getHivProgramRecord |
 | POST | `/api/v1/specialties/migrations` | runSpecialtiesMigration |
+| GET | `/api/v1/specialties/ophthalmology/records` | listOphthalmologyFormRecords |
+| POST | `/api/v1/specialties/ophthalmology/records` | createOphthalmologyFormRecord |
+| GET | `/api/v1/specialties/ophthalmology/records/{id}` | getOphthalmologyFormRecord |
+| PUT | `/api/v1/specialties/ophthalmology/records/{id}` | updateOphthalmologyFormRecord |
+| GET | `/api/v1/specialties/ophthalmology/reports/activity` | getOphthalmologyActivityReport |
 | GET | `/api/v1/specialties/pregnancy-records` | listPregnancyRecords |
 | POST | `/api/v1/specialties/pregnancy-records` | createPregnancyRecord |
 | GET | `/api/v1/specialties/pregnancy-records/{id}` | getPregnancyRecord |
@@ -219,6 +224,124 @@ Request body: `SpecialtiesMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ophthalmology/records`
+
+Operation: `listOphthalmologyFormRecords`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (visual_acuity_refraction, intraocular_pressure_log, slit_lamp_exam, eyeglass_contact_lens_prescription, cataract_surgery_biometry) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OphthalmologyFormRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/ophthalmology/records`
+
+Operation: `createOphthalmologyFormRecord`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Emits specialties.ophthalmology.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OphthalmologyFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (visual_acuity_refraction, intraocular_pressure_log, slit_lamp_exam, eyeglass_contact_lens_prescription, cataract_surgery_biometry) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OphthalmologyFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ophthalmology/records/{id}`
+
+Operation: `getOphthalmologyFormRecord`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OphthalmologyFormRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/ophthalmology/records/{id}`
+
+Operation: `updateOphthalmologyFormRecord`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Revises notes and answers; emits specialties.ophthalmology.record_updated. Records are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `OphthalmologyFormRevision`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | OphthalmologyFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/ophthalmology/reports/activity`
+
+Operation: `getOphthalmologyActivityReport`  
+Tag: ophthalmology
+
+Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician. Inclusive dates (UTC), at most 366 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | SpecialtyActivityReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/pregnancy-records`

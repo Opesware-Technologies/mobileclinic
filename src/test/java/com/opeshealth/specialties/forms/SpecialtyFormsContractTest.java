@@ -19,8 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** OpenAPI and the Pass 11a specialty clinic controllers agree route for route; every operation has a product, the module tag (=> flag api.<key>) and key/If-Match headers. */
 public class SpecialtyFormsContractTest {
-    static final List<Class<?>> CONTROLLERS = List.of(EntRecordsController.class);
-    static final Set<String> KEYS = Set.of("ent");
+    static final List<Class<?>> CONTROLLERS = List.of(EntRecordsController.class, com.opeshealth.specialties.api.ophthalmology.OphthalmologyRecordsController.class);
+    static final Set<String> KEYS = Set.of("ent", "ophthalmology");
 
     public static boolean isClinicModulePath(String path) {
         return KEYS.stream().anyMatch(k -> path.startsWith("/api/v1/specialties/" + k + "/"));

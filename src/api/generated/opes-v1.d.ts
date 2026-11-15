@@ -4368,6 +4368,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/ophthalmology/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOphthalmologyFormRecords
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listOphthalmologyFormRecords"];
+        put?: never;
+        /**
+         * createOphthalmologyFormRecord
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Emits specialties.ophthalmology.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+         */
+        post: operations["createOphthalmologyFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ophthalmology/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOphthalmologyFormRecord
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician.
+         */
+        get: operations["getOphthalmologyFormRecord"];
+        /**
+         * updateOphthalmologyFormRecord
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. clinician. Revises notes and answers; emits specialties.ophthalmology.record_updated. Records are never deleted.
+         */
+        put: operations["updateOphthalmologyFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/ophthalmology/reports/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOphthalmologyActivityReport
+         * @description Module 26 ophthalmology & optometry (blueprint 2.23); flag api.ophthalmology. admin|clinician. Inclusive dates (UTC), at most 366 days.
+         */
+        get: operations["getOphthalmologyActivityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -8178,6 +8246,52 @@ export interface components {
         };
         EntFormRecordPage: {
             items: components["schemas"]["EntFormRecord"][];
+            nextCursor?: string | null;
+        };
+        OphthalmologyFormRequest: {
+            /** @description Required except for facility-level forms */
+            patientId?: string | null;
+            /** @description Facility-level forms only; patient forms take the patient's facility */
+            facilityId?: string | null;
+            /** @enum {string} */
+            formType: "visual_acuity_refraction" | "intraocular_pressure_log" | "slit_lamp_exam" | "eyeglass_contact_lens_prescription" | "cataract_surgery_biometry";
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Full replace of notes and answers; the form code and patient never change. */
+        OphthalmologyFormRevision: {
+            notes?: string | null;
+            /** @description Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form. */
+            answers?: {
+                [key: string]: unknown;
+            };
+        };
+        OphthalmologyFormRecord: {
+            id: string;
+            facilityId?: string | null;
+            patientId?: string | null;
+            /** @enum {string} */
+            formType: "visual_acuity_refraction" | "intraocular_pressure_log" | "slit_lamp_exam" | "eyeglass_contact_lens_prescription" | "cataract_surgery_biometry";
+            notes?: string | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            /** @description Always null for this module */
+            regimenId?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        OphthalmologyFormRecordPage: {
+            items: components["schemas"]["OphthalmologyFormRecord"][];
             nextCursor?: string | null;
         };
         SyncChange: {
@@ -16190,6 +16304,152 @@ export interface operations {
         };
     };
     getEntActivityReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyActivityReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOphthalmologyFormRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                formType?: "visual_acuity_refraction" | "intraocular_pressure_log" | "slit_lamp_exam" | "eyeglass_contact_lens_prescription" | "cataract_surgery_biometry";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OphthalmologyFormRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createOphthalmologyFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OphthalmologyFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OphthalmologyFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOphthalmologyFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OphthalmologyFormRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateOphthalmologyFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency); 412 when stale */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OphthalmologyFormRevision"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OphthalmologyFormRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOphthalmologyActivityReport: {
         parameters: {
             query: {
                 from: string;

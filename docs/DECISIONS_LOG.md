@@ -912,3 +912,6 @@ Create of a patient form records `CREATE_ENCOUNTER` in the tenant chain (same as
 
 ## D526 Module 27 ENT & audiology (2026-11-14, Pass 11a group C)
 `specialties.ent_form_record` (V22000), flag `api.ent`, forms from blueprint 2.23: `pure_tone_audiogram_tympanometry`, `nasal_endoscopy_laryngoscopy`, `hearing_aid_fitting`. All patient forms. Tests: EntFormsTest (6, shared SpecialtyFormsTestBase), SpecialtyFormsContractTest.
+
+## D527 Module 26 ophthalmology & optometry (2026-11-15, Pass 11a group C)
+`specialties.ophthalmology_form_record` (V22100), flag `api.ophthalmology`, eye-care forms from blueprint 2.23: `visual_acuity_refraction`, `intraocular_pressure_log`, `slit_lamp_exam`, `eyeglass_contact_lens_prescription`, `cataract_surgery_biometry`. All patient forms. No IOP threshold, acuity scale, refraction arithmetic or IOL power formula is implemented. Retinal imaging/visual-field device integration (module 26 feature list) is not built. Tests: OphthalmologyFormsTest (6), SpecialtyFormsContractTest.

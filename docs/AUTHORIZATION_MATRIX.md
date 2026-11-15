@@ -284,6 +284,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/specialties/hiv-program-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/hiv-program-records/{id}` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/migrations` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/ophthalmology/records` | specialty-programs | api.ophthalmology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/ophthalmology/records` | specialty-programs | api.ophthalmology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/ophthalmology/records/{id}` | specialty-programs | api.ophthalmology | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/ophthalmology/records/{id}` | specialty-programs | api.ophthalmology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/ophthalmology/reports/activity` | specialty-programs | api.ophthalmology | admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/specialties/pregnancy-records` | specialty-programs | api.specialties | saas_admin, admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/pregnancy-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/pregnancy-records/{id}` | specialty-programs | api.specialties | saas_admin, admin, clinician | scope specialty-programs:read |  |
@@ -311,10 +316,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 293
-- research_officer: 17 of 293
-- admin: 264 of 293
-- clinician: 147 of 293
-- patient: 4 of 293
-- fhir_partner: 4 of 293
-- platform_admin: 22 of 293
+- saas_admin: 93 of 298
+- research_officer: 17 of 298
+- admin: 267 of 298
+- clinician: 152 of 298
+- patient: 4 of 298
+- fhir_partner: 4 of 298
+- platform_admin: 22 of 298

@@ -1909,6 +1909,7 @@ def typed_platform_ops_6n(paths, schemas):
 # Pass 11a group C (D524-D535): specialty clinic modules on the shared form-record engine. key -> (title, blueprint form codes, facility-level codes)
 SPECIALTY_11A_C = {
     "ent": ("Module 27 ENT & audiology (blueprint 2.23)", ["pure_tone_audiogram_tympanometry", "nasal_endoscopy_laryngoscopy", "hearing_aid_fitting"], []),
+    "ophthalmology": ("Module 26 ophthalmology & optometry (blueprint 2.23)", ["visual_acuity_refraction", "intraocular_pressure_log", "slit_lamp_exam", "eyeglass_contact_lens_prescription", "cataract_surgery_biometry"], []),
 }
 
 

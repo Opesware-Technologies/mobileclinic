@@ -582,6 +582,18 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/ophthalmology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ophthalmology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ophthalmology/reports/activity": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/pregnancy-records": [
   "saas_admin",
   "admin",
@@ -1010,6 +1022,9 @@
  "POST /api/v1/specialties/migrations": [
   "admin"
  ],
+ "POST /api/v1/specialties/ophthalmology/records": [
+  "clinician"
+ ],
  "POST /api/v1/specialties/pregnancy-records": [
   "clinician"
  ],
@@ -1131,6 +1146,9 @@
   "admin"
  ],
  "PUT /api/v1/specialties/ent/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/ophthalmology/records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
