@@ -1195,7 +1195,7 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
               </strong>{' '}
               ·{' '}
               <strong className="font-mono text-emerald-600 dark:text-emerald-400">
-                {(auditReport?.hospitalCollectedXaf || 43700).toLocaleString()} XAF
+                {auditReport?.hospitalCollectedXaf != null ? `${auditReport.hospitalCollectedXaf.toLocaleString()} XAF` : 'not recorded'}
               </strong>{' '}
               Settled
             </p>
