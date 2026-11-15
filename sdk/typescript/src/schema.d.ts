@@ -4444,6 +4444,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient-acute/theatre/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listTheatreFormRecords
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored. Newest first.
+         */
+        get: operations["listTheatreFormRecords"];
+        put?: never;
+        /**
+         * createTheatreFormRecord
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored.
+         */
+        post: operations["createTheatreFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTheatreFormRecord
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getTheatreFormRecord"];
+        /**
+         * updateTheatreFormRecord
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateTheatreFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listTheatreCases
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists). Newest first.
+         */
+        get: operations["listTheatreCases"];
+        put?: never;
+        /**
+         * createTheatreCase
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists).
+         */
+        post: operations["createTheatreCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTheatreCase
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getTheatreCase"];
+        /**
+         * updateTheatreCase
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateTheatreCase"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/theatre/cases/{id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transitionTheatreCase
+         * @description Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Forward only, to the next state of: booked -> pre_op -> safety_checklist -> operation -> pacu -> transferred. Final state requires outcome (ward, home) and records its time.
+         */
+        post: operations["transitionTheatreCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -8274,6 +8390,32 @@ export interface components {
         BloodUnitRequest: {
             /** @enum {string} */
             kind: "blood_unit";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        TheatreFormRecordRequest: {
+            /** @enum {string} */
+            kind: "preop_anaesthesia_airway_assessment" | "preop_nursing_checklist" | "surgical_site_marking" | "who_surgical_safety_checklist" | "intraop_anaesthesia_chart" | "intraop_nursing_count_sheet" | "operative_procedure_report" | "implant_prosthesis_log" | "pacu_aldrete_recovery" | "day_surgery_discharge";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        TheatreCaseRequest: {
+            /** @enum {string} */
+            kind: "theatre_case";
             patientId?: string | null;
             /** @description Used only when no patient is named */
             facilityId?: string | null;
@@ -16530,6 +16672,281 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTheatreFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "preop_anaesthesia_airway_assessment" | "preop_nursing_checklist" | "surgical_site_marking" | "who_surgical_safety_checklist" | "intraop_anaesthesia_chart" | "intraop_nursing_count_sheet" | "operative_procedure_report" | "implant_prosthesis_log" | "pacu_aldrete_recovery" | "day_surgery_discharge";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTheatreFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TheatreFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTheatreFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateTheatreFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTheatreCases: {
+        parameters: {
+            query?: {
+                kind?: "theatre_case";
+                patientId?: string;
+                status?: "booked" | "pre_op" | "safety_checklist" | "operation" | "pacu" | "transferred";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createTheatreCase: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TheatreCaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTheatreCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateTheatreCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionTheatreCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

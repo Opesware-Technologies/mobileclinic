@@ -14714,6 +14714,539 @@
         "summary": "updateBloodUnit"
       }
     },
+    "/api/v1/inpatient-acute/theatre/form-records": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "listTheatreFormRecords",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored. Newest first.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "preop_anaesthesia_airway_assessment",
+                "preop_nursing_checklist",
+                "surgical_site_marking",
+                "who_surgical_safety_checklist",
+                "intraop_anaesthesia_chart",
+                "intraop_nursing_count_sheet",
+                "operative_procedure_report",
+                "implant_prosthesis_log",
+                "pacu_aldrete_recovery",
+                "day_surgery_discharge"
+              ]
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTheatreFormRecords"
+      },
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "createTheatreFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TheatreFormRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createTheatreFormRecord"
+      }
+    },
+    "/api/v1/inpatient-acute/theatre/form-records/{id}": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "getTheatreFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTheatreFormRecord"
+      },
+      "put": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "updateTheatreFormRecord",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateTheatreFormRecord"
+      }
+    },
+    "/api/v1/inpatient-acute/theatre/cases": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "listTheatreCases",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists). Newest first.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "theatre_case"
+              ]
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "booked",
+                "pre_op",
+                "safety_checklist",
+                "operation",
+                "pacu",
+                "transferred"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTheatreCases"
+      },
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "createTheatreCase",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TheatreCaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createTheatreCase"
+      }
+    },
+    "/api/v1/inpatient-acute/theatre/cases/{id}": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "getTheatreCase",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTheatreCase"
+      },
+      "put": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "updateTheatreCase",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalRecordUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateTheatreCase"
+      }
+    },
+    "/api/v1/inpatient-acute/theatre/cases/{id}/transition": {
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "transitionTheatreCase",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Flag api.theatre (default OFF => 404). Read: admin|clinician; write: clinician. Forward only, to the next state of: booked -> pre_op -> safety_checklist -> operation -> pacu -> transferred. Final state requires outcome (ward, home) and records its time.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalRecordTransitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "transitionTheatreCase"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -28506,6 +29039,107 @@
             "type": "string",
             "enum": [
               "blood_unit"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Used only when no patient is named"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered (JSON object; shape-checked only, no field list is defined yet)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "TheatreFormRecordRequest": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "preop_anaesthesia_airway_assessment",
+              "preop_nursing_checklist",
+              "surgical_site_marking",
+              "who_surgical_safety_checklist",
+              "intraop_anaesthesia_chart",
+              "intraop_nursing_count_sheet",
+              "operative_procedure_report",
+              "implant_prosthesis_log",
+              "pacu_aldrete_recovery",
+              "day_surgery_discharge"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Used only when no patient is named"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Form answers as entered (JSON object; shape-checked only, no field list is defined yet)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          }
+        }
+      },
+      "TheatreCaseRequest": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "theatre_case"
             ]
           },
           "patientId": {

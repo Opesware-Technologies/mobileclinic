@@ -19,7 +19,9 @@ class ClinicalRecords11aBContractTest {
     static final List<Class<?>> CONTROLLERS = List.of(
             com.opeshealth.inpatient_acute.api.neonatal.NeonatalFormRecordsController.class,
             com.opeshealth.diagnostics.api.bloodbank.BloodBankFormRecordsController.class,
-            com.opeshealth.diagnostics.api.bloodbank.BloodUnitsController.class);
+            com.opeshealth.diagnostics.api.bloodbank.BloodUnitsController.class,
+            com.opeshealth.inpatient_acute.api.theatre.TheatreFormRecordsController.class,
+            com.opeshealth.inpatient_acute.api.theatre.TheatreCasesController.class);
 
     static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();

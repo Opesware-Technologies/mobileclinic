@@ -177,6 +177,22 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/theatre/cases": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/cases/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/wards": [
   "saas_admin",
   "admin",
@@ -764,6 +780,15 @@
  "POST /api/v1/inpatient-acute/neonatal/form-records": [
   "clinician"
  ],
+ "POST /api/v1/inpatient-acute/theatre/cases": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/theatre/cases/{id}/transition": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/theatre/form-records": [
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/wards": [
   "admin"
  ],
@@ -1091,6 +1116,12 @@
   "admin"
  ],
  "PUT /api/v1/inpatient-acute/neonatal/form-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/theatre/cases/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/theatre/form-records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/orders-medication/dispensations/{id}": [

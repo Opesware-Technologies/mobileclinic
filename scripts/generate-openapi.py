@@ -1542,6 +1542,13 @@ CLINICAL_RECORDS_11A_B = [
      "admin|clinician", "clinician", "Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms)."),
     ("/api/v1/diagnostics/blood-bank/units", "diagnostics", "lab-imaging-results", "api.blood_bank", "BloodUnit", ["blood_unit"], [], [],
      "admin|clinician", "admin|clinician", "Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required."),
+    ("/api/v1/inpatient-acute/theatre/form-records", "inpatient_acute", "inpatient-ward-management", "api.theatre", "TheatreFormRecord",
+     ["preop_anaesthesia_airway_assessment", "preop_nursing_checklist", "surgical_site_marking", "who_surgical_safety_checklist", "intraop_anaesthesia_chart",
+      "intraop_nursing_count_sheet", "operative_procedure_report", "implant_prosthesis_log", "pacu_aldrete_recovery", "day_surgery_discharge"], [], [],
+     "admin|clinician", "clinician", "Module 22 (blueprint 2.7). ASA/Aldrete/checklist answers stored as entered: nothing is scored."),
+    ("/api/v1/inpatient-acute/theatre/cases", "inpatient_acute", "inpatient-ward-management", "api.theatre", "TheatreCase", ["theatre_case"],
+     ["booked", "pre_op", "safety_checklist", "operation", "pacu", "transferred"], ["ward", "home"],
+     "admin|clinician", "clinician", "Module 22 theatre case (13.5): created in state booked; audited BOOK_RESOURCE. No theatre fee or consumable is charged (no tariff exists)."),
 ]
 
 
