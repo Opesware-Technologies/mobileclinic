@@ -48,7 +48,8 @@ abstract class E2eBase {
     static final List<String> MODULE_FLAGS = List.of("api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle", "api.orders_medication",
             "api.inpatient_acute", "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
             "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks",
-            "api.medical_waste", "api.facility_preparedness", "api.staff_learning", "api.medical_education");   // D600 operational registers
+            "api.medical_waste", "api.facility_preparedness", "api.staff_learning", "api.medical_education",
+            "api.patient_transport", "api.ambulance_fleet", "api.mortuary", "api.visitor_security");   // D600 operational registers
 
     static {
         try {

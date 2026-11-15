@@ -2,6 +2,36 @@
  "DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
   "platform_admin"
  ],
+ "GET /api/v1/ambulance-fleet/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/analytics-ai/ai-decisions": [
   "admin"
  ],
@@ -258,6 +288,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/mortuary/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/orders-medication/dispensations": [
   "saas_admin",
   "admin",
@@ -426,6 +486,36 @@
  ],
  "GET /api/v1/patient-engagement/notifications/{id}": [
   "admin"
+ ],
+ "GET /api/v1/patient-transport/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
  ],
  "GET /api/v1/platform/api-clients": [
   "admin"
@@ -723,6 +813,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/visitor-security/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/workforce/payslips": [
   "admin"
  ],
@@ -740,6 +860,17 @@
   "clinician"
  ],
  "GET /api/v1/workforce/staff-shifts/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/ambulance-fleet/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/ambulance-fleet/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/ambulance-fleet/records/{id}/transitions": [
   "admin",
   "clinician"
  ],
@@ -912,6 +1043,17 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/mortuary/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/mortuary/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/mortuary/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/orders-medication/dispensations": [
   "admin",
   "clinician"
@@ -1022,6 +1164,17 @@
   "admin"
  ],
  "POST /api/v1/patient-engagement/notifications": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-transport/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/patient-transport/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-transport/records/{id}/transitions": [
   "admin",
   "clinician"
  ],
@@ -1195,6 +1348,17 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/visitor-security/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/visitor-security/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/visitor-security/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/workforce/migrations": [
   "admin"
  ],
@@ -1231,6 +1395,13 @@
  "POST /api/v1/workforce/staff-shifts/{id}/start": [
   "admin"
  ],
+ "PUT /api/v1/ambulance-fleet/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/ambulance-fleet/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/analytics-ai/ai-decisions/{id}": [
   "admin",
   "clinician"
@@ -1263,6 +1434,13 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/mortuary/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/mortuary/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/orders-medication/dispensations/{id}": [
   "admin",
   "clinician"
@@ -1288,6 +1466,13 @@
  ],
  "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
   "admin"
+ ],
+ "PUT /api/v1/patient-transport/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/patient-transport/records/{id}": [
+  "admin",
+  "clinician"
  ],
  "PUT /api/v1/platform/control-plane/plans/{id}/entitlements": [
   "platform_admin"
@@ -1333,6 +1518,13 @@
   "admin"
  ],
  "PUT /api/v1/staff-learning/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/visitor-security/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/visitor-security/records/{id}": [
   "admin",
   "clinician"
  ],

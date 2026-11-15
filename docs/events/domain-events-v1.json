@@ -657,6 +657,114 @@
         "schemaVersion": 1
       }
     ],
+    "patient_transport": [
+      {
+        "eventType": "patient_transport.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_transport.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_transport.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_transport.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_transport.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
+    "ambulance_fleet": [
+      {
+        "eventType": "ambulance_fleet.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "ambulance_fleet.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "ambulance_fleet.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "ambulance_fleet.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "ambulance_fleet.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
+    "mortuary": [
+      {
+        "eventType": "mortuary.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "mortuary.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "mortuary.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "mortuary.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "mortuary.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
+    "visitor_security": [
+      {
+        "eventType": "visitor_security.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "visitor_security.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "visitor_security.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "visitor_security.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "visitor_security.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

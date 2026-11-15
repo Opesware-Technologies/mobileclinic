@@ -6,8 +6,10 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (56)
+## Operations that require the header (64)
 
+- `POST /api/v1/ambulance-fleet/catalogue`
+- `POST /api/v1/ambulance-fleet/records`
 - `POST /api/v1/diagnostics/lab-orders`
 - `POST /api/v1/diagnostics/radiology-studies`
 - `POST /api/v1/facility-preparedness/catalogue`
@@ -28,6 +30,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/medical-education/records`
 - `POST /api/v1/medical-waste/catalogue`
 - `POST /api/v1/medical-waste/records`
+- `POST /api/v1/mortuary/catalogue`
+- `POST /api/v1/mortuary/records`
 - `POST /api/v1/orders-medication/dispensations`
 - `POST /api/v1/orders-medication/medication-orders`
 - `POST /api/v1/orders-medication/stock-lots`
@@ -40,6 +44,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-access/patients`
 - `POST /api/v1/patient-engagement/notification-templates`
 - `POST /api/v1/patient-engagement/notifications`
+- `POST /api/v1/patient-transport/catalogue`
+- `POST /api/v1/patient-transport/records`
 - `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `POST /api/v1/platform/webhooks/subscriptions`
@@ -61,6 +67,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/specialties/pregnancy-records`
 - `POST /api/v1/staff-learning/catalogue`
 - `POST /api/v1/staff-learning/records`
+- `POST /api/v1/visitor-security/catalogue`
+- `POST /api/v1/visitor-security/records`
 - `POST /api/v1/workforce/payslips`
 - `POST /api/v1/workforce/staff-employees`
 - `POST /api/v1/workforce/staff-shifts`
