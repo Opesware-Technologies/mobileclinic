@@ -73,6 +73,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash scripts/preflight-selftest.sh
       - run: bash scripts/staging-smoke-selftest.sh
+      - run: bash scripts/provision-clinic-selftest.sh
 
   generated-files-fresh:
     name: generated files are up to date

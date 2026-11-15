@@ -53,4 +53,24 @@ public class SpecialtiesConfig {
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler hivSyncHandler(SpecialtiesRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
                                                                               tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) { return syncSet(repo, dir, events, idem, clock, mapper, jdbc).get(1); }
+
+    // ---- TB DOTS (D480-D482) ----------------------------------------------------------------------------------------------------
+    @Bean com.opeshealth.specialties.application.TbDotsRepository tbDotsRepository(JdbcTemplate jdbc) { return new JdbcTbDotsRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.specialties.application.TbDotsService tbDotsService(TenantScopedTransactions tx, com.opeshealth.specialties.application.TbDotsRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.specialties.application.TbDotsService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.specialties.application.TbDotsMigrationService tbDotsMigrationService(TenantScopedTransactions tx, com.opeshealth.specialties.application.TbDotsRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir,
+            SpecialtiesEvents events, com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
+        return new com.opeshealth.specialties.application.TbDotsMigrationService(tx, repo, dir, events, runs, clock);
+    }
+
+    @Bean com.opeshealth.platform.application.EntitySyncHandler tbDotsSyncHandler(com.opeshealth.specialties.application.TbDotsRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
+                                                                                tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
+        return new com.opeshealth.specialties.infrastructure.sync.TbDotsSyncHandler(new com.opeshealth.specialties.application.TbDotsService(joined, repo, dir, events, idem, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
+    }
 }

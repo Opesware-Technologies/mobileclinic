@@ -71,6 +71,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `document_services.record.status_changed` | register_record | 1 |
 | `document_services.record.updated` | register_record | 1 |
 
+## facility_preparedness
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `facility_preparedness.catalogue_item.saved` | register_record_type | 1 |
+| `facility_preparedness.record.created` | register_record | 1 |
+| `facility_preparedness.record.out_of_range` | register_record | 1 |
+| `facility_preparedness.record.status_changed` | register_record | 1 |
+| `facility_preparedness.record.updated` | register_record | 1 |
+
 ## governance
 
 | Event type | Aggregate | Schema version |
@@ -101,6 +111,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `hospital_operations.administration.recorded` | administration | 1 |
 | `hospital_operations.booking.cancelled` | booking | 1 |
 | `hospital_operations.booking.confirmed` | booking | 1 |
+| `hospital_operations.emergency_broadcast.acknowledged` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.checklist_toggled` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.resolved` | emergency_broadcast | 1 |
+| `hospital_operations.emergency_broadcast.triggered` | emergency_broadcast | 1 |
 | `hospital_operations.inventory-item.created` | inventory-item | 1 |
 | `hospital_operations.inventory-item.updated` | inventory-item | 1 |
 | `hospital_operations.migration.completed` | migration_run | 1 |
@@ -135,6 +149,26 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `long_term_care.record.created` | register_record | 1 |
 | `long_term_care.record.status_changed` | register_record | 1 |
 | `long_term_care.record.updated` | register_record | 1 |
+
+## medical_education
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `medical_education.catalogue_item.saved` | register_record_type | 1 |
+| `medical_education.record.created` | register_record | 1 |
+| `medical_education.record.out_of_range` | register_record | 1 |
+| `medical_education.record.status_changed` | register_record | 1 |
+| `medical_education.record.updated` | register_record | 1 |
+
+## medical_waste
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `medical_waste.catalogue_item.saved` | register_record_type | 1 |
+| `medical_waste.record.created` | register_record | 1 |
+| `medical_waste.record.out_of_range` | register_record | 1 |
+| `medical_waste.record.status_changed` | register_record | 1 |
+| `medical_waste.record.updated` | register_record | 1 |
 
 ## medico_legal_roi
 
@@ -278,6 +312,17 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `specialties.hiv_program.enrolled` | hiv_program_record | 1 |
 | `specialties.migration.completed` | migration_run | 1 |
 | `specialties.pregnancy.enrolled` | pregnancy_record | 1 |
+| `specialties.tb_dots.enrolled` | tb_dots_record | 1 |
+
+## staff_learning
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `staff_learning.catalogue_item.saved` | register_record_type | 1 |
+| `staff_learning.record.created` | register_record | 1 |
+| `staff_learning.record.out_of_range` | register_record | 1 |
+| `staff_learning.record.status_changed` | register_record | 1 |
+| `staff_learning.record.updated` | register_record | 1 |
 
 ## vigilance
 
