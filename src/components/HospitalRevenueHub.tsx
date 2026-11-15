@@ -56,60 +56,25 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { usePatientDirectorySource } from '../api/patientDataSource';
 import { useRevenueSource } from '../api/revenueDataSource';
 import { errorMessage } from '../api/dataSourceCommon';
+import { usePriceBook } from '../pricing/usePriceBook.ts';
+import { entriesIn, formatXaf, lineFromEntry, lineIsPriced, lineTotal, PRICE_CATEGORIES, type DraftLine, type PriceCategory } from '../pricing/priceBook.ts';
+import { UnpricedNotice } from '../pricing/UnpricedNotice.tsx';
+import { usePlanPrices } from '../pricing/usePlanPrices.ts';
+import { prT } from '../i18n/pricingScreens';
 import { PaymentGatewayManager } from './PaymentGatewayManager.tsx';
 
 interface HospitalRevenueHubProps {
   language: Language;
 }
 
-const MINSANTE_TARIFF_PRESETS: Array<{
-  label: string;
-  description: string;
-  unitPrice: number;
-  category: BillingLineItem['category'];
-}> = [
-  {
-    label: '+ Consultation (3,500 XAF)',
-    description: 'MINSANTE General / Specialist Medical Consultation',
-    unitPrice: 3500,
-    category: 'consultation',
-  },
-  {
-    label: '+ Malaria + CBC Panel (8,500 XAF)',
-    description: 'Thick Blood Smear (GE) + Full Blood Count Hematology Panel',
-    unitPrice: 8500,
-    category: 'lab',
-  },
-  {
-    label: '+ Pharmacy ACT & Rx Pack (5,200 XAF)',
-    description: 'CENAME Essential Medicines Dispensing Pack (ACT + Paracetamol)',
-    unitPrice: 5200,
-    category: 'pharmacy',
-  },
-  {
-    label: '+ Inpatient Ward Bed Day (10,000 XAF)',
-    description: '24h Inpatient Ward Bed & Bedside Nursing Monitoring',
-    unitPrice: 10000,
-    category: 'bed',
-  },
-  {
-    label: '+ Minor Surgical / OB Procedure (18,000 XAF)',
-    description: 'Wound Debridement / Obstetric Delivery / IV Cannulation Kit',
-    unitPrice: 18000,
-    category: 'procedure',
-  },
-];
-
 const SAAS_COMMERCIAL_TIERS: Array<{
   tier: 'Mobile Van Tier' | 'District Hospital Tier' | 'Regional Referral Tier';
-  monthlyPriceXaf: number;
   targetFacility: string;
   bedCapacity: string;
   includedModules: string[];
 }> = [
   {
     tier: 'Mobile Van Tier',
-    monthlyPriceXaf: 75000,
     targetFacility: 'Rural Outreach Vans & Health Centers (CSI)',
     bedCapacity: 'Up to 15 Outreach Beds · 5 Clinician Seats',
     includedModules: [
@@ -121,7 +86,6 @@ const SAAS_COMMERCIAL_TIERS: Array<{
   },
   {
     tier: 'District Hospital Tier',
-    monthlyPriceXaf: 150000,
     targetFacility: 'District Hospitals (CMA / Hôpital de District)',
     bedCapacity: 'Up to 80 Inpatient Beds · 25 Clinician Seats',
     includedModules: [
@@ -133,7 +97,6 @@ const SAAS_COMMERCIAL_TIERS: Array<{
   },
   {
     tier: 'Regional Referral Tier',
-    monthlyPriceXaf: 300000,
     targetFacility: 'Regional & Tertiary Referral Hospitals (Hôpital Général)',
     bedCapacity: 'Unlimited Wards & Beds · Unlimited Staff Seats',
     includedModules: [
@@ -184,8 +147,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   const [newShiftDesk, setNewShiftDesk] = useState(
     'Caisse Principale OPD / Urgences #1'
   );
-  const [newShiftFloatXaf, setNewShiftFloatXaf] = useState(50000);
-  const [countedCashInput, setCountedCashInput] = useState<number>(365000);
+  const [newShiftFloatXaf, setNewShiftFloatXaf] = useState(0);
+  const [countedCashInput, setCountedCashInput] = useState<number>(0);
   const [supervisorSignName, setSupervisorSignName] = useState(
     'Mme. Chantal Biya-Ngo, Chef Comptable'
   );
@@ -204,7 +167,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   const [payMethod, setPayMethod] = useState<PaymentMethod>('mobile_money');
   const [payProvider, setPayProvider] = useState<MobileMoneyProvider>('MTN MoMo');
   const [payPhone, setPayPhone] = useState<string>('+237 670 23 89 01');
-  const [payAmount, setPayAmount] = useState<number>(15000);
+  const [payAmount, setPayAmount] = useState<number>(0);
   const [payHospitalName, setPayHospitalName] = useState<string>('Hôpital de District de Bonassama');
   const [payPlanName, setPayPlanName] = useState<'District Hospital Tier' | 'Mobile Van Tier' | 'Regional Referral Tier'>('District Hospital Tier');
   const [isProcessingMoMo, setIsProcessingMoMo] = useState(false);
@@ -217,24 +180,13 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   React.useEffect(() => {
     if (apiMode && patients.length > 0 && !patients.some((p) => p.id === newInvPatientId)) setNewInvPatientId(patients[0].id);
   }, [apiMode, patients, newInvPatientId]);
-  const [draftLines, setDraftLines] = useState<BillingLineItem[]>([
-    {
-      id: 'line-init-1',
-      description: 'MINSANTE General / Specialist Medical Consultation',
-      quantity: 1,
-      unitPrice: 3500,
-      total: 3500,
-      category: 'consultation',
-    },
-    {
-      id: 'line-init-2',
-      description: 'Thick Blood Smear (GE) + Full Blood Count Hematology Panel',
-      quantity: 1,
-      unitPrice: 8500,
-      total: 8500,
-      category: 'lab',
-    },
-  ]);
+  // Invoice lines come from the clinic's own price list (D612): nothing is pre-filled with a number.
+  const priceBook = usePriceBook(dataVersion);
+  const planPrices = usePlanPrices();
+  const pt = prT(language);
+  const [draftLines, setDraftLines] = useState<DraftLine[]>([]);
+  const [pickTariffId, setPickTariffId] = useState('');
+  const unpricedDraft = draftLines.some((l) => !lineIsPriced(l));
 
   // Active insurance policy for selected patient in New Invoice modal
   const selectedPatientPolicy = useMemo(() => {
@@ -242,7 +194,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   }, [policies, newInvPatientId]);
 
   const draftInvoiceTotals = useMemo(() => {
-    const subtotal = draftLines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
+    const subtotal = draftLines.reduce((sum, l) => sum + lineTotal(l.quantity, l.unitPrice), 0);
     const coveragePct =
       applyInsuranceDiscount && selectedPatientPolicy
         ? extractCoveragePct(selectedPatientPolicy.coverageLevel)
@@ -280,18 +232,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
   // --- RECHARTS DATA PREPARATION ---
   const dailyVolumeData = useMemo(() => {
-    return [
-      { date: 'Nov 06', hospitalCare: 85000, platformSaas: 75000 },
-      { date: 'Nov 07', hospitalCare: 120000, platformSaas: 150000 },
-      { date: 'Nov 08', hospitalCare: 95000, platformSaas: 75000 },
-      { date: 'Nov 09', hospitalCare: 145000, platformSaas: 150000 },
-      { date: 'Nov 10', hospitalCare: 180000, platformSaas: 300000 },
-      {
-        date: 'Nov 11',
-        hospitalCare: totalHospitalRevenue > 0 ? totalHospitalRevenue : 210000,
-        platformSaas: totalPlatformSaasRevenue > 0 ? totalPlatformSaasRevenue : 150000,
-      },
-    ];
+    // Recorded totals only: no sample days are invented (D610).
+    return [{ date: 'Total', hospitalCare: totalHospitalRevenue, platformSaas: totalPlatformSaasRevenue }];
   }, [totalHospitalRevenue, totalPlatformSaasRevenue]);
 
   const paymentMethodData = useMemo(() => {
@@ -321,10 +263,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
     insuranceCount += invoiceInsuranceDiscounts;
 
     return [
-      { name: 'MTN Mobile Money', value: mtnCount || 340000, color: '#f59e0b' },
-      { name: 'Orange Money', value: omCount || 215000, color: '#f97316' },
-      { name: 'Hospital Cash Desk', value: cashCount || 95000, color: '#10b981' },
-      { name: 'CNPS / Health Insurance', value: insuranceCount || 80000, color: '#3b82f6' },
+      { name: 'MTN Mobile Money', value: mtnCount, color: '#f59e0b' },
+      { name: 'Orange Money', value: omCount, color: '#f97316' },
+      { name: 'Hospital Cash Desk', value: cashCount, color: '#10b981' },
+      { name: 'CNPS / Health Insurance', value: insuranceCount, color: '#3b82f6' },
     ];
   }, [payments, subscriptions, invoices]);
 
@@ -344,9 +286,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       setPayMethod('mobile_money');
       const chosenPlan = presetPlan || 'District Hospital Tier';
       setPayPlanName(chosenPlan);
-      if (chosenPlan === 'Mobile Van Tier') setPayAmount(75000);
-      else if (chosenPlan === 'District Hospital Tier') setPayAmount(150000);
-      else setPayAmount(300000);
+      setPayAmount(planPrices.priceFor(chosenPlan) ?? 0); // 0 = not configured by the platform administrator: the payer must enter the amount
     }
     setMomoSuccessMsg(null);
     setWriteError(null);
@@ -479,44 +419,39 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   };
 
   // Multi-Line Invoice Builder Helpers
-  const handleAddPresetLine = (preset: (typeof MINSANTE_TARIFF_PRESETS)[number]) => {
-    setDraftLines((prev) => [
-      ...prev,
-      {
-        id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        description: preset.description,
-        quantity: 1,
-        unitPrice: preset.unitPrice,
-        total: preset.unitPrice,
-        category: preset.category,
-      },
-    ]);
+  const newLineId = () => `line-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+  const handleAddTariffLine = () => {
+    const entry = priceBook.book.entries.find((e) => e.id === pickTariffId);
+    if (!entry) return;
+    setDraftLines((prev) => [...prev, lineFromEntry(entry, newLineId())]);
+  };
+  const handleAddBlankLine = () => {
+    setDraftLines((prev) => [...prev, { id: newLineId(), description: '', quantity: 1, unitPrice: null, total: 0, category: 'consultation' }]);
   };
 
   const handleUpdateDraftLine = (
     id: string,
     field: 'description' | 'quantity' | 'unitPrice' | 'category',
-    value: string | number
+    value: string | number | null
   ) => {
     setDraftLines((prev) =>
       prev.map((line) => {
         if (line.id !== id) return line;
-        const updated = { ...line, [field]: value };
-        updated.total = Number(updated.quantity) * Number(updated.unitPrice);
+        const updated = { ...line, [field]: value } as DraftLine;
+        updated.total = lineTotal(Number(updated.quantity), updated.unitPrice);
         return updated;
       })
     );
   };
 
   const handleRemoveDraftLine = (id: string) => {
-    if (draftLines.length <= 1) return;
     setDraftLines((prev) => prev.filter((l) => l.id !== id));
   };
 
   const handleCreateNewInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     const pat = patients.find((p) => p.id === newInvPatientId);
-    if (!pat || draftLines.length === 0) return;
+    if (!pat || draftLines.length === 0 || unpricedDraft) return;
 
     if (apiMode) {
       setWriteError(null);
@@ -545,7 +480,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       issuedAt: new Date().toISOString(),
       dueDate: new Date(Date.now() + 86400000 * 7).toISOString(),
       status: draftInvoiceTotals.totalAmount === 0 ? 'paid' : 'unpaid',
-      lines: draftLines,
+      lines: draftLines.map(({ tariffId: _t, ...l }) => ({ ...l, unitPrice: Number(l.unitPrice) })),
       subtotal: draftInvoiceTotals.subtotal,
       tax: 0,
       discount: draftInvoiceTotals.discount,
@@ -881,10 +816,14 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       </span>
                     </div>
                     <div>
-                      <span className="text-2xl font-black font-mono text-slate-900 dark:text-white">
-                        {plan.monthlyPriceXaf.toLocaleString()}
-                      </span>
-                      <span className="text-xs font-bold text-slate-400"> XAF / mo</span>
+                      {planPrices.priceFor(plan.tier) != null ? (
+                        <>
+                          <span className="text-2xl font-black font-mono text-slate-900 dark:text-white">{planPrices.priceFor(plan.tier)!.toLocaleString()}</span>
+                          <span className="text-xs font-bold text-slate-400"> XAF / mo</span>
+                        </>
+                      ) : (
+                        <span data-testid="plan-price-unset" className="text-xs font-semibold text-amber-800 dark:text-amber-300">{pt('Not configured by the platform administrator')}</span>
+                      )}
                     </div>
                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       {plan.targetFacility}
@@ -907,7 +846,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     className="w-full py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Smartphone className="w-3.5 h-3.5" />
-                    <span>Provision / Renew ({plan.monthlyPriceXaf.toLocaleString()} XAF)</span>
+                    <span>Provision / Renew{planPrices.priceFor(plan.tier) != null ? ` (${formatXaf(planPrices.priceFor(plan.tier)!)})` : ''}</span>
                   </button>
                 </div>
               ))}
@@ -1474,15 +1413,13 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       onChange={(e) => {
                         const tier = e.target.value as any;
                         setPayPlanName(tier);
-                        if (tier === 'Mobile Van Tier') setPayAmount(75000);
-                        else if (tier === 'District Hospital Tier') setPayAmount(150000);
-                        else setPayAmount(300000);
+                        setPayAmount(planPrices.priceFor(tier) ?? 0);
                       }}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
                     >
-                      <option value="Mobile Van Tier">Mobile Van Tier (75,000 XAF/mo)</option>
-                      <option value="District Hospital Tier">District Hospital Tier (150,000 XAF/mo)</option>
-                      <option value="Regional Referral Tier">Regional Referral Tier (300,000 XAF/mo)</option>
+                      <option value="Mobile Van Tier">Mobile Van Tier</option>
+                      <option value="District Hospital Tier">District Hospital Tier</option>
+                      <option value="Regional Referral Tier">Regional Referral Tier</option>
                     </select>
                   </div>
                 </>
@@ -1662,23 +1599,24 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 </div>
               </div>
 
-              {/* MINSANTE Quick Tariff Presets */}
-              <div>
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Quick Add Cameroon MINSANTE Tariff Presets:
+              {/* Clinic price list: add lines from the tariffs the clinic configured */}
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{pt('Add from your price list')}:</div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <select aria-label={pt('Add from your price list')} value={pickTariffId} onChange={(e) => setPickTariffId(e.target.value)}
+                    className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-semibold max-w-xs">
+                    <option value="">--</option>
+                    {PRICE_CATEGORIES.map((c) => entriesIn(priceBook.book, c).length > 0 && (
+                      <optgroup key={c} label={c}>
+                        {entriesIn(priceBook.book, c).map((e) => <option key={e.id} value={e.id}>{e.name} ({formatXaf(e.priceXaf)})</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <button type="button" disabled={!pickTariffId} onClick={handleAddTariffLine} className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold disabled:opacity-40 cursor-pointer">{pt('Add line')}</button>
+                  <button type="button" onClick={handleAddBlankLine} className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-bold cursor-pointer">{pt('Add a blank line')}</button>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {MINSANTE_TARIFF_PRESETS.map((preset, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => handleAddPresetLine(preset)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-teal-950/50 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-300 transition cursor-pointer"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
+                {priceBook.book.entries.length === 0 && <UnpricedNotice item={pt('Prices and setup')} language={language} />}
+                {unpricedDraft && <p role="alert" className="text-[11px] text-amber-800 dark:text-amber-300">{pt('Some lines have no price. Set the price before issuing the invoice.')}</p>}
               </div>
 
               {/* Line Items Table */}
@@ -1738,10 +1676,11 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                           <input
                             type="number"
                             min={0}
-                            step={100}
-                            value={line.unitPrice}
+                            step={1}
+                            value={line.unitPrice ?? ''}
+                            placeholder={pt('UNPRICED')}
                             onChange={(e) =>
-                              handleUpdateDraftLine(line.id, 'unitPrice', Number(e.target.value))
+                              handleUpdateDraftLine(line.id, 'unitPrice', e.target.value === '' ? null : Number(e.target.value))
                             }
                             required
                             className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
@@ -1751,7 +1690,6 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                           <button
                             type="button"
                             onClick={() => handleRemoveDraftLine(line.id)}
-                            disabled={draftLines.length <= 1}
                             className="p-1 text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1797,7 +1735,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+                  disabled={draftLines.length === 0 || unpricedDraft}
+                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer disabled:opacity-40"
                 >
                   Issue Itemized Invoice ({draftInvoiceTotals.totalAmount.toLocaleString()} XAF)
                 </button>

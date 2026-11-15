@@ -100,7 +100,11 @@ test('401 from the API: global signed-out banner', async () => {
 
 test('revenue_cycle ON: invoice created on the server, overpayment refused visibly', async () => {
   const invoices = [];
+  // The clinic has set its own price (made-up number for this test): invoice lines come from the tariff list, never from code.
+  const tariff = { id: 'tar-e2e-1', category: 'consultation', minsanteTariffCode: 'E2E-CONS-1', name: 'Synthetic Consultation', standardPriceXaf: 1234, cnpsCoPayPercentage: 0, subsidizedPriceXaf: 1234,
+    ledgerAccountCode: 'L1', ledgerAccountName: 'Ledger', isTaxExempt: false, version: 1 };
   const api = mockApi({ revenue_cycle: true }, {
+    'GET /api/v1/revenue-cycle/tariff-prices': () => ({ status: 200, body: { items: [tariff], nextCursor: null } }),
     'GET /api/v1/revenue-cycle/invoices': () => ({ status: 200, body: { items: invoices, nextCursor: null } }),
     'POST /api/v1/revenue-cycle/invoices': (r) => {
       const total = r.body.lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0) - (r.body.discount ?? 0);
@@ -115,9 +119,12 @@ test('revenue_cycle ON: invoice created on the server, overpayment refused visib
   await scenario('revenue_invoice_overpayment', api, 'admin', async (page) => {
     await nav(page, 'Revenue & MoMo Hub');
     await page.getByRole('button', { name: /Create Itemized Invoice/ }).click();
+    await page.getByLabel('Add from your price list').selectOption({ label: 'Synthetic Consultation (1,234 XAF)' });
+    await page.getByRole('button', { name: 'Add line', exact: true }).click();
     const created = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/revenue-cycle/invoices'));
     await page.getByRole('button', { name: /Issue Itemized Invoice/ }).click();
     const post = await created;
+    assert.equal(post.postDataJSON().lines[0].unitPrice, 1234);
     assert.match(post.headers()['idempotency-key'] ?? '', /\S{8,}/);
     await page.getByText('inv-e2e-1').first().waitFor();
     await page.getByRole('button', { name: 'Close receipt' }).click();
