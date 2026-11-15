@@ -751,6 +751,18 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/pay-configurations` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/pay-configurations/employees/{employeeId}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/pay-configurations/employees/{employeeId}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `PUT /api/v1/workforce/pay-configurations/employees/{employeeId}/login-link` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/pay-configurations/export` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/pay-configurations/import` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/pay-configurations/me` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/pay-configurations/readiness` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/pay-period-settings` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/pay-period-settings` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/pay-scales` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/pay-scales/{gradeCode}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips/{id}` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
@@ -772,16 +784,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 279 of 754
-- research_officer: 17 of 754
-- admin: 672 of 754
-- clinician: 524 of 754
-- patient: 6 of 754
-- fhir_partner: 4 of 754
-- platform_admin: 35 of 754
-- triage_nurse: 8 of 754
-- pharmacist: 7 of 754
-- cashier: 13 of 754
-- lab_technician: 11 of 754
-- radiographer: 10 of 754
-- hr_payroll: 4 of 754
+- saas_admin: 279 of 766
+- research_officer: 17 of 766
+- admin: 684 of 766
+- clinician: 525 of 766
+- patient: 6 of 766
+- fhir_partner: 4 of 766
+- platform_admin: 35 of 766
+- triage_nurse: 9 of 766
+- pharmacist: 8 of 766
+- cashier: 14 of 766
+- lab_technician: 12 of 766
+- radiographer: 11 of 766
+- hr_payroll: 16 of 766
