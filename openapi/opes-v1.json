@@ -13885,6 +13885,96 @@
         "summary": "getCpTenantHealth"
       }
     },
+    "/api/v1/patient-engagement/notifications/{id}/delivery": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getNotificationDelivery",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Admin only. Delivery state of a dispatch. No messaging provider ships: until the owner supplies one for the channel the dispatch stays queued.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDelivery"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNotificationDelivery"
+      }
+    },
+    "/api/v1/governance/terminology-imports": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "importTerminologyCodes",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminologyImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Import result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminologyImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importTerminologyCodes"
+      }
+    },
     "/api/v1/platform/control-plane/plans/{id}/entitlements": {
       "put": {
         "tags": [
@@ -22015,6 +22105,14 @@
             "type": "string",
             "minLength": 1,
             "description": "Facility profile is not converted yet, so the caller supplies it"
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Optional. Not in the past. The delivery engine does not send before this time"
           }
         }
       },
@@ -29709,6 +29807,187 @@
           },
           "trial": {
             "$ref": "#/components/schemas/CpTrialHealth"
+          }
+        }
+      },
+      "NotificationDelivery": {
+        "type": "object",
+        "required": [
+          "logId",
+          "status",
+          "attempts",
+          "nextAttemptAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "logId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "sent",
+              "failed"
+            ],
+            "description": "sent only with a provider reference; never delivered without a provider receipt"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "nextAttemptAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Machine code only, never message content"
+          },
+          "providerRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TerminologyImportRequest": {
+        "type": "object",
+        "required": [
+          "codeSystem",
+          "domain",
+          "minsanteCategory",
+          "codeColumn",
+          "displayEnColumn",
+          "csv"
+        ],
+        "properties": {
+          "codeSystem": {
+            "type": "string",
+            "enum": [
+              "ICD-10",
+              "ICD-11",
+              "SNOMED-CT",
+              "LOINC",
+              "ATC",
+              "CENAME-EML"
+            ]
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "diagnosis",
+              "laboratory",
+              "medication",
+              "procedure"
+            ]
+          },
+          "minsanteCategory": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Applied to every imported concept; supplied by the owner, never guessed"
+          },
+          "codeColumn": {
+            "type": "string",
+            "description": "Header name of the code column (case-insensitive)"
+          },
+          "displayEnColumn": {
+            "type": "string"
+          },
+          "displayFrColumn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Omit only together with displayFrFallsBackToEn"
+          },
+          "displayFrFallsBackToEn": {
+            "type": "boolean",
+            "default": false,
+            "description": "Explicit owner choice: use the English display when there is no French one"
+          },
+          "delimiter": {
+            "type": "string",
+            "default": ",",
+            "description": "One character, or \\t for tab"
+          },
+          "csv": {
+            "type": "string",
+            "description": "The owner-supplied file content with a header row. Licensed code sets are never bundled with the platform"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "TerminologyImportReject": {
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "description": "Spreadsheet-style row number (header = 1)"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminologyImportResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "rowsRead",
+          "created",
+          "skippedExisting",
+          "rejected",
+          "rejects",
+          "rejectsTruncated"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "rowsRead": {
+            "type": "integer"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "skippedExisting": {
+            "type": "integer",
+            "description": "Already present (code system + code): left unchanged, so repeating a file is safe"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "rejects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminologyImportReject"
+            }
+          },
+          "rejectsTruncated": {
+            "type": "boolean",
+            "description": "Only the first 100 rejects are listed"
           }
         }
       },

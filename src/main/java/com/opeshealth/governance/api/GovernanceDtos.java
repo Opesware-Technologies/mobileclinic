@@ -37,6 +37,10 @@ public final class GovernanceDtos {
 
     private static String s(java.time.Instant i) { return i == null ? null : i.toString(); }
 
+    public record TerminologyImportRequest(String codeSystem, String domain, String minsanteCategory, String codeColumn, String displayEnColumn, String displayFrColumn, Boolean displayFrFallsBackToEn, String delimiter, String csv, Boolean dryRun) {}
+    public record TerminologyImportReject(int row, String reason) {}
+    public record TerminologyImportResult(boolean dryRun, int rowsRead, int created, int skippedExisting, int rejected, List<TerminologyImportReject> rejects, boolean rejectsTruncated) {}
+
     static FieldDto dto(Forms.Field f) { return new FieldDto(f.id(), f.key(), f.labelEn(), f.labelFr(), f.type().db(), f.required(), f.options(), f.terminologyBinding(), f.conditionalOnFieldKey(), f.conditionalEqualsValue()); }
 
     public static FormView view(FormService.Detail d) {
