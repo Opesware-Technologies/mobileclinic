@@ -172,6 +172,9 @@ Full details logged in [`docs/BLOCKERS.md`](file:///home/antigravity/exerateanal
 
 ---
 
+### Slice 14: parity, facility account profile (D591)
+Port of `getFacilityAccount`/`updateFacilityAccount`: tenant singleton GET/PUT, merge + expectedVersion, UPDATE_FACILITY audit, no demo seed. Vitals history: TS is hard-coded demo data, not ported.
+
 ## 4. Items Needing Clinical, Financial & Security Review
 Full details logged in [`docs/CLINICAL_REVIEW_TODO.md`](file:///home/antigravity/exerateanalytical/mobileclinic/docs/CLINICAL_REVIEW_TODO.md):
 - **CRITICAL DEPLOY ORDER (PR 5b)**: Do **NOT** deploy the updated `firestore.rules` until the `saas_admin` custom claim has been set on the administrative account via Firebase Admin SDK.

@@ -1094,6 +1094,24 @@ def typed_hospital_operations(paths, schemas):
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
     cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
     base = "/api/v1/hospital-operations"
+    # facility account profile (D591): tenant singleton, port of the TypeScript getFacilityAccount / updateFacilityAccount
+    fa_cat = ["District Hospital", "Sub-Divisional Hospital (CMA)", "Integrated Health Centre (CSI)", "Mobile Outreach Van"]
+    fa_onb = ["completed", "in_progress", "pending_verification"]
+    gps = {"type": ["object", "null"], "required": ["lat", "lng"], "properties": {"lat": s_("number", minimum=-90, maximum=90), "lng": s_("number", minimum=-180, maximum=180)}}
+    fa_props = {"facilityName": nul("string", maxLength=300), "legalEntityName": nul("string"), "minSanteCode": nul("string"), "facilityCategory": nul("string", enum=fa_cat),
+                "region": nul("string"), "healthDistrict": nul("string"), "physicalAddress": nul("string"), "gpsCoordinates": gps, "directorName": nul("string"),
+                "directorPhone": nul("string"), "emergencyHotline": nul("string"), "operatingHours": nul("string"), "totalBedCapacity": nul("integer", minimum=0),
+                "activeAmbulances": nul("integer", minimum=0), "licenseNumber": nul("string"), "licenseValidUntil": nul("string"), "dhis2OrgUnitCode": nul("string"),
+                "syncIntervalMinutes": nul("integer", minimum=0), "currency": nul("string", enum=["XAF"]), "onboardingStatus": nul("string", enum=fa_onb)}
+    schemas["FacilityAccountUpdate"] = {"type": "object", "required": ["expectedVersion"], "description": "Partial update: absent or null fields keep their value (TypeScript merge).",
+                                        "properties": {**fa_props, "expectedVersion": s_("integer", format="int64", minimum=0, description="0 when no profile exists yet")}}
+    schemas["FacilityAccount"] = {"type": "object", "required": ["facilityName", "currency", "version", "updatedAt"],
+                                  "properties": {**fa_props, "version": s_("integer", format="int64"), "updatedAt": s_("string", format="date-time")}}
+    paths[base + "/facility-account"] = {
+        "get": {"tags": tag, "operationId": "getFacilityAccount", "x-opes-product": prod, "description": "404 until the tenant admin saves the profile (no demo default).",
+                "responses": {**jok("200", "OK", ref("FacilityAccount")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateFacilityAccount", "x-opes-product": prod, "description": "Admin only (placeholder). Audited as UPDATE_FACILITY. 409 on a stale expectedVersion.",
+                "requestBody": jbody("FacilityAccountUpdate"), "responses": {**jok("200", "Updated", ref("FacilityAccount")), **bad, **forb, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/resources"] = {
         "get": {"tags": tag, "operationId": "listHospitalResources", "x-opes-product": prod, "parameters": [{"name": "category", "in": "query", "schema": s_("string", enum=cats)}, {"name": "status", "in": "query", "schema": s_("string", enum=rst)}] + cl,
                 "responses": {**jok("200", "Page", ref("HospitalResourcePage")), **bad, **err}},

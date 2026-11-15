@@ -25,7 +25,7 @@ Totals: full 36, partial 22, missing 8.
 | EmergencyBroadcastBanner | (banner) | 20, 45 | none | missing | emergency broadcast (code type, acknowledgements, checklist, history) lives in localStorage + BroadcastChannel (`src/services/emergencyBroadcastService.ts`); no entity, endpoint or audit |
 | EncounterSlipModal | (modal) | 5 | presentation of `encounters` GET data | full | presentation only |
 | ExportCategoryAnalyticsChart | (chart) | 81 | `research-ctms/deid-exports` (counts + checksum only) | partial | category datasets (AI training, drug betterment, epidemiological surveillance, clinical medicine research) are TS-only shapes; no Java export for them |
-| FacilityManagementHub | admin-hub, facility-settings, hr-management, payroll, pricing-ledger, rbac | 50, 55, 70, 71, 85, 87 | `revenue-cycle/{tariff-prices,journal-entries}`, `workforce/{staff-employees,payslips}`, `platform/roles` | partial | `facilityAccount` (`updateFacilityAccount`) has no Java; RBAC toggling is replaced by the role catalogue |
+| FacilityManagementHub | admin-hub, facility-settings, hr-management, payroll, pricing-ledger, rbac | 50, 55, 70, 71, 85, 87 | `revenue-cycle/{tariff-prices,journal-entries}`, `workforce/{staff-employees,payslips}`, `platform/roles` | partial | `facilityAccount` = `hospital-operations/facility-account` GET/PUT (D591); RBAC toggling is replaced by the role catalogue |
 | FacilityOverview | facility | 18, 45, 59 | `inpatient-acute/{wards,beds}`, `outpatient-clinical/{encounters,preconsults}`, `public-health/public-health-alerts`, `workforce/staff-shifts` | full | reads only; switched (D151-D153) |
 | FieldCoverageMap | (map) | 45, 82 | `hospital-operations/{resources,bookings}` (van dispatch, D227) | partial | `getCoverageClusters` is a TS reporting helper with no Java (no read model) |
 | FollowUpTracker | followups, followup | 7, 48 | `outpatient-clinical/follow-ups` GET, `/status`, `/bulk`, `/escalate-to-consult`; `patient-engagement/notifications` POST | full | none |
@@ -45,7 +45,7 @@ Totals: full 36, partial 22, missing 8.
 | PatientOverview | (modal) | 5 | `outpatient-clinical/{encounters,follow-ups,preconsults}` | full | reads; switched (D151) |
 | PatientPortal | portal, patient-portal | 46 | `patient-access/patients`, `outpatient-clinical/preconsults` POST, `patient-engagement/notifications` | partial | patient-to-account link not built (portal lists any patient by name substring, WF-17); `recordGatewayLog` / patient `recordPayment` flow has no gateway |
 | PatientQRCodeModal | (modal) | 1 | none needed | full | presentation only |
-| PatientVitalsTrend | (chart) | 5 | `outpatient-clinical/encounters` GET (vitals inside) | partial | no vitals-history endpoint; `getPatientHistoricalVitals` trend is client-computed |
+| PatientVitalsTrend | (chart) | 5 | `outpatient-clinical/encounters` GET (vitals inside) | partial | no vitals-history endpoint: the TS `getPatientHistoricalVitals` returns hard-coded demo series per patient id (no logic to port, slice 14); vitals stay readable through encounters/preconsults |
 | PaymentGatewayManager | (modal) | 53 | `revenue-cycle/invoices/{id}/payments` POST only | missing | gateway configs, gateway API logs, `pingGateway` (MTN MoMo / Orange Money): need provider contracts; TS ping is random and must not be ported |
 | PharmacyDataEngineView | pharmacy-data-engine | 81, 86, 84 | `research-ctms/{licensing-agreements,pipelines,scrubbing-logs,deid-exports}`, `analytics-ai/ner-scrub-requests` | partial | pharmacy dispensation ingest (`pharmacyRecords`), FHIR R4 ingest and dead letters (BR-021), study-salt rotation, zero-PHI isolation toggle: no Java |
 | PharmacyInventory | pharmacy | 16 | `orders-medication/stock-lots` GET/POST (receive), `/movements`, `stock-summaries`, `stock-shortfalls` | partial | manual `decrementInventory` (stock adjustment / write-off): no endpoint; stock only leaves via the dispense consumer |
@@ -121,7 +121,7 @@ Totals: full 41, partial 8, missing 16. The four client session scalars (`lastSy
 | platformSubscriptions | PlatformSubscription | 85 | none (Java `cp_subscriptions` is the tenant plan, not the MoMo payment record) | none | missing | subscription payment records; deliberately no importer |
 | gatewayConfigs | PaymentGatewayConfig | 53 | none | none | missing | provider contracts and secrets store first |
 | gatewayLogs | GatewayApiLog | 53 | none | none | missing | same |
-| facilityAccount | FacilityAccountProfile | 85, 93 | none | none | missing | `updateFacilityAccount` has no Java |
+| facilityAccount | FacilityAccountProfile | 85, 93 | `hospital_operations.facility_account` (V34590); `hospital-operations/facility-account` | none (singleton, entered by the tenant admin) | full | D591; the TS demo default is not seeded |
 | staffEmployees | StaffEmployee | 70 | `workforce.staff_employee` (V12100) | `workforce/migrations` | full |  |
 | tariffPrices | TariffPriceItem | 50 | `revenue_cycle.tariff_price` (V10300) | `revenue-cycle/tariff-migrations` | full |  |
 | accountingJournal | AccountingJournalEntry | 55 | `revenue_cycle.accounting_journal_entry` (append-only) | tariff-migrations importer | full |  |
