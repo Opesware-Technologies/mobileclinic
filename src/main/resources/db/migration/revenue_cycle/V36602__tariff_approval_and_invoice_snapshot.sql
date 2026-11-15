@@ -1,39 +1,7 @@
 -- W5 PR2a (D1080-D1089): maker-checker for clinic tariffs, per-line tariff provenance, and an immutable pricing snapshot on every finalised invoice.
 -- NOTHING is seeded and no price is invented. Existing tariffs stay as they are (approval_id NULL = entered before approval existed; the snapshot says so).
 
--- 1. Generic maker-checker guard, reused by every approval table (clinic tariffs here; pay and platform approvals in later migrations).
---    The table must have: status, maker, checker, decided_at, decision_note, applied_ref. Everything else is frozen once the row exists.
-CREATE FUNCTION platform.approval_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE frozen text[] := ARRAY['status', 'checker', 'decided_at', 'decision_note', 'applied_ref'];
-BEGIN
-    IF TG_OP = 'DELETE' THEN
-        RAISE EXCEPTION 'approval records are never deleted' USING ERRCODE = '23514';
-    ELSIF TG_OP = 'INSERT' THEN
-        IF NEW.status <> 'draft' OR NEW.checker IS NOT NULL OR NEW.decided_at IS NOT NULL THEN
-            RAISE EXCEPTION 'a change starts as a draft with no decision' USING ERRCODE = '23514';
-        END IF;
-        RETURN NEW;
-    END IF;
-    IF (to_jsonb(OLD) - frozen) IS DISTINCT FROM (to_jsonb(NEW) - frozen) THEN
-        RAISE EXCEPTION 'a proposed change cannot be edited; withdraw it and propose a new one' USING ERRCODE = '23514';
-    END IF;
-    IF OLD.status <> 'draft' THEN
-        RAISE EXCEPTION 'a decided change is final' USING ERRCODE = '23514';
-    END IF;
-    IF NEW.status NOT IN ('approved', 'rejected') THEN
-        RAISE EXCEPTION 'a draft can only be approved or rejected' USING ERRCODE = '23514';
-    END IF;
-    IF NEW.checker IS NULL OR NEW.decided_at IS NULL THEN
-        RAISE EXCEPTION 'a decision records who decided and when' USING ERRCODE = '23514';
-    END IF;
-    IF NEW.checker = NEW.maker THEN
-        RAISE EXCEPTION 'the person who proposed a change cannot decide it (maker-checker)' USING ERRCODE = '23514';
-    END IF;
-    IF NEW.status = 'rejected' AND (NEW.decision_note IS NULL OR btrim(NEW.decision_note) = '') THEN
-        RAISE EXCEPTION 'a rejection needs a reason' USING ERRCODE = '23514';
-    END IF;
-    RETURN NEW;
-END $$;
+-- 1. The generic maker-checker guard platform.approval_guard() is created by platform/V36601 (it must exist in every deployment that has any approval table).
 
 -- 2. Clinic tariff changes: a proposal is data, not a price. Only an approved proposal is applied to tariff_price (by the application, in the same transaction).
 CREATE TABLE revenue_cycle.tariff_change (
