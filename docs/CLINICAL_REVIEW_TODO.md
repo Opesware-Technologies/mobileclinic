@@ -328,3 +328,16 @@ Nothing clinical is computed; every item below is an owner question, no placehol
 - **D804 tax**: the clinic's default tax rate is stored but not applied to invoices; the owner decides rounding, exempt lines and who may waive tax.
 - **D927 contact opt-out**: roles for recording and revoking an opt-out (admin|clinician) are a placeholder; the owner/legal reviewer decides who may record one on a patient's behalf, whether a patient-facing self-service opt-out is required, and any retention rules. Opt-out reasons are free text, no vocabulary invented.
 - **Waiting on others (not built, no placeholder code yet)**: void/refund/credit note/deposits (module 51) wait on the owner's financial rules; claim submission and denials (52) wait on insurer contracts; MTN MoMo and Orange Money adapters (53) wait on provider contracts and secrets management; video and remote patient monitoring (47) wait on provider choice; malaria/NCD registers (42) and surveillance reports/case definitions (45) wait on clinical sign-off of their fields.
+
+## G1 placeholders to be built (modules 2, 3, 7, 8, 9, 10, 19, 21, 23), none seeded
+Each is a clinic-editable catalogue or setting that ships empty and shows UNSET: overbooking limit and visit types (2); wait-time targets (3); referral and counter-referral letter wording (7); order-set contents (8); controlled-substance policy, PDMP and 2FA rules (9); drug-drug, drug-allergy, drug-condition rules and critical-value thresholds (10); Braden, Morse and pain scoring tables (19); SOFA, APACHE II, sedation and delirium scores (21); partograph alert lines and ANC schedule (23).
+## G4 platform, privacy and interoperability (modules 85-95; policy, owner/legal sign-off)
+- **Cross-facility observatory (TS getOmniscientMasterRecords, module 85)**: reads patients of every tenant; not ported; owner/legal decide whether any cross-tenant read exists (default none).
+- **Subscription payment records (85)**: amount is payer-entered; no prices bundled; owner confirms providers and status vocabulary.
+- **Data subject access, erasure, retention (87)**: periods and approvers are legal; build empty and default-deny.
+- **Break-glass access (87)**: who may invoke and review is policy.
+- **HL7 v2, DICOM, FHIR ingest partners (86)**: allow-list, sharing agreements, consent basis are legal; default-deny.
+- **White-label, marketplace, quota numbers (89)**: UNSET until the owner supplies them.
+- **Terminology licences (90)**: no code system content bundled; licensing is the owner's.
+- **Rule evaluator semantics (91)**: no rule executes until the owner supplies definitions.
+- **Notification consent and quiet hours (92)**: send only with recorded consent; message text is clinic content.
