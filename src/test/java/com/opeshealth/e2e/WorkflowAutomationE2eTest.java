@@ -65,7 +65,8 @@ class WorkflowAutomationE2eTest extends RxE2eBase {
 
     private void tariff(String code, String name, String category, long price) throws Exception {
         post("/api/v1/revenue-cycle/tariff-prices", admin, "{\"category\":\"" + category + "\",\"minsanteTariffCode\":\"" + code + "\",\"name\":\"" + name + "\",\"standardPriceXaf\":" + price
-                + ",\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "e2e-wf-t-" + code).andExpect(status().isCreated());
+                + ",\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "e2e-wf-t-" + code).andExpect(status().isAccepted());
+        approveTariffDrafts(W, login(W, "admin", "u-checker-" + W));   // D1080: a second admin approves the proposal
     }
 
     private void catalogue(String kind, String code, String name, String tariff) throws Exception {

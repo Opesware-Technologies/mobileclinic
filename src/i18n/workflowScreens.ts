@@ -49,7 +49,7 @@ const FR: Record<string, string> = {
   'The server catalogue is not enabled for this clinic. Pricing keeps working on the existing screens.': 'Le catalogue serveur n’est pas activé pour cette clinique. La tarification continue de fonctionner avec les écrans existants.',
   'Read-only: only an administrator can change the catalogue.': 'Lecture seule : seul un administrateur peut modifier le catalogue.',
   'Medications': 'Médicaments', 'Lab tests': 'Examens de laboratoire', 'Imaging': 'Imagerie', 'Services': 'Services', 'Beds': 'Lits', 'Tariffs': 'Tarifs', 'Import': 'Importer',
-  'Code and name are required.': 'Le code et le nom sont obligatoires.', 'Saved.': 'Enregistré.',
+  'Code and name are required.': 'Le code et le nom sont obligatoires.', 'Saved.': 'Enregistré.', 'Proposed. A second admin must approve it before it is used.': 'Proposé. Un second administrateur doit l\'approuver avant son utilisation.',
   'Code': 'Code', 'Name': 'Nom', 'Tariff code': 'Code tarifaire', 'Active': 'Actif', 'Yes': 'Oui', 'No': 'Non', 'Edit': 'Modifier',
   'Nothing in this list yet.': 'Rien dans cette liste pour l’instant.', 'Add an item': 'Ajouter un élément', 'Tariff code (optional)': 'Code tarifaire (facultatif)', 'Add': 'Ajouter',
   'Tariff code, name and ledger account are required.': 'Le code tarifaire, le nom et le compte comptable sont obligatoires.',

@@ -33,6 +33,8 @@ public interface RevenueRepository {
     boolean priceLine(String tenantId, Invoice before, Invoice after, int position, String actor, java.time.Instant at);
     /** The unit price a line was priced at, if it was priced through {@link #priceLine}. */
     Optional<Long> linePricedAt(String tenantId, String invoiceId, int position);
+    /** Records which tariff version and approval priced line {@code position} (insert-only; read back into the invoice's pricing snapshot). */
+    void insertLineTariffRef(String tenantId, String invoiceId, int position, String tariffId, long tariffVersion, String approvalId, long standardPriceXaf, boolean taxExempt);
     boolean chargePosted(String tenantId, String sourceKey);
     void insertChargePosting(String tenantId, String sourceKey, String facilityId, String patientId, String invoiceId, int position, String kind, boolean unpriced, java.time.Instant at);
 

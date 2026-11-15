@@ -1402,7 +1402,7 @@ export interface paths {
         put?: never;
         /**
          * createTariffPrice
-         * @description CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.
+         * @description CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant. Maker-checker (D1080): creates a DRAFT change.
          */
         post: operations["createTariffPrice"];
         delete?: never;
@@ -1422,10 +1422,110 @@ export interface paths {
         get: operations["getTariffPrice"];
         /**
          * updateTariffPrice
-         * @description CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.
+         * @description CLINICAL-RISK (billing amounts). Partial update guarded by version, proposed as a DRAFT change (D1080). On approval a standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.
          */
         put: operations["updateTariffPrice"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-prices/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * retireTariffPrice
+         * @description Admin. Proposes retiring a tariff (a retired tariff prices no new charge); a different admin approves (D1080).
+         */
+        post: operations["retireTariffPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listTariffChanges
+         * @description Admin or saas_admin. Proposed, approved and rejected tariff changes, newest first.
+         */
+        get: operations["listTariffChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-changes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTariffChange
+         * @description Admin or saas_admin.
+         */
+        get: operations["getTariffChange"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-changes/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approveTariffChange
+         * @description Admin. A DIFFERENT user than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change to the price list in the same transaction and stamps the approval id on the tariff. 409 when the change was already decided or the tariff moved on since the proposal. Audited.
+         */
+        post: operations["approveTariffChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/tariff-changes/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectTariffChange
+         * @description Admin, not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.
+         */
+        post: operations["rejectTariffChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12901,10 +13001,54 @@ export interface components {
             lastModifiedBy?: string;
             /** Format: int64 */
             version: number;
+            /** @description The approved change that produced this tariff as it is now (D1080); null = entered before approval existed */
+            approvalId?: string | null;
+            /**
+             * Format: date-time
+             * @description A retired tariff prices no new charge
+             */
+            retiredAt?: string | null;
         };
         TariffPricePage: {
             items: components["schemas"]["TariffPrice"][];
             nextCursor?: string | null;
+        };
+        TariffChange: {
+            id: string;
+            /** @enum {string} */
+            op: "create" | "update" | "retire";
+            tariffId?: string | null;
+            tariffCode: string;
+            /**
+             * Format: int64
+             * @description Tariff version the proposal was made against; approval is refused when the tariff moved on
+             */
+            baseVersion?: number | null;
+            /** @description The proposed field values (create: all, update: only changed fields, retire: reason) */
+            proposed: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "draft" | "approved" | "rejected";
+            proposedBy: string;
+            /** Format: date-time */
+            proposedAt: string;
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decisionNote?: string | null;
+            appliedTariffId?: string | null;
+        };
+        TariffChangePage: {
+            items: components["schemas"]["TariffChange"][];
+            nextCursor?: string | null;
+        };
+        TariffDecisionRequest: {
+            /** @description Required to reject */
+            note?: string;
+        };
+        TariffRetireRequest: {
+            reason: string;
         };
         JournalEntryRequest: {
             /** @enum {string} */
@@ -23250,13 +23394,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
-            201: {
+            /** @description Proposed as a draft change; nothing is priced from it until a DIFFERENT admin approves it (D1080) */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TariffPrice"];
+                    "application/json": components["schemas"]["TariffChange"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -23304,13 +23448,160 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated */
+            /** @description Proposed as a draft change */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffChange"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    retireTariffPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffRetireRequest"];
+            };
+        };
+        responses: {
+            /** @description Proposed as a draft change */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffChange"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listTariffChanges: {
+        parameters: {
+            query?: {
+                status?: "draft" | "approved" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TariffPrice"];
+                    "application/json": components["schemas"]["TariffChangePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTariffChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffChange"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approveTariffChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TariffDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Approved and applied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffChange"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectTariffChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffChange"];
                 };
             };
             400: components["responses"]["Problem"];

@@ -668,11 +668,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/revenue-cycle/pricing/settings` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/pricing/settings` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/pricing/starter-template` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/tariff-changes` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/tariff-changes/{id}` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/tariff-changes/{id}/approve` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/tariff-changes/{id}/reject` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/tariff-migrations` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/tariff-prices` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/tariff-prices` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/tariff-prices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/tariff-prices/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/tariff-prices/{id}/retire` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/school-health/catalogue-entries` | clinical-records | api.school_health | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/school-health/catalogue-entries` | clinical-records | api.school_health | admin | scope clinical-records:write |  |
 | `GET /api/v1/school-health/records` | clinical-records | api.school_health | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -820,16 +825,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 285 of 802
-- research_officer: 17 of 802
-- admin: 706 of 802
-- clinician: 542 of 802
-- patient: 6 of 802
-- fhir_partner: 4 of 802
-- platform_admin: 38 of 802
-- triage_nurse: 9 of 802
-- pharmacist: 26 of 802
-- cashier: 14 of 802
-- lab_technician: 12 of 802
-- radiographer: 11 of 802
-- hr_payroll: 16 of 802
+- saas_admin: 287 of 807
+- research_officer: 17 of 807
+- admin: 711 of 807
+- clinician: 542 of 807
+- patient: 6 of 807
+- fhir_partner: 4 of 807
+- platform_admin: 38 of 807
+- triage_nurse: 9 of 807
+- pharmacist: 26 of 807
+- cashier: 14 of 807
+- lab_technician: 12 of 807
+- radiographer: 11 of 807
+- hr_payroll: 16 of 807

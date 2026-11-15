@@ -158,6 +158,7 @@ public class PricingService {
         return tx.execute(ctx, () -> {
             Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
             Map<String, TariffPrice> simT = new HashMap<>();
+            java.util.Set<String> proposed = new java.util.HashSet<>();
             Map<String, Item> simI = new HashMap<>();
             List<Reject> rejects = new ArrayList<>();
             int created = 0, updated = 0, unchanged = 0, linked = 0, rejected = 0, any = 0;
@@ -190,6 +191,7 @@ public class PricingService {
                     Category cat = null;
                     if (cell(f, cCat) != null) { try { cat = Category.fromDb(cell(f, cCat)); } catch (IllegalArgumentException e) { throw bad(at, "invalid category"); } }
                     String tkey = tc.toLowerCase(Locale.ROOT);
+                    if (proposed.contains(tkey)) throw bad(at, "the tariff code appears twice in the file");
                     TariffPrice cur = simT.containsKey(tkey) ? simT.get(tkey) : tariffs.findTariffByCode(ctx.tenantId(), tc, !dryRun).orElse(null);
                     boolean changed = false;
                     if (cur == null) {
@@ -200,13 +202,16 @@ public class PricingService {
                         final Category fc = cat; final Integer pct0 = pct; final Boolean ex0 = exempt;
                         TariffPrice t = validT(at, () -> new TariffPrice(UUID.randomUUID().toString(), fc, tc, name, price, pct0 == null ? 0 : pct0, sub == null ? price : sub,
                                 first(cell(f, cLc), UNMAPPED_CODE), first(cell(f, cLn), UNMAPPED_NAME), Boolean.TRUE.equals(ex0), now, ctx.actorId(), 1));
-                        if (!dryRun) {
-                            tariffs.insertTariff(ctx.tenantId(), t);
-                            events.publish(ctx, null, t.id(), "tariff_price", "revenue_cycle.tariff.created", "{\"tariffId\":\"" + t.id() + "\",\"standardPriceXaf\":" + t.standardPriceXaf() + "}");
-                            audit.record(ctx, null, "UPDATE_TARIFF", t.id(), "Bulk import created tariff " + t.tariffCode() + " at " + t.standardPriceXaf() + " XAF");
+                        var draft = Tariffs.createChange(UUID.randomUUID().toString(), t, ctx.actorId(), now);
+                        if (tariffs.draftExists(ctx.tenantId(), draft)) { simT.put(tkey, t); proposed.add(tkey); }
+                        else {
+                            if (!dryRun) {
+                                tariffs.insertChange(ctx.tenantId(), draft);
+                                audit.record(ctx, null, "UPDATE_TARIFF", draft.id(), "Bulk import proposed tariff " + t.tariffCode() + " at " + t.standardPriceXaf() + " XAF (draft, needs a second admin)");
+                            }
+                            simT.put(tkey, t); proposed.add(tkey);
+                            created++; changed = true;
                         }
-                        simT.put(tkey, t);
-                        created++; changed = true;
                     } else {
                         if (cat != null && cat != cur.category()) throw bad(at, "category of an existing tariff cannot be changed");
                         final TariffPrice before = cur;
@@ -215,18 +220,15 @@ public class PricingService {
                         boolean same = after.standardPriceXaf() == before.standardPriceXaf() && after.subsidizedPriceXaf() == before.subsidizedPriceXaf() && after.cnpsCoPayPct() == before.cnpsCoPayPct()
                                 && after.taxExempt() == before.taxExempt() && after.ledgerAccountCode().equals(before.ledgerAccountCode()) && after.ledgerAccountName().equals(before.ledgerAccountName()) && after.name().equals(before.name());
                         if (!same) {
-                            if (!dryRun) {
-                                if (!tariffs.saveTariff(ctx.tenantId(), before, after)) throw new RevenueException(Kind.VERSION_CONFLICT, "tariff changed concurrently");
-                                if (after.standardPriceXaf() != before.standardPriceXaf()) {
-                                    var e = Tariffs.priceChange(UUID.randomUUID().toString(), now, voucher(ctx, now), before, after, ctx.actorId());
-                                    tariffs.insertEntry(ctx.tenantId(), e);
-                                    events.publish(ctx, null, e.id(), "journal_entry", "revenue_cycle.journal.recorded", "{\"entryId\":\"" + e.id() + "\",\"voucher\":\"" + e.voucherNumber() + "\",\"amountXaf\":" + e.amountXaf() + "}");
+                            var draft = Tariffs.updateChange(UUID.randomUUID().toString(), before, after, ctx.actorId(), now);
+                            if (!tariffs.draftExists(ctx.tenantId(), draft)) {
+                                if (!dryRun) {
+                                    tariffs.insertChange(ctx.tenantId(), draft);
+                                    audit.record(ctx, null, "UPDATE_TARIFF", draft.id(), "Bulk import proposed change of tariff " + after.tariffCode() + ": " + before.standardPriceXaf() + " -> " + after.standardPriceXaf() + " XAF (draft, needs a second admin)");
                                 }
-                                events.publish(ctx, null, after.id(), "tariff_price", "revenue_cycle.tariff.updated", "{\"tariffId\":\"" + after.id() + "\",\"standardPriceXaf\":" + after.standardPriceXaf() + "}");
-                                audit.record(ctx, null, "UPDATE_TARIFF", after.id(), "Bulk import changed tariff " + after.tariffCode() + ": " + before.standardPriceXaf() + " -> " + after.standardPriceXaf() + " XAF");
+                                updated++; changed = true;
                             }
-                            simT.put(tkey, after);   // a later row of the same file sees this one
-                            updated++; changed = true;
+                            simT.put(tkey, after); proposed.add(tkey);
                         }
                     }
                     if (item != null && !tc.equalsIgnoreCase(item.tariffCode() == null ? "" : item.tariffCode())) {

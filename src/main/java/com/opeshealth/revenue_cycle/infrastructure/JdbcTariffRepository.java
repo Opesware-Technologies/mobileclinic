@@ -11,6 +11,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
@@ -18,6 +20,8 @@ public class JdbcTariffRepository implements TariffRepository {
     private final JdbcTemplate jdbc;
 
     public JdbcTariffRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private static Timestamp ts(Instant i) { return Timestamp.from(i); }
 
@@ -59,12 +63,12 @@ public class JdbcTariffRepository implements TariffRepository {
     }
 
     // ---- tariffs ---------------------------------------------------------------------------------------------------------
-    private static final String TAR = "id, category, minsante_tariff_code, name, standard_price_xaf, cnps_co_pay_pct, subsidized_price_xaf, ledger_account_code, ledger_account_name, is_tax_exempt, last_modified_at, last_modified_by_actor, version";
+    private static final String TAR = "id, category, minsante_tariff_code, name, standard_price_xaf, cnps_co_pay_pct, subsidized_price_xaf, ledger_account_code, ledger_account_name, is_tax_exempt, last_modified_at, last_modified_by_actor, version, approval_id, retired_at";
 
     private static TariffPrice tariff(ResultSet rs, int n) throws SQLException {
         return new TariffPrice(rs.getString("id"), Category.fromDb(rs.getString("category")), rs.getString("minsante_tariff_code"), rs.getString("name"), rs.getLong("standard_price_xaf"), rs.getInt("cnps_co_pay_pct"),
                 rs.getLong("subsidized_price_xaf"), rs.getString("ledger_account_code"), rs.getString("ledger_account_name"), rs.getBoolean("is_tax_exempt"), rs.getTimestamp("last_modified_at").toInstant(),
-                rs.getString("last_modified_by_actor"), rs.getLong("version"));
+                rs.getString("last_modified_by_actor"), rs.getLong("version"), rs.getString("approval_id"), rs.getTimestamp("retired_at") == null ? null : rs.getTimestamp("retired_at").toInstant());
     }
 
     @Override
@@ -86,7 +90,7 @@ public class JdbcTariffRepository implements TariffRepository {
     @Override
     public Optional<TariffPrice> findTariffByCodeOrName(String t, String ref) {
         if (ref == null || ref.isBlank()) return Optional.empty();
-        return jdbc.query("select " + TAR + " from revenue_cycle.tariff_price where tenant_id = ? and (lower(minsante_tariff_code) = lower(?) or lower(name) = lower(?)) order by (lower(minsante_tariff_code) = lower(?)) desc, id limit 1",
+        return jdbc.query("select " + TAR + " from revenue_cycle.tariff_price where tenant_id = ? and retired_at is null and (lower(minsante_tariff_code) = lower(?) or lower(name) = lower(?)) order by (lower(minsante_tariff_code) = lower(?)) desc, id limit 1",
                 JdbcTariffRepository::tariff, t, ref.trim(), ref.trim(), ref.trim()).stream().findFirst();
     }
 
@@ -94,6 +98,77 @@ public class JdbcTariffRepository implements TariffRepository {
     public Optional<TariffPrice> findTariffByCode(String t, String code, boolean forUpdate) {
         if (code == null || code.isBlank()) return Optional.empty();
         return jdbc.query("select " + TAR + " from revenue_cycle.tariff_price where tenant_id = ? and lower(minsante_tariff_code) = lower(?)" + (forUpdate ? " for update" : ""), JdbcTariffRepository::tariff, t, code.trim()).stream().findFirst();
+    }
+
+    // ---- maker-checker -------------------------------------------------------------------------------------------------
+    private static final String CHG = "id, op, tariff_id, tariff_code, base_version, proposed::text as proposed, status, maker, made_at, checker, decided_at, decision_note, applied_ref";
+
+    private static TariffChange change(ResultSet rs, int n) throws SQLException {
+        long bv = rs.getLong("base_version");
+        Long base = rs.wasNull() ? null : bv;
+        Timestamp d = rs.getTimestamp("decided_at");
+        try {
+            return new TariffChange(rs.getString("id"), rs.getString("op"), rs.getString("tariff_id"), rs.getString("tariff_code"), base, JSON.readValue(rs.getString("proposed"), new TypeReference<java.util.Map<String, Object>>() {}),
+                    rs.getString("status"), rs.getString("maker"), rs.getTimestamp("made_at").toInstant(), rs.getString("checker"), d == null ? null : d.toInstant(), rs.getString("decision_note"), rs.getString("applied_ref"));
+        } catch (java.io.IOException e) { throw new SQLException(e); }
+    }
+
+    @Override
+    public void insertChange(String t, TariffChange c) {
+        try {
+            jdbc.update("insert into revenue_cycle.tariff_change (tenant_id, id, op, tariff_id, tariff_code, base_version, proposed, status, maker, made_at) values (?,?,?,?,?,?,?::jsonb,'draft',?,?)",
+                    t, c.id(), c.op(), c.tariffId(), c.tariffCode(), c.baseVersion(), JSON.writeValueAsString(c.proposed()), c.maker(), ts(c.madeAt()));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+    }
+
+    @Override
+    public Optional<TariffChange> findChange(String t, String id, boolean forUpdate) {
+        return jdbc.query("select " + CHG + " from revenue_cycle.tariff_change where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), JdbcTariffRepository::change, t, id).stream().findFirst();
+    }
+
+    @Override
+    public Page<TariffChange> changes(String t, String status, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + CHG + " from revenue_cycle.tariff_change where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (status != null) { sql.append(" and status = ?"); args.add(status); }
+        return page(sql, args, "made_at", cursor, limit, JdbcTariffRepository::change, TariffChange::id, TariffChange::madeAt);
+    }
+
+    @Override
+    public boolean draftExists(String t, TariffChange c) {
+        try {
+            return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from revenue_cycle.tariff_change where tenant_id = ? and status = 'draft' and op = ? and lower(tariff_code) = lower(?) and proposed = ?::jsonb and base_version is not distinct from ?)",
+                    Boolean.class, t, c.op(), c.tariffCode(), JSON.writeValueAsString(c.proposed()), c.baseVersion()));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+    }
+
+    @Override
+    public boolean decideChange(String t, String id, String status, String checker, Instant at, String note, String appliedRef) {
+        return jdbc.update("update revenue_cycle.tariff_change set status = ?, checker = ?, decided_at = ?, decision_note = ?, applied_ref = ? where tenant_id = ? and id = ? and status = 'draft'",
+                status, checker, ts(at), note, appliedRef, t, id) == 1;
+    }
+
+    @Override
+    public void insertApprovedTariff(String t, TariffPrice p, String approvalId) {
+        insertTariff(t, p);
+        jdbc.update("update revenue_cycle.tariff_price set approval_id = ? where tenant_id = ? and id = ?", approvalId, t, p.id());
+    }
+
+    @Override
+    public boolean saveApprovedTariff(String t, TariffPrice before, TariffPrice a, String approvalId) {
+        if (!saveTariff(t, before, a)) return false;
+        jdbc.update("update revenue_cycle.tariff_price set approval_id = ? where tenant_id = ? and id = ?", approvalId, t, a.id());
+        return true;
+    }
+
+    @Override
+    public boolean retireTariff(String t, String id, Instant at, String approvalId) {
+        return jdbc.update("update revenue_cycle.tariff_price set retired_at = ?, approval_id = ?, version = version + 1 where tenant_id = ? and id = ? and retired_at is null", ts(at), approvalId, t, id) == 1;
+    }
+
+    @Override
+    public String approvalOf(String t, String tariffId) {
+        return jdbc.query("select approval_id from revenue_cycle.tariff_price where tenant_id = ? and id = ?", (rs, n) -> rs.getString(1), t, tariffId).stream().findFirst().orElse(null);
     }
 
     @Override
