@@ -59,3 +59,16 @@ CNPS/IRPP rates, ceilings and brackets are law. They are rows in `platform.statu
 
 ### Not yet configurable (see `docs/PRICING_CONFIGURABILITY_AUDIT.md`, section E)
 Clinic salary scales and per-employee pay records; platform per-module prices, add-ons, support tiers, metering rates, SMS pass-through, tax and currency with effective dates; convention-specific price lists; automatic tax on invoices.
+
+## How a clinic sets its own salaries (D830-D839), in plain words
+
+Flag `api.workforce` (default OFF). Nothing is pre-filled: no grade, salary, allowance or rate ships with the product.
+
+1. **Grades (optional).** `PUT /api/v1/workforce/pay-scales/{gradeCode}` with `effectiveFrom` and `baseSalaryXaf` defines or re-prices a grade. A new amount is a new version; it applies to everyone on that grade from its date.
+2. **Pay settings.** `PUT /api/v1/workforce/pay-period-settings`: pay day and a default payment method.
+3. **Each employee.** `PUT /api/v1/workforce/pay-configurations/employees/{employeeId}`: `effectiveFrom`, then a grade and/or `baseSalaryXaf`, the allowances (on-call, clinical risk, transport/housing, other), bonus, fixed deductions and overtime rate per hour. Every save adds a version; history is never edited.
+4. **In bulk.** `GET /pay-configurations/export`, edit the CSV, `POST /pay-configurations/import` with `dryRun: true` first (every bad row is listed with its reason), then the same file with `dryRun: false`. Re-importing the same file changes nothing.
+5. **Check.** `GET /pay-configurations/readiness` lists the active employees that still have no pay configuration.
+6. **Payslips** read the version in force on the first day of the month; with none (or no base salary) generation is refused (422). A payslip never changes after it is generated, and records which version and statutory set it used (`GET /payslips/{id}/pay-source`).
+
+Roles: admin and the `hr_payroll` login role write; an employee reads only their own record (`GET /pay-configurations/me`, after an admin links their login). Bonus, other allowances, fixed deductions and overtime are stored and versioned but not yet part of the payslip calculation (D838).

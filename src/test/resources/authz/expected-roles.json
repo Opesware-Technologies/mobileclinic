@@ -1226,7 +1226,8 @@
   "pharmacist",
   "cashier",
   "lab_technician",
-  "radiographer"
+  "radiographer",
+  "hr_payroll"
  ],
  "GET /api/v1/platform/api-usage": [
   "admin"
@@ -1273,7 +1274,8 @@
   "pharmacist",
   "cashier",
   "lab_technician",
-  "radiographer"
+  "radiographer",
+  "hr_payroll"
  ],
  "GET /api/v1/platform/roles": [
   "admin"
@@ -1326,7 +1328,8 @@
   "pharmacist",
   "cashier",
   "lab_technician",
-  "radiographer"
+  "radiographer",
+  "hr_payroll"
  ],
  "GET /api/v1/platform/webhooks/subscriptions": [
   "admin"
@@ -1788,10 +1791,47 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/workforce/pay-configurations": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/pay-configurations/employees/{employeeId}": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/pay-configurations/export": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/pay-configurations/me": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/pay-configurations/readiness": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/pay-period-settings": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/pay-scales": [
+  "admin",
+  "hr_payroll"
+ ],
  "GET /api/v1/workforce/payslips": [
   "admin"
  ],
  "GET /api/v1/workforce/payslips/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/workforce/payslips/{id}/pay-source": [
   "admin"
  ],
  "GET /api/v1/workforce/staff-employees": [
@@ -2583,7 +2623,8 @@
   "pharmacist",
   "cashier",
   "lab_technician",
-  "radiographer"
+  "radiographer",
+  "hr_payroll"
  ],
  "POST /api/v1/platform/roles/assignments/grant": [
   "admin"
@@ -2823,6 +2864,10 @@
  "POST /api/v1/workforce/migrations/staff-shifts": [
   "admin"
  ],
+ "POST /api/v1/workforce/pay-configurations/import": [
+  "admin",
+  "hr_payroll"
+ ],
  "POST /api/v1/workforce/payslips": [
   "admin"
  ],
@@ -3056,6 +3101,22 @@
  "PUT /api/v1/visitor-security/records/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/workforce/pay-configurations/employees/{employeeId}": [
+  "admin",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/pay-configurations/employees/{employeeId}/login-link": [
+  "admin",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/pay-period-settings": [
+  "admin",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/pay-scales/{gradeCode}": [
+  "admin",
+  "hr_payroll"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"

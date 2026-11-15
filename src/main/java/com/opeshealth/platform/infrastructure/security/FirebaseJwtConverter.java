@@ -18,7 +18,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
  */
 public final class FirebaseJwtConverter {
     private static final Set<String> STAFF = Set.of("saas_admin", "research_officer", "admin", "clinician",
-            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll");
 
     private FirebaseJwtConverter() {}
 
