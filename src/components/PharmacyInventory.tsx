@@ -30,6 +30,8 @@ import { SmartInventoryDashboard } from './SmartInventoryDashboard.tsx';
 import { usePharmacyStockSource, STOCK_DEDUCTION_REFUSED, type StockViewItem } from '../api/pharmacyStockSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { PharmacyStockApiPanel } from './PharmacyStockApiPanel.tsx';
+import { PrescriptionOrdersPanel } from './PrescriptionOrdersPanel.tsx';
+import { getApiRuntime } from '../api/apiRuntime';
 
 interface PharmacyInventoryProps {
   language: Language;
@@ -247,6 +249,9 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
       )}
       {apiMode && source.api && source.items && (
         <PharmacyStockApiPanel api={source.api} items={source.items} refreshKey={source.version} onChanged={source.reload} />
+      )}
+      {apiMode && source.items && getApiRuntime() && (
+        <PrescriptionOrdersPanel client={getApiRuntime()!.client} items={source.items} language={language} refreshKey={source.version} onChanged={source.reload} />
       )}
 
       {viewMode === 'dashboard' ? (

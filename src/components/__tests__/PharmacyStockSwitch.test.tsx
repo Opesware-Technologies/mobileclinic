@@ -30,6 +30,7 @@ function installApi(opts: { flagOn: boolean; postStatus?: number; getStatus?: nu
     const path = url.replace(BASE, '');
     const reply = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body }) as Response;
     if (path.startsWith('/api/v1/platform/api-flags')) return reply(200, { flags: { orders_medication: opts.flagOn } });
+    if (path.startsWith('/api/v1/orders-medication/prescription-orders')) return reply(200, { items: [], nextCursor: null });
     if (path.includes('/movements')) return reply(200, { items: [{ id: 1, lotId: 'lot-1', kind: 'receipt', quantity: 5, balanceAfter: 5, actor: 'u1', occurredAt: '2026-11-01T10:00:00Z' }], nextCursor: null });
     if (path.startsWith('/api/v1/orders-medication/stock-lots') && r.method === 'GET') {
       return opts.getStatus && opts.getStatus >= 400 ? reply(opts.getStatus, { title: 'ERR', detail: 'lots failed' }) : reply(200, { items: [lot], nextCursor: null });
