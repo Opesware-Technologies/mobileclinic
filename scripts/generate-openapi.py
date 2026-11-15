@@ -1926,6 +1926,36 @@ def typed_migrations_6j_research(paths, schemas):
         "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, "default": {"$ref": "#/components/responses/Problem"}}}}
 
 
+def typed_interop_partners(paths, schemas):
+    """Module 86: partner endpoint registry (clinic-entered, never called) and FHIR R4 dry-run validator (stores nothing). Flag api.interop_partners (default OFF). Admin only."""
+    s_ = lambda t, **k: {"type": t, **k}
+    prob = {"$ref": "#/components/responses/Problem"}
+    proto = s_("string", enum=["HL7-FHIR-R4", "DHIS2-REST", "MINSANTE-MPI-SOAP/REST"])
+    schemas["InteropPartnerRequest"] = {"type": "object", "required": ["name", "baseUrl"], "properties": {"name": s_("string", maxLength=120), "protocol": proto, "baseUrl": s_("string", description="https:// URL, max 500"), "active": s_("boolean")}}
+    schemas["InteropPartnerView"] = {"type": "object", "required": ["id", "name", "protocol", "baseUrl", "active", "version"], "properties": {"id": s_("string"), "name": s_("string"), "protocol": proto, "baseUrl": s_("string"), "active": s_("boolean"),
+        "version": s_("integer"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
+    schemas["InteropPartnerPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("InteropPartnerView")}, "nextCursor": {"type": ["string", "null"]}}}
+    schemas["FhirDryRunResult"] = {"type": "object", "required": ["valid", "errors", "medicationDispenseCount"], "properties": {"valid": s_("boolean"), "errors": {"type": "array", "items": s_("string")}, "medicationDispenseCount": s_("integer")}}
+    base = "/api/v1/research-ctms/interop-partners"
+    common = {"tags": ["interop_partners"], "x-opes-product": "de-identified-research-data"}
+    idem = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Version from the ETag of the last read"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    body = lambda n: {"required": True, "content": {"application/json": {"schema": ref(n)}}}
+    ok = lambda d, n: {"description": d, "content": {"application/json": {"schema": ref(n)}}}
+    paths[base] = {
+        "get": {**common, "operationId": "listInteropPartners", "description": "Admin only; flag api.interop_partners.", "parameters": [{"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", default=50)}],
+                "responses": {"200": ok("Page", "InteropPartnerPage"), "403": prob, "default": prob}},
+        "post": {**common, "operationId": "createInteropPartner", "description": "Admin only. Records a partner endpoint; nothing is called.", "parameters": [idem], "requestBody": body("InteropPartnerRequest"),
+                 "responses": {"201": ok("Created", "InteropPartnerView"), "403": prob, "default": prob}}}
+    paths[base + "/{id}"] = {
+        "get": {**common, "operationId": "getInteropPartner", "description": "Admin only. ETag carries the version.", "parameters": [pid], "responses": {"200": ok("Partner", "InteropPartnerView"), "403": prob, "default": prob}},
+        "put": {**common, "operationId": "updateInteropPartner", "description": "Admin only; If-Match required (409 on mismatch).", "parameters": [pid, ifm], "requestBody": body("InteropPartnerRequest"),
+                "responses": {"200": ok("Updated", "InteropPartnerView"), "403": prob, "default": prob}}}
+    paths[base + "/fhir-dry-run"] = {"post": {**common, "operationId": "dryRunFhirBundle", "description": "Admin only. DRY RUN: validates the structure of a FHIR R4 Bundle; stores nothing, calls nothing.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": True}}}}, "responses": {"200": ok("Validation result", "FhirDryRunResult"), "403": prob, "default": prob}}}
+
+
 def typed_remote_consults(paths, schemas):
     """Typed remote (tele) consultations (Pass 5D, D80). Flag api.outpatient_clinical (default OFF). Status vocabulary and 'any status may follow any other' are exactly the TypeScript behaviour; no routing rules."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3466,6 +3496,7 @@ def build():
     typed_migrations_6e_tariff(paths, schemas)
     typed_migrations_6e_admin(paths, schemas)
     typed_migrations_6j_research(paths, schemas)
+    typed_interop_partners(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
     typed_sync_review(paths, schemas)
