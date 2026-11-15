@@ -1218,9 +1218,9 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               <strong className="font-mono text-purple-600 dark:text-purple-400">
-                {(auditReport?.platformSaasMrrXaf || 375000).toLocaleString()} XAF MRR
+                {auditReport?.platformSaasMrrXaf != null ? `${auditReport.platformSaasMrrXaf.toLocaleString()} XAF MRR` : 'MRR not recorded'}
               </strong>{' '}
-              ({auditReport?.activeSubsCount || 3} Hospital Tenants)
+              ({auditReport?.activeSubsCount != null ? `${auditReport.activeSubsCount} Hospital Tenants` : 'tenant count not recorded'})
             </p>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
               <div>· 3 Commercial Tiers (75k, 150k, 300k XAF/mo)</div>

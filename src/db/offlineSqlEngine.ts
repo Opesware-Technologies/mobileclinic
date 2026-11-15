@@ -1202,42 +1202,42 @@ class OfflineSqlEngine {
       console.warn('Could not read from localStorage, using initial memory seed', e);
     }
     return {
-      patients: INITIAL_PATIENTS,
-      preconsults: INITIAL_PRECONSULTS,
-      vitals: INITIAL_VITALS,
-      encounters: INITIAL_ENCOUNTERS,
-      inventory: INITIAL_INVENTORY,
-      followups: INITIAL_FOLLOWUPS,
+      patients: demoOnly(INITIAL_PATIENTS),
+      preconsults: demoOnly(INITIAL_PRECONSULTS),
+      vitals: demoOnly(INITIAL_VITALS),
+      encounters: demoOnly(INITIAL_ENCOUNTERS),
+      inventory: demoOnly(INITIAL_INVENTORY),
+      followups: demoOnly(INITIAL_FOLLOWUPS),
       changelog: INITIAL_SYNC_QUEUE,
       syncAuditLogs: INITIAL_AUDIT_LOGS,
       lastSyncTimestamp: '2026-11-09T07:15:22Z',
       isSimulatedOffline: false,
-      generatedDocuments: INITIAL_DOCUMENTS,
+      generatedDocuments: demoOnly(INITIAL_DOCUMENTS),
       invoices: undefined,
       payments: undefined,
       wards: INITIAL_WARDS,
       beds: INITIAL_BEDS,
-      admissions: INITIAL_ADMISSIONS,
-      nursingNotes: INITIAL_NURSING_NOTES,
-      pregnancyRecords: INITIAL_PREGNANCIES,
-      hivRecords: INITIAL_HIV_RECORDS,
-      radiologyStudies: INITIAL_RADIOLOGY,
+      admissions: demoOnly(INITIAL_ADMISSIONS),
+      nursingNotes: demoOnly(INITIAL_NURSING_NOTES),
+      pregnancyRecords: demoOnly(INITIAL_PREGNANCIES),
+      hivRecords: demoOnly(INITIAL_HIV_RECORDS),
+      radiologyStudies: demoOnly(INITIAL_RADIOLOGY),
       messages: INITIAL_MESSAGES,
       smsLogs: INITIAL_SMS_LOGS,
       alerts: INITIAL_ALERTS,
-      remoteConsults: INITIAL_REMOTE_CONSULTS,
+      remoteConsults: demoOnly(INITIAL_REMOTE_CONSULTS),
       auditLogs: this.getInitialAuditLogs(),
-      labOrders: INITIAL_LAB_ORDERS,
+      labOrders: demoOnly(INITIAL_LAB_ORDERS),
       platformSubscriptions: undefined,
-      gatewayConfigs: INITIAL_GATEWAY_CONFIGS,
-      gatewayLogs: INITIAL_GATEWAY_LOGS,
+      gatewayConfigs: demoOnly(INITIAL_GATEWAY_CONFIGS),
+      gatewayLogs: demoOnly(INITIAL_GATEWAY_LOGS),
       scrubbingLogs: this.getInitialScrubbingLogs(),
       studyProtocolSalts: {},
       fhirDeadLetters: [],
       zeroPhiClientIsolation: false,
-      payerConventions: INITIAL_PAYER_CONVENTIONS,
-      lettersOfGuarantee: INITIAL_LETTERS_OF_GUARANTEE,
-      cashierShifts: INITIAL_CASHIER_SHIFTS,
+      payerConventions: demoOnly(INITIAL_PAYER_CONVENTIONS),
+      lettersOfGuarantee: demoOnly(INITIAL_LETTERS_OF_GUARANTEE),
+      cashierShifts: demoOnly(INITIAL_CASHIER_SHIFTS),
       payrollSlips: undefined,
       terminologyConcepts: INITIAL_TERMINOLOGY_CONCEPTS,
       versionedForms: INITIAL_VERSIONED_FORMS,
@@ -1644,11 +1644,8 @@ class OfflineSqlEngine {
       ];
     }
 
-    return [
-      { date: '3 Mos Ago', systolicBp: 124, diastolicBp: 80, heartRate: 72, temperatureC: 36.6, spO2Percent: 98, bloodGlucoseMgDl: 100, weightKg: 65.0 },
-      { date: '1 Mo Ago', systolicBp: 122, diastolicBp: 78, heartRate: 70, temperatureC: 36.7, spO2Percent: 99, bloodGlucoseMgDl: 98, weightKg: 65.5 },
-      { date: 'Today', systolicBp: 120, diastolicBp: 80, heartRate: 72, temperatureC: 36.8, spO2Percent: 98, bloodGlucoseMgDl: 95, weightKg: 65.2 },
-    ];
+    // Unknown patient: no fabricated history; the chart shows 'not recorded'.
+    return [];
   }
 
   public evaluateCdsRules(vitals: VitalSigns, age: number = 30): CdsAlert[] {
