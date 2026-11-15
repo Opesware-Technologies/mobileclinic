@@ -34,6 +34,7 @@ public class BillingService {
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
     /** The cashier desk (D760): reads invoices and payments and records payments; does NOT create invoices (admin) or open/close shifts. */
+    public static final Set<String> PATIENT_INVOICE_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> BILLING_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "cashier");
     public static final Set<String> PAYMENT_ROLES = Set.of("admin", "cashier");
     /** Pricing an unpriced charge line (D764): admin or cashier. */
@@ -155,6 +156,16 @@ public class BillingService {
             Payment p = repo.findPayment(ctx.tenantId(), id).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
             requireFacility(ctx, p.facilityId());
             return p;
+        });
+    }
+
+    /** Invoices of one patient (patient chart); staff only (no cashier). The patient must exist and be in the caller's facility scope. */
+    public Page<Invoice> invoicesOfPatient(TenantContext ctx, String patientId, String cursor, int limit) {
+        requireRole(ctx, PATIENT_INVOICE_ROLES);
+        return tx.execute(ctx, () -> {
+            PatientSummary pt = patients.find(ctx, patientId).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "patient not found"));
+            requireFacility(ctx, pt.facilityId());
+            return repo.invoices(ctx.tenantId(), pt.id(), null, ctx.allowedFacilityIds(), cursor, bounded(limit));
         });
     }
 

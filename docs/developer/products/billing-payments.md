@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 60 operations.
+Product slug: `billing-payments`. 61 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -17,6 +17,7 @@ Product slug: `billing-payments`. 60 operations.
 | POST | `/api/v1/revenue-cycle/gateway-logs` | recordGatewayLog |
 | GET | `/api/v1/revenue-cycle/invoices` | listInvoices |
 | POST | `/api/v1/revenue-cycle/invoices` | createInvoice |
+| GET | `/api/v1/revenue-cycle/invoices/by-patient/{patientId}` | listPatientInvoices |
 | GET | `/api/v1/revenue-cycle/invoices/{id}` | getInvoice |
 | POST | `/api/v1/revenue-cycle/invoices/{id}/lines/{position}/price` | priceInvoiceLine |
 | GET | `/api/v1/revenue-cycle/invoices/{id}/payments` | listInvoicePayments |
@@ -373,6 +374,28 @@ Request body: `InvoiceRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 201 | Issued | Invoice |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/invoices/by-patient/{patientId}`
+
+Operation: `listPatientInvoices`  
+Tag: revenue_cycle
+
+Invoices of one patient, newest first (patient chart use; staff roles only). The patient must exist in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | InvoicePage |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

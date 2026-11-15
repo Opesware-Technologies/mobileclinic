@@ -224,4 +224,24 @@ class BillingServiceTest {
         for (var pg : List.of(first, second, third)) pg.items().forEach(x -> ids.add(x.id()));
         assertThat(ids).hasSize(5);
     }
+
+    @Test
+    void patientInvoiceListIsRoleGatedTenantIsolatedAndFacilityScoped() {
+        var c = ctx("ten_b12", "admin", "f1");
+        var a = open("ten_b12", 1000, "k12a");
+        open("ten_b12", 2000, "k12b");
+        assertThat(svc.invoicesOfPatient(c, a.patientId(), null, 50).items()).extracting(Invoice::id).containsExactly(a.id());
+        assertThat(svc.invoicesOfPatient(ctx("ten_b12", "clinician", "f1"), a.patientId(), null, 50).items()).hasSize(1);
+        assertThat(svc.invoicesOfPatient(ctx("ten_b12", "saas_admin", "f1"), a.patientId(), null, 50).items()).hasSize(1);
+        // role check precedes everything, even for a missing patient
+        for (String role : List.of("cashier", "patient")) {
+            assertThat(fail(() -> svc.invoicesOfPatient(ctx("ten_b12", role, "f1"), a.patientId(), null, 50)).kind()).isEqualTo(Kind.FORBIDDEN);
+            assertThat(fail(() -> svc.invoicesOfPatient(ctx("ten_b12", role, "f1"), "missing", null, 50)).kind()).isEqualTo(Kind.FORBIDDEN);
+        }
+        assertThat(fail(() -> svc.invoicesOfPatient(c, "missing", null, 50)).kind()).isEqualTo(Kind.NOT_FOUND);
+        // tenant isolation: another tenant's admin cannot see this patient
+        assertThat(fail(() -> svc.invoicesOfPatient(ctx("ten_b13", "admin", "f1"), a.patientId(), null, 50)).kind()).isEqualTo(Kind.NOT_FOUND);
+        // facility scope: same tenant, caller without access to the patient's facility
+        assertThat(fail(() -> svc.invoicesOfPatient(ctx("ten_b12", "admin", "f2"), a.patientId(), null, 50)).kind()).isIn(Kind.FACILITY_FORBIDDEN, Kind.NOT_FOUND);
+    }
 }
