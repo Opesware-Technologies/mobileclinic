@@ -1,0 +1,32 @@
+package com.opeshealth.outpatient_clinical.infrastructure.flow;
+
+import com.opeshealth.outpatient_clinical.application.OutpatientEvents;
+import com.opeshealth.outpatient_clinical.application.PatientDirectory;
+import com.opeshealth.outpatient_clinical.application.flow.*;
+import com.opeshealth.platform.application.AuditRecorder;
+import com.opeshealth.platform.application.IdempotencyKeys;
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import java.time.Clock;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** Wires G1 modules 2, 3 and 7 (D1300-D1314). */
+@Configuration
+@ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+public class FlowConfig {
+    @Bean FlowSettingsService flowSettingsService(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, AuditRecorder audit) {
+        return new FlowSettingsService(tx, new JdbcFlowSettingsRepository(jdbc), clock).withAudit(audit);
+    }
+    @Bean SchedulingService schedulingService(TenantScopedTransactions tx, JdbcTemplate jdbc, FlowSettingsService s, @Qualifier("outpatientPatientDirectory") PatientDirectory dir, OutpatientEvents ev, IdempotencyKeys idem, Clock clock, AuditRecorder audit) {
+        return new SchedulingService(tx, new JdbcSchedulingRepository(jdbc), s, dir, ev, idem, clock).withAudit(audit);
+    }
+    @Bean QueueService queueService(TenantScopedTransactions tx, JdbcTemplate jdbc, FlowSettingsService s, @Qualifier("outpatientPatientDirectory") PatientDirectory dir, OutpatientEvents ev, IdempotencyKeys idem, Clock clock, AuditRecorder audit) {
+        return new QueueService(tx, new JdbcQueueRepository(jdbc), s, dir, ev, idem, clock).withAudit(audit);
+    }
+    @Bean ReferralService referralService(TenantScopedTransactions tx, JdbcTemplate jdbc, FlowSettingsService s, @Qualifier("outpatientPatientDirectory") PatientDirectory dir, OutpatientEvents ev, IdempotencyKeys idem, Clock clock, AuditRecorder audit) {
+        return new ReferralService(tx, new JdbcReferralRepository(jdbc), s, dir, ev, idem, clock).withAudit(audit);
+    }
+}

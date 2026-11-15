@@ -361,3 +361,7 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
 - The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
 
+
+## G1 modules 2, 3, 7 placeholders (D1300-D1314)
+- Settings UNSET until the owner decides: overbooking limit, reminder lead time, recurrence cap, queue wait target, queue time zone, referral follow-up days.
+- Owner questions: referral decline/cancel statuses (blueprint lists none), consult letter wording and templates, role sets for front desk (placeholders admin|clinician|triage_nurse), online self-booking, voice reminders, kiosk, SMS/email reminder delivery (event only).
