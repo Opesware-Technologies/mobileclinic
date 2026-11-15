@@ -33,7 +33,7 @@ public final class ApiProducts {
     static {
         String api = "/api/v1/";
         PREFIXES.put(api + "patient-access/insurance-policies", "billing-claims");
-        for (String r : new String[] {"patients", "numbering", "migrations", "duplicate-candidates", "merge-requests"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
+        for (String r : new String[] {"patients", "numbering", "migrations", "duplicate-candidates", "merge-requests", "portal-links", "portal"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
         PREFIXES.put(api + "analytics-ai", "analytics-ai");
         for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs", "deid-exports", "migrations"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
         PREFIXES.put(api + "outpatient-clinical", "clinical-records");
@@ -48,7 +48,7 @@ public final class ApiProducts {
         // care workflow (D370, D380): the role worklists and the actions on them are clinical records, not resource scheduling
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
-        for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         // configurable register modules (D650): product per module, whole module prefix
         PREFIXES.put(api + "data-master", "platform-governance");
         PREFIXES.put(api + "health-information-mgmt", "platform-governance");

@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 class GovernanceContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {FormsController.class, FormSubmissionsController.class, TerminologyController.class, WorkflowRulesController.class, ChangeRequestsController.class, com.opeshealth.governance.api.MigrationController.class, com.opeshealth.governance.api.FormSubmissionMigrationController.class,
+        for (Class<?> c : new Class<?>[] {FormsController.class, FormSubmissionsController.class, TerminologyController.class, com.opeshealth.governance.api.TerminologyImportsController.class, WorkflowRulesController.class, ChangeRequestsController.class, com.opeshealth.governance.api.MigrationController.class, com.opeshealth.governance.api.FormSubmissionMigrationController.class,
                 com.opeshealth.governance.api.AuditMigrationController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
@@ -48,7 +48,7 @@ class GovernanceContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(22);   // + the legacy-export importers (5C, 6E form submissions, 6J audit trail)
+        assertThat(declared).hasSize(23);   // + the legacy-export importers (5C, 6E form submissions, 6J audit trail) + terminology-imports (10C, D444)
         for (String create : new String[] {"/api/v1/governance/forms", "/api/v1/governance/forms/{id}/submissions", "/api/v1/governance/terminology-concepts", "/api/v1/governance/workflow-rules", "/api/v1/governance/change-requests"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

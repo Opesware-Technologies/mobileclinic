@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 42 operations.
+Product slug: `platform-governance`. 43 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -35,6 +35,7 @@ Product slug: `platform-governance`. 42 operations.
 | GET | `/api/v1/governance/terminology-concepts` | listTerminologyConcepts |
 | POST | `/api/v1/governance/terminology-concepts` | addTerminologyConcept |
 | GET | `/api/v1/governance/terminology-concepts/{id}` | getTerminologyConcept |
+| POST | `/api/v1/governance/terminology-imports` | importTerminologyCodes |
 | GET | `/api/v1/governance/workflow-rules` | listWorkflowRules |
 | POST | `/api/v1/governance/workflow-rules` | registerWorkflowRule |
 | GET | `/api/v1/governance/workflow-rules/{id}` | getWorkflowRule |
@@ -696,6 +697,36 @@ Tag: governance
 |---|---|---|
 | 200 | OK | TerminologyConcept |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology-imports`
+
+Operation: `importTerminologyCodes`  
+Tag: governance
+
+Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.
+
+Request body: `TerminologyImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `codeColumn` | string | yes |
+| `codeSystem` | string (ICD-10, ICD-11, SNOMED-CT, LOINC, ATC, CENAME-EML) | yes |
+| `csv` | string | yes |
+| `delimiter` | string | no |
+| `displayEnColumn` | string | yes |
+| `displayFrColumn` | string or null | no |
+| `displayFrFallsBackToEn` | boolean | no |
+| `domain` | string (diagnosis, laboratory, medication, procedure) | yes |
+| `dryRun` | boolean | no |
+| `minsanteCategory` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Import result | TerminologyImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/workflow-rules`

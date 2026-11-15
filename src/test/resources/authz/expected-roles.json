@@ -213,6 +213,16 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/icu-flowsheets": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/icu-flowsheets/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/wards": [
   "saas_admin",
   "admin",
@@ -380,6 +390,15 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-access/portal-links": [
+  "admin"
+ ],
+ "GET /api/v1/patient-access/portal/patients": [
+  "patient"
+ ],
+ "GET /api/v1/patient-access/portal/patients/{id}": [
+  "patient"
+ ],
  "GET /api/v1/patient-engagement/messages": [
   "admin",
   "clinician"
@@ -396,6 +415,9 @@
   "admin"
  ],
  "GET /api/v1/patient-engagement/notifications/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/patient-engagement/notifications/{id}/delivery": [
   "admin"
  ],
  "GET /api/v1/platform/api-clients": [
@@ -579,6 +601,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/revenue-cycle/gateway-logs": [
+  "saas_admin",
+  "admin"
+ ],
  "GET /api/v1/revenue-cycle/invoices": [
   "saas_admin",
   "admin",
@@ -621,6 +647,14 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/payment-gateways": [
+  "saas_admin",
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/payment-gateways/{id}": [
+  "saas_admin",
+  "admin"
  ],
  "GET /api/v1/revenue-cycle/payments": [
   "saas_admin",
@@ -777,6 +811,9 @@
  "POST /api/v1/governance/terminology-concepts": [
   "admin"
  ],
+ "POST /api/v1/governance/terminology-imports": [
+  "admin"
+ ],
  "POST /api/v1/governance/workflow-rules": [
   "admin"
  ],
@@ -841,6 +878,10 @@
   "clinician"
  ],
  "POST /api/v1/inpatient-acute/beds/{id}/clean": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/icu-flowsheets": [
   "admin",
   "clinician"
  ],
@@ -949,6 +990,12 @@
  "POST /api/v1/patient-access/patients/{id}/archive": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/patient-access/portal-links": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/portal-links/{id}/revoke": [
+  "admin"
  ],
  "POST /api/v1/patient-engagement/messages": [
   "admin",
@@ -1083,6 +1130,9 @@
  "POST /api/v1/revenue-cycle/catalogue-items/import": [
   "admin"
  ],
+ "POST /api/v1/revenue-cycle/gateway-logs": [
+  "admin"
+ ],
  "POST /api/v1/revenue-cycle/invoices": [
   "admin"
  ],
@@ -1105,6 +1155,12 @@
   "admin"
  ],
  "POST /api/v1/revenue-cycle/payer-conventions": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/payment-gateways": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/payment-gateways/{id}/ping": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/tariff-migrations": [
@@ -1234,6 +1290,9 @@
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/catalogue-items/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/revenue-cycle/payment-gateways/{id}": [
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [

@@ -47,6 +47,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.form.submitted` | form_submission | 1 |
 | `governance.migration.completed` | migration_run | 1 |
 | `governance.rule.toggled` | workflow_rule | 1 |
+| `governance.terminology.imported` | terminology_import | 1 |
 
 ## health_information_mgmt
 
@@ -78,6 +79,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `inpatient_acute.admission.admitted` | admission | 1 |
 | `inpatient_acute.admission.discharged` | admission | 1 |
+| `inpatient_acute.icu_flowsheet.recorded` | icu_flowsheet | 1 |
 | `inpatient_acute.migration.completed` | migration_run | 1 |
 
 ## long_term_care
@@ -133,13 +135,17 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.patient.clinic_number_changed` | patient | 1 |
 | `patient_access.patient.registered` | patient | 1 |
 | `patient_access.patient.updated` | patient | 1 |
+| `patient_access.portal_link.created` | portal_link | 1 |
+| `patient_access.portal_link.revoked` | portal_link | 1 |
 
 ## patient_engagement
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `patient_engagement.migration.completed` | migration_run | 1 |
+| `patient_engagement.notification.failed` | notification | 1 |
 | `patient_engagement.notification.queued` | notification | 1 |
+| `patient_engagement.notification.sent` | notification | 1 |
 
 ## platform
 
@@ -178,6 +184,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `revenue_cycle.cash_migration.completed` | migration_run | 1 |
 | `revenue_cycle.charge.posted` | invoice | 1 |
 | `revenue_cycle.convention.registered` | payer_convention | 1 |
+| `revenue_cycle.gateway.created` | payment_gateway | 1 |
+| `revenue_cycle.gateway.pinged` | payment_gateway | 1 |
+| `revenue_cycle.gateway.updated` | payment_gateway | 1 |
+| `revenue_cycle.gateway_log.recorded` | gateway_log | 1 |
 | `revenue_cycle.invoice.issued` | invoice | 1 |
 | `revenue_cycle.journal.recorded` | journal_entry | 1 |
 | `revenue_cycle.migration.completed` | migration_run | 1 |

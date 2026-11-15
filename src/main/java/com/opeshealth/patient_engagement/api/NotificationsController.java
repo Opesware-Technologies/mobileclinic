@@ -15,11 +15,20 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class NotificationsController extends EngagementApi {
     private final EngagementService service;
+    private final com.opeshealth.patient_engagement.application.DeliveryService delivery;
 
-    public NotificationsController(EngagementService service, TenantFeatureFlags flags) {
+    public NotificationsController(EngagementService service, TenantFeatureFlags flags) { this(service, null, flags); }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public NotificationsController(EngagementService service, com.opeshealth.patient_engagement.application.DeliveryService delivery, TenantFeatureFlags flags) {
         super(flags);
         this.service = service;
+        this.delivery = delivery;
     }
+
+    /** Delivery state of a dispatch (queued / sent / failed, attempts, next attempt). Admin only; never 'delivered' without a provider receipt. */
+    @GetMapping("/{id}/delivery")
+    public DeliveryView delivery(@PathVariable String id) { return EngagementDtos.view(delivery.state(gate(), id)); }
 
     @GetMapping
     public NotificationLogPage list(@RequestParam(required = false) String patientId, @RequestParam(required = false) String status, @RequestParam(required = false) String cursor,
@@ -36,6 +45,11 @@ public class NotificationsController extends EngagementApi {
     public NotificationLogView dispatch(@RequestBody DispatchRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
         requireKey(key);
-        return EngagementDtos.view(service.dispatch(ctx, new EngagementService.DispatchInput(in.templateId(), in.patientId(), parse(in.channel(), Channel::fromDb, "channel"), in.overrideLanguage(), in.facilityName()), key));
+        return EngagementDtos.view(service.dispatch(ctx, new EngagementService.DispatchInput(in.templateId(), in.patientId(), parse(in.channel(), Channel::fromDb, "channel"), in.overrideLanguage(), in.facilityName(), instant(in.scheduledFor())), key));
+    }
+
+    private static java.time.Instant instant(String v) {
+        if (v == null) return null;
+        try { return java.time.Instant.parse(v); } catch (java.time.format.DateTimeParseException e) { throw new com.opeshealth.patient_engagement.application.EngagementException(com.opeshealth.patient_engagement.application.EngagementException.Kind.INVALID, "invalid scheduledFor"); }
     }
 }

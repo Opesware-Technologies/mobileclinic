@@ -1,6 +1,6 @@
 # Inpatient and ward management
 
-Product slug: `inpatient-ward-management`. 12 operations.
+Product slug: `inpatient-ward-management`. 15 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -12,6 +12,9 @@ Product slug: `inpatient-ward-management`. 12 operations.
 | POST | `/api/v1/inpatient-acute/admissions/{id}/nursing-notes` | addNursingNote |
 | GET | `/api/v1/inpatient-acute/beds` | listBeds |
 | POST | `/api/v1/inpatient-acute/beds/{id}/clean` | markBedClean |
+| GET | `/api/v1/inpatient-acute/icu-flowsheets` | listIcuFlowsheets |
+| POST | `/api/v1/inpatient-acute/icu-flowsheets` | recordIcuFlowsheet |
+| GET | `/api/v1/inpatient-acute/icu-flowsheets/{id}` | getIcuFlowsheet |
 | POST | `/api/v1/inpatient-acute/migrations` | runInpatientMigration |
 | GET | `/api/v1/inpatient-acute/wards` | listWards |
 | POST | `/api/v1/inpatient-acute/wards` | createWard |
@@ -185,6 +188,80 @@ Sanitised -> available. An occupied bed is rejected (TypeScript allowed it, orph
 |---|---|---|
 | 200 | Bed | Bed |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/icu-flowsheets`
+
+Operation: `listIcuFlowsheets`  
+Tag: inpatient_acute
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `unitType` | query | no | string (ICU, HDU, NICU) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | IcuFlowsheetPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/icu-flowsheets`
+
+Operation: `recordIcuFlowsheet`  
+Tag: inpatient_acute
+
+CLINICAL-RISK. Append-only critical-care entry (admin or clinician). Patient name, author and time are the server's. Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `IcuFlowsheetRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `apacheIiScore` | integer | yes |
+| `bedCode` | string | yes |
+| `fio2Pct` | integer | yes |
+| `fluidBalanceMl24h` | integer | yes |
+| `kangarooMotherCare` | boolean | no |
+| `nicuPhototherapyActive` | boolean | no |
+| `patientId` | string | yes |
+| `peepCmH2o` | number | yes |
+| `rassSedationScore` | integer | yes |
+| `sofaScore` | integer | yes |
+| `unitType` | string (ICU, HDU, NICU) | yes |
+| `ventilatorMode` | string (SIMV, CPAP, HFNC, ROOM_AIR) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | IcuFlowsheet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/icu-flowsheets/{id}`
+
+Operation: `getIcuFlowsheet`  
+Tag: inpatient_acute
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | IcuFlowsheet |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
