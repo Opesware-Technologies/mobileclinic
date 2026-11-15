@@ -33,9 +33,80 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
     }
 
     @Override
-    public boolean setPlanFee(String planId, long fee) {
-        Integer n = jdbc.queryForObject("select platform.cp_set_plan_fee(?, ?)", Integer.class, planId, fee);
+    public boolean applyPlanFee(long changeId, String planId, long fee) {
+        Integer n = jdbc.queryForObject("select platform.cp_apply_plan_fee(?, ?, ?)", Integer.class, changeId, planId, fee);
         return n != null && n > 0;
+    }
+
+    // ---- maker-checker (D1100) ----------------------------------------------------------------------------------------------------
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    @Override
+    public long proposeChange(String kind, String subjectKey, java.util.Map<String, Object> payload) {
+        try {
+            Long id = jdbc.queryForObject("select platform.cp_propose_change(?, ?, ?::jsonb)", Long.class, kind, subjectKey, JSON.writeValueAsString(payload));
+            return id == null ? 0 : id;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+    }
+
+    @Override
+    public List<ChangeRow> changes(Long id, String status, int limit, boolean lock) {
+        return jdbc.query("select id, kind, subject_key, payload, status, maker, made_at, checker, decided_at, decision_note, applied_ref from platform.cp_list_changes(?, ?, ?, ?)", (rs, i) -> {
+            try {
+                Timestamp d = rs.getTimestamp("decided_at");
+                return new ChangeRow(rs.getLong("id"), rs.getString("kind"), rs.getString("subject_key"), JSON.readValue(rs.getString("payload"), new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {}),
+                        rs.getString("status"), rs.getString("maker"), rs.getTimestamp("made_at").toInstant(), rs.getString("checker"), d == null ? null : d.toInstant(), rs.getString("decision_note"), rs.getString("applied_ref"));
+            } catch (java.io.IOException e) { throw new SQLException(e); }
+        }, id, status, limit, lock);
+    }
+
+    @Override
+    public boolean decideChange(long id, String status, String note, String appliedRef) {
+        Integer n = jdbc.queryForObject("select platform.cp_decide_change(?, ?, ?, ?)", Integer.class, id, status, note, appliedRef);
+        return n != null && n == 1;
+    }
+
+    private static java.sql.Date d(java.time.LocalDate x) { return x == null ? null : java.sql.Date.valueOf(x); }
+    private static java.time.LocalDate ld(java.sql.Date x) { return x == null ? null : x.toLocalDate(); }
+    private static Integer integer(ResultSet rs, String c) throws SQLException { int v = rs.getInt(c); return rs.wasNull() ? null : v; }
+    private static Long lng(ResultSet rs, String c) throws SQLException { long v = rs.getLong(c); return rs.wasNull() ? null : v; }
+
+    @Override
+    public long applyTrialCampaign(long changeId, TrialCampaignRow t) {
+        try {
+            Long id = jdbc.queryForObject("select platform.cp_apply_trial_campaign(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", Long.class, changeId, t.code(), t.tenantId(), d(t.effectiveFrom()), t.active(), t.label(), d(t.startsOn()), d(t.endsOn()),
+                    t.durationDays(), t.creditXaf(), t.eligibility(), t.conversionTerms(), t.note());
+            return id == null ? 0 : id;
+        } catch (DuplicateKeyException e) {
+            throw new DuplicateException("this campaign already has a version with this effective date");
+        } catch (DataIntegrityViolationException e) {
+            throw new UnknownReferenceException("unknown tenant");
+        }
+    }
+
+    @Override
+    public long applyContractTerms(long changeId, ContractTermsRow c) {
+        try {
+            Long id = jdbc.queryForObject("select platform.cp_apply_contract_terms(?, ?, ?, ?, ?, ?, ?, ?)", Long.class, changeId, c.tenantId(), d(c.effectiveFrom()), c.active(), c.billingCycle(), c.gracePeriodDays(), c.postGraceAction(), c.note());
+            return id == null ? 0 : id;
+        } catch (DuplicateKeyException e) {
+            throw new DuplicateException("this tenant already has contract terms with this effective date");
+        } catch (DataIntegrityViolationException e) {
+            throw new UnknownReferenceException("unknown tenant");
+        }
+    }
+
+    @Override
+    public List<TrialCampaignRow> trialCampaigns() {
+        return jdbc.query("select * from platform.cp_list_trial_campaigns()", (rs, i) -> new TrialCampaignRow(rs.getLong("id"), rs.getString("code"), rs.getString("tenant_id"), ld(rs.getDate("effective_from")), rs.getBoolean("active"), rs.getString("label"),
+                ld(rs.getDate("starts_on")), ld(rs.getDate("ends_on")), integer(rs, "duration_days"), lng(rs, "credit_xaf"), rs.getString("eligibility"), rs.getString("conversion_terms"), rs.getString("note"), rs.getLong("approval_id"),
+                rs.getTimestamp("created_at").toInstant(), rs.getString("created_by")));
+    }
+
+    @Override
+    public List<ContractTermsRow> contractTerms(String tenantId) {
+        return jdbc.query("select * from platform.cp_list_contract_terms(?)", (rs, i) -> new ContractTermsRow(rs.getLong("id"), rs.getString("tenant_id"), ld(rs.getDate("effective_from")), rs.getBoolean("active"), rs.getString("billing_cycle"),
+                integer(rs, "grace_period_days"), rs.getString("post_grace_action"), rs.getString("note"), rs.getLong("approval_id"), rs.getTimestamp("created_at").toInstant(), rs.getString("created_by")), tenantId);
     }
 
     private static List<String> list(ResultSet rs, String col) throws SQLException {

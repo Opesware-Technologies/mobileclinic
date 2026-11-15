@@ -8,14 +8,14 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** RFC 9457 mapping for the control plane only (never leaks SQL or stack traces). */
-@RestControllerAdvice(assignableTypes = {ControlPlaneController.class, TenantFlagAdminController.class, PlatformPricingController.class})
+@RestControllerAdvice(assignableTypes = {ControlPlaneController.class, TenantFlagAdminController.class, PlatformPricingController.class, PlatformApprovalController.class})
 public class ControlPlaneProblemAdvice {
     @ExceptionHandler(ControlPlaneException.class)
     ProblemDetail handle(ControlPlaneException e) {
         HttpStatus s = switch (e.kind()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case CONFLICT -> HttpStatus.CONFLICT;
+            case CONFLICT, SEPARATION_OF_DUTIES -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
             case PRICE_BAND -> HttpStatus.UNPROCESSABLE_ENTITY;
         };

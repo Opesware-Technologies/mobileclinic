@@ -61,6 +61,11 @@ public class ControlPlaneConfig {
     }
 
     @Bean
+    com.opeshealth.control_plane.application.PlatformApprovalService platformApprovalService(TenantScopedTransactions tx, ControlPlaneRepository repo, com.opeshealth.control_plane.application.PlatformPricingRepository prices, AuditTrail audit) {
+        return new com.opeshealth.control_plane.application.PlatformApprovalService(tx, repo, prices, audit);
+    }
+
+    @Bean
     ControlPlaneService controlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy,
             com.opeshealth.control_plane.application.PlatformChargeEngine engine) {
         return new ControlPlaneService(tx, repo, audit, clock, policy, engine);
