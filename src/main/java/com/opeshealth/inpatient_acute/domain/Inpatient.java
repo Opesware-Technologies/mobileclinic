@@ -80,4 +80,33 @@ public final class Inpatient {
             if (interventions == null) interventions = "";
         }
     }
+
+    /** Unit of a critical-care flowsheet (TypeScript IcuNicuFlowsheetRecord.unitType, wave2SeedData.ts:39). */
+    public enum UnitType { ICU, HDU, NICU;
+        public String db() { return name(); }
+        public static UnitType fromDb(String s) { return valueOf(s); }
+    }
+
+    /** Ventilator mode (TypeScript IcuNicuFlowsheetRecord.ventilatorMode). */
+    public enum VentilatorMode { SIMV, CPAP, HFNC, ROOM_AIR;
+        public String db() { return name(); }
+        public static VentilatorMode fromDb(String s) { return valueOf(s); }
+    }
+
+    /**
+     * One critical-care flowsheet entry, typed from the TypeScript IcuNicuFlowsheetRecord (seed-only there). Append-only. The scores (SOFA, APACHE II, RASS)
+     * and the ventilator numbers are RECORDED values: the TypeScript has no score calculation and no valid range for them, so none is invented here
+     * (ranges are a configurable placeholder in docs/CLINICAL_REVIEW_TODO.md). Only the enumerations and required text are validated.
+     */
+    public record Flowsheet(String id, String facilityId, UnitType unitType, String bedCode, String patientId, String patientName, int sofaScore, int apacheIiScore, int rassSedationScore,
+                            VentilatorMode ventilatorMode, int fio2Pct, double peepCmH2o, boolean nicuPhototherapyActive, boolean kangarooMotherCare, int fluidBalanceMl24h,
+                            String recordedByActor, Instant recordedAt) {
+        public Flowsheet {
+            if (unitType == null) throw new InpatientValidationException("unit type is required");
+            if (ventilatorMode == null) throw new InpatientValidationException("ventilator mode is required");
+            req(bedCode, "bed code");
+            req(patientId, "patient");
+            if (Double.isNaN(peepCmH2o) || Double.isInfinite(peepCmH2o)) throw new InpatientValidationException("peep must be a number");
+        }
+    }
 }

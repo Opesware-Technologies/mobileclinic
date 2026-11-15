@@ -55,6 +55,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `inpatient_acute.admission.admitted` | admission | 1 |
 | `inpatient_acute.admission.discharged` | admission | 1 |
+| `inpatient_acute.icu_flowsheet.recorded` | icu_flowsheet | 1 |
 | `inpatient_acute.migration.completed` | migration_run | 1 |
 
 ## orders_medication
@@ -101,6 +102,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.patient.clinic_number_changed` | patient | 1 |
 | `patient_access.patient.registered` | patient | 1 |
 | `patient_access.patient.updated` | patient | 1 |
+| `patient_access.portal_link.created` | portal_link | 1 |
+| `patient_access.portal_link.revoked` | portal_link | 1 |
 
 ## patient_engagement
 

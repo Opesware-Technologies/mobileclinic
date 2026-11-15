@@ -227,3 +227,5 @@ All module resources currently store free-form JSON (data). Required before enab
 - **TB adherencePct** bound 0..100 is structural only; no adherence threshold or phase-transition rule exists in the TypeScript and none was added.
 - **Broadcast delivery** is `queued` only (no push channel); a real dispatcher, escalation and acknowledgement deadlines are owner decisions.
 - **Broadcast patientName** is free text copied from the TS (name + clinic number); consider storing only patientId.
+- **ICU/NICU flowsheet ranges (D420)**: SOFA, APACHE II, RASS, FiO2, PEEP and fluid balance are stored as given; the TypeScript defines no formula and no valid range, so none is enforced. Clinical owner to supply ranges (configurable placeholder, none today) and whether NICU-only fields (phototherapy, kangaroo care) are refused outside NICU.
+- **Patient portal (D421-D423)**: which records a patient may read and when (results release after review), minors/guardians, who may link an account. Roles are placeholders (link = admin, reads = patient).

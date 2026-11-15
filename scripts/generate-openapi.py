@@ -415,6 +415,60 @@ def typed_inpatient_acute(paths, schemas):
                  "responses": {**jok("201", "Recorded", ref("NursingNote")), **bad, **forb, **nf, **err}}}
 
 
+def typed_clinical_remainders(paths, schemas):
+    """Pass 10B (D420-D429): critical-care flowsheets (flag api.inpatient_acute) and the safe patient portal (flag api.patient_access). Both flags default OFF."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    units = ["ICU", "HDU", "NICU"]
+    modes = ["SIMV", "CPAP", "HFNC", "ROOM_AIR"]
+    schemas["IcuFlowsheetRequest"] = {"type": "object", "required": ["unitType", "bedCode", "patientId", "sofaScore", "apacheIiScore", "rassSedationScore", "ventilatorMode", "fio2Pct", "peepCmH2o", "fluidBalanceMl24h"],
+        "description": "Recorded values as in the TypeScript IcuNicuFlowsheetRecord. The scores and ventilator numbers have no range in the TypeScript, so none is enforced (CLINICAL_REVIEW_TODO).",
+        "properties": {"unitType": s_("string", enum=units), "bedCode": s_("string", minLength=1), "patientId": s_("string"), "sofaScore": s_("integer"), "apacheIiScore": s_("integer"), "rassSedationScore": s_("integer"),
+                       "ventilatorMode": s_("string", enum=modes), "fio2Pct": s_("integer"), "peepCmH2o": s_("number"), "nicuPhototherapyActive": s_("boolean"), "kangarooMotherCare": s_("boolean"), "fluidBalanceMl24h": s_("integer")}}
+    schemas["IcuFlowsheet"] = {"type": "object", "required": ["id", "unitType", "bedCode", "patientId", "ventilatorMode", "recordedAt"], "properties": {"id": s_("string"), "facilityId": nul("string"), "unitType": s_("string", enum=units),
+        "bedCode": s_("string"), "patientId": s_("string"), "patientName": s_("string", description="Read from the patient record, never from the client"), "sofaScore": s_("integer"), "apacheIiScore": s_("integer"),
+        "rassSedationScore": s_("integer"), "ventilatorMode": s_("string", enum=modes), "fio2Pct": s_("integer"), "peepCmH2o": s_("number"), "nicuPhototherapyActive": s_("boolean"), "kangarooMotherCare": s_("boolean"),
+        "fluidBalanceMl24h": s_("integer"), "recordedAt": s_("string", format="date-time")}}
+    page("IcuFlowsheetPage", "IcuFlowsheet")
+    schemas["PortalLinkRequest"] = {"type": "object", "required": ["patientId", "accountId"], "properties": {"patientId": s_("string"), "accountId": s_("string", minLength=1, description="The subject (sub) of the patient's token")}}
+    schemas["PortalLink"] = {"type": "object", "required": ["id", "patientId", "accountId", "status", "linkedBy", "linkedAt"], "properties": {"id": s_("string"), "patientId": s_("string"), "accountId": s_("string"),
+        "status": s_("string", enum=["active", "revoked"]), "linkedBy": s_("string"), "linkedAt": s_("string", format="date-time"), "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time")}}
+    page("PortalLinkPage", "PortalLink")
+    schemas["PortalPatient"] = {"type": "object", "required": ["id", "clinicNumber", "fullName", "ageYears", "gender"], "properties": {"id": s_("string"), "clinicNumber": s_("string"), "fullName": s_("string"),
+        "ageYears": s_("integer"), "gender": s_("string"), "preferredLanguage": nul("string")}}
+    schemas["PortalPatientList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PortalPatient"))}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    tag, prod = ["inpatient_acute"], "inpatient-ward-management"
+    base = "/api/v1/inpatient-acute/icu-flowsheets"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listIcuFlowsheets", "x-opes-product": prod, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "unitType", "in": "query", "schema": s_("string", enum=units)}] + cl,
+                "responses": {**jok("200", "Page", ref("IcuFlowsheetPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "recordIcuFlowsheet", "x-opes-product": prod, "description": "CLINICAL-RISK. Append-only critical-care entry (admin or clinician). Patient name, author and time are the server's. Idempotent on the key.",
+                 "parameters": [idp], "requestBody": jbody("IcuFlowsheetRequest"), "responses": {**jok("201", "Recorded", ref("IcuFlowsheet")), **bad, **forb, **nf, **err}}}
+    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getIcuFlowsheet", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("IcuFlowsheet")), **forb, **nf, **err}}}
+    tag, prod = ["patient_access"], "patient-health-id"
+    base = "/api/v1/patient-access"
+    paths[base + "/portal-links"] = {
+        "get": {"tags": tag, "operationId": "listPortalLinks", "x-opes-product": prod, "description": "Admin only.", "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "accountId", "in": "query", "schema": s_("string")}] + cl,
+                "responses": {**jok("200", "Page", ref("PortalLinkPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "linkPortalAccount", "x-opes-product": prod, "description": "Admin only. Links a portal account (the subject of a patient token) to a patient; idempotent (an active link is returned unchanged). Without a link a patient token reads nothing.",
+                 "requestBody": jbody("PortalLinkRequest"), "responses": {**jok("201", "Linked", ref("PortalLink")), **bad, **forb, **nf, **err}}}
+    paths[base + "/portal-links/{id}/revoke"] = {"post": {"tags": tag, "operationId": "revokePortalLink", "x-opes-product": prod, "description": "Admin only. The link stays as history.", "parameters": [pid],
+        "responses": {**jok("200", "Revoked", ref("PortalLink")), **bad, **forb, **nf, **err}}}
+    paths[base + "/portal/patients"] = {"get": {"tags": tag, "operationId": "listMyPortalPatients", "x-opes-product": prod, "description": "Role patient only: the patients linked to the caller's account.",
+        "responses": {**jok("200", "OK", ref("PortalPatientList")), **forb, **err}}}
+    paths[base + "/portal/patients/{id}"] = {"get": {"tags": tag, "operationId": "getMyPortalPatient", "x-opes-product": prod, "description": "Role patient only. A patient that is not linked to the caller answers 404, the same as one that does not exist.", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("PortalPatient")), **forb, **nf, **err}}}
+
+
 def typed_care_workflow(paths, schemas):
     """Care workflow automation (D370-D389): role worklists, dispense/administration actions (flag api.hospital_operations) and the clinic catalogues (flag api.revenue_cycle). All flags default OFF."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -2055,6 +2109,7 @@ def build():
     typed_orders_medication(paths, schemas)
     typed_diagnostics(paths, schemas)
     typed_inpatient_acute(paths, schemas)
+    typed_clinical_remainders(paths, schemas)
     typed_revenue_cycle(paths, schemas)
     typed_cash(paths, schemas)
     typed_tariff_ledger(paths, schemas)
@@ -2193,6 +2248,8 @@ def build():
         ("hospital_operations.emergency_broadcast.triggered", "emergency_broadcast"), ("hospital_operations.emergency_broadcast.acknowledged", "emergency_broadcast"),
         ("hospital_operations.emergency_broadcast.checklist_toggled", "emergency_broadcast"), ("hospital_operations.emergency_broadcast.resolved", "emergency_broadcast")]]
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.worklist.completed", "worklist_item"), ("hospital_operations.worklist.dispensed", "worklist_item"), ("hospital_operations.administration.recorded", "administration")]]
+    events["modules"]["inpatient_acute"] += [{"eventType": "inpatient_acute.icu_flowsheet.recorded", "aggregateType": "icu_flowsheet", "schemaVersion": 1}]
+    events["modules"]["patient_access"] += [{"eventType": e, "aggregateType": "portal_link", "schemaVersion": 1} for e in ["patient_access.portal_link.created", "patient_access.portal_link.revoked"]]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.charge.posted", "aggregateType": "invoice", "schemaVersion": 1}]
     for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute"), ("specialties", "specialties"), ("public_health", "public_health")]:
         events["modules"][m] += [{"eventType": n + ".migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]

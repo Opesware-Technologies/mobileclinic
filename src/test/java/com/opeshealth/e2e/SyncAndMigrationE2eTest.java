@@ -75,7 +75,8 @@ class SyncAndMigrationE2eTest extends E2eBase {
         assertThat(st(push(admin, change("e2e-op-y1", "payment", "dev-pay-1", 0, "UPSERT", pay)), 0)).isEqualTo("APPLIED");
         assertThat(st(push(admin, change("e2e-op-y2", "payment", "dev-pay-1", 0, "UPSERT", pay)), 0)).isEqualTo("REVIEW_QUEUED");
         assertThat(owned("select count(*) from revenue_cycle.payment where tenant_id = 'ten_a' and invoice_id = ?", invoiceId)).isEqualTo(1);
-        assertThat(owned("select count(*) from platform.sync_review_queue where tenant_id = 'ten_a'")).isEqualTo(2);
+        // this flow's two re-sends only: other e2e classes share tenant ten_a and may queue their own review items (D396)
+        assertThat(owned("select count(*) from platform.sync_review_queue where tenant_id = 'ten_a' and record_id in ('dev-inv-1', 'dev-pay-1')")).isEqualTo(2);
 
         // a booking through sync (resource via REST)
         String res = json(post("/api/v1/hospital-operations/resources", admin, "{\"facilityId\":\"fac_a\",\"name\":\"Sync Theatre\",\"category\":\"room\"}", "e2e-sy-res").andExpect(status().isCreated())).get("id").asString();

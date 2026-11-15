@@ -28,6 +28,11 @@ jobs:
           cache: maven
       - name: mvn verify
         run: mvn -B -U -Dmaven.artifact.threads=1 verify
+      # D396: Surefire's default run order is the filesystem order, which differs between machines, so an order-dependent e2e test can pass
+      # locally and fail here. The e2e classes share one database and tenant (E2eBase); running them again in REVERSE order makes any
+      # cross-class dependency fail deterministically instead of by chance.
+      - name: e2e order independence (reverse order)
+        run: mvn -B -Dmaven.artifact.threads=1 -Dsurefire.runOrder=reversealphabetical -Dtest='*E2eTest' -Dsurefire.failIfNoSpecifiedTests=false test
 
   frontend:
     name: frontend (tsc, vitest, build)
