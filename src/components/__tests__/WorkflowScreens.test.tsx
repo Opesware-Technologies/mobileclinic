@@ -220,6 +220,24 @@ describe('CatalogueManager', () => {
     expect(reqs.filter((r) => r.path.includes('/revenue-cycle'))).toHaveLength(0);
   });
 
+  it('review fix: a null JSON row is a row error (never a crash) and clearing a tariff sends an empty string, not null', async () => {
+    expect(() => parseCatalogueImport('[null]')).not.toThrow();
+    const nul = parseCatalogueImport('{"items":[null,{"kind":"bed","code":"B1","name":"Bed 1"}]}');
+    expect(nul.rows).toHaveLength(1);
+    expect(nul.errors[0]).toMatch(/Row 1: must be an object/);
+    const priced = (r: any) => (r.method === 'GET' && r.path.startsWith('/api/v1/revenue-cycle/catalogue-items'))
+      ? { status: 200, body: { items: [cat({ tariffCode: 'T-1' })], nextCursor: null } }
+      : r.method === 'PUT' ? { status: 200, body: cat({ tariffCode: null, version: 4 }) } : undefined;
+    const reqs = install(['revenue_cycle'], priced);
+    render(<CatalogueManager role="admin" />);
+    await screen.findByText('Synthetic amoxicillin');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit SYN-AMOX' }));
+    fireEvent.change(screen.getByLabelText('Tariff code'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(reqs.some((r) => r.method === 'PUT')).toBe(true));
+    expect(reqs.find((r) => r.method === 'PUT')!.body.tariffCode).toBe('');
+  });
+
   it('import helpers: CSV with quotes, JSON, duplicates, preview counts', () => {
     const p = parseCatalogueImport('kind,code,name,tariffCode,active\nservice,S1,"Dressing, small",T1,true\nservice,s1,Dup,,');
     expect(p.rows).toHaveLength(1);
