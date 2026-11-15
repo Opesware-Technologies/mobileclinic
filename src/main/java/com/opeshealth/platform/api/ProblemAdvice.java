@@ -1,6 +1,7 @@
 package com.opeshealth.platform.api;
 
 import com.opeshealth.platform.application.DocumentStoreException;
+import com.opeshealth.platform.application.EntitlementExceededException;
 import com.opeshealth.platform.application.TenantContextMissingException;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
@@ -27,10 +28,39 @@ public class ProblemAdvice {
         return p;
     }
 
+    /** D291: a unique-constraint violation that no service translated is a conflict, never a 500; the SQL text is not echoed. */
+    @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
+    ProblemDetail duplicate(org.springframework.dao.DuplicateKeyException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "a record with the same unique value already exists");
+        p.setType(URI.create("https://opeshealth.example/problems/conflict"));
+        p.setTitle("CONFLICT");
+        return p;
+    }
+
+    @ExceptionHandler(RoleNotPermittedException.class)
+    ProblemDetail role(RoleNotPermittedException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "role not permitted");
+        p.setType(URI.create("https://opeshealth.example/problems/forbidden"));
+        p.setTitle("FORBIDDEN");
+        return p;
+    }
+
     @ExceptionHandler(TenantContextMissingException.class)
     ProblemDetail noTenant(TenantContextMissingException e) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "no verified tenant context");
         p.setTitle("TENANT_CONTEXT_MISSING");
+        return p;
+    }
+
+    /** Plan limit reached (beds, active staff users): 409 with machine-readable resource/limit/current. Only raised when the owner configured a limit. */
+    @ExceptionHandler(EntitlementExceededException.class)
+    ProblemDetail entitlement(EntitlementExceededException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        p.setType(URI.create("https://opeshealth.example/problems/entitlement-limit-exceeded"));
+        p.setTitle("ENTITLEMENT_LIMIT_EXCEEDED");
+        p.setProperty("resource", e.resource());
+        p.setProperty("limit", e.limit());
+        p.setProperty("current", e.current());
         return p;
     }
 }

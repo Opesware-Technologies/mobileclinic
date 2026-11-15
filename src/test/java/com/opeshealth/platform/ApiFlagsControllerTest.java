@@ -44,7 +44,7 @@ class ApiFlagsControllerTest {
     void unknownTenantIsAllOffAndAllModulesListed() {
         as("ten_none");
         var f = new ApiFlagsController(flags).get().flags();
-        assertThat(f).hasSize(17).doesNotContainValue(true);
+        assertThat(f).hasSize(com.opeshealth.platform.domain.ApiModules.ALL.size()).doesNotContainValue(true);
     }
 
     @Test

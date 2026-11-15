@@ -4,6 +4,7 @@ import com.opeshealth.control_plane.application.ControlPlaneException.Kind;
 import com.opeshealth.control_plane.application.ControlPlaneRepository.*;
 import com.opeshealth.control_plane.domain.ControlPlane;
 import com.opeshealth.control_plane.domain.ControlPlane.*;
+import com.opeshealth.control_plane.domain.Pricing;
 import com.opeshealth.governance.application.AuditTrail;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.domain.TenantContext;
@@ -37,6 +38,14 @@ public class ControlPlaneService {
                                  Long monthlyFeeXaf, String billingCycle) {}
 
     public record SubscriptionChange(String planId, String status, Long monthlyFeeXaf, String billingCycle, String reason) {}
+
+    public record PricingInput(Long minMonthlyFeeXaf, Long maxMonthlyFeeXaf, Integer quarterlyDiscountPct, Integer annualDiscountPct, Integer trialMonths) {}
+
+    public record EntitlementInput(Integer maxBeds, Integer maxActiveStaffUsers, Integer maxFacilities, List<String> apiModules) {}
+
+    public record PricingView(Pricing.Settings settings, Instant updatedAt, String updatedBy) {}
+
+    public record InvoicePreview(String tenantId, String planId, String status, Pricing.Invoice invoice, Pricing.TrialHealth trial, String note) {}
 
     public record Grant(String sessionId, String tenantId, Instant startedAt, Instant expiresAt, Set<String> grantedRoles) {}
 
@@ -103,6 +112,62 @@ public class ControlPlaneService {
 
     public List<Plan> plans(TenantContext ctx) { return run(ctx, repo::plans); }
 
+    // ---- operations: usage and health (Pass 6N, D350/D351) --------------------------------------------------------------------
+    public static final int MAX_USAGE_MONTHS = 24;
+
+    public record UsageItem(String month, String source, String module, long count) {}
+
+    public record UsageView(String tenantId, String from, String to, List<UsageItem> items) {}
+
+    public record ChainCheck(String chain, String outcome, Boolean intact, Long entriesChecked, Long firstBrokenSeq, Instant verifiedAt) {}
+
+    public record HealthView(String tenantId, Instant lastSyncPushAt, long outboxUnpublished, Instant outboxOldestUnpublishedAt, Long outboxOldestUnpublishedAgeSeconds,
+                             List<ChainCheck> auditChains, String planId, String status, Pricing.TrialHealth trial) {}
+
+    private static java.time.YearMonth month(String v, String field) {
+        if (v == null || !v.matches("\\d{4}-\\d{2}")) throw new ControlPlaneException(Kind.INVALID, field + " must be YYYY-MM");
+        try {
+            return java.time.YearMonth.parse(v);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new ControlPlaneException(Kind.INVALID, field + " must be YYYY-MM");
+        }
+    }
+
+    private void requireTenant(String tenantId) {
+        if (repo.tenants(tenantId, null, 1).isEmpty()) throw new ControlPlaneException(Kind.NOT_FOUND, "tenant not found");
+    }
+
+    /** Counts per month (UTC, inclusive bounds) per source and module for ONE tenant; at most 24 months. Default: the current month only. */
+    public UsageView usage(TenantContext ctx, String tenantId, String from, String to) {
+        requirePlatformAdmin(ctx);
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        java.time.YearMonth now = java.time.YearMonth.now(clock);
+        java.time.YearMonth f = from == null || from.isBlank() ? (to == null || to.isBlank() ? now : month(to, "to")) : month(from, "from");
+        java.time.YearMonth l = to == null || to.isBlank() ? (from == null || from.isBlank() ? now : f) : month(to, "to");
+        if (l.isBefore(f)) throw new ControlPlaneException(Kind.INVALID, "to must not be before from");
+        if (f.plusMonths(MAX_USAGE_MONTHS).compareTo(l) <= 0) throw new ControlPlaneException(Kind.INVALID, "at most " + MAX_USAGE_MONTHS + " months");
+        Instant start = f.atDay(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        Instant end = l.plusMonths(1).atDay(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        return run(ctx, () -> {
+            requireTenant(t);
+            List<UsageItem> items = repo.usage(t, start, end).stream().map(u -> new UsageItem(u.month(), u.source(), u.module(), u.count())).toList();
+            return new UsageView(t, f.toString(), l.toString(), items);
+        });
+    }
+
+    /** Operational health of ONE tenant: ids, counts and times only (no payload, no PHI). */
+    public HealthView health(TenantContext ctx, String tenantId) {
+        requirePlatformAdmin(ctx);
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        return run(ctx, () -> {
+            TenantRow row = repo.tenants(t, null, 1).stream().findFirst().orElseThrow(() -> new ControlPlaneException(Kind.NOT_FOUND, "tenant not found"));
+            var h = repo.health(t);
+            Long age = h.outboxOldestUnpublishedAt() == null ? null : Math.max(0, java.time.Duration.between(h.outboxOldestUnpublishedAt(), Instant.now(clock)).getSeconds());
+            List<ChainCheck> chains = h.chains().stream().map(c -> new ChainCheck(c.chain(), c.outcome(), c.intact(), c.entriesChecked(), c.firstBrokenSeq(), c.verifiedAt())).toList();
+            return new HealthView(t, h.lastSyncPushAt(), h.outboxUnpublished(), h.outboxOldestUnpublishedAt(), age, chains, row.planId(), row.status(), trialOf(t));
+        });
+    }
+
     public Metrics metrics(TenantContext ctx) { return run(ctx, repo::metrics); }
 
     /** Owner configures a plan price (whole XAF). Audited as CONFIG_UPDATED. */
@@ -110,9 +175,124 @@ public class ControlPlaneService {
         String plan = valid(() -> ControlPlane.planId(planId));
         long fee = valid(() -> ControlPlane.fee(feeXaf, "monthlyFeeXaf"));
         return run(ctx, () -> {
+            bandChecked(fee);
             if (!repo.setPlanFee(plan, fee)) throw new ControlPlaneException(Kind.NOT_FOUND, "plan not found");
             audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Plan " + plan + " monthly fee set to " + fee + " XAF");
             return repo.plans().stream().filter(p -> p.planId().equals(plan)).findFirst().orElseThrow();
+        });
+    }
+
+    // ---- pricing settings, plan entitlements, invoice preview, trial health (D360-D369) ----------------------------------------
+    /** The owner-configurable band; rejects (422) a fee outside it. Must run inside the actor-bound transaction. */
+    private long bandChecked(long fee) {
+        try {
+            return Pricing.inBand(fee, repo.pricing().settings());
+        } catch (Pricing.PriceBandException e) {
+            throw new ControlPlaneException(Kind.PRICE_BAND, e.getMessage());
+        }
+    }
+
+    public PricingView pricingSettings(TenantContext ctx) {
+        return run(ctx, () -> { var r = repo.pricing(); return new PricingView(r.settings(), r.updatedAt(), r.updatedBy()); });
+    }
+
+    /** Owner changes the band, cycle discounts or trial length; null fields keep the current value. Audited as CONFIG_UPDATED. Existing fees are not re-validated. */
+    public PricingView setPricingSettings(TenantContext ctx, PricingInput in) {
+        if (in == null) throw new ControlPlaneException(Kind.INVALID, "request body is required");
+        return run(ctx, () -> {
+            Pricing.Settings cur = repo.pricing().settings();
+            Pricing.Settings next = valid(() -> new Pricing.Settings(in.minMonthlyFeeXaf() == null ? cur.minMonthlyFeeXaf() : in.minMonthlyFeeXaf(),
+                    in.maxMonthlyFeeXaf() == null ? cur.maxMonthlyFeeXaf() : in.maxMonthlyFeeXaf(),
+                    in.quarterlyDiscountPct() == null ? cur.quarterlyDiscountPct() : in.quarterlyDiscountPct(),
+                    in.annualDiscountPct() == null ? cur.annualDiscountPct() : in.annualDiscountPct(),
+                    in.trialMonths() == null ? cur.trialMonths() : in.trialMonths()));
+            repo.setPricing(next);
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Pricing settings: band " + cur.minMonthlyFeeXaf() + ".." + cur.maxMonthlyFeeXaf() + " -> "
+                    + next.minMonthlyFeeXaf() + ".." + next.maxMonthlyFeeXaf() + " XAF; quarterly discount " + next.quarterlyDiscountPct() + "%, annual discount "
+                    + next.annualDiscountPct() + "%, trial " + next.trialMonths() + " months");
+            var r = repo.pricing();
+            return new PricingView(r.settings(), r.updatedAt(), r.updatedBy());
+        });
+    }
+
+    public List<PlanDetail> planDetails(TenantContext ctx) { return run(ctx, repo::planDetails); }
+
+    /** Replaces one plan's entitlements (null limit = unlimited; empty modules = none). Takes effect on the next create (limits) and the next provisioning (modules). */
+    public PlanDetail setPlanEntitlements(TenantContext ctx, String planId, EntitlementInput in) {
+        String plan = valid(() -> ControlPlane.planId(planId));
+        if (in == null) throw new ControlPlaneException(Kind.INVALID, "request body is required");
+        Pricing.Entitlements e = valid(() -> Pricing.entitlements(in.maxBeds(), in.maxActiveStaffUsers(), in.maxFacilities(), in.apiModules()));
+        return run(ctx, () -> {
+            if (!repo.setEntitlements(plan, e)) throw new ControlPlaneException(Kind.NOT_FOUND, "plan not found");
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Plan " + plan + " entitlements set: max beds " + (e.maxBeds() == null ? "unlimited" : e.maxBeds())
+                    + ", max active staff users " + (e.maxActiveStaffUsers() == null ? "unlimited" : e.maxActiveStaffUsers()) + ", max facilities "
+                    + (e.maxFacilities() == null ? "unlimited" : e.maxFacilities()) + ", modules " + (e.apiModules().isEmpty() ? "none" : String.join(",", e.apiModules())));
+            return repo.planDetails().stream().filter(p -> p.planId().equals(plan)).findFirst().orElseThrow();
+        });
+    }
+
+    /** Preview of ONE billing period for a tenant's current fee (or a what-if {@code cycle}). Read only: nothing is invoiced or stored. */
+    public InvoicePreview invoicePreview(TenantContext ctx, String tenantId, String cycle) {
+        requirePlatformAdmin(ctx); // role first: a refused role must see 403, never a validation 400 (AUTHZ-2)
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        BillingCycle override = valid(() -> cycle == null || cycle.isBlank() ? null : parseCycle(cycle));
+        return run(ctx, () -> {
+            TenantRow row = repo.tenants(t, null, 1).stream().findFirst().orElseThrow(() -> new ControlPlaneException(Kind.NOT_FOUND, "tenant not found"));
+            if (row.status() == null || row.monthlyFeeXaf() == null) throw new ControlPlaneException(Kind.NOT_FOUND, "tenant has no subscription");
+            BillingCycle c = override != null ? override : BillingCycle.fromDb(row.billingCycle());
+            Pricing.Invoice inv = valid(() -> Pricing.preview(row.monthlyFeeXaf(), c, repo.pricing().settings()));
+            Pricing.TrialHealth trial = trialOf(t);
+            String note = trial.state() == Pricing.TrialState.ACTIVE ? "tenant is on a trial; whether a trial period is invoiced is an owner decision, amounts shown are the list amounts"
+                    : "no tax is applied (owner decision)";
+            return new InvoicePreview(t, row.planId(), row.status(), inv, trial, note);
+        });
+    }
+
+    private Pricing.TrialHealth trialOf(String tenant) {
+        return repo.trial(tenant).map(r -> Pricing.trialHealth(r.status(), r.startedAt(), r.endsAt(), Instant.now(clock))).orElse(Pricing.trialHealth(null, null, null, Instant.now(clock)));
+    }
+
+    // ---- first tenant admin (D330) --------------------------------------------------------------------------------------------
+    public record FirstAdminInput(String subjectId, String displayName, List<String> facilityIds, String reason) {}
+
+    public record FirstAdminView(String tenantId, String subjectId, List<String> loginRoles, List<String> facilityIds, String status) {}
+
+    /**
+     * Creates the FIRST administrator membership of a tenant: one active membership with login role {@code admin}, written for that tenant by the SECURITY DEFINER
+     * function of V1073, plus a platform audit entry, in one transaction. Refuses (409) when the tenant already has an active admin. Role first (403), then body (400).
+     * No password or credential is accepted: the identity itself is created in the identity provider; this only links its subject id to the tenant.
+     */
+    public FirstAdminView createFirstAdmin(TenantContext ctx, String tenantId, FirstAdminInput in) {
+        requirePlatformAdmin(ctx);
+        String t = valid(() -> ControlPlane.tenantId(tenantId));
+        if (in == null) throw new ControlPlaneException(Kind.INVALID, "request body is required");
+        String subject = in.subjectId() == null ? "" : in.subjectId().trim();
+        if (subject.isEmpty() || subject.length() > 120) throw new ControlPlaneException(Kind.INVALID, "subjectId is required (at most 120 characters)");
+        String name = in.displayName() == null || in.displayName().isBlank() ? null : in.displayName().trim();
+        if (name != null && name.length() > 160) throw new ControlPlaneException(Kind.INVALID, "displayName too long");
+        String reason = in.reason() == null || in.reason().isBlank() ? null : in.reason().trim();
+        if (reason == null || reason.length() > 500) throw new ControlPlaneException(Kind.INVALID, "reason is required (at most 500 characters)");
+        List<String> facilities = new ArrayList<>();
+        if (in.facilityIds() == null || in.facilityIds().isEmpty()) facilities.add("*");
+        else for (String f : in.facilityIds()) {
+            String x = f == null ? "" : f.trim();
+            if (x.isEmpty() || x.length() > 64) throw new ControlPlaneException(Kind.INVALID, "invalid facility id");
+            if (!facilities.contains(x)) facilities.add(x);
+        }
+        if (t.equals(ctx.tenantId())) throw new ControlPlaneException(Kind.INVALID, "tenantId is the platform administrator's own tenant");
+        return run(ctx, () -> {
+            String outcome = repo.createFirstAdmin(t, subject, name, facilities, reason, now());
+            switch (outcome) {
+                case "created" -> { }
+                case "tenant_not_found" -> throw new ControlPlaneException(Kind.NOT_FOUND, "tenant not found");
+                case "has_admin" -> throw new ControlPlaneException(Kind.CONFLICT, "the tenant already has an active administrator");
+                case "subject_taken" -> throw new ControlPlaneException(Kind.CONFLICT, "this identity is already provisioned");
+                case "unknown_facility" -> throw new ControlPlaneException(Kind.INVALID, "unknown facility id");
+                default -> throw new IllegalStateException("unexpected outcome");
+            }
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Tenant " + t + " first administrator membership created for subject " + subject
+                    + " (login role admin, facilities " + String.join(",", facilities) + "); reason: " + reason);
+            return new FirstAdminView(t, subject, List.of("admin"), List.copyOf(facilities), "active");
         });
     }
 
@@ -126,8 +306,12 @@ public class ControlPlaneService {
         valid(() -> toProvision(ctx, in, 0L));   // shape validation before any database work
         return run(ctx, () -> {
             String planId = valid(() -> ControlPlane.planId(in.planId()));
-            Provision p = valid(() -> toProvision(ctx, in, resolveFee(planId, in.monthlyFeeXaf())));
-            long fee = p.monthlyFeeXaf();
+            long fee = bandChecked(valid(() -> resolveFee(planId, in.monthlyFeeXaf())));
+            Provision p = valid(() -> toProvision(ctx, in, fee));
+            Pricing.Settings pricing = repo.pricing().settings();
+            PlanDetail plan = repo.planDetails().stream().filter(x -> x.planId().equals(planId)).findFirst()
+                    .orElseThrow(() -> new ControlPlaneException(Kind.INVALID, "unknown subscription plan"));
+            if (plan.maxFacilities() != null && plan.maxFacilities() < 1) throw new ControlPlaneException(Kind.CONFLICT, "the plan allows no facilities");
             try {
                 repo.provision(p);
             } catch (DuplicateException e) {
@@ -135,9 +319,12 @@ public class ControlPlaneService {
             } catch (UnknownReferenceException e) {
                 throw new ControlPlaneException(Kind.INVALID, "unknown subscription plan");
             }
+            repo.enableFlags(p.tenantId(), plan.apiModules());   // the plan's included api.<module> switches (empty until the owner configures the plan)
+            if (SubscriptionStatus.TRIAL.db().equals(p.status())) repo.setTrial(p.tenantId(), p.now(), Pricing.trialEnd(p.now(), pricing.trialMonths()));
             audit.recordPlatform(auditContext(ctx), "FACILITY_PROVISIONED", p.facilityId(), p.facilityName(),
                     "Tenant " + p.tenantId() + " provisioned with first facility " + p.facilityId() + ", plan " + p.planId() + ", status " + p.status() + ", fee " + fee + " XAF "
-                            + p.billingCycle() + "; facility administrator identity to be created in the identity provider");
+                            + p.billingCycle() + "; plan modules enabled: " + (plan.apiModules().isEmpty() ? "none" : String.join(",", plan.apiModules()))
+                            + "; facility administrator identity to be created in the identity provider");
             return view(repo.tenants(p.tenantId(), null, 1).get(0));
         });
     }
@@ -187,6 +374,7 @@ public class ControlPlaneService {
         if (t.equals(ctx.tenantId()) && (status == SubscriptionStatus.SUSPENDED || status == SubscriptionStatus.DEPROVISIONED))
             throw new ControlPlaneException(Kind.CONFLICT, "the platform administrator's own tenant cannot be suspended or deprovisioned");
         return run(ctx, () -> {
+            if (fee != null) bandChecked(fee);
             String prev;
             try {
                 prev = repo.updateSubscription(t, plan, status == null ? null : status.db(), fee, cycle == null ? null : cycle.db(), now())
@@ -196,6 +384,7 @@ public class ControlPlaneService {
             } catch (UnknownReferenceException e) {
                 throw new ControlPlaneException(Kind.INVALID, "unknown subscription plan");
             }
+            if (status == SubscriptionStatus.TRIAL) repo.setTrial(t, now(), Pricing.trialEnd(now(), repo.pricing().settings().trialMonths()));   // set once, never reset
             TenantContext actx = auditContext(ctx);
             TenantRow row = repo.tenants(t, null, 1).get(0);
             String facility = row.facilityIds().isEmpty() ? null : row.facilityIds().get(0);
@@ -217,7 +406,7 @@ public class ControlPlaneService {
     }
 
     private static BillingCycle parseCycle(String s) {
-        try { return BillingCycle.fromDb(s.trim()); } catch (IllegalArgumentException e) { throw new ControlPlaneValidationException("billingCycle must be monthly or annual"); }
+        try { return BillingCycle.fromDb(s.trim()); } catch (IllegalArgumentException e) { throw new ControlPlaneValidationException("billingCycle must be monthly, quarterly or annual"); }
     }
 
     // ---- impersonation --------------------------------------------------------------------------------------------------------

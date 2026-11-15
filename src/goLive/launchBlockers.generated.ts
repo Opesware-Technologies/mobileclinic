@@ -1,7 +1,7 @@
 /* AUTO-GENERATED from docs/LAUNCH_BLOCKERS.md by scripts/generate-launch-blockers.ts. Do not edit by hand. */
 import type { LaunchBlocker } from './launchBlockersParser';
 
-export const LAUNCH_BLOCKERS_SOURCE_HASH = 'd449ce1d';
+export const LAUNCH_BLOCKERS_SOURCE_HASH = 'cff7696f';
 export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
   {
     "key": "I1",
@@ -564,6 +564,36 @@ export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
     "decision": "Decide whether to remove the offline defaults; API mode does not use them"
   },
   {
+    "key": "O13",
+    "section": "F. Operations",
+    "priority": "W",
+    "level": "W",
+    "flags": [],
+    "owner": "Platform owner",
+    "why": "Metrics (D270-D272) are collected in-process but not exported from prod; readiness checks failed migrations only, because the app role cannot read flyway_schema_history: choose a metrics export (private scrape port or OTLP/Cloud Monitoring) and whether to grant SELECT on the Flyway history so opes.health.migrations.required=true can be set",
+    "decision": "Pick the export path; decide the grant"
+  },
+  {
+    "key": "O14",
+    "section": "F. Operations",
+    "priority": "W",
+    "level": "W",
+    "flags": [],
+    "owner": "Platform owner + legal",
+    "why": "Backup policy: retention of PITR logs and dumps (incl. any Cameroon/CEMAC legal minimum or maximum), encryption key holder and the second copy's country, acceptable data loss (RPO) and restore time (RTO), drill cadence and evidence: which values?",
+    "decision": "Set the values; run scripts/backup-restore-rehearsal.sh against a non-production copy"
+  },
+  {
+    "key": "O15",
+    "section": "F. Operations",
+    "priority": "W (LC before any tenant leaves)",
+    "level": "W",
+    "flags": [],
+    "owner": "Owner + legal",
+    "why": "Tenant offboarding: which retention law applies, delete or anonymise after export, archive format, key holder and delivery channel, legal hold, signed-letter fallback, backups still holding the tenant, step-up MFA enforced first?",
+    "decision": "Decide the listed items; then implement the export per the spec"
+  },
+  {
     "key": "M1",
     "section": "G. Legacy data import (Pass 6E/6J importers)",
     "priority": "LC-if form submissions are imported",
@@ -612,5 +642,35 @@ export const LAUNCH_BLOCKERS: LaunchBlocker[] = [
     "owner": "Security lead + product owner",
     "why": "Resolutions of the offline-sync review queue are recorded in the append-only platform.sync_review_resolution table, but not in the governance hash chain, whose vocabulary is pinned to the TypeScript AuditAction list (no review action exists): may a Java-only action (e.g. RESOLVE_SYNC_REVIEW) be added to the chain vocabulary?",
     "decision": "Approve the new action, or accept the resolution table as the audit record"
+  },
+  {
+    "key": "R1",
+    "section": "H. SaaS pricing (Pass 9G, D360-D369)",
+    "priority": "W",
+    "level": "W",
+    "flags": [],
+    "owner": "Product owner + finance",
+    "why": "No plan has a price, limits or included modules: the migration ships the five plan names with NULL price/limits and no modules (nothing is invented). Provisioning needs an explicit in-band fee until a plan price is set",
+    "decision": "Per plan: monthly fee (whole XAF inside the band), max beds, max active staff users, max facilities, included api.<module> list; the \"Mobile Outreach Free\" plan cannot be priced at 0 until the band minimum is lowered; quarterly/annual discount percentages (default 0)"
+  },
+  {
+    "key": "R2",
+    "section": "H. SaaS pricing (Pass 9G, D360-D369)",
+    "priority": "LC-if trials",
+    "level": "LC-if",
+    "flags": [],
+    "owner": "Product owner",
+    "why": "A trial (default 3 months, tenant status trial) that passes its end date is only REPORTED as EXPIRED in tenant health; nothing is suspended or converted automatically",
+    "decision": "Decide: grace period, automatic suspension (and by whom), conversion to active/past_due, who is notified"
+  },
+  {
+    "key": "R3",
+    "section": "H. SaaS pricing (Pass 9G, D360-D369)",
+    "priority": "W",
+    "level": "W",
+    "flags": [],
+    "owner": "Product owner + finance",
+    "why": "Not decided: tax/VAT on invoices (none is modelled), whether a trial period is invoiced, whether a plan CHANGE applies the new plan's modules (today only provisioning does), what happens to a tenant already above a newly set limit (existing beds/users are kept; only NEW creation is refused), the band is not re-applied to existing fees",
+    "decision": "Confirm each, or accept the documented behaviour"
   }
 ];

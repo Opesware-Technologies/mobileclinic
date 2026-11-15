@@ -14,6 +14,8 @@ public interface UserMembershipRepository {
     boolean insert(String tenantId, Membership m);
     Optional<Membership> find(String subjectId, boolean forUpdate);
     List<Membership> list(int limit);
+    /** Active memberships of the bound tenant (plan limit check, D360-D369). */
+    long countActive();
     boolean update(Membership before, String displayName, String status, List<String> facilityIds, Instant now, String by);
     void insertEvent(String tenantId, Event e);
     List<Event> history(String subjectId, int limit);

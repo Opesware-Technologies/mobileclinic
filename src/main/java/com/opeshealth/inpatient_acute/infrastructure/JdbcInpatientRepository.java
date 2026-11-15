@@ -104,6 +104,12 @@ public class JdbcInpatientRepository implements InpatientRepository {
     }
 
     @Override
+    public long countBeds(String t) {
+        Long n = jdbc.queryForObject("select count(*) from inpatient_acute.bed where tenant_id = ?", Long.class, t);
+        return n == null ? 0 : n;
+    }
+
+    @Override
     public Optional<Bed> findBed(String t, String id, boolean forUpdate) {
         return jdbc.query("select " + BED + " from inpatient_acute.bed where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), BED_MAP, t, id).stream().findFirst();
     }
@@ -191,5 +197,34 @@ public class JdbcInpatientRepository implements InpatientRepository {
     public Page<NursingNote> notes(String t, String admissionId, String cursor, int limit) {
         return timePage("select id, facility_id, admission_id, nurse_name, recorded_by_actor, vitals_json::text as vitals_json, observation, interventions, noted_at from inpatient_acute.nursing_note where tenant_id = ? and admission_id = ?",
                 new ArrayList<>(List.of(t, admissionId)), "noted_at", cursor, limit, NOTE, NursingNote::id, NursingNote::notedAt);
+    }
+
+    // ---- icu flowsheet (append-only) -------------------------------------------------------------------------------------
+    private static final String FLW = "id, facility_id, unit_type, bed_code, patient_id, patient_name, sofa_score, apache_ii_score, rass_sedation_score, ventilator_mode, fio2_pct, peep_cmh2o, nicu_phototherapy_active, kangaroo_mother_care, fluid_balance_ml_24h, recorded_by_actor, recorded_at";
+    private static final RowMapper<Flowsheet> FLOWSHEET = (rs, i) -> new Flowsheet(rs.getString("id"), rs.getString("facility_id"), UnitType.fromDb(rs.getString("unit_type")), rs.getString("bed_code"),
+            rs.getString("patient_id"), rs.getString("patient_name"), rs.getInt("sofa_score"), rs.getInt("apache_ii_score"), rs.getInt("rass_sedation_score"), VentilatorMode.fromDb(rs.getString("ventilator_mode")),
+            rs.getInt("fio2_pct"), rs.getBigDecimal("peep_cmh2o").doubleValue(), rs.getBoolean("nicu_phototherapy_active"), rs.getBoolean("kangaroo_mother_care"), rs.getInt("fluid_balance_ml_24h"),
+            rs.getString("recorded_by_actor"), rs.getTimestamp("recorded_at").toInstant());
+
+    @Override
+    public void insertFlowsheet(String t, Flowsheet f) {
+        jdbc.update("insert into inpatient_acute.icu_flowsheet (tenant_id, " + FLW + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, f.id(), f.facilityId(), f.unitType().db(), f.bedCode(), f.patientId(), f.patientName(), f.sofaScore(), f.apacheIiScore(), f.rassSedationScore(), f.ventilatorMode().db(),
+                f.fio2Pct(), java.math.BigDecimal.valueOf(f.peepCmH2o()), f.nicuPhototherapyActive(), f.kangarooMotherCare(), f.fluidBalanceMl24h(), f.recordedByActor(), ts(f.recordedAt()));
+    }
+
+    @Override
+    public java.util.Optional<Flowsheet> findFlowsheet(String t, String id) {
+        return jdbc.query("select " + FLW + " from inpatient_acute.icu_flowsheet where tenant_id = ? and id = ?", FLOWSHEET, t, id).stream().findFirst();
+    }
+
+    @Override
+    public Page<Flowsheet> flowsheets(String t, String patientId, UnitType unitType, Set<String> facilityScope, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + FLW + " from inpatient_acute.icu_flowsheet where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (patientId != null) { sql.append(" and patient_id = ?"); args.add(patientId); }
+        if (unitType != null) { sql.append(" and unit_type = ?"); args.add(unitType.db()); }
+        scope(sql, args, facilityScope);
+        return timePage(sql.toString(), args, "recorded_at", cursor, limit, FLOWSHEET, Flowsheet::id, Flowsheet::recordedAt);
     }
 }

@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 53 operations.
+Product slug: `platform`. 60 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -16,15 +16,22 @@ Product slug: `platform`. 53 operations.
 | POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
 | GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
+| PUT | `/api/v1/platform/control-plane/plans/{id}/entitlements` | setCpPlanEntitlements |
 | PUT | `/api/v1/platform/control-plane/plans/{id}/price` | setCpPlanPrice |
+| GET | `/api/v1/platform/control-plane/pricing-settings` | getCpPricingSettings |
+| PUT | `/api/v1/platform/control-plane/pricing-settings` | setCpPricingSettings |
 | GET | `/api/v1/platform/control-plane/tenants` | listCpTenants |
 | POST | `/api/v1/platform/control-plane/tenants` | provisionCpTenant |
 | GET | `/api/v1/platform/control-plane/tenants/{id}` | getCpTenant |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/api-flags` | getCpTenantFlags |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | setCpTenantFlag |
 | DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/first-admin` | createCpFirstAdmin |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/health` | getCpTenantHealth |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/invoice-preview` | previewCpInvoice |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
 | GET | `/api/v1/platform/roles` | listRoles |
@@ -296,6 +303,34 @@ platform_admin only (placeholder role); MFA step-up needed to impersonate.
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `PUT /api/v1/platform/control-plane/plans/{id}/entitlements`
+
+Operation: `setCpPlanEntitlements`  
+Tag: platform
+
+platform_admin only. Sets a plan's limits (beds, active staff users, facilities) and included api.<module> flags; audited (CONFIG_UPDATED). Limits are enforced only when set; modules are applied at provisioning.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpPlanEntitlementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `apiModules` | array of string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, consent, anatomic_pathology, procedure_diagnostics, clinician_inbox) | no |
+| `maxActiveStaffUsers` | integer or null | no |
+| `maxBeds` | integer or null | no |
+| `maxFacilities` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CpPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `PUT /api/v1/platform/control-plane/plans/{id}/price`
 
 Operation: `setCpPlanPrice`  
@@ -320,6 +355,44 @@ Request body: `CpPlanPriceRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/pricing-settings`
+
+Operation: `getCpPricingSettings`  
+Tag: platform
+
+platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | CpPricingView |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/pricing-settings`
+
+Operation: `setCpPricingSettings`  
+Tag: platform
+
+platform_admin only. Changes the band, discounts or trial length; audited (CONFIG_UPDATED).
+
+Request body: `CpPricingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `annualDiscountPct` | integer or null | no |
+| `maxMonthlyFeeXaf` | integer or null (int64) | no |
+| `minMonthlyFeeXaf` | integer or null (int64) | no |
+| `quarterlyDiscountPct` | integer or null | no |
+| `trialMonths` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CpPricingView |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/control-plane/tenants`
@@ -357,7 +430,7 @@ Request body: `CpProvisionRequest`
 | `adminEmail` | string | yes |
 | `adminName` | string | yes |
 | `bedCapacity` | integer | yes |
-| `billingCycle` | string or null (monthly, annual, None) | no |
+| `billingCycle` | string or null (monthly, quarterly, annual, None) | no |
 | `category` | string (National Referral, Regional Hospital, District Hospital, Sub-Divisional (CMA), Integrated Health Centre (CSI), Mobile Outreach Fleet, Faith-Based Mission) | yes |
 | `demo` | boolean | no |
 | `directorEmail` | string or null | no |
@@ -382,6 +455,7 @@ Request body: `CpProvisionRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/control-plane/tenants/{id}`
@@ -431,7 +505,7 @@ platform_admin only. Sets api.<module> on or off for the tenant. Only the fixed 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
-| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks) |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, consent, anatomic_pathology, procedure_diagnostics, clinician_inbox) |
 | `Idempotency-Key` | header | yes | string |
 
 Request body: `CpFlagRequest`
@@ -459,7 +533,7 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
-| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks) |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, consent, anatomic_pathology, procedure_diagnostics, clinician_inbox) |
 | `Idempotency-Key` | header | yes | string |
 
 | Response | Meaning | Schema |
@@ -469,6 +543,53 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/first-admin`
+
+Operation: `createCpFirstAdmin`  
+Tag: platform
+
+platform_admin only (placeholder role); MFA step-up needed to impersonate. Creates the FIRST administrator membership (login role admin) of a tenant, audited (CONFIG_UPDATED); 409 when the tenant already has an active admin or the identity is already provisioned. Role is checked before the body (D330). Facilities default to '*' (the whole tenant).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpFirstAdminRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `displayName` | string or null | no |
+| `facilityIds` | array of string | no |
+| `reason` | string | yes |
+| `subjectId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CpFirstAdmin |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/health`
+
+Operation: `getCpTenantHealth`  
+Tag: platform
+
+platform_admin only. Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Health | CpTenantHealth |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/platform/control-plane/tenants/{id}/impersonations`
@@ -498,6 +619,26 @@ Request body: `CpImpersonationRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/tenants/{id}/invoice-preview`
+
+Operation: `previewCpInvoice`  
+Tag: platform
+
+platform_admin only. Read-only preview of one billing period for the tenant's current fee; optional what-if cycle. Nothing is stored or invoiced.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cycle` | query | no | string (monthly, quarterly, annual) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Preview | CpInvoicePreview |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `PUT /api/v1/platform/control-plane/tenants/{id}/subscription`
 
 Operation: `changeCpSubscription`  
@@ -513,7 +654,7 @@ Request body: `CpSubscriptionRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `billingCycle` | string or null (monthly, annual, None) | no |
+| `billingCycle` | string or null (monthly, quarterly, annual, None) | no |
 | `monthlyFeeXaf` | integer or null (int64) | no |
 | `planId` | string or null | no |
 | `reason` | string or null | no |
@@ -526,6 +667,28 @@ Request body: `CpSubscriptionRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/usage`
+
+Operation: `getCpTenantUsage`  
+Tag: platform
+
+platform_admin only. Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `from` | query | no | string |
+| `to` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Usage | CpTenantUsage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/identity/me`

@@ -23,7 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class GovernanceConfig {
     @Bean @ConditionalOnMissingBean Clock governanceClock() { return Clock.systemUTC(); }
-    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys governanceIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys governanceIdempotencyKeys(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) { return new JdbcIdempotencyKeys(jdbc, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)); }
     @Bean GovernanceRepository governanceRepository(JdbcTemplate jdbc) { return new JdbcGovernanceRepository(jdbc); }
     @Bean GovernanceEvents governanceEvents(JdbcTemplate jdbc) { return new OutboxGovernanceEvents(jdbc); }
     @Bean(name = "governancePatientDirectory") PatientDirectory governancePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
@@ -51,6 +51,16 @@ public class GovernanceConfig {
     AuditService auditService(TenantScopedTransactions tx, AuditRepository repo, Clock clock) { return new AuditService(tx, repo, clock); }
 
     /** The platform audit port every clinical/financial module writes through (D250). */
+    /** D352: scheduled read-only audit-chain verification; a TenantJob, so it exists only with opes.jobs.enabled and runs through the TenantJobRunner. */
+    @Bean
+    @ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
+    com.opeshealth.governance.application.AuditChainVerifyJob auditChainVerifyJob(AuditService audit, TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics,
+            @org.springframework.beans.factory.annotation.Value("${opes.jobs.audit-verify.interval-hours:24}") long intervalHours) {
+        return new com.opeshealth.governance.application.AuditChainVerifyJob(audit, new com.opeshealth.platform.infrastructure.persistence.JdbcAuditVerificationLog(tx, jdbc),
+                metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP), clock, java.time.Duration.ofHours(intervalHours));
+    }
+
     @Bean
     com.opeshealth.platform.application.AuditRecorder auditRecorder(AuditService audit) { return new com.opeshealth.governance.infrastructure.audit.GovernanceAuditRecorder(audit); }
 
@@ -63,6 +73,12 @@ public class GovernanceConfig {
     @Bean
     FormService formService(TenantScopedTransactions tx, GovernanceRepository repo, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock) {
         return new FormService(tx, repo, dir, events, idem, clock);
+    }
+
+    @Bean
+    com.opeshealth.governance.application.TerminologyImportService terminologyImportService(TenantScopedTransactions tx, GovernanceRepository repo, GovernanceEvents events, Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${opes.terminology.import.max-rows:100000}") int maxRows) {
+        return new com.opeshealth.governance.application.TerminologyImportService(tx, repo, events, clock, maxRows);
     }
 
     @Bean

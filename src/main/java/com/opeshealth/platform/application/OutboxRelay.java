@@ -11,8 +11,15 @@ public class OutboxRelay {
     private final JdbcTemplate jdbc;
     private final MessagePublisherPort publisher;
     private final int batchSize;
+    private final OpesMetrics metrics;
 
     public OutboxRelay(TenantScopedTransactions tx, JdbcTemplate jdbc, MessagePublisherPort publisher, int batchSize) {
+        this(tx, jdbc, publisher, batchSize, OpesMetrics.NOOP);
+    }
+
+    /** With metrics (D270): after each pass the tenant's remaining backlog (count, oldest age) feeds the untagged outbox gauges. */
+    public OutboxRelay(TenantScopedTransactions tx, JdbcTemplate jdbc, MessagePublisherPort publisher, int batchSize, OpesMetrics metrics) {
+        this.metrics = metrics == null ? OpesMetrics.NOOP : metrics;
         this.tx = tx;
         this.jdbc = jdbc;
         this.publisher = publisher;
@@ -38,6 +45,11 @@ public class OutboxRelay {
                 } catch (RuntimeException e) {
                     jdbc.update("update platform.outbox_events set attempts = attempts + 1 where event_id = ?::uuid", id);
                 }
+            }
+            if (metrics != OpesMetrics.NOOP) {
+                Map<String, Object> b = jdbc.queryForMap("select count(*) as n, coalesce(extract(epoch from (now() - min(occurred_at))), 0) as age "
+                        + "from platform.outbox_events where published_at is null");
+                metrics.outboxBacklog(ctx.tenantId(), ((Number) b.get("n")).longValue(), ((Number) b.get("age")).longValue());
             }
             return ok;
         });

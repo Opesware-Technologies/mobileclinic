@@ -77,6 +77,8 @@ class ControlPlaneServiceTest {
             s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_cp', 'api.platform_admin', true)");
         }
         owner = new JdbcTemplate(pg.getPostgresDatabase());
+        // D360: the shipped default price band (5000..55000) is validated by PricingConfigTest; these pre-existing tests use arbitrary synthetic fees, so the band is opened wide here
+        owner.update("update platform.cp_pricing_settings set min_monthly_fee_xaf = 0, max_monthly_fee_xaf = 1000000000");
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("cp_login", "postgres"), "cp_login", "x");
         app = new JdbcTemplate(ds);
         tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);

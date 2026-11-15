@@ -29,7 +29,7 @@ public final class ControlPlane {
     }
 
     public enum BillingCycle {
-        MONTHLY, ANNUAL;
+        MONTHLY, QUARTERLY, ANNUAL;
         public String db() { return name().toLowerCase(); }
         public static BillingCycle fromDb(String s) { return valueOf(s.toUpperCase()); }
     }

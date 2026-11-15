@@ -2,7 +2,7 @@ package com.opeshealth.control_plane.api;
 
 import com.opeshealth.control_plane.application.ControlPlaneException;
 import com.opeshealth.control_plane.application.ControlPlaneException.Kind;
-import com.opeshealth.control_plane.application.ControlPlaneRepository.Plan;
+import com.opeshealth.control_plane.application.ControlPlaneRepository.PlanDetail;
 import com.opeshealth.control_plane.application.ControlPlaneService;
 import com.opeshealth.control_plane.application.ControlPlaneService.*;
 import com.opeshealth.control_plane.domain.ControlPlane;
@@ -36,7 +36,11 @@ public class ControlPlaneController {
 
     public record ImpersonationRequest(String reason, Integer ttlMinutes) {}
 
-    public record PlanView(String id, String name, Long monthlyFeeXaf) {}
+    public record PlanView(String id, String name, Long monthlyFeeXaf, Integer maxBeds, Integer maxActiveStaffUsers, Integer maxFacilities, List<String> apiModules) {}
+
+    public record EntitlementRequest(Integer maxBeds, Integer maxActiveStaffUsers, Integer maxFacilities, List<String> apiModules) {}
+
+    public record PricingRequest(Long minMonthlyFeeXaf, Long maxMonthlyFeeXaf, Integer quarterlyDiscountPct, Integer annualDiscountPct, Integer trialMonths) {}
 
     public record GrantView(String sessionId, String tenantId, Instant startedAt, Instant expiresAt, Set<String> grantedRoles) {}
 
@@ -72,6 +76,16 @@ public class ControlPlaneController {
                 r.bedCapacity(), r.activeModules(), r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle()));
     }
 
+    public record FirstAdminRequest(String subjectId, String displayName, List<String> facilityIds, String reason) {}
+
+    /** D330: the first administrator membership of a tenant (refused when it already has an active admin). Role is checked before the body. */
+    @PostMapping("/tenants/{id}/first-admin")
+    @ResponseStatus(HttpStatus.CREATED)
+    public FirstAdminView createFirstAdmin(@PathVariable String id, @RequestBody(required = false) FirstAdminRequest r) {
+        var ctx = gate();
+        return service.createFirstAdmin(ctx, id, r == null ? null : new FirstAdminInput(r.subjectId(), r.displayName(), r.facilityIds(), r.reason()));
+    }
+
     @PutMapping("/tenants/{id}/subscription")
     public TenantView changeSubscription(@PathVariable String id, @RequestBody SubscriptionRequest r) {
         var ctx = gate();
@@ -80,14 +94,46 @@ public class ControlPlaneController {
     }
 
     @GetMapping("/plans")
-    public List<PlanView> plans() { return service.plans(gate()).stream().map(ControlPlaneController::view).toList(); }
+    public List<PlanView> plans() { return service.planDetails(gate()).stream().map(ControlPlaneController::view).toList(); }
 
     @PutMapping("/plans/{id}/price")
     public PlanView setPrice(@PathVariable String id, @RequestBody PlanPriceRequest r) {
         var ctx = gate();
         body(r);
-        return view(service.setPlanFee(ctx, id, r.monthlyFeeXaf()));
+        service.setPlanFee(ctx, id, r.monthlyFeeXaf());
+        return service.planDetails(ctx).stream().filter(p -> p.planId().equals(id)).findFirst().map(ControlPlaneController::view).orElseThrow();
     }
+
+    @PutMapping("/plans/{id}/entitlements")
+    public PlanView setEntitlements(@PathVariable String id, @RequestBody EntitlementRequest r) {
+        var ctx = gate();
+        body(r);
+        return view(service.setPlanEntitlements(ctx, id, new EntitlementInput(r.maxBeds(), r.maxActiveStaffUsers(), r.maxFacilities(), r.apiModules())));
+    }
+
+    @GetMapping("/pricing-settings")
+    public PricingView pricing() { return service.pricingSettings(gate()); }
+
+    @PutMapping("/pricing-settings")
+    public PricingView setPricing(@RequestBody PricingRequest r) {
+        var ctx = gate();
+        body(r);
+        return service.setPricingSettings(ctx, new PricingInput(r.minMonthlyFeeXaf(), r.maxMonthlyFeeXaf(), r.quarterlyDiscountPct(), r.annualDiscountPct(), r.trialMonths()));
+    }
+
+    @GetMapping("/tenants/{id}/invoice-preview")
+    public InvoicePreview invoicePreview(@PathVariable String id, @RequestParam(required = false) String cycle) { return service.invoicePreview(gate(), id, cycle); }
+
+
+    /** D350: usage counts per month per module of ONE tenant from existing metering (API calls, domain events). Max 24 months. */
+    @GetMapping("/tenants/{id}/usage")
+    public UsageView usage(@PathVariable String id, @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+        return service.usage(gate(), id, from, to);
+    }
+
+    /** D351: operational health of ONE tenant (sync, outbox, last audit-chain verification). Ids, counts and times only. */
+    @GetMapping("/tenants/{id}/health")
+    public HealthView health(@PathVariable String id) { return service.health(gate(), id); }
 
     @GetMapping("/metrics")
     public Metrics metrics() { return service.metrics(gate()); }
@@ -104,5 +150,5 @@ public class ControlPlaneController {
     @PostMapping("/impersonations/{sessionId}/end")
     public void endImpersonation(@PathVariable String sessionId) { service.endImpersonation(gate(), sessionId); }
 
-    private static PlanView view(Plan p) { return new PlanView(p.planId(), p.displayName(), p.monthlyFeeXaf()); }
+    private static PlanView view(PlanDetail p) { return new PlanView(p.planId(), p.displayName(), p.monthlyFeeXaf(), p.maxBeds(), p.maxActiveStaffUsers(), p.maxFacilities(), p.apiModules()); }
 }

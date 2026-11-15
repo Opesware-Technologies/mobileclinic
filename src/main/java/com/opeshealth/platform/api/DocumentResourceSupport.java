@@ -43,27 +43,32 @@ public abstract class DocumentResourceSupport {
         this.idempotencyRequired = idempotencyRequired;
     }
 
-    private TenantContext gate() {
+    /** D292: the same staff roles every typed module uses (PatientService/StockService READ_ROLES and WRITE_ROLES); a patient, partner or role-less token gets 403. */
+    public static final java.util.Set<String> READ_ROLES = java.util.Set.of("admin", "clinician", "saas_admin");
+    public static final java.util.Set<String> WRITE_ROLES = java.util.Set.of("admin", "clinician");
+
+    private TenantContext gate(java.util.Set<String> roles) {
         TenantContext ctx = TenantContextHolder.require();
         if (!flags.isEnabled(ctx, flag)) {
             throw new DocumentStoreException(Kind.NOT_FOUND, "module API not enabled for this tenant");
         }
+        if (ctx.roles().stream().noneMatch(roles::contains)) throw new RoleNotPermittedException();
         return ctx;
     }
 
     protected PageView doList(String cursor, int limit) {
-        TenantContext ctx = gate();
+        TenantContext ctx = gate(READ_ROLES);
         DocumentStore.Page p = store.list(ctx, resource, cursor, limit);
         return new PageView(p.items().stream().map(d -> view(ctx, d)).toList(), p.nextCursor());
     }
 
     protected DocView doGet(String id) {
-        TenantContext ctx = gate();
+        TenantContext ctx = gate(READ_ROLES);
         return view(ctx, store.get(ctx, resource, id));
     }
 
     protected DocView doCreate(DocInput in, String idempotencyKey) {
-        TenantContext ctx = gate();
+        TenantContext ctx = gate(WRITE_ROLES);
         if (idempotencyRequired && (idempotencyKey == null || idempotencyKey.isBlank())) {
             throw new DocumentStoreException(Kind.INVALID, "Idempotency-Key header is required");
         }
@@ -72,7 +77,7 @@ public abstract class DocumentResourceSupport {
     }
 
     protected DocView doUpdate(String id, long ifMatch, DocInput in) {
-        TenantContext ctx = gate();
+        TenantContext ctx = gate(WRITE_ROLES);
         String json = mapper.writeValueAsString(in.data() == null ? Map.of() : in.data());
         return view(ctx, store.update(ctx, resource, id, ifMatch, json));
     }

@@ -11,7 +11,29 @@ import { reportAuthProblem } from './authState';
 export type ApiModule =
   | 'patient_access' | 'outpatient_clinical' | 'orders_medication' | 'diagnostics' | 'inpatient_acute'
   | 'specialties' | 'public_health' | 'patient_engagement' | 'revenue_cycle' | 'hospital_operations'
-  | 'workforce' | 'governance' | 'research_ctms' | 'analytics_ai' | 'platform_admin' | 'keys' | 'webhooks';
+  | 'workforce' | 'governance' | 'research_ctms' | 'analytics_ai' | 'platform_admin' | 'keys' | 'webhooks'
+  | 'data_master' | 'clinical_media' | 'health_information_mgmt' | 'long_term_care'
+  | 'school_health' | 'correctional_health' | 'committees_policies' | 'patient_relations'
+  | 'infection_control' | 'medico_legal_roi' | 'document_services' | 'vigilance'
+  | 'analytics_bi'
+  | 'linen_laundry'
+  | 'housekeeping'
+  | 'cssd'
+  | 'budgeting_treasury_assets'
+  | 'charity_donor_grants'
+  | 'clinical_coding_cdi'
+  | 'contact_centre'
+  | 'chw_mobile'
+  | 'immunisation_cold_chain'
+  | 'dermatology_wound_care'
+  | 'sports_pain_integrative'
+  | 'occupational_health'
+  | 'fertility_ivf'
+  | 'forensic_medico_legal'
+  | 'transplant_management'
+  | 'clinical_nutrition'
+  | 'home_health_palliative'
+  | 'dietary_food_services';
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */
 export type ModuleFlags = Partial<Record<ApiModule, boolean>>;

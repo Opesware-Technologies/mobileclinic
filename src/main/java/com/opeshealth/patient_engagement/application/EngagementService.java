@@ -27,7 +27,10 @@ public class EngagementService {
 
     public record TemplateInput(String code, Category category, String nameEn, String nameFr, List<Channel> channels, String subjectEn, String subjectFr, String bodyEn, String bodyFr,
                                 List<String> variables, boolean verifiedBilingual, boolean active) {}
-    public record DispatchInput(String templateId, String patientId, Channel channel, String overrideLanguage, String facilityName) {}
+    /** {@code scheduledFor}: optional, not in the past; the delivery engine does not send before it (D442). */
+    public record DispatchInput(String templateId, String patientId, Channel channel, String overrideLanguage, String facilityName, Instant scheduledFor) {
+        public DispatchInput(String templateId, String patientId, Channel channel, String overrideLanguage, String facilityName) { this(templateId, patientId, channel, overrideLanguage, facilityName, null); }
+    }
 
     private final TenantScopedTransactions tx;
     private final EngagementRepository repo;
@@ -35,9 +38,15 @@ public class EngagementService {
     private final EngagementEvents events;
     private final IdempotencyKeys idempotency;
     private final Clock clock;
+    private final DeliveryRepository delivery;
 
     public EngagementService(TenantScopedTransactions tx, EngagementRepository repo, PatientDirectory patients, EngagementEvents events, IdempotencyKeys idempotency, Clock clock) {
-        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock;
+        this(tx, repo, patients, events, idempotency, clock, null);
+    }
+
+    /** With a delivery repository every dispatch also gets its delivery row (scheduling needs it). */
+    public EngagementService(TenantScopedTransactions tx, EngagementRepository repo, PatientDirectory patients, EngagementEvents events, IdempotencyKeys idempotency, Clock clock, DeliveryRepository delivery) {
+        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock; this.delivery = delivery;
     }
 
     // ---- chat -------------------------------------------------------------------------------------------------------------
@@ -110,10 +119,15 @@ public class EngagementService {
             boolean phoneChannel = in.channel() == Channel.SMS || in.channel() == Channel.WHATSAPP || in.channel() == Channel.VOICE_IVR;
             if (phoneChannel && blank(pt.phone()) == null) throw new EngagementException(Kind.INVALID, "the patient has no phone number");
             Instant now = now();
+            if (in.scheduledFor() != null) {
+                if (delivery == null) throw new EngagementException(Kind.INVALID, "scheduling is not available");
+                if (in.scheduledFor().isBefore(now)) throw new EngagementException(Kind.INVALID, "scheduledFor must not be in the past");
+            }
             String language = in.overrideLanguage() != null ? in.overrideLanguage() : pt.preferredLanguage();
             Rendered r = render(() -> Engagement.render(t, language, pt.fullName(), in.facilityName().trim(), in.channel(), now.atZone(ZoneOffset.UTC).toLocalDate()));
             SmsLog log = new SmsLog(UUID.randomUUID().toString(), pt.facilityId(), pt.id(), pt.phone() == null ? "" : pt.phone(), r.message(), r.type(), in.channel(), t.code(), LogStatus.QUEUED, ctx.actorId(), now);
             repo.insertLog(ctx.tenantId(), log);
+            if (delivery != null) delivery.insert(ctx.tenantId(), log.id(), in.scheduledFor(), now);
             events.publish(ctx, log.facilityId(), log.id(), "notification", "patient_engagement.notification.queued", "{\"logId\":\"" + log.id() + "\",\"channel\":\"" + log.channel().db() + "\",\"template\":\"" + t.code() + "\"}");
             if (hash != null) idempotency.remember(ctx.tenantId(), key, hash, log.id());
             return log;
