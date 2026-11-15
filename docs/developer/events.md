@@ -278,6 +278,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `inpatient_acute.admission.admitted` | admission | 1 |
 | `inpatient_acute.admission.discharged` | admission | 1 |
+| `inpatient_acute.admission.transferred` | admission | 1 |
 | `inpatient_acute.icu_flowsheet.recorded` | icu_flowsheet | 1 |
 | `inpatient_acute.migration.completed` | migration_run | 1 |
 

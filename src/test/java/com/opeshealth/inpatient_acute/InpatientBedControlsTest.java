@@ -153,7 +153,7 @@ class InpatientBedControlsTest {
         var p2 = patient(t);
         var p3 = patient(t);
         var a1 = svc.admit(c, admit(p1, bs.get(0)), "k1");
-        assertThatThrownBy(() -> svc.admit(c, admit(p1, bs.get(1)), "k2")).hasMessageContaining("already has an active admission");   // second admission of the same patient
+        assertThatThrownBy(() -> svc.admit(c, admit(p1, bs.get(1)), "k2")).hasMessageContaining("active admission(s)");   // second admission of the same patient
         assertThatThrownBy(() -> svc.admit(c, admit(p2, bs.get(0)), "k3")).isInstanceOf(InpatientException.class);                     // bed already taken
         svc.admit(c, admit(p2, bs.get(1)), "k4");
         // a third bed cannot even be added above the capacity

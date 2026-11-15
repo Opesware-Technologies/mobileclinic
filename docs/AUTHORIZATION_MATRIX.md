@@ -307,14 +307,26 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/infection-control/records/{id}` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/infection-control/records/{id}` | clinical-records | api.infection_control | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/infection-control/reports/counts` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/inpatient-acute/admission-policy` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
+| `PUT /api/v1/inpatient-acute/admission-policy` | inpatient-ward-management | api.inpatient_acute | admin | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/admissions` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
-| `POST /api/v1/inpatient-acute/admissions` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/admissions` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/admissions/{id}` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/admissions/{id}/discharge` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
 | `GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/admissions/{id}/nursing-notes` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/admissions/{id}/transfer` | inpatient-ward-management | api.inpatient_acute | clinician, triage_nurse | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/admissions/{id}/transfers` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
+| `GET /api/v1/inpatient-acute/bed-reservations` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
+| `POST /api/v1/inpatient-acute/bed-reservations` | inpatient-ward-management | api.inpatient_acute | clinician, triage_nurse | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/bed-reservations/expire` | inpatient-ward-management | api.inpatient_acute | admin, clinician, triage_nurse | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/bed-reservations/{id}/cancel` | inpatient-ward-management | api.inpatient_acute | clinician, triage_nurse | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/beds` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
-| `POST /api/v1/inpatient-acute/beds/{id}/clean` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/beds/{id}/clean` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/census` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
+| `POST /api/v1/inpatient-acute/census-signoffs` | inpatient-ward-management | api.inpatient_acute | admin, clinician, triage_nurse | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/icu-flowsheets` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/icu-flowsheets` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/icu-flowsheets/{id}` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
@@ -805,16 +817,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 288 of 787
-- research_officer: 17 of 787
-- admin: 700 of 787
-- clinician: 538 of 787
-- patient: 6 of 787
-- fhir_partner: 4 of 787
-- platform_admin: 38 of 787
-- triage_nurse: 9 of 787
-- pharmacist: 8 of 787
-- cashier: 14 of 787
-- lab_technician: 22 of 787
-- radiographer: 16 of 787
-- hr_payroll: 16 of 787
+- saas_admin: 293 of 799
+- research_officer: 17 of 799
+- admin: 706 of 799
+- clinician: 549 of 799
+- patient: 6 of 799
+- fhir_partner: 4 of 799
+- platform_admin: 38 of 799
+- triage_nurse: 19 of 799
+- pharmacist: 8 of 799
+- cashier: 14 of 799
+- lab_technician: 22 of 799
+- radiographer: 16 of 799
+- hr_payroll: 16 of 799

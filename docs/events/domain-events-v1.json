@@ -247,6 +247,11 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "inpatient_acute.admission.transferred",
+        "aggregateType": "admission",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "inpatient_acute.admission.discharged",
         "aggregateType": "admission",
         "schemaVersion": 1
