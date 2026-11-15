@@ -4662,7 +4662,7 @@ export interface paths {
         };
         /**
          * getCpPricingSettings
-         * @description platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).
+         * @description platform_admin only. Price band, cycle discounts and trial length (all UNCONFIGURED until a platform admin sets them; W5 D1076).
          */
         get: operations["getCpPricingSettings"];
         /**
@@ -15042,18 +15042,20 @@ export interface components {
         };
         CpPricingSettings: {
             /** Format: int64 */
-            minMonthlyFeeXaf: number;
+            minMonthlyFeeXaf: number | null;
             /** Format: int64 */
-            maxMonthlyFeeXaf: number;
-            quarterlyDiscountPct: number;
-            annualDiscountPct: number;
-            trialMonths: number;
+            maxMonthlyFeeXaf: number | null;
+            quarterlyDiscountPct: number | null;
+            annualDiscountPct: number | null;
+            trialMonths: number | null;
         };
         CpPricingView: {
             settings: components["schemas"]["CpPricingSettings"];
             /** Format: date-time */
             updatedAt?: string | null;
             updatedBy?: string | null;
+            /** @description Names of settings nobody has configured (UNCONFIGURED). */
+            unconfigured?: string[];
         };
         /** @description Null/absent fields keep the current value. Existing subscription fees are not re-validated; the band applies to every later set-fee, provisioning and subscription change. */
         CpPricingRequest: {
@@ -15102,6 +15104,7 @@ export interface components {
             invoice: components["schemas"]["CpInvoice"];
             trial: components["schemas"]["CpTrialHealth"];
             note?: string;
+            unconfigured?: string[];
             charges?: components["schemas"]["CpPlatformCharges"] | null;
         };
         PricingCsvRequest: {

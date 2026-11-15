@@ -487,7 +487,7 @@ platform_admin only; role checked before the body. Platform items used or metere
 Operation: `getCpPricingSettings`  
 Tag: platform
 
-platform_admin only. Price band, cycle discounts and trial length (defaults 5000..55000 XAF, 0%, 0%, 3 months; owner-changeable).
+platform_admin only. Price band, cycle discounts and trial length (all UNCONFIGURED until a platform admin sets them; W5 D1076).
 
 | Response | Meaning | Schema |
 |---|---|---|

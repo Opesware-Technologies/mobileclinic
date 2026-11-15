@@ -107,7 +107,7 @@ class ControlPlaneServiceTest {
 
     private static ProvisionInput in(String tenant, String code, Long fee) {
         return new ProvisionInput(tenant, "Hospital " + tenant, true, "main", null, "District Hospital", null, code, "District Hospital", "Centre", "Mfoundi", "Rue 1, Yaounde",
-                "Dr Synthetic", "director@example.invalid", "+237600000000", "admin@example.invalid", "Synthetic Admin", 40, List.of("Pharmacy Store"), "district-hospital-tier", null, fee, null);
+                "Dr Synthetic", "director@example.invalid", "+237600000000", "admin@example.invalid", "Synthetic Admin", 40, List.of("Pharmacy Store"), "district-hospital-tier", null, fee, "monthly");
     }
 
     private static TenantView provision(String tenant, String code, long fee) { return svc.provision(platform(), in(tenant, code, fee)); }
@@ -358,7 +358,7 @@ class ControlPlaneServiceTest {
         mvc.perform(get("/api/v1/platform/control-plane/plans")).andExpect(status().isOk());
         mvc.perform(post("/api/v1/platform/control-plane/tenants").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tenantId\":\"ten_http\",\"displayName\":\"Http\",\"minsanteCode\":\"MIN-HTTP\",\"category\":\"District Hospital\",\"region\":\"R\",\"district\":\"D\",\"address\":\"A\","
-                        + "\"adminEmail\":\"a@example.invalid\",\"adminName\":\"A\",\"bedCapacity\":10,\"planId\":\"district-hospital-tier\",\"monthlyFeeXaf\":1000}")).andExpect(status().isCreated());
+                        + "\"adminEmail\":\"a@example.invalid\",\"adminName\":\"A\",\"bedCapacity\":10,\"planId\":\"district-hospital-tier\",\"monthlyFeeXaf\":1000,\"billingCycle\":\"monthly\"}")).andExpect(status().isCreated());
         mvc.perform(post("/api/v1/platform/control-plane/tenants").contentType(MediaType.APPLICATION_JSON).content("{\"tenantId\":\"BAD ID\"}")).andExpect(status().isBadRequest());
         mvc.perform(put("/api/v1/platform/control-plane/tenants/ten_http/subscription").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"suspended\"}")).andExpect(status().isOk());
         var res = mvc.perform(post("/api/v1/platform/control-plane/tenants/ten_http/impersonations").contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"customer ticket 99 assistance\",\"ttlMinutes\":5}"))

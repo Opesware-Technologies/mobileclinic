@@ -120,10 +120,10 @@ class ApiKeysServiceTest {
         tx = new RlsTenantScopedTransactions(tm, app);
         repo = new JdbcApiKeyRepository(app, tm);
         var flags = new JdbcTenantFeatureFlags(tx, app);
-        var generous = new ApiKeyProperties(true, 1000, 10000, null, null, null, null, Map.of("resource-scheduling", Set.of("clinician")));
+        var generous = new ApiKeyProperties(true, 1000, 10000, 90, 365, 7, 30, Map.of("resource-scheduling", Set.of("clinician")));
         admin = new ApiKeyAdminService(tx, repo, generous, CLOCK);
         gateway = new ApiKeyGateway(repo, tx, flags, generous, new TokenBucketRateLimiter(CLOCK), CLOCK);
-        var tight = new ApiKeyProperties(true, 3, 5, null, null, null, null, null);
+        var tight = new ApiKeyProperties(true, 3, 5, 90, 365, 7, 30, null);
         limitedGateway = new ApiKeyGateway(repo, tx, flags, tight, new TokenBucketRateLimiter(CLOCK), CLOCK);
         mvc = MockMvcBuilders.standaloneSetup(new Probe()).addFilters(new ApiKeyAuthenticationFilter(gateway)).build();
         limitedMvc = MockMvcBuilders.standaloneSetup(new Probe()).addFilters(new ApiKeyAuthenticationFilter(limitedGateway)).build();
@@ -663,7 +663,7 @@ class ApiKeysServiceTest {
     void theWholeFeatureIsAbsentUnlessThePlatformFlagIsOn() {
         var runner = new org.springframework.boot.test.context.runner.ApplicationContextRunner().withUserConfiguration(com.opeshealth.platform.infrastructure.security.ApiKeyConfig.class);
         runner.run(ctx -> assertThat(ctx).doesNotHaveBean(ApiKeyGateway.class).doesNotHaveBean(ApiKeyAdminService.class));
-        assertThat(new ApiKeyProperties(false, null, null, null, null, null, null, null).enabled()).isFalse();
+        assertThat(new ApiKeyProperties(false, 60, 600, 90, 365, 7, 30, null).enabled()).isFalse();
         assertThat(ApiKeysController.class.getAnnotation(org.springframework.boot.autoconfigure.condition.ConditionalOnProperty.class).havingValue()).isEqualTo("true");
         assertThat(ApiUsageController.class.getAnnotation(org.springframework.boot.autoconfigure.condition.ConditionalOnProperty.class).name()).containsExactly("opes.api-keys.enabled");
     }
