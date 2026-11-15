@@ -361,3 +361,5 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
 - The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
 
+## G3 module 76 incident, risk and quality (D1420-D1424): placeholders
+- Severity scale, which levels need an RCA, who may report/triage (roles are placeholders: any desk reports, admin manages), RCA method, CAPA deadlines and reminders, accreditation checklists (JCI, ISO), peer review, M&M review: all clinic content, none bundled. Accreditation checklists, peer review and M&M forms are NOT built.
