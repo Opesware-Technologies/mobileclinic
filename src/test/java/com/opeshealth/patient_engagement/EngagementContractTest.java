@@ -45,7 +45,7 @@ class EngagementContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(10);   // + the legacy-export importers (5C, 6E chat)
+        assertThat(declared).hasSize(11);   // + the legacy-export importers (5C, 6E chat) + notification delivery state (10C, D442)
         for (String create : new String[] {"/api/v1/patient-engagement/notification-templates", "/api/v1/patient-engagement/notifications"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

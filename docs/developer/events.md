@@ -83,6 +83,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.form.submitted` | form_submission | 1 |
 | `governance.migration.completed` | migration_run | 1 |
 | `governance.rule.toggled` | workflow_rule | 1 |
+| `governance.terminology.imported` | terminology_import | 1 |
 
 ## health_information_mgmt
 
@@ -196,7 +197,9 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `patient_engagement.migration.completed` | migration_run | 1 |
+| `patient_engagement.notification.failed` | notification | 1 |
 | `patient_engagement.notification.queued` | notification | 1 |
+| `patient_engagement.notification.sent` | notification | 1 |
 
 ## patient_relations
 

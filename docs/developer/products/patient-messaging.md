@@ -1,6 +1,6 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 10 operations.
+Product slug: `patient-messaging`. 11 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -14,6 +14,7 @@ Product slug: `patient-messaging`. 10 operations.
 | GET | `/api/v1/patient-engagement/notifications` | listNotifications |
 | POST | `/api/v1/patient-engagement/notifications` | dispatchNotification |
 | GET | `/api/v1/patient-engagement/notifications/{id}` | getNotification |
+| GET | `/api/v1/patient-engagement/notifications/{id}/delivery` | getNotificationDelivery |
 
 ### `GET /api/v1/patient-engagement/messages`
 
@@ -206,6 +207,7 @@ Request body: `NotificationDispatchRequest`
 | `facilityName` | string | yes |
 | `overrideLanguage` | string or null (en, fr) | no |
 | `patientId` | string | yes |
+| `scheduledFor` | string or null (date-time) | no |
 | `templateId` | string | yes |
 
 | Response | Meaning | Schema |
@@ -230,4 +232,23 @@ Tag: patient_engagement
 |---|---|---|
 | 200 | OK | NotificationLog |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/notifications/{id}/delivery`
+
+Operation: `getNotificationDelivery`  
+Tag: patient_engagement
+
+Admin only. Delivery state of a dispatch. No messaging provider ships: until the owner supplies one for the channel the dispatch stays queued.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | NotificationDelivery |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
