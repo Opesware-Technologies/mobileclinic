@@ -7,6 +7,8 @@ import java.util.Set;
 
 /** Port; every method runs inside the service's tenant-scoped transaction (RLS binds the tenant). */
 public interface RevenueRepository {
+    /** Clinic-entered reconciliation of one payment against the merchant statement; status is null while unreconciled. */
+    record Reconciliation(String paymentId, String status, String statementReference, String note, java.time.Instant reconciledAt, String reconciledBy) {}
     record Page<T>(List<T> items, String nextCursor) {}
 
     /** Atomically returns the current value and increments it; initialises at {@code start}. */
@@ -41,5 +43,7 @@ public interface RevenueRepository {
     void insertPayment(String tenantId, Payment p);
     Optional<Payment> findPayment(String tenantId, String id);
     Page<Payment> payments(String tenantId, String invoiceId, Set<String> facilityScope, String cursor, int limit);
+    Optional<Reconciliation> findReconciliation(String tenantId, String paymentId);
+    void saveReconciliation(String tenantId, String paymentId, Reconciliation r);
     boolean referenceUsed(String tenantId, Method method, String provider, String reference);
 }

@@ -4320,6 +4320,148 @@
         "summary": "listPayments"
       }
     },
+    "/api/v1/revenue-cycle/payments/{id}/reconciliation": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getPaymentReconciliation",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reconciliation"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPaymentReconciliation"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "reconcilePayment",
+        "x-opes-product": "billing-payments",
+        "description": "Clinic-entered reconciliation against the merchant statement (admin). Idempotent; audited; no provider call.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reconciliation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "reconcilePayment"
+      }
+    },
+    "/api/v1/revenue-cycle/invoices/by-patient/{patientId}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listPatientInvoices",
+        "x-opes-product": "billing-payments",
+        "description": "Invoices of one patient, newest first (patient chart / portal use). Facility scope applies.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicePage"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientInvoices"
+      }
+    },
     "/api/v1/revenue-cycle/payments/{id}": {
       "get": {
         "tags": [
@@ -45072,6 +45214,81 @@
             }
           },
           "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ReconcileRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "matched",
+              "mismatch"
+            ]
+          },
+          "statementReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Reference read by the clinic from the merchant statement; required when matched. No provider is called."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Reconciliation": {
+        "type": "object",
+        "required": [
+          "paymentId"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "matched",
+              "mismatch"
+            ],
+            "description": "null while unreconciled"
+          },
+          "statementReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reconciledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reconciledBy": {
             "type": [
               "string",
               "null"

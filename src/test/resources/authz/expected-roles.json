@@ -1514,6 +1514,12 @@
   "clinician",
   "cashier"
  ],
+ "GET /api/v1/revenue-cycle/invoices/by-patient/{patientId}": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "cashier"
+ ],
  "GET /api/v1/revenue-cycle/invoices/{id}": [
   "saas_admin",
   "admin",
@@ -1569,6 +1575,15 @@
   "cashier"
  ],
  "GET /api/v1/revenue-cycle/payments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "cashier"
+ ],
+ "POST /api/v1/revenue-cycle/payments/{id}/reconciliation": [
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/payments/{id}/reconciliation": [
   "saas_admin",
   "admin",
   "clinician",

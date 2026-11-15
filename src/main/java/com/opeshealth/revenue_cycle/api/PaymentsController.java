@@ -23,6 +23,17 @@ public class PaymentsController extends RevenueApi {
         return new PaymentPage(page.items().stream().map(RevenueDtos::view).toList(), page.nextCursor());
     }
 
+    @GetMapping("/{id}/reconciliation")
+    public ReconciliationView reconciliation(@PathVariable String id) { return RevenueDtos.view(service.getReconciliation(gate(), id)); }
+
+    @PostMapping("/{id}/reconciliation")
+    public ReconciliationView reconcile(@PathVariable String id, @RequestBody ReconcileRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requireReconcileRole(ctx);
+        requireKey(key);
+        return RevenueDtos.view(service.reconcilePayment(ctx, id, in.status(), in.statementReference(), in.note(), key));
+    }
+
     @GetMapping("/{id}")
     public PaymentView get(@PathVariable String id) { return RevenueDtos.view(service.getPayment(gate(), id)); }
 }

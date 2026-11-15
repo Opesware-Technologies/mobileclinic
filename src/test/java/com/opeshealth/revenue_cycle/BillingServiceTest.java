@@ -224,4 +224,31 @@ class BillingServiceTest {
         for (var pg : List.of(first, second, third)) pg.items().forEach(x -> ids.add(x.id()));
         assertThat(ids).hasSize(5);
     }
+
+    @Test
+    void reconciliationIsAdminOnlyIdempotentValidatedAndRlsIsolated() {
+        var c = ctx("ten_b11", "admin", "f1");
+        var i = open("ten_b11", 5000, "k11");
+        var pay = svc.recordPayment(ctx("ten_b11", "cashier", "f1"), new PaymentInput(i.id(), 5000, Method.MOBILE_MONEY, "MTN", "TX-1"), "p11");
+        assertThat(svc.getReconciliation(c, pay.id()).status()).isNull();
+        assertThat(fail(() -> svc.reconcilePayment(ctx("ten_b11", "cashier", "f1"), pay.id(), "matched", "ST-1", null, "r0")).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.reconcilePayment(c, pay.id(), "matched", " ", null, "r1")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.reconcilePayment(c, pay.id(), "bogus", "ST-1", null, "r2")).kind()).isEqualTo(Kind.INVALID);
+        var r = svc.reconcilePayment(c, pay.id(), "matched", "ST-1", "ok", "r3");
+        assertThat(r.status()).isEqualTo("matched");
+        assertThat(svc.reconcilePayment(c, pay.id(), "matched", "ST-1", "ok", "r3").statementReference()).isEqualTo("ST-1");
+        assertThat(fail(() -> svc.reconcilePayment(c, pay.id(), "mismatch", "ST-2", null, "r3")).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        assertThat(fail(() -> svc.getReconciliation(ctx("ten_b12", "admin", "f1"), pay.id())).kind()).isEqualTo(Kind.NOT_FOUND);
+    }
+
+    @Test
+    void patientInvoiceListIsScopedToThePatientAndFacility() {
+        var c = ctx("ten_b12", "admin", "f1");
+        var a = open("ten_b12", 1000, "k12a");
+        open("ten_b12", 2000, "k12b");
+        var page = svc.invoicesOfPatient(c, a.patientId(), null, 50);
+        assertThat(page.items()).extracting(Invoice::id).containsExactly(a.id());
+        assertThat(fail(() -> svc.invoicesOfPatient(c, "missing", null, 50)).kind()).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> svc.invoicesOfPatient(ctx("ten_b12", "patient", "f1"), a.patientId(), null, 50)).kind()).isEqualTo(Kind.FORBIDDEN);
+    }
 }

@@ -1216,6 +1216,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/payments/{id}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPaymentReconciliation */
+        get: operations["getPaymentReconciliation"];
+        put?: never;
+        /**
+         * reconcilePayment
+         * @description Clinic-entered reconciliation against the merchant statement (admin). Idempotent; audited; no provider call.
+         */
+        post: operations["reconcilePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/invoices/by-patient/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPatientInvoices
+         * @description Invoices of one patient, newest first (patient chart / portal use). Facility scope applies.
+         */
+        get: operations["listPatientInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revenue-cycle/payments/{id}": {
         parameters: {
             query?: never;
@@ -12938,6 +12979,26 @@ export interface components {
             items: components["schemas"]["Payment"][];
             nextCursor?: string | null;
         };
+        ReconcileRequest: {
+            /** @enum {string} */
+            status: "matched" | "mismatch";
+            /** @description Reference read by the clinic from the merchant statement; required when matched. No provider is called. */
+            statementReference?: string | null;
+            note?: string | null;
+        };
+        Reconciliation: {
+            paymentId: string;
+            /**
+             * @description null while unreconciled
+             * @enum {string|null}
+             */
+            status?: "matched" | "mismatch" | null;
+            statementReference?: string | null;
+            note?: string | null;
+            /** Format: date-time */
+            reconciledAt?: string | null;
+            reconciledBy?: string | null;
+        };
         PayerConventionRequest: {
             payerName: string;
             /** @enum {string} */
@@ -23362,6 +23423,90 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPaymentReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reconciliation"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reconcilePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reconciliation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatientInvoices: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePage"];
+                };
+            };
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

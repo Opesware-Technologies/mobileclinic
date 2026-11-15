@@ -24,12 +24,20 @@ public final class RevenueDtos {
 
     public record PaymentView(String id, String facilityId, String paymentNumber, String invoiceId, long amount, String method, String provider, String reference, String paidAt, String shiftId) {}
 
+    public record ReconcileRequest(String status, String statementReference, String note) {}
+
+    public record ReconciliationView(String paymentId, String status, String statementReference, String note, String reconciledAt, String reconciledBy) {}
+
     public record PaymentPage(List<PaymentView> items, String nextCursor) {}
 
     public static InvoiceView view(Invoice i) {
         return new InvoiceView(i.id(), i.facilityId(), i.invoiceNumber(), i.patientId(), i.patientName(), i.issuedAt().toString(), i.dueDate().toString(), i.status().db(),
                 i.lines().stream().map(l -> new LineView(l.description(), l.quantity(), l.unitPrice(), l.total(), l.category().db(), l.unpriced(), l.tariffCode())).toList(), i.subtotal(), i.tax(), i.discount(), i.totalAmount(), i.balanceDue(),
                 i.insurancePolicyId(), i.version());
+    }
+
+    public static ReconciliationView view(com.opeshealth.revenue_cycle.application.RevenueRepository.Reconciliation r) {
+        return new ReconciliationView(r.paymentId(), r.status(), r.statementReference(), r.note(), r.reconciledAt() == null ? null : r.reconciledAt().toString(), r.reconciledBy());
     }
 
     public static PaymentView view(Payment p) {

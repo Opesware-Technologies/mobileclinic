@@ -34,6 +34,12 @@ public class InvoicesController extends RevenueApi {
         return new InvoicePage(page.items().stream().map(RevenueDtos::view).toList(), page.nextCursor());
     }
 
+    @GetMapping("/by-patient/{patientId}")
+    public InvoicePage byPatient(@PathVariable String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+        var page = service.invoicesOfPatient(gate(), patientId, cursor, bounded(limit));
+        return new InvoicePage(page.items().stream().map(RevenueDtos::view).toList(), page.nextCursor());
+    }
+
     @GetMapping("/{id}")
     public InvoiceView get(@PathVariable String id) { return RevenueDtos.view(service.getInvoice(gate(), id)); }
 

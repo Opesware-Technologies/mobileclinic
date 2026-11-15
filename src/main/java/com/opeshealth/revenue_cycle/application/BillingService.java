@@ -145,6 +145,59 @@ public class BillingService {
         });
     }
 
+    /** Reconciliation is an admin act (clinic-entered, no provider call). */
+    public void requireReconcileRole(TenantContext ctx) { requireRole(ctx, WRITE_ROLES); }
+
+    public RevenueRepository.Reconciliation getReconciliation(TenantContext ctx, String paymentId) {
+        requireRole(ctx, BILLING_READ_ROLES);
+        return tx.execute(ctx, () -> {
+            Payment p = repo.findPayment(ctx.tenantId(), paymentId).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
+            requireFacility(ctx, p.facilityId());
+            return repo.findReconciliation(ctx.tenantId(), paymentId).orElseThrow();
+        });
+    }
+
+    /** Records the clinic's reconciliation of a payment against the merchant statement. status: matched|mismatch. Idempotent per key; audited. */
+    public RevenueRepository.Reconciliation reconcilePayment(TenantContext ctx, String paymentId, String status, String statementReference, String note, String idempotencyKey) {
+        requireRole(ctx, WRITE_ROLES);
+        return tx.execute(ctx, () -> {
+            String hash = null;
+            if (idempotencyKey != null && idempotency != null) {
+                hash = IdempotencyKeys.sha256("reconcile|" + paymentId + "|" + status + "|" + statementReference + "|" + note);
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    var replayed = repo.findPayment(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    requireFacility(ctx, replayed.facilityId());
+                    return repo.findReconciliation(ctx.tenantId(), replayed.id()).orElseThrow();
+                }
+            }
+            Payment p = repo.findPayment(ctx.tenantId(), paymentId).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
+            requireFacility(ctx, p.facilityId());
+            if (!"matched".equals(status) && !"mismatch".equals(status)) throw new RevenueException(Kind.INVALID, "status must be matched or mismatch");
+            String ref = blankToNull(statementReference);
+            if ("matched".equals(status) && ref == null) throw new RevenueException(Kind.INVALID, "statementReference is required when matched");
+            if (ref != null && ref.length() > 120) throw new RevenueException(Kind.INVALID, "statementReference is too long");
+            String n = blankToNull(note);
+            if (n != null && n.length() > 500) throw new RevenueException(Kind.INVALID, "note is too long");
+            var r = new RevenueRepository.Reconciliation(p.id(), status, ref, n, now(), ctx.actorId());
+            repo.saveReconciliation(ctx.tenantId(), p.id(), r);
+            audit.record(ctx, p.facilityId(), "RECORD_PAYMENT", p.id(), "Reconciled payment " + p.paymentNumber() + " as " + status);
+            if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
+            return r;
+        });
+    }
+
+    /** Invoices of one patient (portal/patient-chart use); the patient must exist and be in the caller's facility scope. */
+    public Page<Invoice> invoicesOfPatient(TenantContext ctx, String patientId, String cursor, int limit) {
+        requireRole(ctx, BILLING_READ_ROLES);
+        return tx.execute(ctx, () -> {
+            PatientSummary pt = patients.find(ctx, patientId).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "patient not found"));
+            requireFacility(ctx, pt.facilityId());
+            return repo.invoices(ctx.tenantId(), pt.id(), null, ctx.allowedFacilityIds(), cursor, bounded(limit));
+        });
+    }
+
     public Page<Payment> payments(TenantContext ctx, String invoiceId, String cursor, int limit) {
         requireRole(ctx, BILLING_READ_ROLES);
         return tx.execute(ctx, () -> repo.payments(ctx.tenantId(), invoiceId, ctx.allowedFacilityIds(), cursor, bounded(limit)));

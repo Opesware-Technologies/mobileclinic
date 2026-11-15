@@ -728,6 +728,14 @@ def typed_revenue_cycle(paths, schemas):
         "post": {"tags": tag, "operationId": "recordPayment", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it).",
                  "parameters": [pid, idp], "requestBody": jbody("PaymentRequest"), "responses": {**jok("201", "Recorded", ref("Payment")), **bad, **forb, **nf, **err}}}
     paths[base + "/payments"] = {"get": {"tags": tag, "operationId": "listPayments", "x-opes-product": prod, "parameters": [{"name": "invoiceId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("PaymentPage")), **bad, **err}}}
+    schemas["ReconcileRequest"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=["matched", "mismatch"]), "statementReference": nul("string", description="Reference read by the clinic from the merchant statement; required when matched. No provider is called."), "note": nul("string")}}
+    schemas["Reconciliation"] = {"type": "object", "required": ["paymentId"], "properties": {"paymentId": s_("string"), "status": nul("string", enum=["matched", "mismatch"], description="null while unreconciled"), "statementReference": nul("string"), "note": nul("string"), "reconciledAt": nul("string", format="date-time"), "reconciledBy": nul("string")}}
+    paths[base + "/payments/{id}/reconciliation"] = {
+        "get": {"tags": tag, "operationId": "getPaymentReconciliation", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Reconciliation")), **nf, **err}},
+        "post": {"tags": tag, "operationId": "reconcilePayment", "x-opes-product": prod, "description": "Clinic-entered reconciliation against the merchant statement (admin). Idempotent; audited; no provider call.",
+                 "parameters": [pid, idp], "requestBody": jbody("ReconcileRequest"), "responses": {**jok("200", "Reconciled", ref("Reconciliation")), **bad, **forb, **nf, **err}}}
+    paths[base + "/invoices/by-patient/{patientId}"] = {"get": {"tags": tag, "operationId": "listPatientInvoices", "x-opes-product": prod, "description": "Invoices of one patient, newest first (patient chart / portal use). Facility scope applies.",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("InvoicePage")), **nf, **err}}}
     paths[base + "/payments/{id}"] = {"get": {"tags": tag, "operationId": "getPayment", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Payment")), **nf, **err}}}
 
 
