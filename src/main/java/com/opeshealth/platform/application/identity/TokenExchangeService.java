@@ -20,6 +20,6 @@ public final class TokenExchangeService {
 
     public Issued exchange(String upstreamToken) {
         ExternalIdentity id = upstream.verify(upstreamToken);
-        return tokens.issue(id, memberships.resolveActive(id));
+        return tokens.issue(id, memberships.resolveForExchange(id));
     }
 }

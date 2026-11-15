@@ -10,6 +10,9 @@ public interface LoginRoleRepository {
 
     Optional<Row> find(String subjectId, boolean forUpdate);
 
+    /** Control-plane status of the bound tenant, or null when it has no control-plane record. */
+    String tenantStatus();
+
     /** Optimistic update: applies only when the stored version equals {@code expectedVersion}; the version becomes expectedVersion + 1. */
     boolean update(String subjectId, long expectedVersion, Set<String> loginRoles, Instant now, String actor);
 

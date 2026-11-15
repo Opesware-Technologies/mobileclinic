@@ -12,6 +12,7 @@ import java.util.Set;
  */
 public final class MembershipClaimMapper implements IdentityClaimMapper {
     public static final String ACTIVE = "active";
+    public static final String SUSPENDED = "suspended";
     private final IdentityDirectory directory;
     private final IdentityPolicy policy;
 
@@ -23,10 +24,22 @@ public final class MembershipClaimMapper implements IdentityClaimMapper {
     @Override
     public TenantContext map(ExternalIdentity id) { return toContext(id, resolveActive(id)); }
 
+    /**
+     * Owner decision (D247 amended): a SUSPENDED user may still deliver the offline work queued on the device. This context is built
+     * ONLY for the sync push route; every other route keeps refusing the user. Everything else still fails closed (unknown subject, any
+     * other status, blocked tenant, tenant or version conflict). When the policy switch is off this is identical to {@link #map}.
+     */
+    public TenantContext mapForOfflinePush(ExternalIdentity id) { return toContext(id, resolve(id, policy.acceptSuspendedOfflineSync())); }
+
+    /** Membership for issuing an exchange token (option B): a suspended user gets one so that the device can push; requests re-check. */
+    public Membership resolveForExchange(ExternalIdentity id) { return resolve(id, policy.acceptSuspendedOfflineSync()); }
+
     /** The membership of a verified identity, or an exception: unknown subject, inactive user and blocked tenant all fail closed. */
-    public Membership resolveActive(ExternalIdentity id) {
+    public Membership resolveActive(ExternalIdentity id) { return resolve(id, false); }
+
+    private Membership resolve(ExternalIdentity id, boolean suspendedAllowed) {
         Membership m = directory.resolve(id.subject()).orElseThrow(() -> new IdentityException(Reason.NO_MEMBERSHIP));
-        if (!ACTIVE.equals(m.status())) throw new IdentityException(Reason.USER_INACTIVE);
+        if (!ACTIVE.equals(m.status()) && !(suspendedAllowed && SUSPENDED.equals(m.status()))) throw new IdentityException(Reason.USER_INACTIVE);
         if (m.tenantId() == null || m.tenantId().isBlank()) throw new IdentityException(Reason.NO_MEMBERSHIP);
         if (m.tenantStatus() != null && policy.blockedTenantStatuses().contains(m.tenantStatus())) throw new IdentityException(Reason.TENANT_BLOCKED);
         Object claimedTenant = id.claims().get("tenant_id");

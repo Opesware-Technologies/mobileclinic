@@ -35,6 +35,18 @@ public class IdentityBridgeAuthenticationFilter extends OncePerRequestFilter {
 
     public IdentityBridgeAuthenticationFilter(IdentityBridge bridge) { this.bridge = bridge; }
 
+    /** The one route a suspended user may still call: delivering work that was queued offline (docs/OFFLINE_AUTH_PROTOCOL.md). */
+    public static final String OFFLINE_PUSH_PATH = "/api/v1/sync/push";
+    /** Set on an accepted push of a suspended user so that the device can warn the person. */
+    public static final String ACCOUNT_STATUS_HEADER = "X-Opes-Account-Status";
+
+    /** Exact match on method and path: no prefix, no suffix, no matrix parameter. */
+    static boolean isOfflinePush(HttpServletRequest req) {
+        String ctxPath = req.getContextPath() == null ? "" : req.getContextPath();
+        String uri = req.getRequestURI();
+        return "POST".equals(req.getMethod()) && uri != null && uri.startsWith(ctxPath) && OFFLINE_PUSH_PATH.equals(uri.substring(ctxPath.length()));
+    }
+
     /** Authentication of a bridged caller: role authorities only, never the token. */
     public static final class BridgedAuthenticationToken extends AbstractAuthenticationToken {
         private final String principal;
@@ -57,8 +69,17 @@ public class IdentityBridgeAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         TenantContext ctx;
+        String token = h.substring(BEARER.length()).trim();
         try {
-            ctx = bridge.authenticate(h.substring(BEARER.length()).trim());
+            try {
+                ctx = bridge.authenticate(token);
+            } catch (IdentityException e) {
+                // Owner decision (D247 amended): a suspended user's queued offline work is still accepted, on the sync push route ONLY.
+                if (e.reason() != IdentityException.Reason.USER_INACTIVE || !isOfflinePush(req)) throw e;
+                ctx = bridge.authenticateForOfflinePush(token);
+                res.setHeader(ACCOUNT_STATUS_HEADER, "suspended"); // the device shows the warning
+                LOG.warn("offline sync push accepted from a suspended user (tenant {}, actor {})", ctx.tenantId(), ctx.actorId());
+            }
         } catch (IdentityException e) {
             LOG.info("identity bridge ({}) refused a request: {}", bridge.provider(), e.reason());
             if (e.kind() == IdentityException.Kind.FORBIDDEN) writeForbidden(res);

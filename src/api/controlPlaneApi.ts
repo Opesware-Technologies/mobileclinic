@@ -21,6 +21,11 @@ export type CpImpersonationGrant = S['CpImpersonationGrant'];
 export type CpTenantFlags = S['CpTenantFlags'];
 export type CpFlagState = S['CpFlagState'];
 export type CpFlagResult = S['CpFlagResult'];
+export type CpFirstAdminRequest = S['CpFirstAdminRequest'];
+export type CpFirstAdmin = S['CpFirstAdmin'];
+export type CpPricingView = S['CpPricingView'];
+export type CpPricingSettings = S['CpPricingSettings'];
+export type CpInvoicePreview = S['CpInvoicePreview'];
 
 export function createControlPlaneApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/platform/control-plane');
@@ -39,6 +44,12 @@ export function createControlPlaneApi(client: Client) {
     /** Sets a flag; audited server-side. Idempotency-Key required (reuse it on retry). */
     setTenantFlag: (tenantId: string, module: string, enabled: boolean, key: string) =>
       client.call<CpFlagResult>('PUT', `/api/v1/platform/control-plane/tenants/${enc(tenantId)}/api-flags/${enc(module)}`, { enabled }, { 'Idempotency-Key': key }),
+    /** D710: the configured price band, cycle discounts and trial length (platform_admin only). */
+    getPricingSettings: () => m.get<CpPricingView>('/pricing-settings'),
+    /** D710: creates the FIRST administrator membership (the identity must already exist in the identity provider; no credential is accepted). */
+    createFirstAdmin: (tenantId: string, input: CpFirstAdminRequest) => m.post<CpFirstAdmin>(`/tenants/${enc(tenantId)}/first-admin`, input),
+    /** D710: read-only invoice preview of one billing period (optional what-if cycle). Nothing is stored. */
+    previewInvoice: (tenantId: string, cycle?: 'monthly' | 'quarterly' | 'annual') => m.get<CpInvoicePreview>(`/tenants/${enc(tenantId)}/invoice-preview`, { cycle }),
     /** Clears the flag back to the default OFF; audited. Idempotency-Key required. */
     clearTenantFlag: (tenantId: string, module: string, key: string) =>
       client.call<CpFlagResult>('DELETE', `/api/v1/platform/control-plane/tenants/${enc(tenantId)}/api-flags/${enc(module)}`, undefined, { 'Idempotency-Key': key }),
