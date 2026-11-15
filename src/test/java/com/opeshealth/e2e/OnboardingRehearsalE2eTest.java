@@ -186,6 +186,9 @@ class OnboardingRehearsalE2eTest {
         get(CP + "/plans", as(OPS_ADMIN)).andExpect(status().isForbidden());
 
         // price (a SYNTHETIC fixture inside the default band) and entitlements of the plan; the plan includes only patient_access, the rest is switched through the flag admin
+        // E2e classes share one database and other classes (e.g. the authorization-matrix harvest) may have changed the pricing settings: reset them to the
+        // shipped V1791 defaults first so this rehearsal does not depend on class order (D522)
+        put(CP + "/pricing-settings", operator, "{\"minMonthlyFeeXaf\":5000,\"maxMonthlyFeeXaf\":55000,\"quarterlyDiscountPct\":0,\"annualDiscountPct\":0,\"trialMonths\":3}", null).andExpect(status().isOk());
         put(CP + "/plans/" + PLAN + "/price", operator, "{\"monthlyFeeXaf\":10000}", null).andExpect(status().isOk());
         put(CP + "/plans/" + PLAN + "/entitlements", operator, "{\"maxBeds\":20,\"maxActiveStaffUsers\":25,\"maxFacilities\":1,\"apiModules\":[\"patient_access\"]}", null).andExpect(status().isOk());
 
