@@ -1,9 +1,17 @@
 # Lab and imaging results
 
-Product slug: `lab-imaging-results`. 23 operations.
+Product slug: `lab-imaging-results`. 31 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/diagnostics/blood-bank/form-records` | listBloodBankFormRecords |
+| POST | `/api/v1/diagnostics/blood-bank/form-records` | createBloodBankFormRecord |
+| GET | `/api/v1/diagnostics/blood-bank/form-records/{id}` | getBloodBankFormRecord |
+| PUT | `/api/v1/diagnostics/blood-bank/form-records/{id}` | updateBloodBankFormRecord |
+| GET | `/api/v1/diagnostics/blood-bank/units` | listBloodUnits |
+| POST | `/api/v1/diagnostics/blood-bank/units` | createBloodUnit |
+| GET | `/api/v1/diagnostics/blood-bank/units/{id}` | getBloodUnit |
+| PUT | `/api/v1/diagnostics/blood-bank/units/{id}` | updateBloodUnit |
 | GET | `/api/v1/diagnostics/lab-orders` | listLabOrders |
 | POST | `/api/v1/diagnostics/lab-orders` | orderLabTest |
 | GET | `/api/v1/diagnostics/lab-orders/{id}` | getLabOrder |
@@ -27,6 +35,208 @@ Product slug: `lab-imaging-results`. 23 operations.
 | POST | `/api/v1/diagnostics/radiology-studies` | orderRadiologyStudy |
 | GET | `/api/v1/diagnostics/radiology-studies/{id}` | getRadiologyStudy |
 | POST | `/api/v1/diagnostics/radiology-studies/{id}/complete` | completeRadiologyStudy |
+
+### `GET /api/v1/diagnostics/blood-bank/form-records`
+
+Operation: `listBloodBankFormRecords`  
+Tag: diagnostics
+
+Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms). Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/blood-bank/form-records`
+
+Operation: `createBloodBankFormRecord`  
+Tag: diagnostics
+
+Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BloodBankFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/blood-bank/form-records/{id}`
+
+Operation: `getBloodBankFormRecord`  
+Tag: diagnostics
+
+Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/diagnostics/blood-bank/form-records/{id}`
+
+Operation: `updateBloodBankFormRecord`  
+Tag: diagnostics
+
+Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/blood-bank/units`
+
+Operation: `listBloodUnits`  
+Tag: diagnostics
+
+Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (blood_unit) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/blood-bank/units`
+
+Operation: `createBloodUnit`  
+Tag: diagnostics
+
+Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BloodUnitRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (blood_unit) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/blood-bank/units/{id}`
+
+Operation: `getBloodUnit`  
+Tag: diagnostics
+
+Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/diagnostics/blood-bank/units/{id}`
+
+Operation: `updateBloodUnit`  
+Tag: diagnostics
+
+Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: admin|clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/diagnostics/lab-orders`
 

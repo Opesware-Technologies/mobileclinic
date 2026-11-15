@@ -4,6 +4,16 @@ Event types that domain modules publish through the transactional outbox; the su
 
 Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersion`, `occurredAt`, `aggregateType`, `aggregateId`, `payload`.
 
+## ambulance_fleet
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `ambulance_fleet.catalogue_item.saved` | register_record_type | 1 |
+| `ambulance_fleet.record.created` | register_record | 1 |
+| `ambulance_fleet.record.out_of_range` | register_record | 1 |
+| `ambulance_fleet.record.status_changed` | register_record | 1 |
+| `ambulance_fleet.record.updated` | register_record | 1 |
+
 ## analytics_bi
 
 | Event type | Aggregate | Schema version |
@@ -314,6 +324,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `medico_legal_roi.record.status_changed` | register_record | 1 |
 | `medico_legal_roi.record.updated` | register_record | 1 |
 
+## mortuary
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `mortuary.catalogue_item.saved` | register_record_type | 1 |
+| `mortuary.record.created` | register_record | 1 |
+| `mortuary.record.out_of_range` | register_record | 1 |
+| `mortuary.record.status_changed` | register_record | 1 |
+| `mortuary.record.updated` | register_record | 1 |
+
 ## occupational_health
 
 | Event type | Aggregate | Schema version |
@@ -387,6 +407,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_relations.record.created` | register_record | 1 |
 | `patient_relations.record.status_changed` | register_record | 1 |
 | `patient_relations.record.updated` | register_record | 1 |
+
+## patient_transport
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `patient_transport.catalogue_item.saved` | register_record_type | 1 |
+| `patient_transport.record.created` | register_record | 1 |
+| `patient_transport.record.out_of_range` | register_record | 1 |
+| `patient_transport.record.status_changed` | register_record | 1 |
+| `patient_transport.record.updated` | register_record | 1 |
 
 ## platform
 
@@ -495,6 +525,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `vigilance.record.created` | register_record | 1 |
 | `vigilance.record.status_changed` | register_record | 1 |
 | `vigilance.record.updated` | register_record | 1 |
+
+## visitor_security
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `visitor_security.catalogue_item.saved` | register_record_type | 1 |
+| `visitor_security.record.created` | register_record | 1 |
+| `visitor_security.record.out_of_range` | register_record | 1 |
+| `visitor_security.record.status_changed` | register_record | 1 |
+| `visitor_security.record.updated` | register_record | 1 |
 
 ## workforce
 

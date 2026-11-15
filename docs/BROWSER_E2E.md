@@ -20,6 +20,7 @@
 | 6 | revenue_cycle | invoice created on the server (Idempotency-Key); overpayment refused visibly |
 | 7 | inpatient_acute | admit to a server bed and discharge through the API; no auto-billing call |
 | 8 | outpatient_clinical | triage then encounter, both POSTed with Idempotency-Keys |
+| 9 | hospital_operations + revenue_cycle | pharmacy desk: dispense POST once, stock shortfall shown honestly; cashier desk flags the unpriced line (D730-D749) |
 
 ## Defects found by the suite (fixed in the same PR)
 - The four admin screens added in 7B-7E (API Keys & Webhooks, Go-live Status, Research De-identified Exports, Legacy Data Import) had been added to the **clinician** sidebar instead of the admin / SaaS-admin sidebars (D271).
@@ -29,4 +30,4 @@
 ```
 npm run e2e:browser
 ```
-Typical run: ~25 s for 8 scenarios.
+Typical run: ~25 s for 9 scenarios.

@@ -15,8 +15,8 @@ public class InpatientAdmissionPort implements AdmissionPort {
     @Override
     public Admitted admit(TenantContext ctx, String patientId, String bedId, String wardId, String provisionalDiagnosis, String key) {
         try {
-            var a = inpatient.admit(ctx, new InpatientService.AdmitInput(patientId, bedId, wardId, provisionalDiagnosis, null), key);
-            return new Admitted(a.id(), a.patientId(), a.wardId(), a.bedId());
+            var a = inpatient.admitToBed(ctx, new InpatientService.AdmitInput(patientId, bedId, wardId, provisionalDiagnosis, null), key);
+            return new Admitted(a.admissionId(), a.patientId(), a.wardId(), a.bedId());
         } catch (InpatientException e) {
             throw new OperationsException(switch (e.kind()) {
                 case FORBIDDEN -> OperationsException.Kind.FORBIDDEN;

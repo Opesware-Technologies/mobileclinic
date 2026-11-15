@@ -1,7 +1,7 @@
 package com.opeshealth.specialties.application;
 
 public class SpecialtiesException extends RuntimeException {
-    public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT }
+    public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT, PRECONDITION_FAILED }
 
     private final Kind kind;
 

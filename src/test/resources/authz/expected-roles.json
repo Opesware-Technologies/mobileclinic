@@ -2,6 +2,36 @@
  "DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
   "platform_admin"
  ],
+ "GET /api/v1/ambulance-fleet/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ambulance-fleet/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/analytics-ai/ai-decisions": [
   "admin"
  ],
@@ -265,6 +295,22 @@
  ],
  "GET /api/v1/dermatology-wound-care/reports/counts": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/blood-bank/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/blood-bank/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/blood-bank/units": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/blood-bank/units/{id}": [
   "admin",
   "clinician"
  ],
@@ -681,6 +727,30 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/neonatal/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/neonatal/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/cases": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/cases/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/theatre/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/wards": [
   "saas_admin",
   "admin",
@@ -806,6 +876,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/mortuary/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/mortuary/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/occupational-health/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -890,6 +990,22 @@
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/clinician-inbox-tasks/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/visits": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "admin",
   "clinician"
  ],
@@ -1042,6 +1158,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-transport/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-transport/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/platform/api-clients": [
   "admin"
  ],
@@ -1055,7 +1201,12 @@
   "clinician",
   "patient",
   "fhir_partner",
-  "platform_admin"
+  "platform_admin",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
  ],
  "GET /api/v1/platform/api-usage": [
   "admin"
@@ -1094,7 +1245,12 @@
   "clinician",
   "patient",
   "fhir_partner",
-  "platform_admin"
+  "platform_admin",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
  ],
  "GET /api/v1/platform/roles": [
   "admin"
@@ -1142,7 +1298,12 @@
   "clinician",
   "patient",
   "fhir_partner",
-  "platform_admin"
+  "platform_admin",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
  ],
  "GET /api/v1/platform/webhooks/subscriptions": [
   "admin"
@@ -1323,11 +1484,115 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/behavioural-health/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/behavioural-health/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/behavioural-health/reports/record-counts": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/cardiology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/cardiology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/cardiology/reports/record-counts": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/dental/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/dental/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/dental/reports/activity": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ent/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ent/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ent/reports/activity": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/hiv-program-records": [
   "admin",
   "clinician"
  ],
  "GET /api/v1/specialties/hiv-program-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/nephrology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/nephrology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/nephrology/reports/record-counts": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/neurology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/neurology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/neurology/reports/record-counts": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/regimens": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/regimens/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/reports/activity": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ophthalmology/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ophthalmology/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/ophthalmology/reports/activity": [
   "admin",
   "clinician"
  ],
@@ -1338,6 +1603,18 @@
  ],
  "GET /api/v1/specialties/pregnancy-records/{id}": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/rehabilitation/records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/rehabilitation/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/rehabilitation/reports/record-counts": [
   "admin",
   "clinician"
  ],
@@ -1439,6 +1716,36 @@
   "clinician"
  ],
  "GET /api/v1/vigilance/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/visitor-security/reports/summary": [
   "saas_admin",
   "admin",
   "clinician"
@@ -1587,6 +1894,17 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/ambulance-fleet/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/ambulance-fleet/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/ambulance-fleet/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/analytics-ai/ner-scrub-requests": [
   "admin",
   "clinician"
@@ -1679,6 +1997,13 @@
   "admin"
  ],
  "POST /api/v1/dermatology-wound-care/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/blood-bank/form-records": [
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/blood-bank/units": [
   "admin",
   "clinician"
  ],
@@ -1928,6 +2253,18 @@
  "POST /api/v1/inpatient-acute/migrations": [
   "admin"
  ],
+ "POST /api/v1/inpatient-acute/neonatal/form-records": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/theatre/cases": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/theatre/cases/{id}/transition": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/theatre/form-records": [
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/wards": [
   "admin"
  ],
@@ -1977,6 +2314,17 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/mortuary/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/mortuary/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/mortuary/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/occupational-health/catalogue-entries": [
   "admin"
  ],
@@ -2017,6 +2365,15 @@
  "POST /api/v1/outpatient-clinical/decision-support/alerts": [
   "saas_admin",
   "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency/form-records": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency/visits": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency/visits/{id}/transition": [
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/encounters": [
@@ -2123,6 +2480,17 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-transport/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/patient-transport/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-transport/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/platform/api-clients": [
   "admin"
  ],
@@ -2157,7 +2525,12 @@
   "clinician",
   "patient",
   "fhir_partner",
-  "platform_admin"
+  "platform_admin",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
  ],
  "POST /api/v1/platform/roles/assignments/grant": [
   "admin"
@@ -2293,6 +2666,18 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/specialties/behavioural-health/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/cardiology/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/dental/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/ent/records": [
+  "clinician"
+ ],
  "POST /api/v1/specialties/hiv-program-records": [
   "clinician"
  ],
@@ -2302,7 +2687,25 @@
  "POST /api/v1/specialties/migrations/tb-dots": [
   "admin"
  ],
+ "POST /api/v1/specialties/nephrology/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/neurology/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/oncology/records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/oncology/regimens": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/ophthalmology/records": [
+  "clinician"
+ ],
  "POST /api/v1/specialties/pregnancy-records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/rehabilitation/records": [
   "clinician"
  ],
  "POST /api/v1/specialties/tb-dots-records": [
@@ -2344,6 +2747,17 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/visitor-security/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/visitor-security/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/visitor-security/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/workforce/migrations": [
   "admin"
  ],
@@ -2380,7 +2794,21 @@
  "POST /api/v1/workforce/staff-shifts/{id}/start": [
   "admin"
  ],
+ "PUT /api/v1/ambulance-fleet/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/ambulance-fleet/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/analytics-ai/ai-decisions/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/blood-bank/form-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/blood-bank/units/{id}": [
   "admin",
   "clinician"
  ],
@@ -2404,6 +2832,15 @@
  "PUT /api/v1/hospital-operations/resources/{id}": [
   "admin"
  ],
+ "PUT /api/v1/inpatient-acute/neonatal/form-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/theatre/cases/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/theatre/form-records/{id}": [
+  "clinician"
+ ],
  "PUT /api/v1/medical-education/catalogue/{id}": [
   "admin"
  ],
@@ -2418,6 +2855,13 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/mortuary/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/mortuary/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/orders-medication/dispensations/{id}": [
   "admin",
   "clinician"
@@ -2428,6 +2872,12 @@
  ],
  "PUT /api/v1/orders-medication/prescriptions/{id}": [
   "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/outpatient-clinical/emergency/form-records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
  "PUT /api/v1/patient-access/appointments/{id}": [
@@ -2447,6 +2897,13 @@
  ],
  "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
   "admin"
+ ],
+ "PUT /api/v1/patient-transport/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/patient-transport/records/{id}": [
+  "admin",
+  "clinician"
  ],
  "PUT /api/v1/platform/control-plane/plans/{id}/entitlements": [
   "platform_admin"
@@ -2491,10 +2948,47 @@
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [
   "admin"
  ],
+ "PUT /api/v1/specialties/behavioural-health/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/cardiology/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/dental/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/ent/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/nephrology/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/neurology/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/oncology/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/oncology/regimens/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/ophthalmology/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/rehabilitation/records/{id}": [
+  "clinician"
+ ],
  "PUT /api/v1/staff-learning/catalogue/{id}": [
   "admin"
  ],
  "PUT /api/v1/staff-learning/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/visitor-security/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/visitor-security/records/{id}": [
   "admin",
   "clinician"
  ],
