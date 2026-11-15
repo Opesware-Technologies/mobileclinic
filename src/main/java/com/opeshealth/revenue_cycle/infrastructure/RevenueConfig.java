@@ -47,6 +47,16 @@ public class RevenueConfig {
     /** Invoice/payment numbering starts are configurable placeholders (TypeScript seeded 81 / 101); see D37. */
     @Bean com.opeshealth.revenue_cycle.application.CashRepository cashRepository(JdbcTemplate jdbc) { return new JdbcCashRepository(jdbc); }
 
+    @Bean com.opeshealth.revenue_cycle.application.GatewayRepository gatewayRepository(JdbcTemplate jdbc) { return new JdbcGatewayRepository(jdbc); }
+    /** The only ping adapter: never contacts a provider (fails closed) until a contract-backed adapter replaces it. */
+    @Bean @ConditionalOnMissingBean(com.opeshealth.revenue_cycle.application.GatewayPingPort.class) com.opeshealth.revenue_cycle.application.GatewayPingPort gatewayPingPort() { return new FailClosedGatewayPing(); }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.GatewayService gatewayService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.GatewayRepository repo, com.opeshealth.revenue_cycle.application.GatewayPingPort ping,
+            RevenueEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.GatewayService(tx, repo, ping, events, idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean com.opeshealth.revenue_cycle.application.CatalogueRepository catalogueRepository(JdbcTemplate jdbc) { return new JdbcCatalogueRepository(jdbc); }
 
     @Bean

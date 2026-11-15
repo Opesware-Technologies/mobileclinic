@@ -914,3 +914,25 @@ Symptom: GitHub `backend-verify` failed on #130 (run 43633978086) and #131 while
 2. `SyncAndMigrationE2eTest` expected exactly 2 rows in `platform.sync_review_queue` for all of `ten_a`; now counts its own records (`dev-inv-1`, `dev-pay-1`).
 3. `AuthorizationMatrixE2eTest.harvest()` picked `limit 3` ids per table with NO `ORDER BY`, so which of tenant X's rows were probed depended on heap order (other classes' writes to the same tables, autovacuum); the "owner reads its marker" control count drifted (4/5/7/8/11 across runs) around its threshold of 5 and failed in alphabetical order. Now rows carrying the marker come first, then by key: 11 controls in every order and run.
 Guard: `ci-full.yml` backend job runs the e2e classes a second time with `-Dsurefire.runOrder=reversealphabetical` after `mvn verify`, so a cross-class dependency fails deterministically instead of by runner. Verified: all e2e classes pass in alphabetical, reverse-alphabetical, random and filesystem order (twice each for the matrix fix).
+## D400 Billing remainders: what the TypeScript really has (2026-11-14, Pass 10A)
+Search of the TS found NO behaviour for invoice void (only the unused type value `'void'`), refund (only the never-incremented `refundsDisbursedXaf` counter, already in the cashier close formula), credit note, claim co-pay split, claim denial handling (only a random `verifyInsurancePolicy` outcome) and `getCoverageClusters` (fabricated demo data). None is implemented; each is listed in `docs/BILLING_REMAINDERS_MAP.md` and as an owner specification in CLINICAL_REVIEW_TODO. Only the payment gateway records exist in TS and are ported (D401-D406).
+
+## D401 Payment gateway configuration (module 53)
+`revenue_cycle.payment_gateway` (V10600), API `/revenue-cycle/payment-gateways` (list, get, create, update). Ported from `getPaymentGateways/updatePaymentGateway`. One per provider (MTN MoMo, Orange Money) and environment (sandbox, production); https endpoints and webhook URL; currency XAF; at least one scope (TS rule); optimistic version; never deleted. No seed (TS seeded merchant codes and endpoints).
+
+## D402 Secrets are references (2026-11-14, Pass 10A)
+A gateway stores `primaryKeyRef` / `secondaryKeyRef`: names in the secret store, validated to a restrictive charset so a pasted key value is rejected. No column can hold a secret, nothing logs one, the API never returns one. A gateway cannot be active without `primaryKeyRef` (DB CHECK + domain); new gateways start inactive. Placeholder safety rule, listed in CLINICAL_REVIEW_TODO.
+
+## D403 Ping fails closed (2026-11-14, Pass 10A)
+`POST .../payment-gateways/{id}/ping` goes through outbound port `GatewayPingPort`. The only adapter, `FailClosedGatewayPing`, never opens a connection and reports `offline`; a gateway with no credential reference is offline without calling the port; adapter exceptions become offline with a generic reason. The TS ping (random latency, "healthy" unless simulated offline) is a fabricated value and is NOT ported; no latency is returned. `lastPingStatus/lastPingAt` are persisted as in TS.
+
+## D404 Gateway log (2026-11-14, Pass 10A)
+`revenue_cycle.gateway_log`, append-only (INSERT/SELECT grants only), newest first with a seq cursor. TS defects fixed: truncation to 50 entries (now bounded pagination), full phone number (stored masked, last three digits), unbounded raw snippet (capped at 500 characters). HTTP status 100..599, amount whole XAF >= 0.
+
+## D405 Roles, flag, events (2026-11-14, Pass 10A)
+Flag `api.revenue_cycle` (default OFF => 404). Placeholder roles: configure/ping `admin`; read `admin|saas_admin`; record a log `admin|system`. Role check before body validation (request DTOs use boxed numbers so an empty body reaches the role gate). Audit action `UPDATE_SYSTEM_CONFIG` (as TS). Outbox: `revenue_cycle.gateway.created|updated|pinged`, `revenue_cycle.gateway_log.recorded`.
+
+## D406 Cashier reconciliation already complete (2026-11-14, Pass 10A)
+`openCashierShift/closeCashierShift` (variance = counted - (float + cash - refunds), supervisor sign-off) are already in `CashService` (BR-016). TS has no gateway settlement reconciliation, so none is added. Frontend: unchanged (the app keeps refusing gateway actions with the API on, D158); switching `PaymentGatewayManager` to this API is a follow-up.
+
+Note (D405): `RevenueContractTest` operation count 33 -> 40 and `PaymentGatewaysController` added to its route list: an intentional contract extension, not a weakened expectation.

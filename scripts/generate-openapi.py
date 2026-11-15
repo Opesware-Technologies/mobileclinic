@@ -996,6 +996,57 @@ def typed_hospital_operations(paths, schemas):
         "requestBody": jbody("BookingCancelRequest"), "responses": {**jok("200", "Cancelled", ref("ResourceBooking")), **bad, **forb, **nf, **err}}}
 
 
+def typed_payment_gateways(paths, schemas):
+    """Module 53 remainders (D400-D409): mobile-money gateway configuration records, ping (fails closed, never contacts a provider) and the append-only gateway log. Flag api.revenue_cycle (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    prov, env, scp = ["MTN MoMo", "Orange Money"], ["sandbox", "production"], ["hospital_collection", "platform_subscription"]
+    refd = "A REFERENCE (name) in the secret store; a key value is never accepted or returned"
+    schemas["PaymentGatewayRequest"] = {"type": "object", "required": ["provider", "environment", "apiEndpoint", "merchantCode", "callbackWebhookUrl", "scopes"], "properties": {"provider": s_("string", enum=prov), "environment": s_("string", enum=env),
+        "apiEndpoint": s_("string", description="https URL"), "merchantCode": s_("string", minLength=1), "callbackWebhookUrl": s_("string", description="https URL"), "scopes": {**arr(s_("string", enum=scp)), "minItems": 1},
+        "disbursementEnabled": nul("boolean"), "primaryKeyRef": nul("string", description=refd), "secondaryKeyRef": nul("string", description=refd)}}
+    schemas["PaymentGatewayUpdateRequest"] = {"type": "object", "required": ["version"], "properties": {"version": s_("integer", format="int64"), "environment": nul("string", enum=env), "apiEndpoint": nul("string"), "merchantCode": nul("string"),
+        "callbackWebhookUrl": nul("string"), "scopes": {**arr(s_("string", enum=scp)), "minItems": 1}, "isActive": nul("boolean", description="Activation requires a primaryKeyRef"), "disbursementEnabled": nul("boolean"),
+        "primaryKeyRef": nul("string", description=refd), "secondaryKeyRef": nul("string", description=refd)}}
+    schemas["PaymentGateway"] = {"type": "object", "required": ["id", "provider", "environment", "apiEndpoint", "merchantCode", "callbackWebhookUrl", "currency", "scope", "isActive", "disbursementEnabled", "version"], "properties": {"id": s_("string"),
+        "provider": s_("string", enum=prov), "environment": s_("string", enum=env), "apiEndpoint": s_("string"), "merchantCode": s_("string"), "callbackWebhookUrl": s_("string"), "currency": s_("string", enum=["XAF"]), "scope": arr(s_("string", enum=scp)),
+        "isActive": s_("boolean"), "disbursementEnabled": s_("boolean"), "primaryKeyRef": nul("string"), "secondaryKeyRef": nul("string"), "lastPingStatus": nul("string", enum=["healthy", "degraded", "offline"]),
+        "lastPingTimestamp": nul("string", format="date-time"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["PaymentGatewayPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PaymentGateway")), "nextCursor": nul("string")}}
+    schemas["PaymentGatewayPing"] = {"type": "object", "required": ["status", "reason", "pingedAt", "gateway"], "properties": {"status": s_("string", enum=["healthy", "degraded", "offline"]), "reason": s_("string"), "pingedAt": s_("string", format="date-time"), "gateway": ref("PaymentGateway")}}
+    schemas["GatewayLogRequest"] = {"type": "object", "required": ["provider", "scope", "endpoint", "httpStatus", "phone", "amount", "reference", "transactionStatus"], "properties": {"provider": s_("string", enum=prov), "scope": s_("string", enum=scp),
+        "endpoint": s_("string", minLength=1), "httpStatus": s_("integer", minimum=100, maximum=599), "phone": s_("string", description="Stored masked (last three digits only)"), "amount": s_("integer", format="int64", minimum=0, description="Whole XAF"),
+        "reference": s_("string", minLength=1), "transactionStatus": s_("string", enum=["SUCCESSFUL", "PENDING", "FAILED"]), "rawResponseSnippet": nul("string", maxLength=500, description="Truncated to 500 characters; must not contain credentials")}}
+    schemas["GatewayLog"] = {"type": "object", "required": ["id", "timestamp", "provider", "scope", "endpoint", "httpStatus", "phone", "amount", "reference", "transactionStatus"], "properties": {"id": s_("string"), "timestamp": s_("string", format="date-time"),
+        "provider": s_("string", enum=prov), "scope": s_("string", enum=scp), "endpoint": s_("string"), "httpStatus": s_("integer"), "phone": s_("string"), "amount": s_("integer", format="int64"), "reference": s_("string"),
+        "transactionStatus": s_("string", enum=["SUCCESSFUL", "PENDING", "FAILED"]), "rawResponseSnippet": s_("string")}}
+    schemas["GatewayLogPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("GatewayLog")), "nextCursor": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    rtag, rprod, b = ["revenue_cycle"], "billing-payments", "/api/v1/revenue-cycle"
+    paths[b + "/payment-gateways"] = {
+        "get": {"tags": rtag, "operationId": "listPaymentGateways", "x-opes-product": rprod, "description": "Admin or saas_admin (placeholder roles). One record per provider and environment; nothing is seeded.", "parameters": cl, "responses": {**jok("200", "Page", ref("PaymentGatewayPage")), **bad, **forb, **err}},
+        "post": {"tags": rtag, "operationId": "createPaymentGateway", "x-opes-product": rprod, "description": "FINANCE-RISK. Admin only. Stores configuration and secret REFERENCES only; starts inactive. No provider is contacted.", "parameters": [idp],
+                 "requestBody": jbody("PaymentGatewayRequest"), "responses": {**jok("201", "Created", ref("PaymentGateway")), **bad, **forb, **err}}}
+    paths[b + "/payment-gateways/{id}"] = {
+        "get": {"tags": rtag, "operationId": "getPaymentGateway", "x-opes-product": rprod, "parameters": [pid], "responses": {**jok("200", "OK", ref("PaymentGateway")), **nf, **forb, **err}},
+        "put": {"tags": rtag, "operationId": "updatePaymentGateway", "x-opes-product": rprod, "description": "Admin only. Partial update (optimistic version); gateways are deactivated, never deleted.", "parameters": [pid],
+                "requestBody": jbody("PaymentGatewayUpdateRequest"), "responses": {**jok("200", "Updated", ref("PaymentGateway")), **bad, **forb, **nf, **err}}}
+    paths[b + "/payment-gateways/{id}/ping"] = {"post": {"tags": rtag, "operationId": "pingPaymentGateway", "x-opes-product": rprod, "description": "Admin only. FAILS CLOSED: reports offline and records lastPing*; no provider is contacted (no adapter exists). The TypeScript random latency is not ported.",
+        "parameters": [pid], "responses": {**jok("200", "Ping result", ref("PaymentGatewayPing")), **forb, **nf, **err}}}
+    paths[b + "/gateway-logs"] = {
+        "get": {"tags": rtag, "operationId": "listGatewayLogs", "x-opes-product": rprod, "description": "Admin or saas_admin. Newest first, cursor paginated (the TypeScript kept only the newest 50).", "parameters": [{"name": "provider", "in": "query", "schema": s_("string", enum=prov)}] + cl,
+                "responses": {**jok("200", "Page", ref("GatewayLogPage")), **bad, **forb, **err}},
+        "post": {"tags": rtag, "operationId": "recordGatewayLog", "x-opes-product": rprod, "description": "Admin or system. Append-only; the phone number is stored masked.", "parameters": [idp], "requestBody": jbody("GatewayLogRequest"),
+                 "responses": {**jok("201", "Recorded", ref("GatewayLog")), **bad, **forb, **err}}}
+
+
 def typed_audit_and_ai(paths, schemas):
     """Typed audit trail (governance, flag api.governance) and AI decision log / NER scrub (analytics_ai, flag api.analytics_ai); Pass 4B. Both default OFF.
     The audit trail is read-only over HTTP: it is written only by services through the AuditTrail port."""
@@ -2046,6 +2097,7 @@ def build():
     typed_staff_payslips(paths, schemas)
     typed_hospital_operations(paths, schemas)
     typed_care_workflow(paths, schemas)
+    typed_payment_gateways(paths, schemas)
     typed_audit_and_ai(paths, schemas)
     typed_migrations(paths, schemas)
     typed_research(paths, schemas)
@@ -2194,6 +2246,7 @@ def build():
     events["modules"]["outpatient_clinical"] += [{"eventType": "outpatient_clinical.remote_consult_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["research_ctms"] += [{"eventType": "research_ctms.migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.cash_migration.completed", "aggregateType": "migration_run", "schemaVersion": 1}]
+    events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.gateway.created", "payment_gateway"), ("revenue_cycle.gateway.updated", "payment_gateway"), ("revenue_cycle.gateway.pinged", "payment_gateway"), ("revenue_cycle.gateway_log.recorded", "gateway_log")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []

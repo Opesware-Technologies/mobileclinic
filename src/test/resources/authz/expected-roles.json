@@ -518,6 +518,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/revenue-cycle/gateway-logs": [
+  "saas_admin",
+  "admin"
+ ],
  "GET /api/v1/revenue-cycle/invoices": [
   "saas_admin",
   "admin",
@@ -560,6 +564,14 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/payment-gateways": [
+  "saas_admin",
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/payment-gateways/{id}": [
+  "saas_admin",
+  "admin"
  ],
  "GET /api/v1/revenue-cycle/payments": [
   "saas_admin",
@@ -988,6 +1000,9 @@
  "POST /api/v1/revenue-cycle/catalogue-items/import": [
   "admin"
  ],
+ "POST /api/v1/revenue-cycle/gateway-logs": [
+  "admin"
+ ],
  "POST /api/v1/revenue-cycle/invoices": [
   "admin"
  ],
@@ -1010,6 +1025,12 @@
   "admin"
  ],
  "POST /api/v1/revenue-cycle/payer-conventions": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/payment-gateways": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/payment-gateways/{id}/ping": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/tariff-migrations": [
@@ -1139,6 +1160,9 @@
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/catalogue-items/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/revenue-cycle/payment-gateways/{id}": [
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [
