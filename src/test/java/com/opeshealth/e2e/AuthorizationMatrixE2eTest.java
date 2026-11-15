@@ -15,6 +15,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -133,6 +135,26 @@ class AuthorizationMatrixE2eTest extends E2eBase {
 
     @org.springframework.test.context.DynamicPropertySource
     static void authzProps(org.springframework.test.context.DynamicPropertyRegistry r) { r.add("OPES_AI_MODEL", () -> "az-model"); }
+
+    // D522: the matrix calls every operation, including platform-wide control-plane writes (pricing band, plan prices, plan entitlements) that are NOT
+    // tenant-scoped. E2e classes share one database, so the platform rows are saved before and restored after this class: no other class may see its sample bodies.
+    private static final String[] GLOBAL_TABLES = {"cp_pricing_settings", "cp_plans", "cp_plan_entitlements"};
+
+    @BeforeAll
+    static void saveGlobalControlPlaneState() {
+        for (String t : GLOBAL_TABLES) OWNER.execute("drop table if exists public.authz_saved_" + t + "; create table public.authz_saved_" + t + " as select * from platform." + t);
+    }
+
+    @AfterAll
+    static void restoreGlobalControlPlaneState() {
+        OWNER.update("update platform.cp_pricing_settings p set min_monthly_fee_xaf = s.min_monthly_fee_xaf, max_monthly_fee_xaf = s.max_monthly_fee_xaf, quarterly_discount_pct = s.quarterly_discount_pct, "
+                + "annual_discount_pct = s.annual_discount_pct, trial_months = s.trial_months, updated_at = s.updated_at, updated_by = s.updated_by from public.authz_saved_cp_pricing_settings s where p.singleton = s.singleton");
+        OWNER.update("update platform.cp_plans p set display_name = s.display_name, monthly_fee_xaf = s.monthly_fee_xaf, updated_at = s.updated_at, updated_by = s.updated_by "
+                + "from public.authz_saved_cp_plans s where p.plan_id = s.plan_id");
+        OWNER.update("update platform.cp_plan_entitlements p set max_beds = s.max_beds, max_active_staff_users = s.max_active_staff_users, max_facilities = s.max_facilities, "
+                + "api_modules = s.api_modules, updated_at = s.updated_at, updated_by = s.updated_by from public.authz_saved_cp_plan_entitlements s where p.plan_id = s.plan_id");
+        for (String t : GLOBAL_TABLES) OWNER.execute("drop table if exists public.authz_saved_" + t);
+    }
 
     /** A signed token: tenant, roles, expiry offset in seconds from now (negative = already expired), optional not-before offset. */
     private static String token(com.nimbusds.jose.jwk.RSAKey key, String tenant, List<String> roles, long expiresInSeconds, Long notBeforeInSeconds) throws Exception {
