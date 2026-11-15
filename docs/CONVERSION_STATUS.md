@@ -1,3 +1,16 @@
+# Status refresh, 2026-11-15 (supersedes the numbers below where they differ)
+
+Measured on `main` after the module wave (verified: full Java suite 953 tests / 0 failures, tsc clean, vitest 535, Chromium browser scenarios 11/11).
+
+- **API contract:** `openapi/opes-v1.json` now has **493 paths / 727 operations**; **73 per-tenant module flags** (`api.<module>`, default OFF; `platform.cp_flag_modules()` equals `ApiModules.ALL`, asserted by `TenantFlagAdminTest`).
+- **Blueprint modules with no TypeScript (56 of 100):** all 56 now exist in Java as configurable modules on a few generic engines (typed records for the blueprint's forms, clinic-defined catalogues, status flows only where the blueprint states them, RLS, flags, outbox events, audit). They contain NO clinical rule, threshold, tariff or price: those are configurable placeholders listed in `docs/CLINICAL_REVIEW_TODO.md` and asked in `docs/OWNER_QUESTIONS.md`. Four generic engines exist (`registers`, `operational registers`, `modules_c`, specialty/clinic forms); a consolidation PR is planned.
+- **Paperless clinic workflow (Pass 9I):** outbox-driven worklists per desk, auto stock deduction on dispense, auto charge on administration, nightly bed-day charge, clinic-configured catalogues and tariffs (no hardcoded price; no tariff gives an UNPRICED line).
+- **SaaS:** configurable pricing plans and entitlements (price band 5,000 to 55,000 XAF default, owner-editable), trial, invoice preview, usage and health for the platform admin, first-admin bootstrap, scripted onboarding rehearsal (`docs/SAAS_READINESS.md`, `docs/CLINIC_PROVISIONING.md`).
+- **Security:** hardening filters (generic 500, CORS allow-list, auth throttle, headers, size limits), authorization sweep over every operation, desk login roles (triage nurse, pharmacist, cashier, lab technician, radiographer) each limited to its own desk, idempotent replays re-check facility access, suspended-user offline sync (owner decision).
+- **Frontend:** desk queues and catalogue manager, tenant onboarding wizard, user memberships, facility selector, sync review queue, a generic register screen (in review); EN/FR.
+- **CI/CD:** `ci-full.yml` runs backend, frontend, browser, freshness; the Cloud Run workflow is now MANUAL ONLY (workflow_dispatch plus typed confirmation, D700): merging never deploys.
+- **Not done (unchanged):** deployment and clinic onboarding (hard limit: never deploy), identity live credentials, owner sign-offs (clinical, finance, privacy, roles), real MTN/Orange adapters, all questions in `docs/OWNER_QUESTIONS.md`.
+
 # Conversion status (written while the owner was away; refresh before relying on it)
 
 Repository: exerateanalytical/mobileclinic. Everything below is on `main` unless it says otherwise. All new API surface is behind per-tenant flags that default OFF; the old React/offline path keeps working untouched.
