@@ -17,6 +17,8 @@ public class StockProblemAdvice {
             case FORBIDDEN, FACILITY_FORBIDDEN -> HttpStatus.FORBIDDEN;
             case IDEMPOTENCY_CONFLICT, LOT_BLOCKED, VERSION_CONFLICT -> HttpStatus.CONFLICT;
             case FEFO_OVERRIDE_REQUIRED -> HttpStatus.FORBIDDEN;
+            case RESOLUTION_REFUSED -> HttpStatus.UNPROCESSABLE_CONTENT;
+            case COUNT_REQUIRED -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());

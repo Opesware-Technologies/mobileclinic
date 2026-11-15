@@ -174,3 +174,4 @@
 
 | 16 G1 re-audit of modules 2, 3, 7, 8, 9, 10, 19, 21, 23 (D900), docs only | agent/16-g1-audit | draft PR | no code; BUILD items in docs/modules/PRODUCTION_READINESS_G1.md |
 | 16 G4 readiness audit (modules 85,86,87,89,90,91,92,95), docs only, D975-D976 | agent/16-g4-readiness-audit | draft PR | none (documentation) | owner/legal items in CLINICAL_REVIEW_TODO "G4" |
+| 17 W2 stock control PR2: typed shortfall resolution, per item per site thresholds (UNSET), signed lot-level opening count, importer needs the count (D1033-D1042) `orders_medication/V36210` | agent/17-w2-shortfall-count (stacked on agent/17-w2-fefo) | draft PR | ShortfallCountTest (5, real PostgreSQL as app role), StockControlE2eTest (2 end-to-end), LegacyMigrationsTest + ImportParityE2eTest updated (signed count), PharmacyStockTest/StockApiTest updated | owner: pharmacist read of lot list; stock_manager login role (future) |

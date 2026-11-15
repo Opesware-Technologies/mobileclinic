@@ -2994,7 +2994,7 @@ export interface paths {
         put?: never;
         /**
          * runStockMigration
-         * @description Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
+         * @description Admin only. W2: a real run needs countId of a signed count record (409 otherwise); a dry run writes nothing. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
          */
         post: operations["runStockMigration"];
         delete?: never;
@@ -10960,6 +10960,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders-medication/stock-shortfalls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStockShortfall */
+        get: operations["getStockShortfall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-shortfalls/{id}/resolutions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * resolveStockShortfallTyped
+         * @description Pharmacist only. A typed resolution with a mandatory reason and reference. verified_receipt and transfer create stock on the ledger (a transfer deducts the source lot, never below zero); the others carry the revised order or cancellation reference. The old note-only resolve is refused with 422.
+         */
+        post: operations["resolveStockShortfallTyped"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-item-thresholds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * setStockItemThreshold
+         * @description Pharmacist only. Sets the minimum threshold of one item at one site (replaces the previous value). No threshold is seeded: an item without one is UNSET and never reported low.
+         */
+        post: operations["setStockItemThreshold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStockCounts
+         * @description Opening count records, newest first. Admin or pharmacist.
+         */
+        get: operations["listStockCounts"];
+        put?: never;
+        /**
+         * createStockCount
+         * @description Pharmacist only. Records a lot-level opening count as a draft (item, lot, expiry, unit, shelf, quantity, variance). Only for lots not yet in the ledger.
+         */
+        post: operations["createStockCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-counts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStockCount */
+        get: operations["getStockCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-counts/{id}/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signStockCount
+         * @description The pharmacist signs as pharmacist, the clinic lead (admin role) as clinic_lead. The two signers must be two different authenticated people; both signatures approve the count.
+         */
+        post: operations["signStockCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-counts/{id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * applyStockCount
+         * @description Pharmacist only. Takes opening stock from an approved count: a lot per line (quarantined without an expiry date) and one opening receipt. 409 unless both signatures are in. Once only.
+         */
+        post: operations["applyStockCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -11537,7 +11675,8 @@ export interface components {
             form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
             unit?: string | null;
             quantity: number;
-            minThreshold: number;
+            /** @description Optional. Written as the item threshold for the site only when none exists yet; never overwrites one set by the pharmacist */
+            minThreshold?: number | null;
             batchNumber: string;
             /**
              * Format: date
@@ -11555,7 +11694,10 @@ export interface components {
             /** @enum {string} */
             form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
             unit?: string;
-            minThreshold?: number;
+            /** @description Per item per site; null = UNSET (never defaulted, such an item is never reported low) */
+            minThreshold?: number | null;
+            /** @enum {string} */
+            thresholdState?: "set" | "UNSET";
             batchNumber: string;
             /** Format: date */
             expiryDate?: string | null;
@@ -11628,6 +11770,11 @@ export interface components {
             resolvedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** @enum {string|null} */
+            resolutionType?: "verified_receipt" | "approved_substitution_with_revised_order" | "transfer" | "unfulfilled_cancelled" | null;
+            resolutionRef?: string | null;
+            resolutionQuantity?: number | null;
+            resolutionLotId?: string | null;
         };
         StockShortfallPage: {
             items: components["schemas"]["StockShortfall"][];
@@ -13768,6 +13915,8 @@ export interface components {
             } & {
                 [key: string]: unknown;
             };
+            /** @description W2: the signed lot-level count record. A real run without it is refused (409); a lot is imported only when the count has the same item, batch, expiry and quantity */
+            countId?: string | null;
         };
         BillingMigrationRequest: {
             /** @description Facility the exported browser data belongs to */
@@ -19426,6 +19575,107 @@ export interface components {
             lotId: string;
             recommended?: components["schemas"]["StockLot"] | null;
             usableLots: number;
+        };
+        StockShortfallResolutionRequest: {
+            /** @enum {string} */
+            type: "verified_receipt" | "approved_substitution_with_revised_order" | "transfer" | "unfulfilled_cancelled";
+            reason: string;
+            /** @description Receipt, transfer, revised order or cancellation reference */
+            reference: string;
+            /** @description verified_receipt and transfer: units that create stock */
+            quantity?: number | null;
+            /** @description verified_receipt and transfer: the lot that receives the stock */
+            lotId?: string | null;
+            /** @description transfer: the lot at another site the stock leaves (never below zero) */
+            sourceLotId?: string | null;
+        };
+        StockItemThresholdRequest: {
+            facilityId: string;
+            itemName: string;
+            minThreshold: number;
+        };
+        StockItemThreshold: {
+            facilityId: string;
+            itemName: string;
+            minThreshold: number;
+        };
+        StockCountLineRequest: {
+            itemName: string;
+            genericName?: string | null;
+            /** @enum {string} */
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            /** @enum {string} */
+            form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
+            unit: string;
+            batchNumber: string;
+            /**
+             * Format: date
+             * @description Null: the lot is received quarantined
+             */
+            expiryDate?: string | null;
+            shelf: string;
+            countedQuantity: number;
+        };
+        StockCountRequest: {
+            facilityId: string;
+            /** Format: date */
+            countedOn: string;
+            lines: components["schemas"]["StockCountLineRequest"][];
+        };
+        StockCountLine: {
+            lineNo: number;
+            itemName: string;
+            genericName?: string;
+            /** @enum {string} */
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            /** @enum {string} */
+            form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
+            unit: string;
+            batchNumber: string;
+            /** Format: date */
+            expiryDate?: string | null;
+            shelf: string;
+            countedQuantity: number;
+            /** @description System balance when counted (0 for a lot not yet in the ledger) */
+            expectedQuantity: number;
+            /** @description counted minus expected */
+            variance: number;
+        };
+        StockCountSignature: {
+            /** @enum {string} */
+            signerRole: "pharmacist" | "clinic_lead";
+            /** @description Authenticated identity */
+            signer: string;
+            /** Format: date-time */
+            signedAt: string;
+        };
+        StockCount: {
+            id: string;
+            facilityId: string;
+            /** Format: date */
+            countedOn: string;
+            /** @enum {string} */
+            status: "draft" | "signed" | "applied";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            appliedAt?: string | null;
+            /** @description Both the pharmacist and the clinic lead signed and they are two different people */
+            approved: boolean;
+            lines: components["schemas"]["StockCountLine"][];
+            signatures: components["schemas"]["StockCountSignature"][];
+        };
+        StockCountPage: {
+            items: components["schemas"]["StockCount"][];
+            nextCursor?: string | null;
+        };
+        StockCountSignRequest: {
+            /**
+             * @description Optional: derived from the caller (pharmacist role signs as pharmacist, admin role as clinic_lead). A value that does not match the caller is refused with 400
+             * @enum {string|null}
+             */
+            signerRole?: "pharmacist" | "clinic_lead" | null;
         };
         SyncChange: {
             opId: string;
@@ -40727,6 +40977,229 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockShortfall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockShortfall"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resolveStockShortfallTyped: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockShortfallResolutionRequest"];
+            };
+        };
+        responses: {
+            /** @description Resolved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockShortfall"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setStockItemThreshold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockItemThresholdRequest"];
+            };
+        };
+        responses: {
+            /** @description Threshold */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockItemThreshold"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStockCounts: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createStockCount: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft count */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signStockCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountSignRequest"];
+            };
+        };
+        responses: {
+            /** @description Count with the signature */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    applyStockCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Applied count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

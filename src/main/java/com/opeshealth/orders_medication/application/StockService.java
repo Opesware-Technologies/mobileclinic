@@ -6,6 +6,7 @@ import com.opeshealth.orders_medication.application.StockRepository.Page;
 import com.opeshealth.orders_medication.application.StockRepository.Summary;
 import com.opeshealth.orders_medication.domain.Fefo;
 import com.opeshealth.orders_medication.domain.Shortfall;
+import com.opeshealth.orders_medication.domain.StockCount;
 import com.opeshealth.orders_medication.domain.StockLot;
 import com.opeshealth.orders_medication.domain.StockMovement;
 import com.opeshealth.platform.application.IdempotencyKeys;
@@ -42,7 +43,7 @@ public class StockService {
     /** The only role that may authorise a non-FEFO lot choice and change a lot's status (W2, Q-C8). A stock_manager login role is future work. */
     public static final String PHARMACIST = "pharmacist";
 
-    public record ReceiveInput(String facilityId, String name, String genericName, StockLot.Category category, StockLot.Form form, String unit, int quantity, int minThreshold,
+    public record ReceiveInput(String facilityId, String name, String genericName, StockLot.Category category, StockLot.Form form, String unit, int quantity, Integer minThreshold,
                                String batchNumber, LocalDate expiryDate) {}
 
     private final TenantScopedTransactions tx;
@@ -91,6 +92,11 @@ public class StockService {
             } catch (StockLot.StockValidationException e) {
                 throw new StockException(Kind.INVALID, e.getMessage());
             }
+            if (in.minThreshold() != null) {
+                if (in.minThreshold() < 0) throw new StockException(Kind.INVALID, "minThreshold must be 0 or more");
+                repo.insertThresholdIfAbsent(ctx.tenantId(), result.facilityId(), result.name(), in.minThreshold(), ctx.actorId());   // never overwrites a threshold the pharmacist set
+                result = repo.findLot(ctx.tenantId(), result.id(), false).orElseThrow();
+            }
             events.publish(ctx, result.facilityId(), result.id(), "stock_lot", "orders_medication.stock.received",
                     "{\"lotId\":\"" + result.id() + "\",\"quantity\":" + in.quantity() + ",\"onHand\":" + result.onHand() + "}");
             audit.record(ctx, result.facilityId(), "RESTOCK_INVENTORY", result.id(), "Restocked inventory lot " + result.id() + (result.status() == StockLot.Status.QUARANTINED ? " (quarantined: no expiry date)" : ""));
@@ -136,18 +142,18 @@ public class StockService {
         return tx.execute(ctx, () -> repo.shortfalls(ctx.tenantId(), status, ctx.allowedFacilityIds(), cursor, l));
     }
 
-    /** A pharmacist records how a shortfall was settled (recount, supplier error, ...). The note is mandatory and the resolution is audited. */
+    /**
+     * The old note-only resolution. W2 (Q-C9): a note that creates no stock and names no receipt, transfer, revised order or cancellation is refused with a problem; the typed resolution
+     * ({@link #resolveShortfallTyped}) replaces it. The role check still comes first.
+     */
     public Shortfall resolveShortfall(TenantContext ctx, String id, String resolution) {
         requireRole(ctx, WRITE_ROLES);
-        if (resolution == null || resolution.isBlank()) throw new StockException(Kind.INVALID, "resolution is required");
-        return tx.execute(ctx, () -> {
+        tx.execute(ctx, () -> {
             Shortfall s = repo.findShortfall(ctx.tenantId(), id).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "shortfall not found"));
             if (!ctx.canAccessFacility(s.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
-            if (s.status() == Shortfall.Status.RESOLVED) throw new StockException(Kind.INVALID, "shortfall already resolved");
-            repo.resolveShortfall(ctx.tenantId(), id, resolution.trim(), ctx.actorId(), Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
-            events.publish(ctx, s.facilityId(), id, "stock_shortfall", "orders_medication.stock.shortfall_resolved", "{\"shortfallId\":\"" + id + "\"}");
-            return repo.findShortfall(ctx.tenantId(), id).orElseThrow();
+            return s;
         });
+        throw new StockException(Kind.RESOLUTION_REFUSED, "a note-only resolution creates no stock and is refused; resolve the shortfall with a typed resolution (verified_receipt, approved_substitution_with_revised_order, transfer or unfulfilled_cancelled)");
     }
 
     /** Roles that may dispense (pharmacy dispensing from the worklist); {@code system} is the workflow consumer identity. */
@@ -356,6 +362,219 @@ public class StockService {
         });
     }
 
+    // ---- W2 / PR2: typed shortfall resolution ----------------------------------------------------------------------------------
+
+    /** The role that resolves shortfalls, sets thresholds and records counts (the catalogue's "Chief Pharmacist / Stock Manager"); a separate stock_manager login role is future work. */
+    public static final Set<String> STOCK_AUTHORITY = Set.of(PHARMACIST);
+
+    public record ResolutionInput(Shortfall.ResolutionType type, String reason, String reference, Integer quantity, String lotId, String sourceLotId) {}
+
+    /**
+     * Pharmacist resolves an open shortfall with a typed resolution (owner answers Q-C9). Receipts and transfers create stock on the ledger (a transfer also deducts the source lot, never below
+     * zero); a substitution needs the reference of the revised order, a cancellation the reference of the cancellation. A reason is always required. Role first, then the body; Idempotency-Key
+     * required, replay re-checks facility access.
+     */
+    public Shortfall resolveShortfallTyped(TenantContext ctx, String id, ResolutionInput in, String idempotencyKey) {
+        requireRole(ctx, STOCK_AUTHORITY);
+        if (in == null || in.type() == null) throw new StockException(Kind.INVALID, "a resolution type is required");
+        if (in.reason() == null || in.reason().isBlank()) throw new StockException(Kind.INVALID, "a reason is required");
+        if (in.reason().trim().length() > 500) throw new StockException(Kind.INVALID, "reason is too long (500 characters at most)");
+        if (in.reference() == null || in.reference().isBlank() || in.reference().trim().length() > 120) throw new StockException(Kind.INVALID, "a reference (receipt, transfer, revised order or cancellation) is required");
+        if (in.type().createsStock()) {
+            if (in.quantity() == null || in.quantity() <= 0) throw new StockException(Kind.INVALID, "a quantity greater than 0 is required");
+            if (in.lotId() == null || in.lotId().isBlank()) throw new StockException(Kind.INVALID, "the lot that receives the stock is required");
+            if (in.type() == Shortfall.ResolutionType.TRANSFER && (in.sourceLotId() == null || in.sourceLotId().isBlank())) throw new StockException(Kind.INVALID, "the source lot of the transfer is required");
+        }
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new StockException(Kind.INVALID, "Idempotency-Key header is required");
+        return tx.execute(ctx, () -> {
+            String hash = IdempotencyKeys.sha256("shortfall-res|" + id + "|" + in);
+            if (idempotency != null) {
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    Shortfall replayed = repo.findShortfall(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    if (!ctx.canAccessFacility(replayed.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");   // D521
+                    return replayed;
+                }
+            }
+            Shortfall s = repo.findShortfall(ctx.tenantId(), id).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "shortfall not found"));
+            if (!ctx.canAccessFacility(s.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            if (s.status() == Shortfall.Status.RESOLVED) throw new StockException(Kind.VERSION_CONFLICT, "shortfall already resolved");
+            Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            String ref = in.reference().trim();
+            String action = "UPDATE_SYSTEM_CONFIG";
+            if (in.type().createsStock()) {
+                StockLot item = repo.findLot(ctx.tenantId(), s.lotId() != null ? s.lotId() : s.medicationRef(), false).orElseThrow(() -> new StockException(Kind.INVALID, "the shortfall names no stock item"));
+                StockLot dest = repo.findLot(ctx.tenantId(), in.lotId(), true).orElseThrow(() -> new StockException(Kind.INVALID, "the receiving lot does not exist"));
+                if (!dest.name().equalsIgnoreCase(item.name()) || !java.util.Objects.equals(dest.facilityId(), s.facilityId())) throw new StockException(Kind.INVALID, "the receiving lot must be a lot of the same item at the shortfall's site");
+                if (dest.status() == StockLot.Status.RECALLED) throw new StockException(Kind.LOT_BLOCKED, "lot " + dest.batchNumber() + " is recalled; stock cannot be received into it");
+                if (in.type() == Shortfall.ResolutionType.TRANSFER) {
+                    StockLot src = repo.findLot(ctx.tenantId(), in.sourceLotId(), true).orElseThrow(() -> new StockException(Kind.INVALID, "the source lot does not exist"));
+                    if (!ctx.canAccessFacility(src.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                    if (src.id().equals(dest.id()) || java.util.Objects.equals(src.facilityId(), dest.facilityId())) throw new StockException(Kind.INVALID, "a transfer moves stock between two different sites");
+                    if (!src.name().equalsIgnoreCase(item.name())) throw new StockException(Kind.INVALID, "the source lot must be a lot of the same item");
+                    String blocked = src.blockReason(LocalDate.ofInstant(at, java.time.ZoneOffset.UTC));
+                    if (blocked != null) throw new StockException(Kind.LOT_BLOCKED, blocked);
+                    if (in.quantity() > src.onHand()) throw new StockException(Kind.INVALID, "stock can never go negative: the source lot holds " + src.onHand());
+                    move(ctx, src, in.quantity(), "transfer:" + id, "transfer out " + ref + " for shortfall " + id, null, at);
+                }
+                try {
+                    repo.applyMovement(ctx.tenantId(), dest, StockMovement.Kind.RECEIPT, in.quantity(), (in.type() == Shortfall.ResolutionType.TRANSFER ? "transfer:" : "receipt:") + id, (in.type() == Shortfall.ResolutionType.TRANSFER ? "transfer in " : "verified receipt ") + ref + " for shortfall " + id, false, ctx.actorId(), at);
+                } catch (StockLot.StockValidationException e) {
+                    throw new StockException(Kind.INVALID, e.getMessage());
+                }
+                action = "RESTOCK_INVENTORY";
+            }
+            boolean stock = in.type().createsStock();
+            if (!repo.resolveShortfallTyped(ctx.tenantId(), id, in.type(), in.reason().trim(), ref, stock ? in.quantity() : null, stock ? in.lotId() : null, in.type() == Shortfall.ResolutionType.TRANSFER ? in.sourceLotId() : null, ctx.actorId(), at))
+                throw new StockException(Kind.VERSION_CONFLICT, "shortfall already resolved");
+            audit.record(ctx, s.facilityId(), action, id, "STOCK_SHORTFALL_RESOLVED: " + in.type().db() + " ref " + ref + "; reason: " + in.reason().trim());
+            events.publish(ctx, s.facilityId(), id, "stock_shortfall", "orders_medication.stock.shortfall_resolved", "{\"shortfallId\":\"" + id + "\",\"type\":\"" + in.type().db() + "\"}");
+            if (idempotency != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, id);
+            return repo.findShortfall(ctx.tenantId(), id).orElseThrow();
+        });
+    }
+
+    /** One shortfall by id (the pharmacist reads the item it is about to resolve). */
+    public Shortfall shortfall(TenantContext ctx, String id) {
+        requireRole(ctx, RECOMMEND_ROLES);
+        return tx.execute(ctx, () -> {
+            Shortfall s = repo.findShortfall(ctx.tenantId(), id).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "shortfall not found"));
+            if (!ctx.canAccessFacility(s.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            return s;
+        });
+    }
+
+    // ---- minimum thresholds ----------------------------------------------------------------------------------------------------
+
+    public record Threshold(String facilityId, String itemName, int minThreshold) {}
+
+    /** Sets the minimum threshold of one item at one site (pharmacist). No threshold anywhere is seeded: an item without one is UNSET and never reported low. */
+    public Threshold setThreshold(TenantContext ctx, String facilityId, String itemName, Integer value) {
+        requireRole(ctx, STOCK_AUTHORITY);
+        if (facilityId == null || facilityId.isBlank()) throw new StockException(Kind.INVALID, "facilityId is required");
+        if (itemName == null || itemName.isBlank() || itemName.trim().length() > 200) throw new StockException(Kind.INVALID, "itemName is required");
+        if (value == null || value < 0) throw new StockException(Kind.INVALID, "minThreshold must be 0 or more");
+        if (!ctx.canAccessFacility(facilityId)) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        return tx.execute(ctx, () -> {
+            if (repo.itemLots(ctx.tenantId(), facilityId, itemName.trim(), false).isEmpty()) throw new StockException(Kind.NOT_FOUND, "no lot of this item at this site");
+            repo.upsertThreshold(ctx.tenantId(), facilityId, itemName, value, ctx.actorId());
+            audit.record(ctx, facilityId, "UPDATE_SYSTEM_CONFIG", itemName.trim(), "STOCK_THRESHOLD_SET: " + itemName.trim() + " minimum " + value);
+            return new Threshold(facilityId, itemName.trim(), value);
+        });
+    }
+
+    // ---- signed opening count (owner answers Q-C10) ------------------------------------------------------------------------------
+
+    public record CountLineInput(String itemName, String genericName, StockLot.Category category, StockLot.Form form, String unit, String batchNumber, LocalDate expiryDate, String shelf, Integer countedQuantity) {}
+
+    public static final Set<String> COUNT_ROLES = Set.of("pharmacist", "admin");
+
+    /** Records a lot-level opening count as a draft (pharmacist). Opening stock is only for lots not yet in the ledger; variance is counted minus the system balance (0 for a new lot). */
+    public StockCount createCount(TenantContext ctx, String facilityId, LocalDate countedOn, List<CountLineInput> lines, String idempotencyKey) {
+        requireRole(ctx, STOCK_AUTHORITY);
+        if (facilityId == null || facilityId.isBlank()) throw new StockException(Kind.INVALID, "facilityId is required");
+        if (countedOn == null) throw new StockException(Kind.INVALID, "countedOn is required");
+        if (lines == null || lines.isEmpty() || lines.size() > 500) throw new StockException(Kind.INVALID, "a count has 1 to 500 lines");
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new StockException(Kind.INVALID, "Idempotency-Key header is required");
+        if (!ctx.canAccessFacility(facilityId)) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        return tx.execute(ctx, () -> {
+            Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            if (countedOn.isAfter(LocalDate.ofInstant(at, java.time.ZoneOffset.UTC))) throw new StockException(Kind.INVALID, "countedOn cannot be in the future");
+            String hash = IdempotencyKeys.sha256("count|" + facilityId + "|" + countedOn + "|" + lines);
+            if (idempotency != null) {
+                var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+                if (prior.isPresent()) {
+                    if (!prior.get().requestHash().equals(hash)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                    StockCount c = repo.findCount(ctx.tenantId(), prior.get().resultId(), false).orElseThrow();
+                    if (!ctx.canAccessFacility(c.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                    return c;
+                }
+            }
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            List<StockCount.Line> out = new java.util.ArrayList<>();
+            int n = 0;
+            for (CountLineInput l : lines) {
+                n++;
+                if (l == null || l.itemName() == null || l.itemName().isBlank() || l.batchNumber() == null || l.batchNumber().isBlank() || l.unit() == null || l.unit().isBlank()
+                        || l.shelf() == null || l.shelf().isBlank() || l.category() == null || l.form() == null || l.countedQuantity() == null || l.countedQuantity() < 0)
+                    throw new StockException(Kind.INVALID, "line " + n + ": item, batch, unit, shelf, category, form and a counted quantity of 0 or more are required");
+                if (!seen.add(l.itemName().trim().toLowerCase() + "|" + l.batchNumber().trim())) throw new StockException(Kind.INVALID, "line " + n + ": this item and batch appear twice");
+                if (repo.findLotByNameAndBatch(ctx.tenantId(), facilityId, l.itemName().trim(), l.batchNumber().trim(), false).isPresent())
+                    throw new StockException(Kind.INVALID, "line " + n + ": this lot already exists in the ledger; an opening count is only for lots not yet recorded");
+                out.add(new StockCount.Line(n, l.itemName().trim(), l.genericName() == null ? "" : l.genericName().trim(), l.category(), l.form(), l.unit().trim(), l.batchNumber().trim(), l.expiryDate(), l.shelf().trim(),
+                        l.countedQuantity(), 0, l.countedQuantity()));
+            }
+            StockCount count = new StockCount(UUID.randomUUID().toString(), facilityId, countedOn, StockCount.Status.DRAFT, ctx.actorId(), at, null, out, List.of());
+            repo.insertCount(ctx.tenantId(), count);
+            audit.record(ctx, facilityId, "UPDATE_SYSTEM_CONFIG", count.id(), "STOCK_COUNT_RECORDED: " + out.size() + " lot lines");
+            if (idempotency != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, count.id());
+            return repo.findCount(ctx.tenantId(), count.id(), false).orElseThrow();
+        });
+    }
+
+    /** Signs a count as the pharmacist (role pharmacist) or the clinic lead (role admin). The two signers must be two different people; both signatures make the count approved. */
+    public StockCount signCount(TenantContext ctx, String countId, StockCount.SignerRole as) {
+        requireRole(ctx, COUNT_ROLES);
+        if (as == null) as = ctx.hasRole(PHARMACIST) ? StockCount.SignerRole.PHARMACIST : StockCount.SignerRole.CLINIC_LEAD;   // derived from the caller's own role
+        if (as == StockCount.SignerRole.PHARMACIST ? !ctx.hasRole(PHARMACIST) : !ctx.hasRole("admin")) throw new StockException(Kind.INVALID, "signerRole does not match your role");
+        final StockCount.SignerRole role = as;
+        return tx.execute(ctx, () -> {
+            StockCount c = repo.findCount(ctx.tenantId(), countId, true).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "count not found"));
+            if (!ctx.canAccessFacility(c.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            for (StockCount.Signature sg : c.signatures()) {
+                if (sg.role() == role && sg.signer().equals(ctx.actorId())) return c;   // replay
+                if (sg.role() == role) throw new StockException(Kind.VERSION_CONFLICT, "the count is already signed as " + role.db());
+                if (sg.signer().equals(ctx.actorId())) throw new StockException(Kind.INVALID, "the two signers must be two different people");
+            }
+            if (c.status() == StockCount.Status.APPLIED) throw new StockException(Kind.VERSION_CONFLICT, "the count is already applied");
+            Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            repo.insertSignature(ctx.tenantId(), countId, role, ctx.actorId(), at);
+            StockCount after = repo.findCount(ctx.tenantId(), countId, false).orElseThrow();
+            if (after.approved() && after.status() == StockCount.Status.DRAFT) repo.markCountStatus(ctx.tenantId(), countId, StockCount.Status.SIGNED, null);
+            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", countId, "STOCK_COUNT_SIGNED: as " + role.db());
+            return repo.findCount(ctx.tenantId(), countId, false).orElseThrow();
+        });
+    }
+
+    /** Takes opening stock from a SIGNED count: each line becomes a lot (quarantined when it has no expiry date) with one opening receipt on the ledger. Once only. */
+    public StockCount applyCount(TenantContext ctx, String countId) {
+        requireRole(ctx, STOCK_AUTHORITY);
+        return tx.execute(ctx, () -> {
+            StockCount c = repo.findCount(ctx.tenantId(), countId, true).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "count not found"));
+            if (!ctx.canAccessFacility(c.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            if (c.status() == StockCount.Status.APPLIED) return c;   // replay: nothing written twice
+            if (c.status() != StockCount.Status.SIGNED || !c.approved()) throw new StockException(Kind.COUNT_REQUIRED, "opening stock needs a count signed by the pharmacist and the clinic lead (two different people)");
+            Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            for (StockCount.Line l : c.lines()) {
+                if (repo.findLotByNameAndBatch(ctx.tenantId(), c.facilityId(), l.itemName(), l.batchNumber(), true).isPresent()) throw new StockException(Kind.INVALID, "line " + l.lineNo() + ": this lot already exists in the ledger");
+                StockLot lot = new StockLot(UUID.randomUUID().toString(), c.facilityId(), l.itemName(), l.genericName(), l.category(), l.form(), l.unit(), null, l.batchNumber(), l.expiryDate(), 0, 1,
+                        l.expiryDate() == null ? StockLot.Status.QUARANTINED : StockLot.Status.AVAILABLE);
+                repo.insertLot(ctx.tenantId(), lot);
+                if (l.countedQuantity() > 0) repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.RECEIPT, l.countedQuantity(), "count:" + countId, "opening count " + countId + " shelf " + l.shelf(), false, ctx.actorId(), at);
+            }
+            repo.markCountStatus(ctx.tenantId(), countId, StockCount.Status.APPLIED, at);
+            audit.record(ctx, c.facilityId(), "RESTOCK_INVENTORY", countId, "STOCK_COUNT_APPLIED: opening stock for " + c.lines().size() + " lots");
+            events.publish(ctx, c.facilityId(), countId, "stock_count", "orders_medication.stock.count_applied", "{\"countId\":\"" + countId + "\"}");
+            return repo.findCount(ctx.tenantId(), countId, false).orElseThrow();
+        });
+    }
+
+    public StockCount getCount(TenantContext ctx, String countId) {
+        requireRole(ctx, COUNT_ROLES);
+        return tx.execute(ctx, () -> {
+            StockCount c = repo.findCount(ctx.tenantId(), countId, false).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "count not found"));
+            if (!ctx.canAccessFacility(c.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            return c;
+        });
+    }
+
+    public Page<StockCount> counts(TenantContext ctx, String cursor, int limit) {
+        requireRole(ctx, COUNT_ROLES);
+        int l = Math.max(1, Math.min(limit, 200));
+        return tx.execute(ctx, () -> repo.counts(ctx.tenantId(), ctx.allowedFacilityIds(), cursor, l));
+    }
+
     private void recordShortfall(TenantContext ctx, String facilityId, String lotId, String ref, String sourceKey, int requested, int deducted, String reason, Instant at) {
         Shortfall s = new Shortfall(UUID.randomUUID().toString(), facilityId, lotId, ref, sourceKey, requested, deducted, requested - deducted, reason, Shortfall.Status.OPEN, null, null, null, at);
         repo.insertShortfall(ctx.tenantId(), s);
@@ -364,6 +583,8 @@ public class StockService {
 
     /** Role gate for routes that parse a body: called first so a caller without the role never gets a validation answer. */
     public void requirePharmacist(TenantContext ctx) { requireRole(ctx, Set.of(PHARMACIST)); }
+
+    public void requireAny(TenantContext ctx, Set<String> roles) { requireRole(ctx, roles); }
 
     private static void requireRole(TenantContext ctx, Set<String> allowed) {
         if (ctx.roles().stream().noneMatch(allowed::contains)) throw new StockException(Kind.FORBIDDEN, "role not permitted");

@@ -199,12 +199,17 @@ class PharmacyStockTest {
         assertThat(replay.movements()).isZero();
         assertThat(stock.get(c, para.id()).onHand()).isEqualTo(91);
         assertThat(stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items()).hasSize(2);
-        // a pharmacist settles a shortfall with a mandatory note, once
-        assertThatThrownBy(() -> stock.resolveShortfall(c, insufficient.id(), " ")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
-        var resolved = stock.resolveShortfall(c, insufficient.id(), "recount found 4 units already dispensed on paper");
+        // W2: a note alone resolves nothing (refused with a problem); only the pharmacist resolves, with a typed resolution that creates stock here
+        assertThatThrownBy(() -> stock.resolveShortfall(c, insufficient.id(), "recount found 4 units already dispensed on paper")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.RESOLUTION_REFUSED));
+        TenantContext ph = ctx("ten_s3", "pharmacist", "*");
+        var typed = new StockService.ResolutionInput(Shortfall.ResolutionType.VERIFIED_RECEIPT, "supplier delivery checked", "GRN-1", 4, act.id(), null);
+        assertThatThrownBy(() -> stock.resolveShortfallTyped(c, insufficient.id(), typed, "sf-1")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        var resolved = stock.resolveShortfallTyped(ph, insufficient.id(), typed, "sf-1");
         assertThat(resolved.status()).isEqualTo(Shortfall.Status.RESOLVED);
-        assertThat(resolved.resolvedBy()).isEqualTo("u-clinician");
-        assertThatThrownBy(() -> stock.resolveShortfall(c, insufficient.id(), "again")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThat(resolved.resolvedBy()).isEqualTo("u-pharmacist");
+        assertThat(resolved.resolutionType()).isEqualTo(Shortfall.ResolutionType.VERIFIED_RECEIPT);
+        assertThat(stock.get(c, act.id()).onHand()).isEqualTo(4);
+        assertThatThrownBy(() -> stock.resolveShortfallTyped(ph, insufficient.id(), typed, "sf-2")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.VERSION_CONFLICT));
         assertThat(stock.shortfalls(c, Shortfall.Status.OPEN, null, 10).items()).hasSize(1);
     }
 
