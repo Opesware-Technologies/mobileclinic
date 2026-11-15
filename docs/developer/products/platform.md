@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 89 operations.
+Product slug: `platform`. 97 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -30,6 +30,10 @@ Product slug: `platform`. 89 operations.
 | GET | `/api/v1/platform/clinical-gates` | listClinicalGates |
 | PUT | `/api/v1/platform/clinical-gates` | setClinicalGate |
 | GET | `/api/v1/platform/clinical-gates/history` | listClinicalGateHistory |
+| GET | `/api/v1/platform/control-plane/changes` | listCpChanges |
+| GET | `/api/v1/platform/control-plane/changes/{id}` | getCpChange |
+| POST | `/api/v1/platform/control-plane/changes/{id}/approve` | approveCpChange |
+| POST | `/api/v1/platform/control-plane/changes/{id}/reject` | rejectCpChange |
 | POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
 | GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
@@ -51,6 +55,8 @@ Product slug: `platform`. 89 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/api-flags` | getCpTenantFlags |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | setCpTenantFlag |
 | DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/contract-terms` | listCpContractTerms |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/contract-terms` | proposeCpContractTerms |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/first-admin` | createCpFirstAdmin |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/health` | getCpTenantHealth |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
@@ -61,6 +67,8 @@ Product slug: `platform`. 89 operations.
 | POST | `/api/v1/platform/control-plane/tenants/{id}/price-overrides` | addCpTenantPriceOverride |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
+| GET | `/api/v1/platform/control-plane/trial-campaigns` | listCpTrialCampaigns |
+| POST | `/api/v1/platform/control-plane/trial-campaigns` | proposeCpTrialCampaign |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
 | GET | `/api/v1/platform/roles` | listRoles |
@@ -694,6 +702,96 @@ Append-only history of gate changes, newest first. Admin or platform_admin.
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/changes`
+
+Operation: `listCpChanges`  
+Tag: platform
+
+platform_admin only; role checked before the body. The maker-checker inbox: proposed, approved and rejected commercial changes (catalogue prices, overrides, plan fees, trial campaigns, contract terms), newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, approved, rejected) |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Changes | array of CpChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/changes/{id}`
+
+Operation: `getCpChange`  
+Tag: platform
+
+platform_admin only; role checked before the body. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Change | CpChange |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/changes/{id}/approve`
+
+Operation: `approveCpChange`  
+Tag: platform
+
+platform_admin only; role checked before the body. A DIFFERENT platform_admin than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change in the same transaction (the cp_apply_* functions refuse to write without such a draft); a plan fee is band-checked again (422). 409 when already decided or the version exists. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved and applied | CpChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/changes/{id}/reject`
+
+Operation: `rejectCpChange`  
+Tag: platform
+
+platform_admin only; role checked before the body. Not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | CpChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/platform/control-plane/impersonations/{id}/end`
 
 Operation: `endCpImpersonation`  
@@ -774,7 +872,7 @@ Request body: `CpPlanEntitlementRequest`
 Operation: `setCpPlanPrice`  
 Tag: platform
 
-platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.
+platform_admin only (placeholder role); MFA step-up needed to impersonate. PROPOSES the plan price (whole XAF) as a draft (maker-checker, D1100): a DIFFERENT platform_admin approves it at /changes/{id}/approve; the plan stays UNCONFIGURED (or keeps its fee) until then. Band is checked at proposal and again at approval; audited as CONFIG_UPDATED.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -788,7 +886,7 @@ Request body: `CpPlanPriceRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | Updated | CpPlan |
+| 202 | Proposed as a draft | CpChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -872,7 +970,7 @@ Request body: `CpPriceCsvRequest`
 Operation: `addCpPrice`  
 Tag: platform
 
-platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
+platform_admin only; role checked before the body. PROPOSES ONE new price version (maker-checker, D1100: a different platform_admin approves it; insert-only, a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
 
 Request body: `CpPriceRequest`
 
@@ -889,7 +987,7 @@ Request body: `CpPriceRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 201 | Added | CpPriceVersion |
+| 202 | Proposed as a draft | CpChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
@@ -1137,6 +1235,54 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/tenants/{id}/contract-terms`
+
+Operation: `listCpContractTerms`  
+Tag: platform
+
+platform_admin only; role checked before the body. Approved contract-term versions of ONE tenant (billing cycle, grace period, what follows it). Empty = UNCONFIGURED.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Terms | array of CpContractTerms |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/contract-terms`
+
+Operation: `proposeCpContractTerms`  
+Tag: platform
+
+platform_admin only; role checked before the body. PROPOSES one version of a clinic's contract terms (insert-only); a different platform_admin approves. Emergency care is never blocked by any value.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpContractTermsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `billingCycle` | string or null (monthly, quarterly, annual) | no |
+| `effectiveFrom` | string (date) | yes |
+| `gracePeriodDays` | integer or null | no |
+| `note` | string or null | no |
+| `postGraceAction` | string or null (notify_only, restrict_new_registrations, suspend_non_emergency) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | Proposed as a draft | CpChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/platform/control-plane/tenants/{id}/first-admin`
 
 Operation: `createCpFirstAdmin`  
@@ -1304,7 +1450,7 @@ platform_admin only; role checked before the body. Every override version of ONE
 Operation: `addCpTenantPriceOverride`  
 Tag: platform
 
-platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
+platform_admin only; role checked before the body. PROPOSES a custom price for ONE tenant (maker-checker, D1100); once a different platform_admin approves it, it beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1325,7 +1471,7 @@ Request body: `CpPriceRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 201 | Added | CpPriceVersion |
+| 202 | Proposed as a draft | CpChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -1379,6 +1525,51 @@ platform_admin only. Counts per month per module of ONE tenant from existing met
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Usage | CpTenantUsage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/trial-campaigns`
+
+Operation: `listCpTrialCampaigns`  
+Tag: platform
+
+platform_admin only; role checked before the body. Approved trial-campaign versions (free-trial eligibility, dates, duration, credit, conversion terms). Empty until configured: nothing is seeded.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Campaigns | array of CpTrialCampaign |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/trial-campaigns`
+
+Operation: `proposeCpTrialCampaign`  
+Tag: platform
+
+platform_admin only; role checked before the body. PROPOSES one campaign version (insert-only; a later effectiveFrom changes it, active=false retires it); a different platform_admin approves. Nothing is defaulted.
+
+Request body: `CpTrialCampaignRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `conversionTerms` | string or null | no |
+| `creditXaf` | integer or null (int64) | no |
+| `durationDays` | integer or null | no |
+| `effectiveFrom` | string (date) | yes |
+| `eligibility` | string or null | no |
+| `endsOn` | string or null (date) | no |
+| `label` | string or null | no |
+| `note` | string or null | no |
+| `startsOn` | string or null (date) | no |
+| `tenantId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | Proposed as a draft | CpChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
