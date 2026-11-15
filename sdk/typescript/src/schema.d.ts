@@ -2345,6 +2345,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/payment-gateways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPaymentGateways
+         * @description Admin or saas_admin (placeholder roles). One record per provider and environment; nothing is seeded.
+         */
+        get: operations["listPaymentGateways"];
+        put?: never;
+        /**
+         * createPaymentGateway
+         * @description FINANCE-RISK. Admin only. Stores configuration and secret REFERENCES only; starts inactive. No provider is contacted.
+         */
+        post: operations["createPaymentGateway"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payment-gateways/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPaymentGateway */
+        get: operations["getPaymentGateway"];
+        /**
+         * updatePaymentGateway
+         * @description Admin only. Partial update (optimistic version); gateways are deactivated, never deleted.
+         */
+        put: operations["updatePaymentGateway"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payment-gateways/{id}/ping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * pingPaymentGateway
+         * @description Admin only. FAILS CLOSED: reports offline and records lastPing*; no provider is contacted (no adapter exists). The TypeScript random latency is not ported.
+         */
+        post: operations["pingPaymentGateway"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/gateway-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listGatewayLogs
+         * @description Admin or saas_admin. Newest first, cursor paginated (the TypeScript kept only the newest 50).
+         */
+        get: operations["listGatewayLogs"];
+        put?: never;
+        /**
+         * recordGatewayLog
+         * @description Admin or system. Append-only; the phone number is stored masked.
+         */
+        post: operations["recordGatewayLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/audit-log-entries": {
         parameters: {
             query?: never;
@@ -4124,6 +4213,46 @@ export interface paths {
         get: operations["getCpTenantHealth"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/notifications/{id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNotificationDelivery
+         * @description Admin only. Delivery state of a dispatch. No messaging provider ships: until the owner supplies one for the channel the dispatch stays queued.
+         */
+        get: operations["getNotificationDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/terminology-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * importTerminologyCodes
+         * @description Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.
+         */
+        post: operations["importTerminologyCodes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6665,6 +6794,11 @@ export interface components {
             overrideLanguage?: "en" | "fr" | null;
             /** @description Facility profile is not converted yet, so the caller supplies it */
             facilityName: string;
+            /**
+             * Format: date-time
+             * @description Optional. Not in the past. The delivery engine does not send before this time
+             */
+            scheduledFor?: string | null;
         };
         NotificationLog: {
             id: string;
@@ -7303,6 +7437,121 @@ export interface components {
             created: number;
             updated: number;
             unchanged: number;
+        };
+        PaymentGatewayRequest: {
+            /** @enum {string} */
+            provider: "MTN MoMo" | "Orange Money";
+            /** @enum {string} */
+            environment: "sandbox" | "production";
+            /** @description https URL */
+            apiEndpoint: string;
+            merchantCode: string;
+            /** @description https URL */
+            callbackWebhookUrl: string;
+            scopes: ("hospital_collection" | "platform_subscription")[];
+            disbursementEnabled?: boolean | null;
+            /** @description A REFERENCE (name) in the secret store; a key value is never accepted or returned */
+            primaryKeyRef?: string | null;
+            /** @description A REFERENCE (name) in the secret store; a key value is never accepted or returned */
+            secondaryKeyRef?: string | null;
+        };
+        PaymentGatewayUpdateRequest: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {string|null} */
+            environment?: "sandbox" | "production" | null;
+            apiEndpoint?: string | null;
+            merchantCode?: string | null;
+            callbackWebhookUrl?: string | null;
+            scopes?: ("hospital_collection" | "platform_subscription")[];
+            /** @description Activation requires a primaryKeyRef */
+            isActive?: boolean | null;
+            disbursementEnabled?: boolean | null;
+            /** @description A REFERENCE (name) in the secret store; a key value is never accepted or returned */
+            primaryKeyRef?: string | null;
+            /** @description A REFERENCE (name) in the secret store; a key value is never accepted or returned */
+            secondaryKeyRef?: string | null;
+        };
+        PaymentGateway: {
+            id: string;
+            /** @enum {string} */
+            provider: "MTN MoMo" | "Orange Money";
+            /** @enum {string} */
+            environment: "sandbox" | "production";
+            apiEndpoint: string;
+            merchantCode: string;
+            callbackWebhookUrl: string;
+            /** @enum {string} */
+            currency: "XAF";
+            scope: ("hospital_collection" | "platform_subscription")[];
+            isActive: boolean;
+            disbursementEnabled: boolean;
+            primaryKeyRef?: string | null;
+            secondaryKeyRef?: string | null;
+            /** @enum {string|null} */
+            lastPingStatus?: "healthy" | "degraded" | "offline" | null;
+            /** Format: date-time */
+            lastPingTimestamp?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PaymentGatewayPage: {
+            items: components["schemas"]["PaymentGateway"][];
+            nextCursor?: string | null;
+        };
+        PaymentGatewayPing: {
+            /** @enum {string} */
+            status: "healthy" | "degraded" | "offline";
+            reason: string;
+            /** Format: date-time */
+            pingedAt: string;
+            gateway: components["schemas"]["PaymentGateway"];
+        };
+        GatewayLogRequest: {
+            /** @enum {string} */
+            provider: "MTN MoMo" | "Orange Money";
+            /** @enum {string} */
+            scope: "hospital_collection" | "platform_subscription";
+            endpoint: string;
+            httpStatus: number;
+            /** @description Stored masked (last three digits only) */
+            phone: string;
+            /**
+             * Format: int64
+             * @description Whole XAF
+             */
+            amount: number;
+            reference: string;
+            /** @enum {string} */
+            transactionStatus: "SUCCESSFUL" | "PENDING" | "FAILED";
+            /** @description Truncated to 500 characters; must not contain credentials */
+            rawResponseSnippet?: string | null;
+        };
+        GatewayLog: {
+            id: string;
+            /** Format: date-time */
+            timestamp: string;
+            /** @enum {string} */
+            provider: "MTN MoMo" | "Orange Money";
+            /** @enum {string} */
+            scope: "hospital_collection" | "platform_subscription";
+            endpoint: string;
+            httpStatus: number;
+            phone: string;
+            /** Format: int64 */
+            amount: number;
+            reference: string;
+            /** @enum {string} */
+            transactionStatus: "SUCCESSFUL" | "PENDING" | "FAILED";
+            rawResponseSnippet?: string;
+        };
+        GatewayLogPage: {
+            items: components["schemas"]["GatewayLog"][];
+            nextCursor?: string | null;
         };
         AuditEntry: {
             /** Format: uuid */
@@ -8715,6 +8964,67 @@ export interface components {
             planId?: string | null;
             status?: string | null;
             trial?: components["schemas"]["CpTrialHealth"];
+        };
+        NotificationDelivery: {
+            logId: string;
+            /**
+             * @description sent only with a provider reference; never delivered without a provider receipt
+             * @enum {string}
+             */
+            status: "queued" | "sent" | "failed";
+            attempts: number;
+            /** Format: date-time */
+            scheduledFor?: string | null;
+            /** Format: date-time */
+            nextAttemptAt: string;
+            /** @description Machine code only, never message content */
+            lastError?: string | null;
+            providerRef?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TerminologyImportRequest: {
+            /** @enum {string} */
+            codeSystem: "ICD-10" | "ICD-11" | "SNOMED-CT" | "LOINC" | "ATC" | "CENAME-EML";
+            /** @enum {string} */
+            domain: "diagnosis" | "laboratory" | "medication" | "procedure";
+            /** @description Applied to every imported concept; supplied by the owner, never guessed */
+            minsanteCategory: string;
+            /** @description Header name of the code column (case-insensitive) */
+            codeColumn: string;
+            displayEnColumn: string;
+            /** @description Omit only together with displayFrFallsBackToEn */
+            displayFrColumn?: string | null;
+            /**
+             * @description Explicit owner choice: use the English display when there is no French one
+             * @default false
+             */
+            displayFrFallsBackToEn: boolean;
+            /**
+             * @description One character, or \t for tab
+             * @default ,
+             */
+            delimiter: string;
+            /** @description The owner-supplied file content with a header row. Licensed code sets are never bundled with the platform */
+            csv: string;
+            /** @default false */
+            dryRun: boolean;
+        };
+        TerminologyImportReject: {
+            /** @description Spreadsheet-style row number (header = 1) */
+            row: number;
+            reason: string;
+        };
+        TerminologyImportResult: {
+            dryRun: boolean;
+            rowsRead: number;
+            created: number;
+            /** @description Already present (code system + code): left unchanged, so repeating a file is safe */
+            skippedExisting: number;
+            rejected: number;
+            rejects: components["schemas"]["TerminologyImportReject"][];
+            /** @description Only the first 100 rejects are listed */
+            rejectsTruncated: boolean;
         };
         /** @description Full replace. A null limit means unlimited; empty apiModules means none. */
         CpPlanEntitlementRequest: {
@@ -13855,6 +14165,204 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listPaymentGateways: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGatewayPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPaymentGateway: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentGatewayRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGateway"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPaymentGateway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGateway"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePaymentGateway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentGatewayUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGateway"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    pingPaymentGateway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ping result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGatewayPing"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listGatewayLogs: {
+        parameters: {
+            query?: {
+                provider?: "MTN MoMo" | "Orange Money";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayLogPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordGatewayLog: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatewayLogRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayLog"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listAuditLogEntries: {
         parameters: {
             query?: {
@@ -16688,6 +17196,60 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNotificationDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDelivery"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importTerminologyCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerminologyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Import result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminologyImportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

@@ -8332,6 +8332,344 @@
         "summary": "importCatalogueItems"
       }
     },
+    "/api/v1/revenue-cycle/payment-gateways": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listPaymentGateways",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (placeholder roles). One record per provider and environment; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGatewayPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPaymentGateways"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "createPaymentGateway",
+        "x-opes-product": "billing-payments",
+        "description": "FINANCE-RISK. Admin only. Stores configuration and secret REFERENCES only; starts inactive. No provider is contacted.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentGatewayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGateway"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPaymentGateway"
+      }
+    },
+    "/api/v1/revenue-cycle/payment-gateways/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getPaymentGateway",
+        "x-opes-product": "billing-payments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGateway"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPaymentGateway"
+      },
+      "put": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "updatePaymentGateway",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. Partial update (optimistic version); gateways are deactivated, never deleted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentGatewayUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGateway"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updatePaymentGateway"
+      }
+    },
+    "/api/v1/revenue-cycle/payment-gateways/{id}/ping": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "pingPaymentGateway",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. FAILS CLOSED: reports offline and records lastPing*; no provider is contacted (no adapter exists). The TypeScript random latency is not ported.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ping result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentGatewayPing"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "pingPaymentGateway"
+      }
+    },
+    "/api/v1/revenue-cycle/gateway-logs": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listGatewayLogs",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin. Newest first, cursor paginated (the TypeScript kept only the newest 50).",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MTN MoMo",
+                "Orange Money"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayLogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listGatewayLogs"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "recordGatewayLog",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or system. Append-only; the phone number is stored masked.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewayLogRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayLog"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordGatewayLog"
+      }
+    },
     "/api/v1/governance/audit-log-entries": {
       "get": {
         "tags": [
@@ -13549,6 +13887,96 @@
           }
         },
         "summary": "getCpTenantHealth"
+      }
+    },
+    "/api/v1/patient-engagement/notifications/{id}/delivery": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getNotificationDelivery",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Admin only. Delivery state of a dispatch. No messaging provider ships: until the owner supplies one for the channel the dispatch stays queued.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDelivery"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNotificationDelivery"
+      }
+    },
+    "/api/v1/governance/terminology-imports": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "importTerminologyCodes",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminologyImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Import result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminologyImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importTerminologyCodes"
       }
     },
     "/api/v1/platform/control-plane/plans/{id}/entitlements": {
@@ -22590,6 +23018,14 @@
             "type": "string",
             "minLength": 1,
             "description": "Facility profile is not converted yet, so the caller supplies it"
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Optional. Not in the past. The delivery engine does not send before this time"
           }
         }
       },
@@ -24778,6 +25214,464 @@
           },
           "unchanged": {
             "type": "integer"
+          }
+        }
+      },
+      "PaymentGatewayRequest": {
+        "type": "object",
+        "required": [
+          "provider",
+          "environment",
+          "apiEndpoint",
+          "merchantCode",
+          "callbackWebhookUrl",
+          "scopes"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "MTN MoMo",
+              "Orange Money"
+            ]
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "production"
+            ]
+          },
+          "apiEndpoint": {
+            "type": "string",
+            "description": "https URL"
+          },
+          "merchantCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "callbackWebhookUrl": {
+            "type": "string",
+            "description": "https URL"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "hospital_collection",
+                "platform_subscription"
+              ]
+            },
+            "minItems": 1
+          },
+          "disbursementEnabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "primaryKeyRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A REFERENCE (name) in the secret store; a key value is never accepted or returned"
+          },
+          "secondaryKeyRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A REFERENCE (name) in the secret store; a key value is never accepted or returned"
+          }
+        }
+      },
+      "PaymentGatewayUpdateRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "environment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "sandbox",
+              "production"
+            ]
+          },
+          "apiEndpoint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "merchantCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "callbackWebhookUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "hospital_collection",
+                "platform_subscription"
+              ]
+            },
+            "minItems": 1
+          },
+          "isActive": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Activation requires a primaryKeyRef"
+          },
+          "disbursementEnabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "primaryKeyRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A REFERENCE (name) in the secret store; a key value is never accepted or returned"
+          },
+          "secondaryKeyRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A REFERENCE (name) in the secret store; a key value is never accepted or returned"
+          }
+        }
+      },
+      "PaymentGateway": {
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "environment",
+          "apiEndpoint",
+          "merchantCode",
+          "callbackWebhookUrl",
+          "currency",
+          "scope",
+          "isActive",
+          "disbursementEnabled",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "MTN MoMo",
+              "Orange Money"
+            ]
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "production"
+            ]
+          },
+          "apiEndpoint": {
+            "type": "string"
+          },
+          "merchantCode": {
+            "type": "string"
+          },
+          "callbackWebhookUrl": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "XAF"
+            ]
+          },
+          "scope": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "hospital_collection",
+                "platform_subscription"
+              ]
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "disbursementEnabled": {
+            "type": "boolean"
+          },
+          "primaryKeyRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secondaryKeyRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastPingStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "healthy",
+              "degraded",
+              "offline"
+            ]
+          },
+          "lastPingTimestamp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PaymentGatewayPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentGateway"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PaymentGatewayPing": {
+        "type": "object",
+        "required": [
+          "status",
+          "reason",
+          "pingedAt",
+          "gateway"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "degraded",
+              "offline"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "pingedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/PaymentGateway"
+          }
+        }
+      },
+      "GatewayLogRequest": {
+        "type": "object",
+        "required": [
+          "provider",
+          "scope",
+          "endpoint",
+          "httpStatus",
+          "phone",
+          "amount",
+          "reference",
+          "transactionStatus"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "MTN MoMo",
+              "Orange Money"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "hospital_collection",
+              "platform_subscription"
+            ]
+          },
+          "endpoint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "httpStatus": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "phone": {
+            "type": "string",
+            "description": "Stored masked (last three digits only)"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transactionStatus": {
+            "type": "string",
+            "enum": [
+              "SUCCESSFUL",
+              "PENDING",
+              "FAILED"
+            ]
+          },
+          "rawResponseSnippet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "Truncated to 500 characters; must not contain credentials"
+          }
+        }
+      },
+      "GatewayLog": {
+        "type": "object",
+        "required": [
+          "id",
+          "timestamp",
+          "provider",
+          "scope",
+          "endpoint",
+          "httpStatus",
+          "phone",
+          "amount",
+          "reference",
+          "transactionStatus"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "MTN MoMo",
+              "Orange Money"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "hospital_collection",
+              "platform_subscription"
+            ]
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "httpStatus": {
+            "type": "integer"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "transactionStatus": {
+            "type": "string",
+            "enum": [
+              "SUCCESSFUL",
+              "PENDING",
+              "FAILED"
+            ]
+          },
+          "rawResponseSnippet": {
+            "type": "string"
+          }
+        }
+      },
+      "GatewayLogPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayLog"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -29818,6 +30712,187 @@
           },
           "trial": {
             "$ref": "#/components/schemas/CpTrialHealth"
+          }
+        }
+      },
+      "NotificationDelivery": {
+        "type": "object",
+        "required": [
+          "logId",
+          "status",
+          "attempts",
+          "nextAttemptAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "logId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "sent",
+              "failed"
+            ],
+            "description": "sent only with a provider reference; never delivered without a provider receipt"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "nextAttemptAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Machine code only, never message content"
+          },
+          "providerRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TerminologyImportRequest": {
+        "type": "object",
+        "required": [
+          "codeSystem",
+          "domain",
+          "minsanteCategory",
+          "codeColumn",
+          "displayEnColumn",
+          "csv"
+        ],
+        "properties": {
+          "codeSystem": {
+            "type": "string",
+            "enum": [
+              "ICD-10",
+              "ICD-11",
+              "SNOMED-CT",
+              "LOINC",
+              "ATC",
+              "CENAME-EML"
+            ]
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "diagnosis",
+              "laboratory",
+              "medication",
+              "procedure"
+            ]
+          },
+          "minsanteCategory": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Applied to every imported concept; supplied by the owner, never guessed"
+          },
+          "codeColumn": {
+            "type": "string",
+            "description": "Header name of the code column (case-insensitive)"
+          },
+          "displayEnColumn": {
+            "type": "string"
+          },
+          "displayFrColumn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Omit only together with displayFrFallsBackToEn"
+          },
+          "displayFrFallsBackToEn": {
+            "type": "boolean",
+            "default": false,
+            "description": "Explicit owner choice: use the English display when there is no French one"
+          },
+          "delimiter": {
+            "type": "string",
+            "default": ",",
+            "description": "One character, or \\t for tab"
+          },
+          "csv": {
+            "type": "string",
+            "description": "The owner-supplied file content with a header row. Licensed code sets are never bundled with the platform"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "TerminologyImportReject": {
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "description": "Spreadsheet-style row number (header = 1)"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminologyImportResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "rowsRead",
+          "created",
+          "skippedExisting",
+          "rejected",
+          "rejects",
+          "rejectsTruncated"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "rowsRead": {
+            "type": "integer"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "skippedExisting": {
+            "type": "integer",
+            "description": "Already present (code system + code): left unchanged, so repeating a file is safe"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "rejects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminologyImportReject"
+            }
+          },
+          "rejectsTruncated": {
+            "type": "boolean",
+            "description": "Only the first 100 rejects are listed"
           }
         }
       },

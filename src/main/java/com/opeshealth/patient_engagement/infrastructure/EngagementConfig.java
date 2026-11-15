@@ -41,9 +41,33 @@ public class EngagementConfig {
         return new com.opeshealth.patient_engagement.application.ChatMigrationService(tx, repo, events, runs);
     }
 
+    @Bean com.opeshealth.patient_engagement.application.DeliveryRepository deliveryRepository(JdbcTemplate jdbc) { return new JdbcDeliveryRepository(jdbc); }
+
     @Bean
-    EngagementService engagementService(TenantScopedTransactions tx, EngagementRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir, EngagementEvents events, IdempotencyKeys idem, Clock clock) {
-        return new EngagementService(tx, repo, dir, events, idem, clock);
+    EngagementService engagementService(TenantScopedTransactions tx, EngagementRepository repo, @Qualifier("engagementPatientDirectory") PatientDirectory dir, EngagementEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.patient_engagement.application.DeliveryRepository delivery) {
+        return new EngagementService(tx, repo, dir, events, idem, clock, delivery);
+    }
+
+    /**
+     * D441: provider adapters are supplied by the owner as {@code NotificationProvider} beans (one per channel). None ships, so by default every channel fails closed and dispatches stay queued.
+     * Retry policy placeholders (CLINICAL_REVIEW_TODO): opes.notifications.retry.max-attempts / base-seconds / max-seconds.
+     */
+    @Bean
+    com.opeshealth.patient_engagement.application.DeliveryService deliveryService(TenantScopedTransactions tx, com.opeshealth.patient_engagement.application.DeliveryRepository delivery, EngagementRepository repo, EngagementEvents events,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.patient_engagement.application.NotificationProvider> providers, Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${opes.notifications.retry.max-attempts:5}") int maxAttempts,
+            @org.springframework.beans.factory.annotation.Value("${opes.notifications.retry.base-seconds:60}") long baseSeconds,
+            @org.springframework.beans.factory.annotation.Value("${opes.notifications.retry.max-seconds:3600}") long maxSeconds) {
+        return new com.opeshealth.patient_engagement.application.DeliveryService(tx, delivery, repo, events, providers.orderedStream().toList(),
+                new com.opeshealth.patient_engagement.domain.Delivery.Policy(maxAttempts, java.time.Duration.ofSeconds(baseSeconds), java.time.Duration.ofSeconds(maxSeconds)), clock);
+    }
+
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
+    com.opeshealth.patient_engagement.application.DeliveryJob notificationDeliveryJob(com.opeshealth.patient_engagement.application.DeliveryService service, com.opeshealth.platform.application.TenantFeatureFlags flags,
+            @org.springframework.beans.factory.annotation.Value("${opes.jobs.batch-size:100}") int batchSize) {
+        return new com.opeshealth.patient_engagement.application.DeliveryJob(service, ctx -> flags.isEnabled(ctx, "api.patient_engagement"), batchSize);
     }
 
     /** Sync handler: the same service joined to the sync batch's transaction (see CallerTransaction). */

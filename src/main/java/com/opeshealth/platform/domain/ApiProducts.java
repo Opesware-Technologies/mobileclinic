@@ -51,7 +51,7 @@ public final class ApiProducts {
         for (String r : new String[] {"medical-waste", "facility-preparedness"}) PREFIXES.put(api + r, "resource-scheduling");
         for (String r : new String[] {"staff-learning", "medical-education"}) PREFIXES.put(api + r, "hr-payroll");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
-        for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
     }
 
     private ApiProducts() {}
