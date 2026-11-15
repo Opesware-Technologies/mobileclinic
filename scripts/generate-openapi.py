@@ -17,7 +17,7 @@ MODULES = {
     "revenue_cycle": ["invoices", "payments"],
     "hospital_operations": ["resources", "bookings", "inventory-items"],
     "workforce": ["staff-shifts"],
-    "governance": ["audit-log-entries"],
+    "governance": ["audit-log-entries", "document-templates"],
     "research_ctms": ["pipelines", "licensing-agreements", "scrubbing-logs"],
     "analytics_ai": ["ner-scrub-requests", "ai-decisions"],
 }

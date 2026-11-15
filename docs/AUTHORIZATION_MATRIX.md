@@ -210,6 +210,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/generated-documents` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/governance/generated-documents/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/generated-documents/{id}/void` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/document-templates` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `PUT /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates/{id}/versions` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/migrations` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `POST /api/v1/governance/migrations/audit-entries` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `POST /api/v1/governance/migrations/form-submissions` | platform-governance | api.governance | admin | scope platform-governance:write |  |
