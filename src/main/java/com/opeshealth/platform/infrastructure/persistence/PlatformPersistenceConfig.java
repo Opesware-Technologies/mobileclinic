@@ -45,6 +45,9 @@ public class PlatformPersistenceConfig {
 
     /** Versioned rule policies (D1200); also the {@link com.opeshealth.platform.application.RulePolicies} every rule service consults. Families are contributed by the domain modules as beans. */
     @Bean
+    com.opeshealth.platform.application.RuleFamilyDefinition operationalDefaultsRuleFamily() { return new com.opeshealth.platform.application.OperationalDefaultsPolicy(); }
+
+    @Bean
     com.opeshealth.platform.application.RulePolicyService rulePolicyService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate, tools.jackson.databind.json.JsonMapper mapper,
             org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit,
             org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RuleFamilyDefinition> families) {
