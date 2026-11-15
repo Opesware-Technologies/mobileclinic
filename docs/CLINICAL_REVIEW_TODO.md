@@ -229,3 +229,5 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Co-signing (73) and release verification (65, 68)** are states and an audit trail only: no rule forces a different person to co-sign, and no identity-verification content is defined.
 - **Subject references** (patient, staff, vehicle, visitor) are free text, not linked to the patient or staff directories; decide whether they must be.
 - **Flow strictness**: moves go forward only; going back or reopening a record is not allowed. Decide if corrections need a reopen.
+- **ICU/NICU flowsheet ranges (D420)**: SOFA, APACHE II, RASS, FiO2, PEEP and fluid balance are stored as given; the TypeScript defines no formula and no valid range, so none is enforced. Clinical owner to supply ranges (configurable placeholder, none today) and whether NICU-only fields (phototherapy, kangaroo care) are refused outside NICU.
+- **Patient portal (D421-D423)**: which records a patient may read and when (results release after review), minors/guardians, who may link an account. Roles are placeholders (link = admin, reads = patient).

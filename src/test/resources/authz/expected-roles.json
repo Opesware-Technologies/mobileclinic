@@ -183,6 +183,16 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/icu-flowsheets": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/icu-flowsheets/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/wards": [
   "saas_admin",
   "admin",
@@ -389,6 +399,15 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/patient-access/portal-links": [
+  "admin"
+ ],
+ "GET /api/v1/patient-access/portal/patients": [
+  "patient"
+ ],
+ "GET /api/v1/patient-access/portal/patients/{id}": [
+  "patient"
  ],
  "GET /api/v1/patient-engagement/messages": [
   "admin",
@@ -858,6 +877,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/inpatient-acute/icu-flowsheets": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/migrations": [
   "admin"
  ],
@@ -978,6 +1001,12 @@
  "POST /api/v1/patient-access/patients/{id}/archive": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/patient-access/portal-links": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/portal-links/{id}/revoke": [
+  "admin"
  ],
  "POST /api/v1/patient-engagement/messages": [
   "admin",

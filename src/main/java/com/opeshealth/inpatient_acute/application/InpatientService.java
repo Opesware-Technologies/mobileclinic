@@ -192,6 +192,58 @@ public class InpatientService {
         });
     }
 
+    // ---- critical-care flowsheet (D420) -----------------------------------------------------------------------------------
+    /** Raw wire values: parsed AFTER the role check so a refused role never sees a validation error. */
+    public record FlowsheetInput(String unitType, String bedCode, String patientId, Integer sofaScore, Integer apacheIiScore, Integer rassSedationScore, String ventilatorMode, Integer fio2Pct, Double peepCmH2o,
+                                 Boolean nicuPhototherapyActive, Boolean kangarooMotherCare, Integer fluidBalanceMl24h) {}
+
+    /** Appends one flowsheet entry (append-only). The patient name is read from patient_access, never taken from the client; the author and time are the server's. Idempotent on the key. */
+    public Flowsheet recordFlowsheet(TenantContext ctx, FlowsheetInput in, String idempotencyKey) {
+        requireRole(ctx, WORK_ROLES);
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new InpatientException(Kind.INVALID, "Idempotency-Key header is required");
+        return tx.execute(ctx, () -> {
+            String hash = IdempotencyKeys.sha256("icu-flowsheet|" + in);
+            var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+            if (prior.isPresent()) {
+                if (!prior.get().requestHash().equals(hash)) throw new InpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                return repo.findFlowsheet(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+            }
+            UnitType unit = parseEnum(in.unitType(), UnitType::fromDb, "unit type");
+            VentilatorMode mode = parseEnum(in.ventilatorMode(), VentilatorMode::fromDb, "ventilator mode");
+            if (in.sofaScore() == null || in.apacheIiScore() == null || in.rassSedationScore() == null || in.fio2Pct() == null || in.peepCmH2o() == null || in.fluidBalanceMl24h() == null)
+                throw new InpatientException(Kind.INVALID, "sofaScore, apacheIiScore, rassSedationScore, fio2Pct, peepCmH2o and fluidBalanceMl24h are required");
+            PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "patient not found"));
+            requireFacility(ctx, pt.facilityId());
+            Flowsheet f = valid(() -> new Flowsheet(UUID.randomUUID().toString(), pt.facilityId(), unit, in.bedCode(), pt.id(), pt.fullName(), in.sofaScore(), in.apacheIiScore(), in.rassSedationScore(), mode,
+                    in.fio2Pct(), in.peepCmH2o(), Boolean.TRUE.equals(in.nicuPhototherapyActive()), Boolean.TRUE.equals(in.kangarooMotherCare()), in.fluidBalanceMl24h(), ctx.actorId(), now()));
+            repo.insertFlowsheet(ctx.tenantId(), f);
+            events.publish(ctx, f.facilityId(), f.id(), "icu_flowsheet", "inpatient_acute.icu_flowsheet.recorded", "{\"flowsheetId\":\"" + f.id() + "\",\"patientId\":\"" + pt.id() + "\",\"unitType\":\"" + unit.db() + "\"}");
+            audit.record(ctx, f.facilityId(), "CREATE_ENCOUNTER", f.id(), "Recorded " + unit.db() + " flowsheet " + f.id());
+            idempotency.remember(ctx.tenantId(), idempotencyKey, hash, f.id());
+            return f;
+        });
+    }
+
+    public Flowsheet getFlowsheet(TenantContext ctx, String id) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> {
+            Flowsheet f = repo.findFlowsheet(ctx.tenantId(), id).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "flowsheet not found"));
+            requireFacility(ctx, f.facilityId());
+            return f;
+        });
+    }
+
+    public Page<Flowsheet> flowsheets(TenantContext ctx, String patientId, String unitType, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        UnitType unit = unitType == null ? null : parseEnum(unitType, UnitType::fromDb, "unit type");
+        return tx.execute(ctx, () -> repo.flowsheets(ctx.tenantId(), patientId, unit, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+    }
+
+    private static <E> E parseEnum(String v, java.util.function.Function<String, E> f, String what) {
+        if (v == null) throw new InpatientException(Kind.INVALID, what + " is required");
+        try { return f.apply(v); } catch (IllegalArgumentException e) { throw new InpatientException(Kind.INVALID, "invalid " + what); }
+    }
+
     // ---- helpers ----------------------------------------------------------------------------------------------------------
     private Admission loadAdmission(TenantContext ctx, String id, boolean forUpdate) {
         Admission a = repo.findAdmission(ctx.tenantId(), id, forUpdate).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "admission not found"));

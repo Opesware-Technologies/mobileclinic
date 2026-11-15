@@ -72,6 +72,16 @@
         "eventType": "patient_access.merge_request.decided",
         "aggregateType": "merge_request",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.portal_link.created",
+        "aggregateType": "portal_link",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.portal_link.revoked",
+        "aggregateType": "portal_link",
+        "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [
@@ -219,6 +229,11 @@
       {
         "eventType": "inpatient_acute.admission.discharged",
         "aggregateType": "admission",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.icu_flowsheet.recorded",
+        "aggregateType": "icu_flowsheet",
         "schemaVersion": 1
       },
       {

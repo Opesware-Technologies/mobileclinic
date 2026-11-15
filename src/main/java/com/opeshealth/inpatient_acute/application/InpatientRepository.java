@@ -31,4 +31,8 @@ public interface InpatientRepository {
     void insertNote(String tenantId, NursingNote n);
     java.util.Optional<NursingNote> findNote(String tenantId, String id);
     Page<NursingNote> notes(String tenantId, String admissionId, String cursor, int limit);
+
+    void insertFlowsheet(String tenantId, Flowsheet f);
+    Optional<Flowsheet> findFlowsheet(String tenantId, String id);
+    Page<Flowsheet> flowsheets(String tenantId, String patientId, UnitType unitType, Set<String> facilityScope, String cursor, int limit);
 }
