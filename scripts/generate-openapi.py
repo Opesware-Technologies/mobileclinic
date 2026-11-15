@@ -1911,6 +1911,7 @@ SPECIALTY_11A_C = {
     "ent": ("Module 27 ENT & audiology (blueprint 2.23)", ["pure_tone_audiogram_tympanometry", "nasal_endoscopy_laryngoscopy", "hearing_aid_fitting"], []),
     "ophthalmology": ("Module 26 ophthalmology & optometry (blueprint 2.23)", ["visual_acuity_refraction", "intraocular_pressure_log", "slit_lamp_exam", "eyeglass_contact_lens_prescription", "cataract_surgery_biometry"], []),
     "dental": ("Module 25 dental & oral health (blueprint 2.22)", ["odontogram", "periodontal_chart", "endodontic_treatment", "dental_lab_work_order", "orthodontic_treatment_plan"], []),
+    "oncology": ("Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14)", ["tnm_staging", "tumour_board_case_summary", "bsa_chemotherapy_dosing_administration", "chemotherapy_toxicity_grading_ctcae", "chemotherapy_spill_cleanup_checklist", "radiation_therapy_dosimetry_plan", "radiotherapy_daily_treatment_record"], ["chemotherapy_spill_cleanup_checklist"]),
 }
 
 
@@ -1962,6 +1963,23 @@ def typed_11a_c(paths, schemas, tags):
         paths[base + "/reports/activity"] = {"get": {"tags": tag, "operationId": f"get{P}ActivityReport", "x-opes-product": prod, "description": who + "admin|clinician. Inclusive dates (UTC), at most 366 days.",
             "parameters": [{"name": "from", "in": "query", "required": True, "schema": s_("string", format="date")}, {"name": "to", "in": "query", "required": True, "schema": s_("string", format="date")}],
             "responses": {**jok("200", "Report", ref("SpecialtyActivityReport")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+        if key == "oncology":
+            schemas["OncologyRegimenRequest"] = {"type": "object", "required": ["name"], "description": "A clinic-written catalogue entry: a name and free description only (no drug, dose, cycle or BSA field; nothing is computed).",
+                "properties": {"name": s_("string", minLength=1, maxLength=200), "description": nul("string", maxLength=4000), "active": nul("boolean", description="Default true on create; omitted on update keeps the current value")}}
+            schemas["OncologyRegimen"] = {"type": "object", "required": ["id", "name", "active", "version"], "properties": {"id": s_("string"), "name": s_("string"), "description": nul("string"), "active": s_("boolean"),
+                "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+            schemas["OncologyRegimenPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("OncologyRegimen")}, "nextCursor": nul("string")}}
+            rw = who + "CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). "
+            paths[base + "/regimens"] = {
+                "get": {"tags": tag, "operationId": "listOncologyRegimens", "x-opes-product": prod, "description": rw + "admin|clinician.", "parameters": [{"name": "active", "in": "query", "schema": s_("boolean")}] + cl,
+                        "responses": {**jok("200", "Page", ref("OncologyRegimenPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+                "post": {"tags": tag, "operationId": "createOncologyRegimen", "x-opes-product": prod, "description": rw + "admin. Audited UPDATE_SYSTEM_CONFIG; emits specialties.oncology.regimen_created.",
+                         "parameters": [idp], "requestBody": jbody("OncologyRegimenRequest"), "responses": {**jok("201", "Created", ref("OncologyRegimen")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+            paths[base + "/regimens/{id}"] = {
+                "get": {"tags": tag, "operationId": "getOncologyRegimen", "x-opes-product": prod, "description": rw + "admin|clinician.", "parameters": [pid],
+                        "responses": {**jok("200", "OK", ref("OncologyRegimen")), "403": pr, "404": pr, "default": pr}},
+                "put": {"tags": tag, "operationId": "updateOncologyRegimen", "x-opes-product": prod, "description": rw + "admin. Renames, re-describes or (de)activates; never deleted. Audited UPDATE_SYSTEM_CONFIG.",
+                        "parameters": [pid, ifm], "requestBody": jbody("OncologyRegimenRequest"), "responses": {**jok("200", "Updated", ref("OncologyRegimen")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
 
 
 def build():

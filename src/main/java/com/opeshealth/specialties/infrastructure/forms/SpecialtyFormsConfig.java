@@ -6,6 +6,7 @@ import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.specialties.application.PatientDirectory;
 import com.opeshealth.specialties.application.SpecialtiesEvents;
 import com.opeshealth.specialties.application.ent.EntModule;
+import com.opeshealth.specialties.application.oncology.OncologyModule;
 import com.opeshealth.specialties.application.dental.DentalModule;
 import com.opeshealth.specialties.application.ophthalmology.OphthalmologyModule;
 import com.opeshealth.specialties.application.forms.SpecialtyFormsRepository;
@@ -42,4 +43,15 @@ public class SpecialtyFormsConfig {
     @Bean SpecialtyFormsService entFormsService(SpecialtyFormsRepository repo) { return service(EntModule.SPEC, repo); }
     @Bean SpecialtyFormsService ophthalmologyFormsService(SpecialtyFormsRepository repo) { return service(OphthalmologyModule.SPEC, repo); }
     @Bean SpecialtyFormsService dentalFormsService(SpecialtyFormsRepository repo) { return service(DentalModule.SPEC, repo); }
+    @Bean com.opeshealth.specialties.application.oncology.RegimenRepository oncologyRegimenRepository(JdbcTemplate jdbc) {
+        return new com.opeshealth.specialties.infrastructure.oncology.JdbcRegimenRepository(jdbc);
+    }
+
+    @Bean com.opeshealth.specialties.application.oncology.RegimenCatalogueService regimenCatalogueService(com.opeshealth.specialties.application.oncology.RegimenRepository regimens) {
+        return new com.opeshealth.specialties.application.oncology.RegimenCatalogueService(tx, regimens, events, idem, clock).withAudit(audit);
+    }
+
+    @Bean SpecialtyFormsService oncologyFormsService(SpecialtyFormsRepository repo, com.opeshealth.specialties.application.oncology.RegimenRepository regimens) {
+        return service(OncologyModule.SPEC, repo).withRegimens(regimens);
+    }
 }

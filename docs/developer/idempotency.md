@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (50)
+## Operations that require the header (52)
 
 - `POST /api/v1/diagnostics/lab-orders`
 - `POST /api/v1/diagnostics/radiology-studies`
@@ -53,6 +53,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/specialties/dental/records`
 - `POST /api/v1/specialties/ent/records`
 - `POST /api/v1/specialties/hiv-program-records`
+- `POST /api/v1/specialties/oncology/records`
+- `POST /api/v1/specialties/oncology/regimens`
 - `POST /api/v1/specialties/ophthalmology/records`
 - `POST /api/v1/specialties/pregnancy-records`
 - `POST /api/v1/workforce/payslips`

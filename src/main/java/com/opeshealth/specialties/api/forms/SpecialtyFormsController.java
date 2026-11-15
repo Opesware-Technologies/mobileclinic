@@ -50,7 +50,7 @@ public abstract class SpecialtyFormsController {
     @PutMapping("/records/{id}")
     public FormView update(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestBody(required = false) RevisionRequest in) {
         var ctx = gate();
-        Long version = version(ifMatch);
+        Long version = ifMatchVersion(ifMatch);
         return SpecialtyFormsDtos.view(service.update(ctx, id, version, in == null ? null : new SpecialtyFormsService.Revision(in.notes(), in.answers(), in.regimenId())));
     }
 
@@ -60,7 +60,7 @@ public abstract class SpecialtyFormsController {
     }
 
     /** Null when absent (the service refuses it AFTER the role check); a malformed value is -1, which never matches a stored version (=> 412). */
-    static Long version(String ifMatch) {
+    public static Long ifMatchVersion(String ifMatch) {
         if (ifMatch == null || ifMatch.isBlank()) return null;
         String v = ifMatch.strip();
         if (v.startsWith("W/")) v = v.substring(2);

@@ -289,6 +289,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/specialties/hiv-program-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/hiv-program-records/{id}` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/migrations` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/oncology/records` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/oncology/records` | specialty-programs | api.oncology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/oncology/records/{id}` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/oncology/records/{id}` | specialty-programs | api.oncology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/oncology/regimens` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/oncology/regimens` | specialty-programs | api.oncology | admin | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/oncology/regimens/{id}` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/oncology/regimens/{id}` | specialty-programs | api.oncology | admin | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/oncology/reports/activity` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/specialties/ophthalmology/records` | specialty-programs | api.ophthalmology | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/ophthalmology/records` | specialty-programs | api.ophthalmology | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/ophthalmology/records/{id}` | specialty-programs | api.ophthalmology | admin, clinician | scope specialty-programs:read |  |
@@ -321,10 +330,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 93 of 303
-- research_officer: 17 of 303
-- admin: 270 of 303
-- clinician: 157 of 303
-- patient: 4 of 303
-- fhir_partner: 4 of 303
-- platform_admin: 22 of 303
+- saas_admin: 93 of 312
+- research_officer: 17 of 312
+- admin: 277 of 312
+- clinician: 164 of 312
+- patient: 4 of 312
+- fhir_partner: 4 of 312
+- platform_admin: 22 of 312

@@ -1,6 +1,6 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 22 operations.
+Product slug: `specialty-programs`. 31 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,15 @@ Product slug: `specialty-programs`. 22 operations.
 | POST | `/api/v1/specialties/hiv-program-records` | createHivProgramRecord |
 | GET | `/api/v1/specialties/hiv-program-records/{id}` | getHivProgramRecord |
 | POST | `/api/v1/specialties/migrations` | runSpecialtiesMigration |
+| GET | `/api/v1/specialties/oncology/records` | listOncologyFormRecords |
+| POST | `/api/v1/specialties/oncology/records` | createOncologyFormRecord |
+| GET | `/api/v1/specialties/oncology/records/{id}` | getOncologyFormRecord |
+| PUT | `/api/v1/specialties/oncology/records/{id}` | updateOncologyFormRecord |
+| GET | `/api/v1/specialties/oncology/regimens` | listOncologyRegimens |
+| POST | `/api/v1/specialties/oncology/regimens` | createOncologyRegimen |
+| GET | `/api/v1/specialties/oncology/regimens/{id}` | getOncologyRegimen |
+| PUT | `/api/v1/specialties/oncology/regimens/{id}` | updateOncologyRegimen |
+| GET | `/api/v1/specialties/oncology/reports/activity` | getOncologyActivityReport |
 | GET | `/api/v1/specialties/ophthalmology/records` | listOphthalmologyFormRecords |
 | POST | `/api/v1/specialties/ophthalmology/records` | createOphthalmologyFormRecord |
 | GET | `/api/v1/specialties/ophthalmology/records/{id}` | getOphthalmologyFormRecord |
@@ -347,6 +356,222 @@ Request body: `SpecialtiesMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/records`
+
+Operation: `listOncologyFormRecords`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `formType` | query | no | string (tnm_staging, tumour_board_case_summary, bsa_chemotherapy_dosing_administration, chemotherapy_toxicity_grading_ctcae, chemotherapy_spill_cleanup_checklist, radiation_therapy_dosimetry_plan, radiotherapy_daily_treatment_record) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OncologyFormRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/oncology/records`
+
+Operation: `createOncologyFormRecord`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. clinician. Emits specialties.oncology.record_created (ids only); audited CREATE_ENCOUNTER for patient forms.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OncologyFormRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `formType` | string (tnm_staging, tumour_board_case_summary, bsa_chemotherapy_dosing_administration, chemotherapy_toxicity_grading_ctcae, chemotherapy_spill_cleanup_checklist, radiation_therapy_dosimetry_plan, radiotherapy_daily_treatment_record) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `regimenId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OncologyFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/records/{id}`
+
+Operation: `getOncologyFormRecord`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyFormRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/oncology/records/{id}`
+
+Operation: `updateOncologyFormRecord`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. clinician. Revises notes and answers; emits specialties.oncology.record_updated. Records are never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `OncologyFormRevision`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `regimenId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | OncologyFormRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/regimens`
+
+Operation: `listOncologyRegimens`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OncologyRegimenPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/oncology/regimens`
+
+Operation: `createOncologyRegimen`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin. Audited UPDATE_SYSTEM_CONFIG; emits specialties.oncology.regimen_created.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OncologyRegimenRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `description` | string or null | no |
+| `name` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OncologyRegimen |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/regimens/{id}`
+
+Operation: `getOncologyRegimen`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyRegimen |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/oncology/regimens/{id}`
+
+Operation: `updateOncologyRegimen`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). admin. Renames, re-describes or (de)activates; never deleted. Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `OncologyRegimenRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `description` | string or null | no |
+| `name` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | OncologyRegimen |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/reports/activity`
+
+Operation: `getOncologyActivityReport`  
+Tag: oncology
+
+Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14); flag api.oncology. admin|clinician. Inclusive dates (UTC), at most 366 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | SpecialtyActivityReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/ophthalmology/records`

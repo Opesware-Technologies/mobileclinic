@@ -87,7 +87,7 @@ abstract class SpecialtyFormsTestBase {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE sf_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_sf' || g, 'SF' || g FROM generate_series(1, 9) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_sf' || g, 'SF' || g FROM generate_series(1, 12) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("sf_login", "postgres"), "sf_login", "x");
         app = new JdbcTemplate(ds);
