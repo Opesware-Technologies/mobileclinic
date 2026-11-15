@@ -1894,6 +1894,63 @@
         "summary": "recordEncounter"
       }
     },
+    "/api/v1/outpatient-clinical/fhir-bundle": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "exportFhirBundle",
+        "x-opes-product": "clinical-records",
+        "description": "FHIR R4 transaction bundle (D592), exact port of the TypeScript generateFhirBundle (golden-vector tested). Read-only, facility-scoped. Exactly one of encounterId or patientId; no fallback to another record. CLINICAL-RISK constants kept from the TypeScript are listed in docs/CLINICAL_REVIEW_TODO.md.",
+        "parameters": [
+          {
+            "name": "encounterId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FHIR Bundle (resourceType Bundle, type transaction)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "resourceType",
+                    "type",
+                    "entry"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "exportFhirBundle"
+      }
+    },
     "/api/v1/outpatient-clinical/encounters/{id}": {
       "get": {
         "tags": [

@@ -165,6 +165,7 @@ export const OPERATIONS = {
   escalateFollowUpToConsult: { method: "post", path: "/api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult", product: "clinical-records", idempotencyRequired: true },
   evaluateClinicalAlerts: { method: "post", path: "/api/v1/outpatient-clinical/decision-support/alerts", product: "clinical-records", idempotencyRequired: false },
   exchangeIdentityToken: { method: "post", path: "/api/v1/platform/identity/token-exchange", product: "platform", idempotencyRequired: false },
+  exportFhirBundle: { method: "get", path: "/api/v1/outpatient-clinical/fhir-bundle", product: "clinical-records", idempotencyRequired: false },
   generatePayslip: { method: "post", path: "/api/v1/workforce/payslips", product: "hr-payroll", idempotencyRequired: true },
   getAdmission: { method: "get", path: "/api/v1/inpatient-acute/admissions/{id}", product: "inpatient-ward-management", idempotencyRequired: false },
   getAiDecision: { method: "get", path: "/api/v1/analytics-ai/ai-decisions/{id}", product: "analytics-ai", idempotencyRequired: false },

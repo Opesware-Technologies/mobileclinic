@@ -29,4 +29,17 @@ public class PatientAccessPatientDirectory implements PatientDirectory {
             };
         }
     }
+
+    @Override
+    public Optional<com.opeshealth.patient_access.application.PatientDemographics> demographics(TenantContext ctx, String patientId) {
+        try {
+            return patients.demographicsJoined(ctx, patientId);
+        } catch (PatientAccessException e) {
+            throw switch (e.kind()) {
+                case FACILITY_FORBIDDEN -> new OutpatientException(OutpatientException.Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                case FORBIDDEN -> new OutpatientException(OutpatientException.Kind.FORBIDDEN, "role not permitted");
+                default -> new OutpatientException(OutpatientException.Kind.INVALID, e.getMessage());
+            };
+        }
+    }
 }

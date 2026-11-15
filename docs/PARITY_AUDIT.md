@@ -33,7 +33,7 @@ Totals: full 36, partial 22, missing 8.
 | HospitalRevenueHub | billing | 51, 53, 85 | `revenue-cycle/{invoices,payments,cashier-shifts}` | partial | `recordGatewayLog` (payment gateways) and `recordPlatformSubscription` (platform subscription payments) have no Java |
 | InpatientWardManager | ipd | 18, 19 | `inpatient-acute/{wards,beds,admissions,nursing-notes}` incl. `/discharge`, `/clean`; `revenue-cycle/invoices` POST | full | transfers / bed reservation are not in TS |
 | InsuranceVerifier | insurance | 52 | `patient-access/insurance-policies` (+`/verify`), `revenue-cycle/{payer-conventions,letters-of-guarantee}` | full | claim submission is not in TS |
-| IntegrationGateway | gateway | 86 | none | missing | `generateFhirBundle`, external MPI search/import (`searchExternalMpi`, `importMpiPatientToLocal`), gateway nodes, `runMockInteropTest` |
+| IntegrationGateway | gateway | 86 | none | partial | `generateFhirBundle` = `outpatient-clinical/fhir-bundle` (D592, golden-vector tested); external MPI search/import, gateway nodes and `runMockInteropTest` are mock data in the TS (no logic to port, slice 14) |
 | LabImagingWorkflow | (sub-component) | 12, 14 | `diagnostics/radiology-studies` GET | full | none |
 | LabManagementDashboard | lab | 12, 14 | `diagnostics/lab-orders` (+`/specimen`, `/results`, `/cancel`), `diagnostics/radiology-studies` (+`/complete`) | full | none |
 | LoginView | (login) | 87 | `platform/identity/{me,token-exchange}`, `platform/user-memberships` | partial | `login`, remember-me, biometrics are replaced by the identity bridge; claim publication needs live credentials (owner option A/B/C) |

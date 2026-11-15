@@ -1024,6 +1024,11 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/fhir-bundle": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/follow-ups": [
   "saas_admin",
   "admin",

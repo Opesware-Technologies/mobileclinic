@@ -37,6 +37,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
@@ -67,6 +68,7 @@ class OutpatientServicesTest {
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE op_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_o' || g, 'O' || g FROM generate_series(1, 12) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_fhir1', 'F1'), ('ten_fhir2', 'F2')");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("op_login", "postgres"), "op_login", "x");
         app = new JdbcTemplate(ds);
@@ -349,5 +351,35 @@ class OutpatientServicesTest {
         String bad4 = "insert into outpatient_clinical.preconsult (tenant_id, id, patient_id, patient_name, clinic_number, reason_for_visit, duration_value, duration_unit, took_prior_medication, pain_score, triage_acuity, status, created_by) "
                 + "values ('ten_o12','b4','p','n','c','r',1,'days',false,1,'routine','completed','x')";   // completed without the closing encounter
         assertThatThrownBy(() -> tx.execute(c, () -> app.update(bad4))).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    // ---- FHIR bundle export (D592) ------------------------------------------------------------------------------------------------
+    @Test
+    @SuppressWarnings("unchecked")
+    void fhirBundleIsReadOnlyFacilityScopedAndNeedsExactlyOneSubject() {
+        TenantContext c = ctx("ten_fhir1", "clinician", "fac_fh1");
+        Patient p = registerPatient(c, "fac_fh1", "Fhir Synthetic", 40);
+        var rec = encounters.record(c, enc(p.id(), null, false, null, List.of()), "fhir-enc-1");
+        var bundle = encounters.fhirBundle(c, rec.encounter().id(), null);
+        assertThat(bundle.get("resourceType")).isEqualTo("Bundle");
+        assertThat(bundle.get("id")).isEqualTo("bundle-" + rec.encounter().id());
+        var entries = (List<Map<String, Object>>) bundle.get("entry");
+        assertThat(entries).extracting(e -> ((Map<String, Object>) e.get("resource")).get("resourceType")).containsExactly("Patient", "Encounter", "Condition");
+        var patientOnly = encounters.fhirBundle(c, null, p.id());
+        assertThat((List<?>) patientOnly.get("entry")).hasSize(1);
+        assertThat((String) patientOnly.get("id")).startsWith("bundle-export-");
+        // exactly one subject; unknown ids are 404 (no demo fallback to the first record)
+        assertThatThrownBy(() -> encounters.fhirBundle(c, null, null)).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThatThrownBy(() -> encounters.fhirBundle(c, rec.encounter().id(), p.id())).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThatThrownBy(() -> encounters.fhirBundle(c, "nope", null)).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
+        assertThatThrownBy(() -> encounters.fhirBundle(c, null, "nope")).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
+        // facility scope and roles
+        assertThatThrownBy(() -> encounters.fhirBundle(ctx("ten_fhir1", "clinician", "fac_other"), rec.encounter().id(), null)).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FACILITY_FORBIDDEN));
+        assertThatThrownBy(() -> encounters.fhirBundle(ctx("ten_fhir1", "clinician", "fac_other"), null, p.id())).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FACILITY_FORBIDDEN));
+        assertThatThrownBy(() -> encounters.fhirBundle(ctx("ten_fhir1", "patient", "*"), rec.encounter().id(), null)).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        // tenant isolation
+        assertThatThrownBy(() -> encounters.fhirBundle(ctx("ten_fhir2", "clinician", "*"), rec.encounter().id(), null)).isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
+        // read-only: no outbox event for the export
+        assertThat(count(c, "select count(*) from platform.outbox_events where event_type like '%fhir%'")).isZero();
     }
 }

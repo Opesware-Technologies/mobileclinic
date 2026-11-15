@@ -269,6 +269,11 @@ def typed_outpatient_clinical(paths, schemas):
                 "responses": {**jok("200", "Newest first", ref("EncounterPage")), **err}},
         "post": {"tags": tag, "operationId": "recordEncounter", "x-opes-product": prod, "description": "CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).",
                  "parameters": [idp], "requestBody": jbody("EncounterRequest"), "responses": {**jok("201", "Recorded", ref("EncounterRecorded")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/fhir-bundle"] = {"get": {"tags": tag, "operationId": "exportFhirBundle", "x-opes-product": prod,
+        "description": "FHIR R4 transaction bundle (D592), exact port of the TypeScript generateFhirBundle (golden-vector tested). Read-only, facility-scoped. Exactly one of encounterId or patientId; no fallback to another record. CLINICAL-RISK constants kept from the TypeScript are listed in docs/CLINICAL_REVIEW_TODO.md.",
+        "parameters": [{"name": "encounterId", "in": "query", "schema": {"type": "string"}}, {"name": "patientId", "in": "query", "schema": {"type": "string"}}],
+        "responses": {**jok("200", "FHIR Bundle (resourceType Bundle, type transaction)", {"type": "object", "required": ["resourceType", "type", "entry"], "additionalProperties": True}),
+                      "400": {"$ref": "#/components/responses/Problem"}, "403": {"$ref": "#/components/responses/Problem"}, "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/encounters/{id}"] = {"get": {"tags": tag, "operationId": "getEncounter", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Encounter")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/follow-ups"] = {"get": {"tags": tag, "operationId": "listFollowUps", "x-opes-product": prod,
         "parameters": [{"name": "status", "in": "query", "schema": fu_status}] + cl, "responses": {**jok("200", "Page", ref("FollowUpPage")), **err}}}

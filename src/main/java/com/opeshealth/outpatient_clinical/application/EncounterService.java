@@ -121,6 +121,29 @@ public class EncounterService {
         });
     }
 
+    /**
+     * D592: FHIR R4 transaction bundle, the port of the TypeScript {@code generateFhirBundle}. Read-only: no write, no event; the TypeScript wrote no audit entry,
+     * so none is written. Exactly one of {@code encounterId} / {@code patientId} must be given (the TypeScript demo fallback to the first record is not ported).
+     * The encounter (or patient) must be in a facility the caller may access.
+     */
+    public java.util.Map<String, Object> fhirBundle(TenantContext ctx, String encounterId, String patientId) {
+        requireRole(ctx, TriageService.READ_ROLES);
+        boolean byEnc = encounterId != null && !encounterId.isBlank(), byPat = patientId != null && !patientId.isBlank();
+        if (byEnc == byPat) throw new OutpatientException(Kind.INVALID, "exactly one of encounterId or patientId is required");
+        return tx.execute(ctx, () -> {
+            Encounter e = null;
+            String pid = patientId;
+            if (byEnc) {
+                e = repo.findEncounter(ctx.tenantId(), encounterId).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "encounter not found"));
+                if (!ctx.canAccessFacility(e.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                pid = e.patientId();
+            }
+            var d = patients.demographics(ctx, pid).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            return com.opeshealth.outpatient_clinical.domain.FhirBundle.build(new com.opeshealth.outpatient_clinical.domain.FhirBundle.Demographics(d.id(), d.clinicNumber(),
+                    d.nationalHealthId(), d.fullName(), d.ageYears(), d.gender(), d.phone(), d.village(), d.region(), d.healthDistrict()), e, java.time.Instant.now(clock));
+        });
+    }
+
     public Page<Encounter> listForPatient(TenantContext ctx, String patientId, String cursor, int limit) {
         requireRole(ctx, TriageService.READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
