@@ -510,19 +510,19 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-engagement/notifications` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/notifications/{id}` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
 | `GET /api/v1/patient-engagement/notifications/{id}/delivery` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
-| `GET /api/v1/patient-engagement/secure-comms/on-call` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
-| `POST /api/v1/patient-engagement/secure-comms/on-call` | patient-messaging | api.secure_comms | admin | scope patient-messaging:write |  |
-| `POST /api/v1/patient-engagement/secure-comms/on-call/{id}/retirements` | patient-messaging | api.secure_comms | admin | scope patient-messaging:write |  |
-| `GET /api/v1/patient-engagement/secure-comms/threads` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
-| `POST /api/v1/patient-engagement/secure-comms/threads` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
-| `GET /api/v1/patient-engagement/secure-comms/threads/{id}` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
-| `POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
-| `GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
-| `POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
-| `GET /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
-| `POST /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
-| `GET /api/v1/patient-engagement/secure-comms/escalations/{id}` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:read |  |
-| `POST /api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements` | patient-messaging | api.secure_comms | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/escalations/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/on-call` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/on-call` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/secure-comms/on-call/{id}/retirements` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/threads` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/threads` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/threads/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read | members of the thread only (a non-member is 403 'not a member of this thread') |
+| `POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write | members of the thread only (a non-member is 403 'not a member of this thread') |
+| `GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read | members of the thread only (a non-member is 403 'not a member of this thread') |
+| `POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write | members of the thread only (a non-member is 403 'not a member of this thread') |
 | `GET /api/v1/patient-relations/catalogue-entries` | clinical-records | api.patient_relations | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/patient-relations/catalogue-entries` | clinical-records | api.patient_relations | admin | scope clinical-records:write |  |
 | `GET /api/v1/patient-relations/records` | clinical-records | api.patient_relations | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -850,16 +850,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 287 of 819
-- research_officer: 17 of 819
-- admin: 715 of 819
-- clinician: 542 of 819
-- patient: 6 of 819
-- fhir_partner: 4 of 819
-- platform_admin: 46 of 819
-- triage_nurse: 9 of 819
-- pharmacist: 26 of 819
-- cashier: 14 of 819
-- lab_technician: 12 of 819
-- radiographer: 11 of 819
-- hr_payroll: 20 of 819
+- saas_admin: 287 of 832
+- research_officer: 17 of 832
+- admin: 728 of 832
+- clinician: 553 of 832
+- patient: 6 of 832
+- fhir_partner: 4 of 832
+- platform_admin: 46 of 832
+- triage_nurse: 9 of 832
+- pharmacist: 26 of 832
+- cashier: 14 of 832
+- lab_technician: 12 of 832
+- radiographer: 11 of 832
+- hr_payroll: 20 of 832
