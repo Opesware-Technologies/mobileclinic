@@ -4949,7 +4949,8 @@
         ],
         "operationId": "createTariffPrice",
         "x-opes-product": "billing-payments",
-        "description": "CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.",
+        "summary": "createTariffPrice",
+        "description": "CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant. Maker-checker (D1080): creates a DRAFT change.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -4966,12 +4967,12 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Created",
+          "202": {
+            "description": "Proposed as a draft change; nothing is priced from it until a DIFFERENT admin approves it (D1080)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TariffPrice"
+                  "$ref": "#/components/schemas/TariffChange"
                 }
               }
             }
@@ -4988,8 +4989,7 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        },
-        "summary": "createTariffPrice"
+        }
       }
     },
     "/api/v1/revenue-cycle/tariff-prices/{id}": {
@@ -5035,7 +5035,7 @@
         ],
         "operationId": "updateTariffPrice",
         "x-opes-product": "billing-payments",
-        "description": "CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.",
+        "description": "CLINICAL-RISK (billing amounts). Partial update guarded by version, proposed as a DRAFT change (D1080). On approval a standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.",
         "parameters": [
           {
             "name": "id",
@@ -5057,12 +5057,12 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Updated",
+          "202": {
+            "description": "Proposed as a draft change",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TariffPrice"
+                  "$ref": "#/components/schemas/TariffChange"
                 }
               }
             }
@@ -5084,6 +5084,280 @@
           }
         },
         "summary": "updateTariffPrice"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-prices/{id}/retire": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "retireTariffPrice",
+        "x-opes-product": "billing-payments",
+        "description": "Admin. Proposes retiring a tariff (a retired tariff prices no new charge); a different admin approves (D1080).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffRetireRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Proposed as a draft change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "retireTariffPrice"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-changes": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listTariffChanges",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin. Proposed, approved and rejected tariff changes, newest first.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChangePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTariffChanges"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-changes/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getTariffChange",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTariffChange"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "approveTariffChange",
+        "x-opes-product": "billing-payments",
+        "description": "Admin. A DIFFERENT user than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change to the price list in the same transaction and stamps the approval id on the tariff. 409 when the change was already decided or the tariff moved on since the proposal. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved and applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveTariffChange"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "rejectTariffChange",
+        "x-opes-product": "billing-payments",
+        "description": "Admin, not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectTariffChange"
       }
     },
     "/api/v1/revenue-cycle/journal-entries": {
@@ -43211,6 +43485,21 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "approvalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The approved change that produced this tariff as it is now (D1080); null = entered before approval existed"
+          },
+          "retiredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "A retired tariff prices no new charge"
           }
         }
       },
@@ -43231,6 +43520,133 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "TariffChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "op",
+          "tariffCode",
+          "proposed",
+          "status",
+          "proposedBy",
+          "proposedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "retire"
+            ]
+          },
+          "tariffId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tariffCode": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Tariff version the proposal was made against; approval is refused when the tariff moved on"
+          },
+          "proposed": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The proposed field values (create: all, update: only changed fields, retire: reason)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "appliedTariffId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TariffChangePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TariffChange"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TariffDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Required to reject"
+          }
+        }
+      },
+      "TariffRetireRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },

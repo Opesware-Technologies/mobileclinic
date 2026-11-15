@@ -73,6 +73,7 @@ class OnboardingRehearsalE2eTest {
     static final String OPERATOR = "uid-9e-operator";
     static final String OPS_ADMIN = "uid-9e-ops-admin";
     static final String ADMIN_A = "uid-9e-admin-a";
+    static final String ADMIN_A2 = "uid-9e-admin-a2";   // the second admin who approves tariff proposals (maker-checker, D1080)
     static final String ADMIN_B = "uid-9e-admin-b";
     static final String DOCTOR = "uid-9e-staff-senior_doctor";
 
@@ -298,7 +299,8 @@ class OnboardingRehearsalE2eTest {
         assertThat(json(put("/api/v1/patient-access/numbering/default", adminA, "{\"prefix\":\"MC\",\"start\":1}", null).andExpect(status().isOk())).get("prefix").asString()).isEqualTo("MC");
         put("/api/v1/patient-access/numbering/default", adminA, "{\"prefix\":\"bad prefix\"}", null).andExpect(status().isBadRequest());
 
-        // the clinic configures its OWN tariffs (nothing is seeded) and stock
+        // the clinic configures its OWN tariffs (nothing is seeded) and stock; every price needs a SECOND admin to approve it (D1080)
+        OWNER.update("insert into platform.user_memberships (tenant_id, subject_id, status, facility_ids, login_roles, created_at, created_by, updated_at, updated_by) values (?, ?, 'active', '{*}', '{admin}'::text[], now(), 'owner-setup', now(), 'owner-setup') on conflict do nothing", CA, ADMIN_A2);
         tariff("RH-MED-ACT", "Antimalarial strip tariff", "pharmacy", 1200);
         tariff("RH-SVC-DRESS", "Wound dressing tariff", "procedure", 2000);
         catalogue("medication", "RH-ACT", "RH Synthetic ACT", "RH-MED-ACT");
@@ -423,7 +425,10 @@ class OnboardingRehearsalE2eTest {
     // ---- fixtures ---------------------------------------------------------------------------------------------------------------------
     private void tariff(String code, String name, String category, long price) throws Exception {
         post("/api/v1/revenue-cycle/tariff-prices", adminA, "{\"category\":\"" + category + "\",\"minsanteTariffCode\":\"" + code + "\",\"name\":\"" + name + "\",\"standardPriceXaf\":" + price
-                + ",\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "9e-t-" + code).andExpect(status().isCreated());
+                + ",\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "9e-t-" + code).andExpect(status().isAccepted());
+        var checker = as(ADMIN_A2);   // D1080: a second admin approves the proposal
+        for (JsonNode d : json(get("/api/v1/revenue-cycle/tariff-changes?status=draft&limit=200", checker).andExpect(status().isOk())).get("items"))
+            post("/api/v1/revenue-cycle/tariff-changes/" + d.get("id").asString() + "/approve", checker, "{}", null).andExpect(status().isOk());
     }
 
     private void catalogue(String kind, String code, String name, String tariff) throws Exception {

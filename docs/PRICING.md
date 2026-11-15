@@ -57,6 +57,12 @@ A service with no price is never given a number: its invoice line is stored at 0
 ### Statutory payroll parameters (platform admin, not a clinic price)
 CNPS/IRPP rates, ceilings and brackets are law. They are rows in `platform.statutory_parameter_set`, each with an effective date. The platform admin adds a new set with `POST /api/v1/platform/control-plane/statutory-parameters` (`code`, `effectiveFrom`, `params`, `status`, `sourceNote`) and lists them with `GET`. A set is never edited: a correction is a new set with a later date. Payroll uses the set in force on the first day of the pay period and refuses to run if there is none. The shipped set is the ported TypeScript one, marked `unconfirmed`; a payroll expert must confirm it before real payroll (`docs/CLINICAL_REVIEW_TODO.md`).
 
+### Clinic prices need a second person (D1080-D1089)
+
+Saving a price (single tariff, retire, or CSV import) now **proposes** it. Nothing is priced from a proposal. A **different** admin of the same clinic opens `GET /api/v1/revenue-cycle/tariff-changes?status=draft` and approves (`POST .../{id}/approve`) or rejects with a reason (`POST .../{id}/reject`). A clinic with a single admin login cannot change a price: add a second admin first. Approval changes the price list in one step, records who proposed and who approved, and stamps the approval on every invoice line the tariff prices afterwards. A retired tariff prices no new charge.
+
+Every invoice that becomes paid or void gets a **pricing snapshot** (currency, tax label and rate setting, tax and discount amounts, each line's unit price, tariff version and approval id). The database writes it and refuses any later change, so a later price, tax or currency change can never rewrite an invoice already finalised.
+
 ## How the platform owner sets every platform price (D850-D859), in plain words
 
 Everything the platform charges a clinic is a row of data that only the `platform_admin` role can change (the tenant must have `api.platform_admin` ON). Nothing is built in: the price catalogue starts empty, and an item with no price is shown as **UNPRICED** and left out of the totals, never given a number. The monthly band (default 5,000 to 55,000 XAF) is only an editable default for plan fees; it does not limit any catalogue price.

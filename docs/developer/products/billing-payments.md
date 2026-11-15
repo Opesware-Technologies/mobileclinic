@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 47 operations.
+Product slug: `billing-payments`. 52 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -46,11 +46,16 @@ Product slug: `billing-payments`. 47 operations.
 | GET | `/api/v1/revenue-cycle/pricing/settings` | getPricingSettings |
 | PUT | `/api/v1/revenue-cycle/pricing/settings` | setPricingSettings |
 | POST | `/api/v1/revenue-cycle/pricing/starter-template` | importStarterTemplate |
+| GET | `/api/v1/revenue-cycle/tariff-changes` | listTariffChanges |
+| GET | `/api/v1/revenue-cycle/tariff-changes/{id}` | getTariffChange |
+| POST | `/api/v1/revenue-cycle/tariff-changes/{id}/approve` | approveTariffChange |
+| POST | `/api/v1/revenue-cycle/tariff-changes/{id}/reject` | rejectTariffChange |
 | POST | `/api/v1/revenue-cycle/tariff-migrations` | runTariffLedgerMigration |
 | GET | `/api/v1/revenue-cycle/tariff-prices` | listTariffPrices |
 | POST | `/api/v1/revenue-cycle/tariff-prices` | createTariffPrice |
 | GET | `/api/v1/revenue-cycle/tariff-prices/{id}` | getTariffPrice |
 | PUT | `/api/v1/revenue-cycle/tariff-prices/{id}` | updateTariffPrice |
+| POST | `/api/v1/revenue-cycle/tariff-prices/{id}/retire` | retireTariffPrice |
 
 ### `GET /api/v1/revenue-cycle/cashier-shifts`
 
@@ -999,6 +1004,98 @@ Request body: `PricingCsvRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/revenue-cycle/tariff-changes`
+
+Operation: `listTariffChanges`  
+Tag: revenue_cycle
+
+Admin or saas_admin. Proposed, approved and rejected tariff changes, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, approved, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | TariffChangePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/tariff-changes/{id}`
+
+Operation: `getTariffChange`  
+Tag: revenue_cycle
+
+Admin or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | TariffChange |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/tariff-changes/{id}/approve`
+
+Operation: `approveTariffChange`  
+Tag: revenue_cycle
+
+Admin. A DIFFERENT user than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change to the price list in the same transaction and stamps the approval id on the tariff. 409 when the change was already decided or the tariff moved on since the proposal. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `TariffDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved and applied | TariffChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/tariff-changes/{id}/reject`
+
+Operation: `rejectTariffChange`  
+Tag: revenue_cycle
+
+Admin, not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `TariffDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | TariffChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/revenue-cycle/tariff-migrations`
 
 Operation: `runTariffLedgerMigration`  
@@ -1042,7 +1139,7 @@ Tag: revenue_cycle
 Operation: `createTariffPrice`  
 Tag: revenue_cycle
 
-CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.
+CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant. Maker-checker (D1080): creates a DRAFT change.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1064,7 +1161,7 @@ Request body: `TariffPriceRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 201 | Created | TariffPrice |
+| 202 | Proposed as a draft change; nothing is priced from it until a DIFFERENT admin approves it (D1080) | TariffChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
@@ -1090,7 +1187,7 @@ Tag: revenue_cycle
 Operation: `updateTariffPrice`  
 Tag: revenue_cycle
 
-CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.
+CLINICAL-RISK (billing amounts). Partial update guarded by version, proposed as a DRAFT change (D1080). On approval a standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1111,7 +1208,33 @@ Request body: `TariffPriceUpdateRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | Updated | TariffPrice |
+| 202 | Proposed as a draft change | TariffChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/tariff-prices/{id}/retire`
+
+Operation: `retireTariffPrice`  
+Tag: revenue_cycle
+
+Admin. Proposes retiring a tariff (a retired tariff prices no new charge); a different admin approves (D1080).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `TariffRetireRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | Proposed as a draft change | TariffChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

@@ -23,6 +23,8 @@ export type CatalogueImportRow = S['CatalogueImportRow'];
 export type CatalogueImportResult = S['CatalogueImportResult'];
 export type TariffPrice = S['TariffPrice'];
 export type TariffPricePage = S['TariffPricePage'];
+export type TariffChange = S['TariffChange'];
+export type TariffChangePage = S['TariffChangePage'];
 export type TariffPriceRequest = S['TariffPriceRequest'];
 export type TariffPriceUpdateRequest = S['TariffPriceUpdateRequest'];
 export type InvoicePage = S['InvoicePage'];
@@ -55,8 +57,13 @@ export function createWorkflowApi(client: Client) {
     /** All or nothing, upsert by (kind, code). The server has NO dry-run mode: previews are computed in the browser. */
     importCatalogue: (items: CatalogueImportRow[]) => rev.post<CatalogueImportResult>('/catalogue-items/import', { items }),
     listTariffs: (o: ListOptions & { category?: TariffCategory } = {}) => rev.get<TariffPricePage>('/tariff-prices', o),
-    createTariff: (input: TariffPriceRequest, key?: string) => rev.create<TariffPrice>('/tariff-prices', input, key),
-    updateTariff: (id: string, input: TariffPriceUpdateRequest) => rev.put<TariffPrice>(`/tariff-prices/${enc(id)}`, input),
+    createTariff: (input: TariffPriceRequest, key?: string) => rev.create<TariffChange>('/tariff-prices', input, key),
+    updateTariff: (id: string, input: TariffPriceUpdateRequest) => rev.put<TariffChange>(`/tariff-prices/${enc(id)}`, input),
+    /** D1080: tariff writes are proposals; a DIFFERENT admin approves or rejects them. */
+    retireTariff: (id: string, reason: string) => rev.post<TariffChange>(`/tariff-prices/${enc(id)}/retire`, { reason }),
+    listTariffChanges: (o: ListOptions & { status?: TariffChange['status'] } = {}) => rev.get<TariffChangePage>('/tariff-changes', o),
+    approveTariffChange: (id: string, note?: string) => rev.post<TariffChange>(`/tariff-changes/${enc(id)}/approve`, { note }),
+    rejectTariffChange: (id: string, note: string) => rev.post<TariffChange>(`/tariff-changes/${enc(id)}/reject`, { note }),
   };
 }
 export type WorkflowApi = ReturnType<typeof createWorkflowApi>;
