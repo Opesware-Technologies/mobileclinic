@@ -49,7 +49,7 @@ abstract class E2eBase {
             "api.inpatient_acute", "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
             "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks",
             "api.medical_waste", "api.facility_preparedness", "api.staff_learning", "api.medical_education",
-            "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks", "api.data_master", "api.clinical_media", "api.health_information_mgmt", "api.long_term_care");
+            "api.data_master", "api.clinical_media", "api.health_information_mgmt", "api.long_term_care");
 
     static {
         try {
