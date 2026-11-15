@@ -3345,5 +3345,21 @@
  ],
  "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
+ ],
+ "POST /api/v1/analytics-ai/ai-services/decisions": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/analytics-ai/ai-services/decisions": [
+  "admin"
+ ],
+ "GET /api/v1/analytics-ai/ai-services/decisions/{id}": [
+  "admin"
+ ],
+ "POST /api/v1/analytics-ai/ai-services/monitoring-records": [
+  "admin"
+ ],
+ "GET /api/v1/analytics-ai/ai-services/monitoring-records": [
+  "admin"
  ]
 }

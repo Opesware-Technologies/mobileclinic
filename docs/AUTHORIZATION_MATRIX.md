@@ -30,6 +30,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/analytics-ai/ai-decisions/{id}` | analytics-ai | api.analytics_ai | admin | scope analytics-ai:read |  |
 | `PUT /api/v1/analytics-ai/ai-decisions/{id}` | analytics-ai | api.analytics_ai | admin, clinician | scope analytics-ai:write |  |
 | `POST /api/v1/analytics-ai/ner-scrub-requests` | analytics-ai | api.analytics_ai | admin, clinician | scope analytics-ai:write | also gated by a tenant/MFA precondition |
+| `GET /api/v1/analytics-ai/ai-services/decisions` | analytics-ai | api.ai_services | admin | scope analytics-ai:read | module 84; 404 when flag OFF |
+| `POST /api/v1/analytics-ai/ai-services/decisions` | analytics-ai | api.ai_services | admin, clinician | scope analytics-ai:write | module 84; insert-only; Idempotency-Key |
+| `GET /api/v1/analytics-ai/ai-services/decisions/{id}` | analytics-ai | api.ai_services | admin | scope analytics-ai:read | module 84 |
+| `GET /api/v1/analytics-ai/ai-services/monitoring-records` | analytics-ai | api.ai_services | admin | scope analytics-ai:read | module 84 |
+| `POST /api/v1/analytics-ai/ai-services/monitoring-records` | analytics-ai | api.ai_services | admin | scope analytics-ai:write | module 84; insert-only; Idempotency-Key |
 | `GET /api/v1/analytics-bi/catalogue-entries` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
 | `POST /api/v1/analytics-bi/catalogue-entries` | analytics-ai | api.analytics_bi | admin | scope analytics-ai:write |  |
 | `GET /api/v1/analytics-bi/records` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |

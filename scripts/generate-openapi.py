@@ -1502,6 +1502,35 @@ def typed_audit_and_ai(paths, schemas):
         "put": {"tags": tag, "operationId": "recordAiDecision", "x-opes-product": prod, "description": "Records the human decision once; a second attempt is rejected (the database seals the row).", "parameters": [pid], "requestBody": jbody("AiDecisionRequest"),
                 "responses": {"204": {"description": "Recorded"}, **bad, **forb, **nf, **err}}}
 
+    # Module 84 AI services governance (D1620-D1629): flag api.ai_services (default OFF, 404 when OFF); insert-only logs; no model is called.
+    idem = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": s_("string", maxLength=120)}
+    sdec = ["ACCEPT", "EDIT", "REJECT"]
+    schemas["AiServicesDecisionRequest"] = {"type": "object", "required": ["suggestionRef", "decision", "signoffReference"], "properties": {"facilityId": nul("string"), "suggestionRef": s_("string", maxLength=200),
+        "decision": s_("string", enum=sdec), "editedText": nul("string", maxLength=4000, description="Required for EDIT, forbidden otherwise"), "reason": nul("string", maxLength=1000, description="Required for REJECT"),
+        "signoffReference": s_("string", maxLength=300)}}
+    schemas["AiServicesDecision"] = {"type": "object", "required": ["id", "suggestionRef", "decision", "signoffReference", "decidedBy", "createdAt"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"),
+        "suggestionRef": s_("string"), "decision": s_("string", enum=sdec), "editedText": nul("string"), "reason": nul("string"), "signoffReference": s_("string"), "decidedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    page("AiServicesDecisionPage", "AiServicesDecision")
+    schemas["AiServicesMonitoringRequest"] = {"type": "object", "required": ["modelName", "metricName", "metricValue", "periodStart", "periodEnd"], "properties": {"facilityId": nul("string"), "modelName": s_("string", maxLength=120),
+        "modelVersion": nul("string", maxLength=60), "metricName": s_("string", maxLength=80), "metricValue": s_("number"), "sampleSize": nul("integer", minimum=0), "periodStart": s_("string", format="date"),
+        "periodEnd": s_("string", format="date"), "notes": nul("string", maxLength=1000)}}
+    schemas["AiServicesMonitoringRecord"] = {"type": "object", "required": ["id", "modelName", "metricName", "metricValue", "periodStart", "periodEnd", "recordedBy", "createdAt"], "properties": {"id": s_("string", format="uuid"),
+        "facilityId": nul("string"), "modelName": s_("string"), "modelVersion": nul("string"), "metricName": s_("string"), "metricValue": s_("number"), "sampleSize": nul("integer"), "periodStart": s_("string", format="date"),
+        "periodEnd": s_("string", format="date"), "notes": nul("string"), "recordedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    page("AiServicesMonitoringPage", "AiServicesMonitoringRecord")
+    lim = [{"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", default=50)}]
+    sb = base + "/ai-services"
+    paths[sb + "/decisions"] = {
+        "post": {"tags": tag, "operationId": "recordAiServicesDecision", "x-opes-product": prod, "description": "Admin or clinician. Flag api.ai_services (404 when OFF). Logs a human ACCEPT / EDIT / REJECT of an AI suggestion with a sign-off reference; insert-only (no update, no If-Match). Idempotency-Key required.",
+                 "parameters": [idem], "requestBody": jbody("AiServicesDecisionRequest"), "responses": {**jok("201", "Recorded", ref("AiServicesDecision")), **bad, **forb, **nf, **err}},
+        "get": {"tags": tag, "operationId": "listAiServicesDecisions", "x-opes-product": prod, "description": "Admin only. Newest first.", "parameters": [{"name": "suggestionRef", "in": "query", "schema": s_("string")}] + lim,
+                "responses": {**jok("200", "Page", ref("AiServicesDecisionPage")), **bad, **forb, **nf, **err}}}
+    paths[sb + "/decisions/{id}"] = {"get": {"tags": tag, "operationId": "getAiServicesDecision", "x-opes-product": prod, "description": "Admin only.", "parameters": [pid], "responses": {**jok("200", "OK", ref("AiServicesDecision")), **forb, **nf, **err}}}
+    paths[sb + "/monitoring-records"] = {
+        "post": {"tags": tag, "operationId": "recordAiServicesMonitoring", "x-opes-product": prod, "description": "Admin only. Flag api.ai_services (404 when OFF). A clinic-entered model metric; insert-only. Idempotency-Key required.",
+                 "parameters": [idem], "requestBody": jbody("AiServicesMonitoringRequest"), "responses": {**jok("201", "Recorded", ref("AiServicesMonitoringRecord")), **bad, **forb, **nf, **err}},
+        "get": {"tags": tag, "operationId": "listAiServicesMonitoring", "x-opes-product": prod, "description": "Admin only. Newest first.", "parameters": lim, "responses": {**jok("200", "Page", ref("AiServicesMonitoringPage")), **bad, **forb, **nf, **err}}}
+
 
 def typed_migrations(paths, schemas):
     """Legacy-export importers (Pass 4C): outpatient_clinical, orders_medication (stock), revenue_cycle. Admin only, flag api.<module>, one shared reconciliation report."""
